@@ -1,0 +1,69 @@
+{
+  "name": "SiteSetting",
+  "type": "object",
+  "properties": {
+    "heroEyebrow": {
+      "type": "string"
+    },
+    "heroHeadline": {
+      "type": "string"
+    },
+    "heroHighlight": {
+      "type": "string"
+    },
+    "heroSubtext": {
+      "type": "string"
+    },
+    "statProducts": {
+      "type": "string"
+    },
+    "statFamilies": {
+      "type": "string"
+    },
+    "statRating": {
+      "type": "string"
+    },
+    "authorName": {
+      "type": "string"
+    },
+    "authorRole": {
+      "type": "string"
+    },
+    "authorBooksCount": {
+      "type": "string"
+    },
+    "authorAgeRange": {
+      "type": "string"
+    },
+    "authorBio": {
+      "type": "string",
+      "format": "long"
+    },
+    "contactEmail": {
+      "type": "string"
+    },
+    "contactPhone": {
+      "type": "string"
+    },
+    "contactLocation": {
+      "type": "string"
+    },
+    "facebookUrl": {
+      "type": "string"
+    },
+    "instagramUrl": {
+      "type": "string"
+    },
+    "linkedinUrl": {
+      "type": "string"
+    },
+    "youtubeUrl": {
+      "type": "string"
+    },
+    "footerBlurb": {
+      "type": "string",
+      "format": "long"
+    }
+  },
+  "required": []
+}

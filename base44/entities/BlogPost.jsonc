@@ -1,0 +1,44 @@
+{
+  "name": "BlogPost",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string",
+      "unique": true
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Health",
+        "Safety",
+        "Nutrition",
+        "Parenting",
+        "Learning"
+      ]
+    },
+    "excerpt": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string",
+      "format": "rich"
+    },
+    "coverImageUrl": {
+      "type": "string"
+    },
+    "publishedDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "isPublished": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "title"
+  ]
+}

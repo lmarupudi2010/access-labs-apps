@@ -1,0 +1,57 @@
+{
+  "name": "Book",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string",
+      "default": "Namu Marupudi"
+    },
+    "themes": {
+      "type": "string"
+    },
+    "ageRange": {
+      "type": "string"
+    },
+    "price": {
+      "type": "number",
+      "default": 0
+    },
+    "isFree": {
+      "type": "boolean",
+      "default": false
+    },
+    "coverImageUrl": {
+      "type": "string"
+    },
+    "buyUrl": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Picture Book",
+        "Chapter Book",
+        "Guide",
+        "Anthology"
+      ]
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    },
+    "sortOrder": {
+      "type": "number",
+      "default": 0
+    },
+    "isPublished": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "title"
+  ]
+}

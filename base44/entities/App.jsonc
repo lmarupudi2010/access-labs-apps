@@ -1,0 +1,48 @@
+{
+  "name": "App",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "tagline": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "format": "long"
+    },
+    "price": {
+      "type": "number"
+    },
+    "billingPeriod": {
+      "type": "string",
+      "enum": [
+        "month",
+        "year",
+        "one-time"
+      ]
+    },
+    "imageUrl": {
+      "type": "string"
+    },
+    "ctaUrl": {
+      "type": "string"
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    },
+    "sortOrder": {
+      "type": "number",
+      "default": 0
+    },
+    "isPublished": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

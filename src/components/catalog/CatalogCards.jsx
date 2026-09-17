@@ -9,12 +9,10 @@ export { BookCard };
 export { DigitalProductCard as DigitalCard };
 
 export function AppCard({ app }) {
+  const suffix =
+    app.billingPeriod === "month" ? "/month" : app.billingPeriod === "year" ? "/year" : "";
   const price =
-    app.price == null
-      ? null
-      : app.price === 0
-      ? "Free"
-      : `$${app.price}${app.billingPeriod === "month" ? "/mo" : app.billingPeriod === "year" ? "/yr" : ""}`;
+    app.price == null ? null : app.price === 0 ? "Free" : `₹${app.price}${suffix}`;
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <div className="relative h-44 bg-muted overflow-hidden">
@@ -31,8 +29,8 @@ export function AppCard({ app }) {
           <h3 className="text-xl font-bold text-foreground">{app.name}</h3>
           {price && <span className="text-sm font-bold text-primary whitespace-nowrap">{price}</span>}
         </div>
-        {hasText(app.description) && (
-          <p className="mt-2 text-sm text-muted-foreground line-clamp-3 flex-1">{app.description}</p>
+        {hasText(app.tagline) && (
+          <p className="mt-2 text-sm text-muted-foreground line-clamp-2 flex-1">{app.tagline}</p>
         )}
         <div className="mt-5">
           {hasText(app.ctaUrl) ? (
@@ -45,7 +43,9 @@ export function AppCard({ app }) {
               Learn More <ArrowRight className="w-4 h-4" />
             </a>
           ) : (
-            <span className="text-sm font-semibold text-muted-foreground/50">Learn More</span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted text-muted-foreground/60 text-sm font-semibold cursor-not-allowed">
+              Coming soon
+            </span>
           )}
         </div>
       </div>

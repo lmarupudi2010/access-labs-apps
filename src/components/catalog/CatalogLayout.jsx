@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { SlidersHorizontal, ChevronRight, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { hasText } from "@/lib/homeUtils";
-import FilterSidebar, { bandMatches } from "@/components/catalog/FilterSidebar";
+import FilterSidebar, { PRICE_BANDS } from "@/components/catalog/FilterSidebar";
 import SortDropdown from "@/components/catalog/SortDropdown";
 
 const PAGE_SIZE = 12;
@@ -18,6 +18,7 @@ export default function CatalogLayout({
   nameAccessor,
   renderCard,
   showPrice = true,
+  priceBandsConfig = PRICE_BANDS,
 }) {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +67,14 @@ export default function CatalogLayout({
       if (priceBands.length > 0) {
         const p = priceAccessor(item);
         const free = freeAccessor(item);
-        if (!priceBands.some((b) => bandMatches(b, p, free))) return false;
+        const matched =
+          p == null
+            ? false
+            : priceBands.some((id) => {
+                const b = priceBandsConfig.find((c) => c.id === id);
+                return b ? b.match(p, free) : false;
+              });
+        if (!matched) return false;
       }
       for (const f of valueFilters) {
         const sel = selectedValues[f.key] || [];
@@ -124,7 +132,7 @@ export default function CatalogLayout({
       onClearAll={clearAll}
       hasActive={hasActiveFilters}
       showPrice={showPrice}
-      {...(onClose ? {} : {})}
+      bandOptions={priceBandsConfig}
     />
   );
 

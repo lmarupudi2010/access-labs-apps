@@ -3,6 +3,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import CatalogLayout from "@/components/catalog/CatalogLayout";
+import { APP_BANDS } from "@/components/catalog/FilterSidebar";
 import { AppCard } from "@/components/catalog/CatalogCards";
 import AuthorSection from "@/components/home/AuthorSection";
 
@@ -13,8 +14,9 @@ export default function AppsCatalog() {
     <PageShell setting={setting}>
       <CatalogLayout
         entityName="App"
-        title="Apps"
+        title="Our Apps"
         sectionLabel="Apps"
+        priceBandsConfig={APP_BANDS}
         priceAccessor={(a) => a.price}
         freeAccessor={(a) => a.price === 0}
         nameAccessor={(a) => a.name}

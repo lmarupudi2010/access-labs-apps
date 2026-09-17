@@ -1,10 +1,22 @@
 import React from "react";
 
 export const PRICE_BANDS = [
-  { id: "free", label: "Free" },
-  { id: "u10", label: "Under $10" },
-  { id: "10-25", label: "$10 – $25" },
-  { id: "25+", label: "$25+" },
+  { id: "free", label: "Free", match: (p, free) => free || p === 0 },
+  { id: "u10", label: "Under $10", match: (p) => p > 0 && p < 10 },
+  { id: "10-25", label: "$10 – $25", match: (p) => p >= 10 && p <= 25 },
+  { id: "25+", label: "$25+", match: (p) => p > 25 },
+];
+
+export const APP_BANDS = [
+  { id: "free", label: "Free", match: (p, free) => free || p === 0 },
+  { id: "u500", label: "Under ₹500", match: (p) => p > 0 && p < 500 },
+  { id: "500-1000", label: "₹500 – ₹1000", match: (p) => p >= 500 && p <= 1000 },
+  { id: "1000+", label: "Over ₹1000", match: (p) => p > 1000 },
+];
+
+export const DIGITAL_BANDS = [
+  { id: "free", label: "Free", match: (p, free) => free || p === 0 },
+  { id: "paid", label: "Paid", match: (p, free) => !free && p > 0 },
 ];
 
 export function bandMatches(bandId, price, free) {
@@ -25,6 +37,7 @@ export default function FilterSidebar({
   onClearAll,
   hasActive,
   showPrice = true,
+  bandOptions = PRICE_BANDS,
 }) {
   return (
     <div className="space-y-8">
@@ -41,7 +54,7 @@ export default function FilterSidebar({
         <div>
           <h4 className="text-sm font-semibold text-foreground mb-3">Price</h4>
           <div className="space-y-2.5">
-            {PRICE_BANDS.map((b) => (
+            {bandOptions.map((b) => (
               <label key={b.id} className="flex items-center gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"

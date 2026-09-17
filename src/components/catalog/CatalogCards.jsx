@@ -1,5 +1,6 @@
 import React from "react";
 import { Smartphone, ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import BookCard from "@/components/shared/BookCard";
@@ -15,7 +16,7 @@ export function AppCard({ app }) {
     app.price == null ? null : app.price === 0 ? "Free" : `₹${app.price}${suffix}`;
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
-      <div className="relative h-44 bg-muted overflow-hidden">
+      <Link to={`/Catalog/Apps/${app.id}`} className="block"><div className="relative h-44 bg-muted overflow-hidden">
         {app.imageUrl ? (
           <Image src={app.imageUrl} alt={app.name} className="w-full h-full object-cover" fittingType="fill" />
         ) : (
@@ -23,10 +24,10 @@ export function AppCard({ app }) {
             <Smartphone className="w-10 h-10" strokeWidth={1.5} />
           </div>
         )}
-      </div>
+      </div></Link>
       <div className="p-6 flex flex-col flex-1">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-xl font-bold text-foreground">{app.name}</h3>
+          <Link to={`/Catalog/Apps/${app.id}`}><h3 className="text-xl font-bold text-foreground hover:text-primary transition-colors">{app.name}</h3></Link>
           {price && <span className="text-sm font-bold text-primary whitespace-nowrap">{price}</span>}
         </div>
         {hasText(app.tagline) && (

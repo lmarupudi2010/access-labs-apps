@@ -1,0 +1,58 @@
+import React, { useEffect, useState, useCallback } from "react";
+import { Loader2 } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { StarDisplay } from "@/components/reviews/StarRating";
+import ReviewList from "@/components/reviews/ReviewList";
+import ReviewForm from "@/components/reviews/ReviewForm";
+
+export default function ReviewSection({ targetType, targetId }) {
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchReviews = useCallback(async () => {
+    setLoading(true);
+    try {
+      const rows = await base44.entities.Review.filter(
+        { targetType, targetId, isApproved: true },
+        "-created_date",
+        200
+      );
+      setReviews(rows || []);
+    } catch {
+      setReviews([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [targetType, targetId]);
+
+  useEffect(() => {
+    fetchReviews();
+  }, [fetchReviews]);
+
+  const avg = reviews.length ? reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length : 0;
+
+  return (
+    <section className="mt-14">
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">Reviews</h2>
+        {reviews.length > 0 && (
+          <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+            <StarDisplay value={avg} />
+            <span className="font-semibold text-foreground">{avg.toFixed(1)}</span>
+            <span>· {reviews.length} {reviews.length === 1 ? "review" : "reviews"}</span>
+          </span>
+        )}
+      </div>
+      <div className="grid lg:grid-cols-[1fr_360px] gap-8 items-start">
+        <div>
+          {loading ? (
+            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+          ) : (
+            <ReviewList reviews={reviews} />
+          )}
+        </div>
+        <ReviewForm targetType={targetType} targetId={targetId} onSubmitted={fetchReviews} />
+      </div>
+    </section>
+  );
+}

@@ -11,6 +11,8 @@ import Home from './pages/Home';
 import AppsCatalog from './pages/catalog/AppsCatalog';
 import BooksCatalog from './pages/catalog/BooksCatalog';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
+import BookDetail from './pages/BookDetail';
+import AppDetail from './pages/AppDetail';
 import BlogList from './pages/BlogList';
 import BlogPost from './pages/BlogPost';
 import About from './pages/About';
@@ -64,7 +66,9 @@ const AuthenticatedApp = () => {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/" element={<Home />} />
       <Route path="/Catalog/Apps" element={<AppsCatalog />} />
+      <Route path="/Catalog/Apps/:id" element={<AppDetail />} />
       <Route path="/Catalog/Books" element={<BooksCatalog />} />
+      <Route path="/Catalog/Books/:id" element={<BookDetail />} />
       <Route path="/Catalog/Digital" element={<DigitalCatalog />} />
       <Route path="/Blogs" element={<BlogList />} />
       <Route path="/Blogs/:slug" element={<BlogPost />} />

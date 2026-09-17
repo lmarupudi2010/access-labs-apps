@@ -1,0 +1,118 @@
+import React, { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { ChevronRight, ArrowLeft, Smartphone } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useSiteSetting } from "@/hooks/useSiteSetting";
+import PageShell from "@/components/layout/PageShell";
+import PageLoader from "@/components/layout/PageLoader";
+import { Image } from "@/components/ui/image";
+import { hasText } from "@/lib/homeUtils";
+import ReviewSection from "@/components/reviews/ReviewSection";
+
+export default function AppDetail() {
+  const { id } = useParams();
+  const { setting, loading: settingLoading } = useSiteSetting();
+  const [app, setApp] = useState(null);
+  const [status, setStatus] = useState("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setStatus("loading");
+      try {
+        const a = await base44.entities.App.get(id);
+        if (cancelled) return;
+        if (!a || !a.isPublished) {
+          setStatus("notfound");
+          return;
+        }
+        setApp(a);
+        setStatus("found");
+      } catch {
+        if (!cancelled) setStatus("notfound");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  const priceLabel = app
+    ? app.price == null
+      ? ""
+      : app.price === 0
+      ? "Free"
+      : `₹${app.price}${app.billingPeriod === "month" ? "/month" : app.billingPeriod === "year" ? "/year" : ""}`
+    : "";
+
+  if (settingLoading || status === "loading") return <PageLoader />;
+
+  return (
+    <PageShell setting={setting}>
+      <article className="container-pad mx-auto max-w-pad py-10">
+        <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
+          <Link to="/" className="hover:text-primary">Home</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <Link to="/Catalog/Apps" className="hover:text-primary">Apps</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <span className="text-foreground font-medium truncate max-w-[200px]">{app?.name}</span>
+        </nav>
+
+        {status === "notfound" || !app ? (
+          <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+            <h1 className="text-2xl font-extrabold text-foreground">App not found</h1>
+            <Link to="/Catalog/Apps" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+              <ArrowLeft className="w-4 h-4" /> Back to apps
+            </Link>
+          </div>
+        ) : (
+          <div className="max-w-4xl mx-auto">
+            <div className="grid md:grid-cols-[280px_1fr] gap-8">
+              <div className="rounded-2xl overflow-hidden bg-muted soft-shadow h-44 md:h-56">
+                {app.imageUrl ? (
+                  <Image src={app.imageUrl} alt={app.name} className="w-full h-full object-cover" fittingType="fill" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
+                    <Smartphone className="w-12 h-12" strokeWidth={1.5} />
+                  </div>
+                )}
+              </div>
+              <div>
+                <h1 className="text-3xl md:text-4xl font-extrabold text-foreground leading-tight">{app.name}</h1>
+                {hasText(app.tagline) && <p className="mt-2 text-lg text-muted-foreground">{app.tagline}</p>}
+                <div className="mt-5 flex items-center gap-4">
+                  <span className="text-2xl font-extrabold text-primary">{priceLabel}</span>
+                  {hasText(app.ctaUrl) ? (
+                    <a
+                      href={app.ctaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                    >
+                      Learn More
+                    </a>
+                  ) : (
+                    <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
+                      Coming soon
+                    </span>
+                  )}
+                </div>
+                {hasText(app.description) && (
+                  <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">{app.description}</p>
+                )}
+              </div>
+            </div>
+
+            <ReviewSection targetType="App" targetId={app.id} />
+
+            <div className="mt-10">
+              <Link to="/Catalog/Apps" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+                <ArrowLeft className="w-4 h-4" /> Back to all apps
+              </Link>
+            </div>
+          </div>
+        )}
+      </article>
+    </PageShell>
+  );
+}

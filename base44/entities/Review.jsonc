@@ -1,0 +1,39 @@
+{
+  "name": "Review",
+  "type": "object",
+  "properties": {
+    "targetType": {
+      "type": "string",
+      "enum": [
+        "Book",
+        "App"
+      ]
+    },
+    "targetId": {
+      "type": "string"
+    },
+    "rating": {
+      "type": "number"
+    },
+    "reviewerName": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string",
+      "format": "long"
+    },
+    "isApproved": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "targetType",
+    "targetId",
+    "rating",
+    "reviewerName"
+  ]
+}

@@ -19,6 +19,7 @@ const ReactQuill = React.lazy(() => import("react-quill-new"));
 
 export default function AdminField({ field, value, onChange, error }) {
   const [uploading, setUploading] = useState(false);
+  const [pendingUrl, setPendingUrl] = useState("");
   const id = `f-${field.name}`;
 
   const upload = async (file) => {
@@ -28,6 +29,18 @@ export default function AdminField({ field, value, onChange, error }) {
       onChange(file_url);
     } catch (e) {
       onChange("");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const uploadGallery = async (file) => {
+    setUploading(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+      onChange([...(Array.isArray(value) ? value : []), file_url]);
+    } catch (e) {
+      // ignore
     } finally {
       setUploading(false);
     }
@@ -168,6 +181,64 @@ export default function AdminField({ field, value, onChange, error }) {
           {errorEl}
         </div>
       );
+    case "gallery": {
+      const arr = Array.isArray(value) ? value : [];
+      const addPending = () => {
+        if (hasText(pendingUrl)) {
+          onChange([...arr, pendingUrl.trim()]);
+          setPendingUrl("");
+        }
+      };
+      return (
+        <div>
+          {labelEl}
+          {helperEl}
+          <div className="mt-1.5 space-y-2">
+            {arr.map((url, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <img src={url} alt="" className="h-16 w-16 rounded-lg object-cover border border-border shrink-0" />
+                <Input
+                  value={url}
+                  onChange={(e) => onChange(arr.map((u, idx) => (idx === i ? e.target.value : u)))}
+                  className="flex-1"
+                />
+                <button
+                  type="button"
+                  onClick={() => onChange(arr.filter((_, idx) => idx !== i))}
+                  className="shrink-0 px-3 py-2 rounded-xl border border-border bg-card text-sm font-medium hover:bg-muted"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-2">
+            <Input value={pendingUrl} onChange={(e) => setPendingUrl(e.target.value)} placeholder="Paste image URL" />
+            <button
+              type="button"
+              onClick={addPending}
+              className="shrink-0 px-3 rounded-xl border border-border bg-card text-sm font-medium hover:bg-muted"
+            >
+              Add
+            </button>
+            <label className="shrink-0 inline-flex items-center gap-2 px-3 rounded-xl border border-border bg-card text-sm font-medium cursor-pointer hover:bg-muted">
+              {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+              Upload
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) uploadGallery(f);
+                }}
+              />
+            </label>
+          </div>
+          {errorEl}
+        </div>
+      );
+    }
     default:
       return (
         <div>

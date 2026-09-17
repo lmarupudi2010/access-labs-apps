@@ -49,6 +49,20 @@
     "isPublished": {
       "type": "boolean",
       "default": true
+    },
+    "storyText": {
+      "type": "string",
+      "format": "rich"
+    },
+    "specs": {
+      "type": "string",
+      "format": "rich"
+    },
+    "galleryImages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "required": [

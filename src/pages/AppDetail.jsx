@@ -8,6 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import ReviewSection from "@/components/reviews/ReviewSection";
+import DetailSections from "@/components/shared/DetailSections";
 
 export default function AppDetail() {
   const { id } = useParams();
@@ -103,6 +104,7 @@ export default function AppDetail() {
               </div>
             </div>
 
+            <DetailSections storyText={app.storyText} specs={app.specs} galleryImages={app.galleryImages} />
             <ReviewSection targetType="App" targetId={app.id} />
 
             <div className="mt-10">

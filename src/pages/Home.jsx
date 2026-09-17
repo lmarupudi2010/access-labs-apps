@@ -1,25 +1,41 @@
 import React from "react";
-import SiteNav from "@/components/accesslabs/SiteNav";
-import Hero from "@/components/accesslabs/Hero";
-import Catalog from "@/components/accesslabs/Catalog";
-import PrintableStudio from "@/components/accesslabs/PrintableStudio";
-import KnowledgeFooter from "@/components/accesslabs/KnowledgeFooter";
-import SafetyAnchor from "@/components/accesslabs/SafetyAnchor";
-
-const HERO_IMAGE =
-  "https://media.base44.com/images/public/6aac5b702d3cebcc19353126/d8c6f7b5d_generated_ebcb2266.jpg";
+import { useHomeData } from "@/hooks/useHomeData";
+import SiteHeader from "@/components/home/SiteHeader";
+import Hero from "@/components/home/Hero";
+import TrustBar from "@/components/home/TrustBar";
+import AppsSection from "@/components/home/AppsSection";
+import BooksSection from "@/components/home/BooksSection";
+import DigitalProductsSection from "@/components/home/DigitalProductsSection";
+import BlogSection from "@/components/home/BlogSection";
+import AuthorSection from "@/components/home/AuthorSection";
+import ContactSection from "@/components/home/ContactSection";
+import SiteFooter from "@/components/home/SiteFooter";
 
 export default function Home() {
+  const { setting, apps, books, digital, posts, loading } = useHomeData();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   return (
-    <div className="relative bg-canvas">
-      <SiteNav />
+    <div className="min-h-screen bg-background text-foreground">
+      <SiteHeader />
       <main>
-        <Hero heroImage={HERO_IMAGE} />
-        <Catalog />
-        <PrintableStudio />
+        <Hero setting={setting} apps={apps} />
+        <TrustBar setting={setting} />
+        <AppsSection setting={setting} apps={apps} />
+        <BooksSection setting={setting} books={books} />
+        <DigitalProductsSection setting={setting} items={digital} />
+        <BlogSection setting={setting} posts={posts} />
+        <AuthorSection setting={setting} />
+        <ContactSection setting={setting} />
       </main>
-      <KnowledgeFooter />
-      <SafetyAnchor />
+      <SiteFooter setting={setting} />
     </div>
   );
 }

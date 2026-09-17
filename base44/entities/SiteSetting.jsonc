@@ -23,6 +23,28 @@
     "statRating": {
       "type": "string"
     },
+    "trustBar": {
+      "type": "string"
+    },
+    "appsSectionTitle": {
+      "type": "string"
+    },
+    "booksSectionTitle": {
+      "type": "string"
+    },
+    "digitalSectionTitle": {
+      "type": "string"
+    },
+    "blogSectionTitle": {
+      "type": "string"
+    },
+    "authorSectionTitle": {
+      "type": "string"
+    },
+    "authorFeatures": {
+      "type": "string",
+      "format": "long"
+    },
     "authorName": {
       "type": "string"
     },

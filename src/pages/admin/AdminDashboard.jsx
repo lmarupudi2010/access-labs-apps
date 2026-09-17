@@ -1,0 +1,75 @@
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { base44 } from "@/api/base44Client";
+import { BookOpen, Smartphone, FileText, Newspaper, Mail, Settings, ChevronRight } from "lucide-react";
+import StatTile from "@/components/admin/StatTile";
+
+const LINKS = [
+  { to: "/Admin/Books", label: "Books", Icon: BookOpen },
+  { to: "/Admin/Apps", label: "Apps", Icon: Smartphone },
+  { to: "/Admin/DigitalProducts", label: "Digital Products", Icon: FileText },
+  { to: "/Admin/BlogPosts", label: "Blog Posts", Icon: Newspaper },
+  { to: "/Admin/Messages", label: "Messages", Icon: Mail },
+  { to: "/Admin/Site", label: "Site Settings", Icon: Settings },
+];
+
+export default function AdminDashboard() {
+  const [counts, setCounts] = useState({ books: 0, apps: 0, digital: 0, posts: 0, unread: 0 });
+
+  useEffect(() => {
+    (async () => {
+      const [books, apps, digital, posts, messages] = await Promise.all([
+        base44.entities.Book.list().catch(() => []),
+        base44.entities.App.list().catch(() => []),
+        base44.entities.DigitalProduct.list().catch(() => []),
+        base44.entities.BlogPost.list().catch(() => []),
+        base44.entities.ContactMessage.filter({ isRead: false }).catch(() => []),
+      ]);
+      setCounts({
+        books: books.length,
+        apps: apps.length,
+        digital: digital.length,
+        posts: posts.length,
+        unread: messages.length,
+      });
+    })();
+  }, []);
+
+  const tiles = [
+    { to: "/Admin/Books", label: "Books", value: counts.books, Icon: BookOpen },
+    { to: "/Admin/Apps", label: "Apps", value: counts.apps, Icon: Smartphone },
+    { to: "/Admin/DigitalProducts", label: "Digital Products", value: counts.digital, Icon: FileText },
+    { to: "/Admin/BlogPosts", label: "Blog Posts", value: counts.posts, Icon: Newspaper },
+    { to: "/Admin/Messages", label: "Unread Messages", value: counts.unread, Icon: Mail, accent: true },
+  ];
+
+  return (
+    <div className="p-8">
+      <h1 className="text-2xl font-extrabold text-foreground mb-1">Dashboard</h1>
+      <p className="text-muted-foreground mb-8">Manage your site content.</p>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-4xl">
+        {tiles.map((t) => (
+          <StatTile key={t.to} {...t} />
+        ))}
+      </div>
+
+      <h2 className="text-lg font-bold text-foreground mt-12 mb-4">Quick Links</h2>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl">
+        {LINKS.map((l) => (
+          <Link
+            key={l.to}
+            to={l.to}
+            className="flex items-center gap-3 rounded-xl bg-card border border-border p-4 hover:border-primary transition-colors"
+          >
+            <span className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <l.Icon className="w-5 h-5" />
+            </span>
+            <span className="font-semibold text-foreground">{l.label}</span>
+            <ChevronRight className="w-4 h-4 text-muted-foreground ml-auto" />
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}

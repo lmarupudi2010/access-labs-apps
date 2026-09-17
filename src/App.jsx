@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -18,6 +18,19 @@ import Contact from './pages/Contact';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
 import Refund from './pages/Refund';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import AdminLayout from '@/components/admin/AdminLayout';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminBooks from './pages/admin/AdminBooks';
+import AdminApps from './pages/admin/AdminApps';
+import AdminDigitalProducts from './pages/admin/AdminDigitalProducts';
+import AdminBlogPosts from './pages/admin/AdminBlogPosts';
+import AdminSite from './pages/admin/AdminSite';
+import AdminMessages from './pages/admin/AdminMessages';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -45,6 +58,10 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/" element={<Home />} />
       <Route path="/Catalog/Apps" element={<AppsCatalog />} />
       <Route path="/Catalog/Books" element={<BooksCatalog />} />
@@ -56,6 +73,17 @@ const AuthenticatedApp = () => {
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/refund" element={<Refund />} />
+      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+        <Route element={<AdminLayout />}>
+          <Route path="/Admin" element={<AdminDashboard />} />
+          <Route path="/Admin/Books" element={<AdminBooks />} />
+          <Route path="/Admin/Apps" element={<AdminApps />} />
+          <Route path="/Admin/DigitalProducts" element={<AdminDigitalProducts />} />
+          <Route path="/Admin/BlogPosts" element={<AdminBlogPosts />} />
+          <Route path="/Admin/Messages" element={<AdminMessages />} />
+          <Route path="/Admin/Site" element={<AdminSite />} />
+        </Route>
+      </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

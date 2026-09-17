@@ -1,0 +1,135 @@
+import React, { useEffect, useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
+import { Loader2, Save } from "lucide-react";
+import AdminField from "@/components/admin/AdminField";
+
+const GROUPS = [
+  {
+    title: "Hero",
+    fields: [
+      { name: "heroEyebrow", label: "Hero Eyebrow", type: "text" },
+      { name: "heroHeadline", label: "Hero Headline", type: "text" },
+      { name: "heroHighlight", label: "Hero Highlight", type: "text", helper: "Part of the headline to highlight in amber" },
+      { name: "heroSubtext", label: "Hero Subtext", type: "textarea" },
+      { name: "statProducts", label: "Stat: Digital Products", type: "text", helper: "Leave empty to hide the stat block" },
+      { name: "statFamilies", label: "Stat: Families Served", type: "text", helper: "Leave empty to hide the stat block" },
+      { name: "statRating", label: "Stat: Avg. Rating", type: "text", helper: "Leave empty to hide the rating card and stat block" },
+    ],
+  },
+  {
+    title: "Author",
+    fields: [
+      { name: "authorSectionTitle", label: "Author Section Title", type: "text" },
+      { name: "authorName", label: "Author Name", type: "text" },
+      { name: "authorRole", label: "Author Role", type: "text" },
+      { name: "authorBooksCount", label: "Books Count", type: "text" },
+      { name: "authorAgeRange", label: "Age Range", type: "text" },
+      { name: "authorBio", label: "Author Bio", type: "textarea" },
+      { name: "authorFeatures", label: "Author Features", type: "textarea", helper: "One per line, format: Title: description" },
+    ],
+  },
+  {
+    title: "Section Titles",
+    fields: [
+      { name: "appsSectionTitle", label: "Apps Section Title", type: "text" },
+      { name: "booksSectionTitle", label: "Books Section Title", type: "text" },
+      { name: "digitalSectionTitle", label: "Digital Section Title", type: "text" },
+      { name: "blogSectionTitle", label: "Blog Section Title", type: "text" },
+      { name: "trustBar", label: "Trust Bar", type: "text", helper: "Separate items with ·" },
+    ],
+  },
+  {
+    title: "Contact & Social",
+    fields: [
+      { name: "contactEmail", label: "Contact Email", type: "text" },
+      { name: "contactPhone", label: "Contact Phone", type: "text" },
+      { name: "contactLocation", label: "Contact Location", type: "text" },
+      { name: "facebookUrl", label: "Facebook URL", type: "text" },
+      { name: "instagramUrl", label: "Instagram URL", type: "text" },
+      { name: "linkedinUrl", label: "LinkedIn URL", type: "text" },
+      { name: "youtubeUrl", label: "YouTube URL", type: "text" },
+    ],
+  },
+  {
+    title: "Footer",
+    fields: [{ name: "footerBlurb", label: "Footer Blurb", type: "textarea" }],
+  },
+];
+
+export default function AdminSite() {
+  const { toast } = useToast();
+  const [id, setId] = useState(null);
+  const [values, setValues] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    base44.entities.SiteSetting
+      .list()
+      .then((rows) => {
+        const rec = rows[0];
+        if (rec) {
+          setId(rec.id);
+          setValues(rec);
+        }
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, []);
+
+  const set = (name, v) => setValues((p) => ({ ...p, [name]: v }));
+
+  const save = async (ev) => {
+    ev.preventDefault();
+    setSubmitting(true);
+    try {
+      if (id) {
+        await base44.entities.SiteSetting.update(id, values);
+      } else {
+        const created = await base44.entities.SiteSetting.create(values);
+        setId(created.id);
+      }
+      toast({ title: "Site settings saved", description: "The live site has been updated." });
+    } catch (e) {
+      toast({ title: "Save failed", description: e.message, variant: "destructive" });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="p-8">
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-8 max-w-3xl">
+      <h1 className="text-2xl font-extrabold text-foreground mb-1">Site Settings</h1>
+      <p className="text-muted-foreground mb-8">Changes here update the live site instantly.</p>
+      <form onSubmit={save} className="space-y-8">
+        {GROUPS.map((g) => (
+          <fieldset key={g.title} className="space-y-4">
+            <legend className="text-sm font-bold uppercase tracking-wide text-primary px-1">{g.title}</legend>
+            <div className="space-y-4">
+              {g.fields.map((f) => (
+                <AdminField key={f.name} field={f} value={values[f.name]} onChange={(v) => set(f.name, v)} />
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 disabled:opacity-60"
+        >
+          {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          Save Changes
+        </button>
+      </form>
+    </div>
+  );
+}

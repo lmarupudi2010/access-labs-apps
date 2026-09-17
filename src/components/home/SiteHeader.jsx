@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ShieldCheck, Menu, X } from "lucide-react";
+import { useAuth } from "@/lib/AuthContext";
 
 const nav = [
   { label: "Home", to: "/" },
@@ -15,6 +16,8 @@ const nav = [
 export default function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const { isAuthenticated } = useAuth();
+  const items = isAuthenticated ? [...nav, { label: "Admin", to: "/Admin" }] : nav;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -39,7 +42,7 @@ export default function SiteHeader() {
         </Link>
 
         <nav className="hidden lg:flex items-center gap-7">
-          {nav.map((n) => (
+          {items.map((n) => (
             <Link
               key={n.to}
               to={n.to}
@@ -62,7 +65,7 @@ export default function SiteHeader() {
       {open && (
         <div className="lg:hidden glass border-b border-border">
           <nav className="container-pad mx-auto max-w-pad py-4 flex flex-col gap-1">
-            {nav.map((n) => (
+            {items.map((n) => (
               <Link
                 key={n.to}
                 to={n.to}

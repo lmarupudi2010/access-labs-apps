@@ -91,7 +91,7 @@ export default function BlogPost() {
                 {format(new Date(post.publishedDate), "MMMM d, yyyy")}
               </p>
             )}
-            {hasText(post.coverImageUrl) && (
+            {hasText(post.coverImageUrl) ? (
               <div className="mt-6 rounded-2xl overflow-hidden bg-muted soft-shadow">
                 <Image
                   src={post.coverImageUrl}
@@ -99,6 +99,10 @@ export default function BlogPost() {
                   className="w-full h-72 md:h-96 object-cover"
                   fittingType="fill"
                 />
+              </div>
+            ) : (
+              <div className={`mt-6 rounded-2xl overflow-hidden soft-shadow h-48 md:h-64 flex items-center justify-center ${CATEGORY_TONE[post.category] || "bg-muted text-muted-foreground"}`}>
+                <span className="text-sm font-bold uppercase tracking-wide">{post.category || "Article"}</span>
               </div>
             )}
             {hasText(post.body) && (

@@ -33,7 +33,7 @@ function Stat({ value, label }) {
 
 export default function Hero({ setting, apps }) {
   const s = setting || {};
-  const featuredApp = apps && apps[0];
+  const featuredApp = (apps || []).find((a) => a.name === "SafeCircle") || (apps || [])[0];
 
   return (
     <section id="top" className="container-pad mx-auto max-w-pad pt-12 md:pt-20 pb-20 md:pb-28">
@@ -73,13 +73,22 @@ export default function Hero({ setting, apps }) {
             </Link>
           </div>
 
-          <div className="mt-10 flex items-center gap-8">
-            <Stat value={s.statProducts} label="Digital Products" />
-            <div className="w-px h-10 bg-border" />
-            <Stat value={s.statFamilies} label="Families Served" />
-            <div className="w-px h-10 bg-border" />
-            <Stat value={s.statRating} label="Avg. Rating" />
-          </div>
+          {(() => {
+            const stats = [
+              { value: s.statProducts, label: "Digital Products" },
+              { value: s.statFamilies, label: "Families Served" },
+              { value: s.statRating, label: "Avg. Rating" },
+            ].filter((st) => hasText(st.value));
+            if (stats.length === 0) return null;
+            return (
+              <div className="mt-10 flex items-center gap-8">
+                {stats.flatMap((st, i) => [
+                  i > 0 ? <div key={`d-${st.label}`} className="w-px h-10 bg-border" /> : null,
+                  <Stat key={st.label} value={st.value} label={st.label} />,
+                ])}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Right */}
@@ -122,19 +131,19 @@ export default function Hero({ setting, apps }) {
           </div>
 
           {/* Floating: rating */}
-          <div className="absolute -right-3 md:-right-6 top-8 glass rounded-2xl border border-border/60 soft-shadow p-4 w-48">
-            <div className="flex items-center gap-1 text-accent mb-1">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Star key={i} className="w-4 h-4 fill-current" />
-              ))}
+          {hasText(s.statRating) && (
+            <div className="absolute -right-3 md:-right-6 top-8 glass rounded-2xl border border-border/60 soft-shadow p-4 w-48">
+              <div className="flex items-center gap-1 text-accent mb-1">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star key={i} className="w-4 h-4 fill-current" />
+                ))}
+              </div>
+              <div className="font-extrabold text-foreground text-lg leading-tight">{s.statRating}</div>
+              <div className="text-xs text-muted-foreground mt-0.5">
+                Trusted by {hasText(s.statFamilies) ? s.statFamilies : "—"} users
+              </div>
             </div>
-            <div className="font-extrabold text-foreground text-lg leading-tight">
-              {hasText(s.statRating) ? s.statRating : <span className="text-muted-foreground/40">—</span>}
-            </div>
-            <div className="text-xs text-muted-foreground mt-0.5">
-              Trusted by {hasText(s.statFamilies) ? s.statFamilies : "—"} users
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </section>

@@ -12,10 +12,18 @@ const CATEGORY_TONE = {
   Learning: "bg-primary/10 text-primary",
 };
 
+const CATEGORY_HEADER = {
+  Health: "bg-primary/15 text-primary",
+  Safety: "bg-accent/20 text-accent-foreground",
+  Nutrition: "bg-primary/15 text-primary",
+  Parenting: "bg-accent/20 text-accent-foreground",
+  Learning: "bg-primary/15 text-primary",
+};
+
 export default function PostCard({ post }) {
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
-      <div className="relative h-44 bg-muted overflow-hidden">
+      <div className="relative h-44 overflow-hidden">
         {post.coverImageUrl ? (
           <Image
             src={post.coverImageUrl}
@@ -24,16 +32,13 @@ export default function PostCard({ post }) {
             fittingType="fill"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-            <Newspaper className="w-10 h-10" strokeWidth={1.5} />
+          <div className={`w-full h-full flex flex-col items-center justify-center ${CATEGORY_HEADER[post.category] || "bg-muted text-muted-foreground"}`}>
+            <Newspaper className="w-8 h-8 mb-2 opacity-70" strokeWidth={1.5} />
+            <span className="text-sm font-bold uppercase tracking-wide">{post.category || "Article"}</span>
           </div>
         )}
         {hasText(post.category) && (
-          <span
-            className={`absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold ${
-              CATEGORY_TONE[post.category] || "bg-muted text-muted-foreground"
-            }`}
-          >
+          <span className={`absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold ${CATEGORY_TONE[post.category] || "bg-muted text-muted-foreground"}`}>
             {post.category}
           </span>
         )}
@@ -45,7 +50,7 @@ export default function PostCard({ post }) {
         )}
         <Link
           to={`/Blogs/${post.slug || post.id}`}
-          className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent"
+          className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
         >
           Read More
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

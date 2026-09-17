@@ -33,6 +33,7 @@ import AdminDigitalProducts from './pages/admin/AdminDigitalProducts';
 import AdminBlogPosts from './pages/admin/AdminBlogPosts';
 import AdminSite from './pages/admin/AdminSite';
 import AdminMessages from './pages/admin/AdminMessages';
+import AdminReviews from './pages/admin/AdminReviews';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -85,6 +86,7 @@ const AuthenticatedApp = () => {
           <Route path="/Admin/DigitalProducts" element={<AdminDigitalProducts />} />
           <Route path="/Admin/BlogPosts" element={<AdminBlogPosts />} />
           <Route path="/Admin/Messages" element={<AdminMessages />} />
+          <Route path="/Admin/Reviews" element={<AdminReviews />} />
           <Route path="/Admin/Site" element={<AdminSite />} />
         </Route>
       </Route>

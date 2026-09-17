@@ -8,6 +8,7 @@ import {
   Newspaper,
   Settings,
   Mail,
+  Star,
   ExternalLink,
   ShieldCheck,
   LogOut,
@@ -21,6 +22,7 @@ const NAV = [
   { to: "/Admin/DigitalProducts", label: "Digital Products", Icon: FileText },
   { to: "/Admin/BlogPosts", label: "Blog Posts", Icon: Newspaper },
   { to: "/Admin/Messages", label: "Messages", Icon: Mail },
+  { to: "/Admin/Reviews", label: "Reviews", Icon: Star },
   { to: "/Admin/Site", label: "Site Settings", Icon: Settings },
 ];
 

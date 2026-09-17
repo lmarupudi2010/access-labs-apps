@@ -32,9 +32,9 @@ export default function ReviewForm({ targetType, targetId, onSubmitted }) {
         reviewerName: reviewerName.trim(),
         title: title.trim(),
         body: body.trim(),
-        isApproved: true,
+        isApproved: false,
       });
-      toast({ title: "Review submitted", description: "Thanks for your feedback!" });
+      toast({ title: "Review submitted", description: "Thanks! It will appear once approved by our team." });
       setRating(0);
       setReviewerName("");
       setTitle("");

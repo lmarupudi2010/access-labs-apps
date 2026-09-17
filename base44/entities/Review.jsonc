@@ -27,7 +27,7 @@
     },
     "isApproved": {
       "type": "boolean",
-      "default": true
+      "default": false
     }
   },
   "required": [

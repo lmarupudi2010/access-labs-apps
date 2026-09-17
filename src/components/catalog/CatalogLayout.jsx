@@ -1,0 +1,236 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { SlidersHorizontal, ChevronRight, X } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { hasText } from "@/lib/homeUtils";
+import FilterSidebar, { bandMatches } from "@/components/catalog/FilterSidebar";
+import SortDropdown from "@/components/catalog/SortDropdown";
+
+const PAGE_SIZE = 12;
+
+export default function CatalogLayout({
+  entityName,
+  title,
+  sectionLabel,
+  valueFilters = [],
+  priceAccessor,
+  freeAccessor,
+  nameAccessor,
+  renderCard,
+  showPrice = true,
+}) {
+  const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedValues, setSelectedValues] = useState({});
+  const [priceBands, setPriceBands] = useState([]);
+  const [sort, setSort] = useState("default");
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    base44.entities[entityName]
+      .filter({ isPublished: true }, "sortOrder", 200)
+      .then((rows) => {
+        if (!cancelled) {
+          setRecords(rows || []);
+          setLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setRecords([]);
+          setLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [entityName]);
+
+  const filtersWithOptions = useMemo(
+    () =>
+      valueFilters.map((f) => ({
+        ...f,
+        options: Array.from(new Set(records.map(f.accessor).filter(hasText))).sort(),
+      })),
+    [valueFilters, records]
+  );
+
+  const hasActiveFilters =
+    priceBands.length > 0 || Object.values(selectedValues).some((arr) => arr.length > 0);
+
+  const filtered = useMemo(() => {
+    const list = records.filter((item) => {
+      if (priceBands.length > 0) {
+        const p = priceAccessor(item);
+        const free = freeAccessor(item);
+        if (!priceBands.some((b) => bandMatches(b, p, free))) return false;
+      }
+      for (const f of valueFilters) {
+        const sel = selectedValues[f.key] || [];
+        if (sel.length > 0 && !sel.includes(f.accessor(item))) return false;
+      }
+      return true;
+    });
+    const sorted = [...list];
+    switch (sort) {
+      case "az":
+        sorted.sort((a, b) => (nameAccessor(a) || "").localeCompare(nameAccessor(b) || ""));
+        break;
+      case "za":
+        sorted.sort((a, b) => (nameAccessor(b) || "").localeCompare(nameAccessor(a) || ""));
+        break;
+      case "price-asc":
+        sorted.sort((a, b) => (priceAccessor(a) ?? Infinity) - (priceAccessor(b) ?? Infinity));
+        break;
+      case "price-desc":
+        sorted.sort((a, b) => (priceAccessor(b) ?? -Infinity) - (priceAccessor(a) ?? -Infinity));
+        break;
+      default:
+        break;
+    }
+    return sorted;
+  }, [records, priceBands, selectedValues, sort, priceAccessor, freeAccessor, nameAccessor, valueFilters]);
+
+  const shown = filtered.slice(0, visible);
+  const itemNoun = sectionLabel.toLowerCase();
+
+  const toggleValue = (key, value) => {
+    setSelectedValues((prev) => {
+      const arr = prev[key] || [];
+      return { ...prev, [key]: arr.includes(value) ? arr.filter((v) => v !== value) : [...arr, value] };
+    });
+    setVisible(PAGE_SIZE);
+  };
+  const toggleBand = (id) => {
+    setPriceBands((prev) => (prev.includes(id) ? prev.filter((b) => b !== id) : [...prev, id]));
+    setVisible(PAGE_SIZE);
+  };
+  const clearAll = () => {
+    setSelectedValues({});
+    setPriceBands([]);
+    setVisible(PAGE_SIZE);
+  };
+
+  const sidebar = (onClose) => (
+    <FilterSidebar
+      valueFilters={filtersWithOptions}
+      selectedValues={selectedValues}
+      onToggleValue={toggleValue}
+      priceBands={priceBands}
+      onToggleBand={toggleBand}
+      onClearAll={clearAll}
+      hasActive={hasActiveFilters}
+      showPrice={showPrice}
+      {...(onClose ? {} : {})}
+    />
+  );
+
+  return (
+    <div className="container-pad mx-auto max-w-pad py-10">
+      <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
+        <Link to="/" className="hover:text-primary">Home</Link>
+        <ChevronRight className="w-3.5 h-3.5" />
+        <span className="text-foreground font-medium">{sectionLabel}</span>
+      </nav>
+
+      <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">{title}</h1>
+      <p className="mt-2 text-muted-foreground">
+        {loading ? "Loading…" : `${records.length} ${records.length === 1 ? itemNoun.replace(/s$/, "") : itemNoun} available`}
+      </p>
+
+      <div className="mt-8 grid lg:grid-cols-[260px_1fr] gap-8">
+        <aside className="hidden lg:block">
+          <div className="sticky top-24 rounded-2xl border border-border bg-card p-6 soft-shadow">
+            {sidebar()}
+          </div>
+        </aside>
+
+        <div>
+          <div className="flex items-center justify-between gap-3 mb-6">
+            <button
+              onClick={() => setDrawerOpen(true)}
+              className="lg:hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-card text-sm font-semibold"
+            >
+              <SlidersHorizontal className="w-4 h-4" /> Filters
+              {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-accent" />}
+            </button>
+            <p className="text-sm text-muted-foreground hidden sm:block">
+              {loading ? "" : `Showing ${shown.length} of ${filtered.length} ${itemNoun}`}
+            </p>
+            <SortDropdown
+              value={sort}
+              onChange={(v) => {
+                setSort(v);
+                setVisible(PAGE_SIZE);
+              }}
+            />
+          </div>
+
+          {loading ? (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-72 rounded-2xl bg-muted animate-pulse" />
+              ))}
+            </div>
+          ) : shown.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+              <p className="text-muted-foreground mb-4">No {itemNoun} match your filters.</p>
+              <button
+                onClick={clearAll}
+                className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+              >
+                Clear All Filters
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {shown.map((item) => (
+                  <div key={item.id} className="h-full">{renderCard(item)}</div>
+                ))}
+              </div>
+              {visible < filtered.length && (
+                <div className="mt-10 text-center">
+                  <button
+                    onClick={() => setVisible((v) => v + PAGE_SIZE)}
+                    className="px-6 py-3 rounded-xl bg-card border border-border font-semibold hover:border-primary transition-colors"
+                  >
+                    Load More
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      {drawerOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div className="absolute inset-0 bg-foreground/40" onClick={() => setDrawerOpen(false)} />
+          <div className="relative ml-auto w-80 max-w-[85vw] bg-background h-full p-6 overflow-y-auto soft-shadow-lg">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="font-bold text-lg">Filters</h3>
+              <button
+                onClick={() => setDrawerOpen(false)}
+                className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {sidebar()}
+            <button
+              onClick={() => setDrawerOpen(false)}
+              className="mt-8 w-full px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold"
+            >
+              Show results
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

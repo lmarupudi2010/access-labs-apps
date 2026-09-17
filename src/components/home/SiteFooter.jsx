@@ -9,7 +9,7 @@ const columns = [
     links: [
       { label: "Apps", to: "/Catalog/Apps" },
       { label: "Books", to: "/Catalog/Books" },
-      { label: "Digital Products", to: "/Catalog/DigitalProducts" },
+      { label: "Digital Products", to: "/Catalog/Digital" },
     ],
   },
   {
@@ -31,9 +31,9 @@ const columns = [
   {
     title: "Support",
     links: [
-      { label: "Help", to: "/help" },
-      { label: "Report Issue", to: "/report" },
-      { label: "Partnerships", to: "/partnerships" },
+      { label: "Help", to: "/Contact" },
+      { label: "Report Issue", to: "/Contact" },
+      { label: "Partnerships", to: "/Contact" },
     ],
   },
 ];

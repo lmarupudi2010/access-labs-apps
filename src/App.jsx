@@ -8,6 +8,16 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
 import Home from './pages/Home';
+import AppsCatalog from './pages/catalog/AppsCatalog';
+import BooksCatalog from './pages/catalog/BooksCatalog';
+import DigitalCatalog from './pages/catalog/DigitalCatalog';
+import BlogList from './pages/BlogList';
+import BlogPost from './pages/BlogPost';
+import About from './pages/About';
+import Contact from './pages/Contact';
+import Privacy from './pages/Privacy';
+import Terms from './pages/Terms';
+import Refund from './pages/Refund';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -36,6 +46,16 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/Catalog/Apps" element={<AppsCatalog />} />
+      <Route path="/Catalog/Books" element={<BooksCatalog />} />
+      <Route path="/Catalog/Digital" element={<DigitalCatalog />} />
+      <Route path="/Blogs" element={<BlogList />} />
+      <Route path="/Blogs/:slug" element={<BlogPost />} />
+      <Route path="/About" element={<About />} />
+      <Route path="/Contact" element={<Contact />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/refund" element={<Refund />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

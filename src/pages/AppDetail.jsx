@@ -8,6 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import ReviewSection from "@/components/reviews/ReviewSection";
+import RatingBadge from "@/components/reviews/RatingBadge";
 import DetailSections from "@/components/shared/DetailSections";
 
 export default function AppDetail() {
@@ -81,6 +82,7 @@ export default function AppDetail() {
               <div>
                 <h1 className="text-3xl md:text-4xl font-extrabold text-foreground leading-tight">{app.name}</h1>
                 {hasText(app.tagline) && <p className="mt-2 text-lg text-muted-foreground">{app.tagline}</p>}
+                <div className="mt-2"><RatingBadge targetType="App" targetId={app.id} /></div>
                 <div className="mt-5 flex items-center gap-4">
                   <span className="text-2xl font-extrabold text-primary">{priceLabel}</span>
                   {hasText(app.ctaUrl) ? (

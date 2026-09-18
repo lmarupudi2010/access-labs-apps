@@ -1,12 +1,15 @@
 import React from "react";
-import { Download, FileText } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, FileText } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 
 export default function PrintableCard({ item }) {
-  const hasDownload = hasText(item.downloadUrl);
   return (
-    <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
+    <Link
+      to={`/Catalog/Printables/${item.id}`}
+      className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300"
+    >
       <div className="relative h-40 overflow-hidden">
         {item.imageUrl ? (
           <Image
@@ -34,23 +37,10 @@ export default function PrintableCard({ item }) {
         {hasText(item.ageRange) && (
           <p className="mt-2 text-xs text-muted-foreground">Ages: {item.ageRange}</p>
         )}
-        <div className="mt-4">
-          {hasDownload ? (
-            <a
-              href={item.downloadUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 transition-colors"
-            >
-              <Download className="w-4 h-4" /> Download Free
-            </a>
-          ) : (
-            <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed">
-              Coming Soon
-            </span>
-          )}
-        </div>
+        <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary group-hover:text-accent transition-colors">
+          View Details <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+        </span>
       </div>
-    </article>
+    </Link>
   );
 }

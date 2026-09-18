@@ -12,6 +12,7 @@ import AppsCatalog from './pages/catalog/AppsCatalog';
 import BooksCatalog from './pages/catalog/BooksCatalog';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
 import PrintablesCatalog from './pages/catalog/PrintablesCatalog';
+import PrintableDetail from './pages/PrintableDetail';
 import BookDetail from './pages/BookDetail';
 import AppDetail from './pages/AppDetail';
 import BlogList from './pages/BlogList';
@@ -74,6 +75,7 @@ const AuthenticatedApp = () => {
       <Route path="/Catalog/Books/:id" element={<BookDetail />} />
       <Route path="/Catalog/Digital" element={<DigitalCatalog />} />
       <Route path="/Catalog/Printables" element={<PrintablesCatalog />} />
+      <Route path="/Catalog/Printables/:id" element={<PrintableDetail />} />
       <Route path="/Blogs" element={<BlogList />} />
       <Route path="/Blogs/:slug" element={<BlogPost />} />
       <Route path="/About" element={<About />} />

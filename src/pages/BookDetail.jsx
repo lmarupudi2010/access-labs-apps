@@ -10,6 +10,7 @@ import { hasText } from "@/lib/homeUtils";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import DetailSections from "@/components/shared/DetailSections";
+import RelatedItems from "@/components/shared/RelatedItems";
 
 export default function BookDetail() {
   const { id } = useParams();
@@ -108,6 +109,8 @@ export default function BookDetail() {
 
             <DetailSections storyText={book.storyText} specs={book.specs} galleryImages={book.galleryImages} />
             <ReviewSection targetType="Book" targetId={book.id} />
+
+            <RelatedItems entityName="Book" category={book.category} currentId={book.id} />
 
             <div className="mt-10">
               <Link to="/Catalog/Books" className="inline-flex items-center gap-1.5 text-primary font-semibold">

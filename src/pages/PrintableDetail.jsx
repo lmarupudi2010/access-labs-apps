@@ -7,6 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import RelatedItems from "@/components/shared/RelatedItems";
 
 export default function PrintableDetail() {
   const { id } = useParams();
@@ -101,6 +102,8 @@ export default function PrintableDetail() {
                 )}
               </div>
             </div>
+
+            <RelatedItems entityName="Printable" category={printable.category} currentId={printable.id} />
 
             <div className="mt-10">
               <Link to="/Catalog/Printables" className="inline-flex items-center gap-1.5 text-primary font-semibold">

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { ShieldCheck, Menu, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ShieldCheck, Menu, X, Search } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
+import { hasText } from "@/lib/homeUtils";
 
 const nav = [
   { label: "Home", to: "/" },
@@ -17,8 +18,18 @@ const nav = [
 export default function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const items = isAuthenticated ? [...nav, { label: "Admin", to: "/Admin" }] : nav;
+
+  const submitSearch = (e) => {
+    e.preventDefault();
+    const q = query.trim();
+    if (!hasText(q)) return;
+    setOpen(false);
+    navigate(`/search?q=${encodeURIComponent(q)}`);
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -54,6 +65,18 @@ export default function SiteHeader() {
           ))}
         </nav>
 
+        <form onSubmit={submitSearch} className="hidden md:flex items-center relative w-44 lg:w-56">
+          <Search className="w-4 h-4 absolute left-3 text-muted-foreground pointer-events-none" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search…"
+            aria-label="Search books, apps, printables"
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-card text-sm outline-none focus:border-primary transition-colors"
+          />
+        </form>
+
         <button
           className="lg:hidden w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground"
           onClick={() => setOpen((v) => !v)}
@@ -65,18 +88,31 @@ export default function SiteHeader() {
 
       {open && (
         <div className="lg:hidden glass border-b border-border">
-          <nav className="container-pad mx-auto max-w-pad py-4 flex flex-col gap-1">
-            {items.map((n) => (
-              <Link
-                key={n.to}
-                to={n.to}
-                onClick={() => setOpen(false)}
-                className="px-3 py-3 rounded-lg text-foreground/80 hover:bg-muted hover:text-primary font-medium"
-              >
-                {n.label}
-              </Link>
-            ))}
-          </nav>
+          <div className="container-pad mx-auto max-w-pad py-4 flex flex-col gap-3">
+            <form onSubmit={submitSearch} className="flex items-center relative">
+              <Search className="w-4 h-4 absolute left-3 text-muted-foreground pointer-events-none" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search books, apps, printables…"
+                aria-label="Search books, apps, printables"
+                className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-border bg-card text-sm outline-none focus:border-primary transition-colors"
+              />
+            </form>
+            <nav className="flex flex-col gap-1">
+              {items.map((n) => (
+                <Link
+                  key={n.to}
+                  to={n.to}
+                  onClick={() => setOpen(false)}
+                  className="px-3 py-3 rounded-lg text-foreground/80 hover:bg-muted hover:text-primary font-medium"
+                >
+                  {n.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
         </div>
       )}
     </header>

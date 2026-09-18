@@ -6,13 +6,14 @@ import TrustBar from "@/components/home/TrustBar";
 import AppsSection from "@/components/home/AppsSection";
 import BooksSection from "@/components/home/BooksSection";
 import DigitalProductsSection from "@/components/home/DigitalProductsSection";
+import PrintablesSection from "@/components/home/PrintablesSection";
 import BlogSection from "@/components/home/BlogSection";
 import AuthorSection from "@/components/home/AuthorSection";
 import ContactSection from "@/components/home/ContactSection";
 import SiteFooter from "@/components/home/SiteFooter";
 
 export default function Home() {
-  const { setting, apps, books, digital, posts, loading } = useHomeData();
+  const { setting, apps, books, digital, printables, posts, loading } = useHomeData();
 
   if (loading) {
     return (
@@ -31,6 +32,7 @@ export default function Home() {
         <AppsSection setting={setting} apps={apps} />
         <BooksSection setting={setting} books={books} />
         <DigitalProductsSection setting={setting} items={digital} />
+        <PrintablesSection setting={setting} items={printables} />
         <BlogSection setting={setting} posts={posts} />
         <AuthorSection setting={setting} />
         <ContactSection setting={setting} />

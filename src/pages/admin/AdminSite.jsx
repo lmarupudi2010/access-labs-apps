@@ -35,6 +35,7 @@ const GROUPS = [
       { name: "appsSectionTitle", label: "Apps Section Title", type: "text" },
       { name: "booksSectionTitle", label: "Books Section Title", type: "text" },
       { name: "digitalSectionTitle", label: "Digital Section Title", type: "text" },
+      { name: "printablesSectionTitle", label: "Printables Section Title", type: "text" },
       { name: "blogSectionTitle", label: "Blog Section Title", type: "text" },
       { name: "trustBar", label: "Trust Bar", type: "text", helper: "Separate items with ·" },
     ],

@@ -35,6 +35,9 @@
     "digitalSectionTitle": {
       "type": "string"
     },
+    "printablesSectionTitle": {
+      "type": "string"
+    },
     "blogSectionTitle": {
       "type": "string"
     },

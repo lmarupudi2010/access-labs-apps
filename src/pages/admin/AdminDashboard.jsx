@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { BookOpen, Smartphone, FileText, Newspaper, Mail, Settings, Star, ChevronRight } from "lucide-react";
+import { BookOpen, Smartphone, FileText, Newspaper, Mail, Settings, Star, Printer, ChevronRight } from "lucide-react";
 import StatTile from "@/components/admin/StatTile";
 
 const LINKS = [
   { to: "/Admin/Books", label: "Books", Icon: BookOpen },
   { to: "/Admin/Apps", label: "Apps", Icon: Smartphone },
   { to: "/Admin/DigitalProducts", label: "Digital Products", Icon: FileText },
+  { to: "/Admin/Printables", label: "Printables", Icon: Printer },
   { to: "/Admin/BlogPosts", label: "Blog Posts", Icon: Newspaper },
   { to: "/Admin/Messages", label: "Messages", Icon: Mail },
   { to: "/Admin/Reviews", label: "Reviews", Icon: Star },
@@ -15,14 +16,15 @@ const LINKS = [
 ];
 
 export default function AdminDashboard() {
-  const [counts, setCounts] = useState({ books: 0, apps: 0, digital: 0, posts: 0, unread: 0, pendingReviews: 0 });
+  const [counts, setCounts] = useState({ books: 0, apps: 0, digital: 0, printables: 0, posts: 0, unread: 0, pendingReviews: 0 });
 
   useEffect(() => {
     (async () => {
-      const [books, apps, digital, posts, messages, pendingReviews] = await Promise.all([
+      const [books, apps, digital, printables, posts, messages, pendingReviews] = await Promise.all([
         base44.entities.Book.list().catch(() => []),
         base44.entities.App.list().catch(() => []),
         base44.entities.DigitalProduct.list().catch(() => []),
+        base44.entities.Printable.list().catch(() => []),
         base44.entities.BlogPost.list().catch(() => []),
         base44.entities.ContactMessage.filter({ isRead: false }).catch(() => []),
         base44.entities.Review.filter({ isApproved: false }).catch(() => []),
@@ -31,6 +33,7 @@ export default function AdminDashboard() {
         books: books.length,
         apps: apps.length,
         digital: digital.length,
+        printables: printables.length,
         posts: posts.length,
         unread: messages.length,
         pendingReviews: pendingReviews.length,
@@ -43,6 +46,7 @@ export default function AdminDashboard() {
     { to: "/Admin/Apps", label: "Apps", value: counts.apps, Icon: Smartphone },
     { to: "/Admin/DigitalProducts", label: "Digital Products", value: counts.digital, Icon: FileText },
     { to: "/Admin/BlogPosts", label: "Blog Posts", value: counts.posts, Icon: Newspaper },
+    { to: "/Admin/Printables", label: "Printables", value: counts.printables, Icon: Printer },
     { to: "/Admin/Messages", label: "Unread Messages", value: counts.unread, Icon: Mail, accent: true },
     { to: "/Admin/Reviews", label: "Pending Reviews", value: counts.pendingReviews, Icon: Star, accent: true },
   ];

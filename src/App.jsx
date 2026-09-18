@@ -11,6 +11,7 @@ import Home from './pages/Home';
 import AppsCatalog from './pages/catalog/AppsCatalog';
 import BooksCatalog from './pages/catalog/BooksCatalog';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
+import PrintablesCatalog from './pages/catalog/PrintablesCatalog';
 import BookDetail from './pages/BookDetail';
 import AppDetail from './pages/AppDetail';
 import BlogList from './pages/BlogList';
@@ -30,6 +31,7 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminBooks from './pages/admin/AdminBooks';
 import AdminApps from './pages/admin/AdminApps';
 import AdminDigitalProducts from './pages/admin/AdminDigitalProducts';
+import AdminPrintables from './pages/admin/AdminPrintables';
 import AdminBlogPosts from './pages/admin/AdminBlogPosts';
 import AdminSite from './pages/admin/AdminSite';
 import AdminMessages from './pages/admin/AdminMessages';
@@ -71,6 +73,7 @@ const AuthenticatedApp = () => {
       <Route path="/Catalog/Books" element={<BooksCatalog />} />
       <Route path="/Catalog/Books/:id" element={<BookDetail />} />
       <Route path="/Catalog/Digital" element={<DigitalCatalog />} />
+      <Route path="/Catalog/Printables" element={<PrintablesCatalog />} />
       <Route path="/Blogs" element={<BlogList />} />
       <Route path="/Blogs/:slug" element={<BlogPost />} />
       <Route path="/About" element={<About />} />
@@ -84,6 +87,7 @@ const AuthenticatedApp = () => {
           <Route path="/Admin/Books" element={<AdminBooks />} />
           <Route path="/Admin/Apps" element={<AdminApps />} />
           <Route path="/Admin/DigitalProducts" element={<AdminDigitalProducts />} />
+          <Route path="/Admin/Printables" element={<AdminPrintables />} />
           <Route path="/Admin/BlogPosts" element={<AdminBlogPosts />} />
           <Route path="/Admin/Messages" element={<AdminMessages />} />
           <Route path="/Admin/Reviews" element={<AdminReviews />} />

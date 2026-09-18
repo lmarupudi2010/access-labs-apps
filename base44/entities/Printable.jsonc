@@ -1,0 +1,44 @@
+{
+  "name": "Printable",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Worksheets",
+        "Activity Sheets",
+        "Coloring Pages",
+        "Planners",
+        "Checklists",
+        "Games",
+        "Other"
+      ]
+    },
+    "ageRange": {
+      "type": "string"
+    },
+    "imageUrl": {
+      "type": "string"
+    },
+    "downloadUrl": {
+      "type": "string"
+    },
+    "sortOrder": {
+      "type": "number",
+      "default": 0
+    },
+    "isPublished": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "title"
+  ]
+}

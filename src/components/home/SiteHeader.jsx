@@ -8,6 +8,7 @@ const nav = [
   { label: "Apps", to: "/Catalog/Apps" },
   { label: "Books", to: "/Catalog/Books" },
   { label: "Digital Products", to: "/Catalog/Digital" },
+  { label: "Printables", to: "/Catalog/Printables" },
   { label: "Blogs", to: "/Blogs" },
   { label: "About Author", to: "/About" },
   { label: "Contact", to: "/Contact" },

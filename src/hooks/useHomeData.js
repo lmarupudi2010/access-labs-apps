@@ -7,6 +7,7 @@ export function useHomeData() {
     apps: [],
     books: [],
     digital: [],
+    printables: [],
     posts: [],
   });
   const [loading, setLoading] = useState(true);
@@ -15,11 +16,12 @@ export function useHomeData() {
     let cancelled = false;
     const safe = (p, fallback) => p.catch(() => fallback);
     (async () => {
-      const [settings, apps, books, digital, posts] = await Promise.all([
+      const [settings, apps, books, digital, printables, posts] = await Promise.all([
         safe(base44.entities.SiteSetting.list(), []),
         safe(base44.entities.App.filter({ featured: true, isPublished: true }, "sortOrder", 50), []),
         safe(base44.entities.Book.filter({ featured: true, isPublished: true }, "sortOrder", 50), []),
         safe(base44.entities.DigitalProduct.filter({ isPublished: true }, "sortOrder", 50), []),
+        safe(base44.entities.Printable.filter({ isPublished: true }, "sortOrder", 50), []),
         safe(base44.entities.BlogPost.filter({ isPublished: true }, "-publishedDate", 50), []),
       ]);
       if (cancelled) return;
@@ -28,6 +30,7 @@ export function useHomeData() {
         apps,
         books,
         digital,
+        printables,
         posts,
       });
       setLoading(false);

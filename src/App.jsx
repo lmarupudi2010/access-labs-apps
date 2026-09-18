@@ -18,6 +18,7 @@ import AppDetail from './pages/AppDetail';
 import BlogList from './pages/BlogList';
 import BlogPost from './pages/BlogPost';
 import About from './pages/About';
+import Author from './pages/Author';
 import Contact from './pages/Contact';
 import SearchResults from './pages/SearchResults';
 import Privacy from './pages/Privacy';
@@ -80,6 +81,7 @@ const AuthenticatedApp = () => {
       <Route path="/Blogs" element={<BlogList />} />
       <Route path="/Blogs/:slug" element={<BlogPost />} />
       <Route path="/About" element={<About />} />
+      <Route path="/Author" element={<Author />} />
       <Route path="/Contact" element={<Contact />} />
       <Route path="/search" element={<SearchResults />} />
       <Route path="/privacy" element={<Privacy />} />

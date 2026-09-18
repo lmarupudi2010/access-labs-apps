@@ -1,0 +1,13 @@
+{
+  "name": "NewsletterSubscriber",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "unique": true
+    }
+  },
+  "required": [
+    "email"
+  ]
+}

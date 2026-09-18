@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ShieldCheck, Facebook, Instagram, Linkedin, Youtube } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
+import NewsletterSignup from "@/components/home/NewsletterSignup";
 
 const columns = [
   {
@@ -81,6 +82,7 @@ export default function SiteFooter({ setting }) {
                 ))}
               </div>
             )}
+            <NewsletterSignup />
           </div>
 
           {columns.map((col) => (

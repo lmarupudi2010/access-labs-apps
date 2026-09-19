@@ -1,11 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Star, Sparkles } from "lucide-react";
-import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
-
-const HERO_PHOTO =
-  "https://media.base44.com/images/public/6aac5b702d3cebcc19353126/d8c6f7b5d_generated_ebcb2266.jpg";
+import HeroSlideshow from "@/components/home/HeroSlideshow";
 
 function renderHeadline(headline, highlight) {
   if (!hasText(headline)) return <span className="text-muted-foreground/40">—</span>;
@@ -33,7 +30,6 @@ function Stat({ value, label }) {
 
 export default function Hero({ setting, apps }) {
   const s = setting || {};
-  const featuredApp = (apps || []).find((a) => a.name === "SafeCircle") || (apps || [])[0];
 
   return (
     <section id="top" className="container-pad mx-auto max-w-pad pt-12 md:pt-20 pb-20 md:pb-28">
@@ -93,42 +89,7 @@ export default function Hero({ setting, apps }) {
 
         {/* Right */}
         <div className="relative animate-fade-up" style={{ animationDelay: "0.1s" }}>
-          <div className="relative rounded-3xl overflow-hidden soft-shadow-lg bg-muted">
-            <Image
-              src={HERO_PHOTO}
-              alt="A family sharing a storybook and tablet in a sunlit home"
-              className="w-full h-[360px] md:h-[480px] object-cover"
-              fittingType="fill"
-            />
-          </div>
-
-          {/* Floating: featured app */}
-          <div className="absolute -left-3 md:-left-6 bottom-8 glass rounded-2xl border border-border/60 soft-shadow p-4 w-56">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="px-2.5 py-1 rounded-full bg-accent text-accent-foreground text-[11px] font-bold uppercase tracking-wide">
-                New Release
-              </span>
-            </div>
-            {featuredApp ? (
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl overflow-hidden bg-muted shrink-0">
-                  {featuredApp.imageUrl ? (
-                    <Image src={featuredApp.imageUrl} alt={featuredApp.name} className="w-full h-full object-cover" fittingType="fill" />
-                  ) : (
-                    <div className="w-full h-full" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="font-bold text-foreground text-sm truncate">{featuredApp.name}</div>
-                  <div className="text-xs text-muted-foreground truncate">
-                    {featuredApp.tagline || "Featured app"}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="text-sm text-muted-foreground/60">No featured app yet</div>
-            )}
-          </div>
+          <HeroSlideshow />
 
           {/* Floating: rating */}
           {hasText(s.statRating) && (

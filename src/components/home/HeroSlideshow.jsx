@@ -100,7 +100,7 @@ export default function HeroSlideshow() {
     return (
       <div className="relative rounded-3xl overflow-hidden soft-shadow-lg bg-muted h-[360px] md:h-[480px]">
         <Image
-          src="https://media.base44.com/images/public/6aac5b702d3cebcc19353126/4d33c9225_generated_image.png"
+          src="https://media.base44.com/images/public/6aac5b702d3cebcc19353126/d8c6f7b5d_generated_ebcb2266.jpg"
           alt="A parent reading a storybook to a child"
           className="w-full h-full object-cover"
           fittingType="fill"

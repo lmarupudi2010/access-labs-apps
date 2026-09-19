@@ -1,9 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
-import { Check, Trash2, RotateCcw, Loader2, Star, BookOpen, Smartphone, FileText } from "lucide-react";
+import { Check, Trash2, RotateCcw, Loader2, Star, BookOpen, Smartphone, FileText, Pencil } from "lucide-react";
 import { format } from "date-fns";
 import { hasText } from "@/lib/homeUtils";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { StarInput } from "@/components/reviews/StarRating";
 
 const TARGET_ICON = { Book: BookOpen, App: Smartphone, Printable: FileText };
 
@@ -13,6 +18,12 @@ export default function AdminReviews() {
   const [names, setNames] = useState({});
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("pending");
+  const [editing, setEditing] = useState(null);
+  const [editRating, setEditRating] = useState(0);
+  const [editName, setEditName] = useState("");
+  const [editTitle, setEditTitle] = useState("");
+  const [editBody, setEditBody] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const fetchAll = async () => {
     setLoading(true);
@@ -71,6 +82,45 @@ export default function AdminReviews() {
       setReviews((p) => p.map((x) => (x.id === r.id ? { ...x, isApproved: false } : x)));
     } catch (e) {
       toast({ title: "Failed", description: e.message, variant: "destructive" });
+    }
+  };
+
+  const openEdit = (r) => {
+    setEditing(r);
+    setEditRating(r.rating || 0);
+    setEditName(r.reviewerName || "");
+    setEditTitle(r.title || "");
+    setEditBody(r.body || "");
+  };
+
+  const closeEdit = () => setEditing(null);
+
+  const saveEdit = async () => {
+    if (!editing) return;
+    if (!editName.trim()) {
+      toast({ title: "Name is required", variant: "destructive" });
+      return;
+    }
+    if (!editRating) {
+      toast({ title: "Rating is required", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    try {
+      const updates = {
+        rating: editRating,
+        reviewerName: editName.trim(),
+        title: editTitle.trim(),
+        body: editBody.trim(),
+      };
+      await base44.entities.Review.update(editing.id, updates);
+      toast({ title: "Review updated" });
+      setReviews((p) => p.map((x) => (x.id === editing.id ? { ...x, ...updates } : x)));
+      setEditing(null);
+    } catch (e) {
+      toast({ title: "Failed to update", description: e.message, variant: "destructive" });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -139,6 +189,14 @@ export default function AdminReviews() {
                       {tab === "pending" ? (
                         <>
                           <button
+                            onClick={() => openEdit(r)}
+                            className="p-2 rounded-lg hover:bg-muted text-foreground/70"
+                            aria-label="Edit"
+                            title="Edit before approving"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
                             onClick={() => approve(r)}
                             className="p-2 rounded-lg hover:bg-muted text-primary"
                             aria-label="Approve"
@@ -183,6 +241,56 @@ export default function AdminReviews() {
           </div>
         )}
       </div>
+
+      <Dialog open={!!editing} onOpenChange={(o) => !o && closeEdit()}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit review</DialogTitle>
+          </DialogHeader>
+          {editing && (
+            <div className="space-y-4">
+              <div className="text-sm text-muted-foreground">
+                For: <span className="font-semibold text-foreground">{names[editing.targetId] || editing.targetType}</span>
+              </div>
+              <div>
+                <Label className="text-sm font-medium">Rating</Label>
+                <div className="mt-1.5">
+                  <StarInput value={editRating} onChange={setEditRating} />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="ed-name" className="text-sm font-medium">Name</Label>
+                <Input id="ed-name" value={editName} onChange={(e) => setEditName(e.target.value)} className="mt-1.5" />
+              </div>
+              <div>
+                <Label htmlFor="ed-title" className="text-sm font-medium">Title</Label>
+                <Input id="ed-title" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className="mt-1.5" />
+              </div>
+              <div>
+                <Label htmlFor="ed-body" className="text-sm font-medium">Review</Label>
+                <Textarea id="ed-body" value={editBody} onChange={(e) => setEditBody(e.target.value)} rows={4} className="mt-1.5" />
+              </div>
+            </div>
+          )}
+          <DialogFooter className="gap-2">
+            <button
+              type="button"
+              onClick={closeEdit}
+              className="px-4 py-2 rounded-xl text-sm font-semibold bg-card border border-border text-foreground/70 hover:bg-muted"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={saveEdit}
+              disabled={saving}
+              className="px-4 py-2 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+            >
+              {saving ? "Saving..." : "Save"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

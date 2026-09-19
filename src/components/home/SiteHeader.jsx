@@ -29,7 +29,7 @@ export default function SiteHeader() {
   const navigate = useNavigate();
   const items = isAuthenticated
     ? [...nav.slice(0, 8), { label: "Library", to: "/Library" }, ...nav.slice(8), { label: "Admin", to: "/Admin" }]
-    : nav;
+    : [...nav, { label: "Sign In", to: "/login" }];
 
   const submitSearch = (e) => {
     e.preventDefault();

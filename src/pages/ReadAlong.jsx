@@ -9,6 +9,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { hasText } from "@/lib/homeUtils";
 import { isHttpUrl } from "@/lib/sanitize";
 import PageReader from "@/components/reader/PageReader";
+import { fetchReadAlongUrl } from "@/lib/readAlongToken";
 
 // Orchestrator for the read-along experience. It NEVER mounts the page reader
 // (which renders protected text) until access is confirmed server-side.
@@ -45,10 +46,20 @@ export default function ReadAlong() {
           return;
         }
         setBook(data.book);
-        // External illustrated edition -> redirect everyone, as in Phase 1.
+        // External illustrated edition -> mint a gated token; if not entitled,
+        // stay on this book's locked detail (never bounce away).
         if (isHttpUrl(data.book.readAlongUrl)) {
-          window.location.href = data.book.readAlongUrl;
-          setStatus("redirecting");
+          try {
+            const url = await fetchReadAlongUrl(bookId);
+            if (cancelled) return;
+            window.location.href = url;
+            setStatus("redirecting");
+          } catch {
+            if (!cancelled) {
+              setLockReason("no_entitlement");
+              setStatus("locked");
+            }
+          }
           return;
         }
         if (!data.hasAccess) {

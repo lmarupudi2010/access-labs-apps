@@ -56,7 +56,7 @@ export default function BookCard({ book }) {
           )}
         </div>
         <div className="mt-3">
-          <ReadAlongButton bookId={book.id} readAlongUrl={book.readAlongUrl} compact />
+          <ReadAlongButton bookId={book.id} compact />
         </div>
       </div>
     </article>

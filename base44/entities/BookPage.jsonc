@@ -24,6 +24,10 @@
     "wordTimings": {
       "type": "string"
     },
+    "readerHtml": {
+      "type": "string",
+      "format": "long"
+    },
     "isPublished": {
       "type": "boolean",
       "default": true

@@ -6,22 +6,20 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
-import { hasText } from "@/lib/homeUtils";
-import { isHttpUrl } from "@/lib/sanitize";
 import PageReader from "@/components/reader/PageReader";
-import { fetchReadAlongUrl } from "@/lib/readAlongToken";
+import HtmlReader from "@/components/reader/HtmlReader";
 
-// Orchestrator for the read-along experience. It NEVER mounts the page reader
-// (which renders protected text) until access is confirmed server-side.
-// Flow: verifyBookAccess (public metadata + access) -> redirect to external
-// illustrated edition, locked state, or getBookReaderContent -> PageReader.
+// Orchestrator for the read-along experience. It NEVER mounts the reader
+// (which renders protected text/HTML) until access is confirmed server-side.
+// Flow: verifyBookAccess (public metadata + access) -> locked state, or
+// getBookReaderContent -> HtmlReader (per-story HTML) or PageReader (fallback).
 export default function ReadAlong() {
   const { bookId } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();
   const { isAuthenticated, user } = useAuth();
   const [book, setBook] = useState(null);
   const [content, setContent] = useState(null);
-  const [status, setStatus] = useState("loading"); // loading | checking | ready | locked | notfound | redirecting
+  const [status, setStatus] = useState("loading"); // loading | checking | ready | locked | notfound
   const [lockReason, setLockReason] = useState(null);
   const [initialPage, setInitialPage] = useState(1);
 
@@ -46,22 +44,6 @@ export default function ReadAlong() {
           return;
         }
         setBook(data.book);
-        // External illustrated edition -> mint a gated token; if not entitled,
-        // stay on this book's locked detail (never bounce away).
-        if (isHttpUrl(data.book.readAlongUrl)) {
-          try {
-            const url = await fetchReadAlongUrl(bookId);
-            if (cancelled) return;
-            window.location.href = url;
-            setStatus("redirecting");
-          } catch {
-            if (!cancelled) {
-              setLockReason("no_entitlement");
-              setStatus("locked");
-            }
-          }
-          return;
-        }
         if (!data.hasAccess) {
           setLockReason(data.reason || "no_access");
           setStatus("locked");
@@ -119,7 +101,7 @@ export default function ReadAlong() {
     };
   }, [status, bookId, isAuthenticated]);
 
-  if (settingLoading || status === "loading" || status === "checking" || status === "redirecting") {
+  if (settingLoading || status === "loading" || status === "checking") {
     return <PageLoader />;
   }
 
@@ -170,16 +152,20 @@ export default function ReadAlong() {
     );
   }
 
-  // ready — mount the focused page-by-page reader with protected content.
+  // ready — embedded per-story HTML reader if present, else page-by-page fallback.
+  const backToBook = () => {
+    window.location.href = `/Catalog/Books/${book.id}`;
+  };
+  if (content && content.readerHtml) {
+    return <HtmlReader book={book} readerHtml={content.readerHtml} onExit={backToBook} />;
+  }
   return (
     <PageReader
       book={book}
       content={content}
       userId={user?.id}
       initialPage={initialPage}
-      onExit={() => {
-        window.location.href = `/Catalog/Books/${book.id}`;
-      }}
+      onExit={backToBook}
     />
   );
 }

@@ -22,9 +22,14 @@ export default async function(req) {
     } catch {
       /* no pages yet */
     }
+    // A book may ship a single self-contained HTML reader (one BookPage,
+    // pageNumber 0, with readerHtml). Return it verbatim so the client can
+    // render it in a sandboxed iframe; falls back to page-by-page otherwise.
+    const htmlPage = pages.find((p) => p.readerHtml) || null;
     return Response.json({
       hasAccess: true,
       accessType: access.accessType,
+      readerHtml: htmlPage ? htmlPage.readerHtml : null,
       book: {
         id: book.id,
         title: book.title,

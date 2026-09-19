@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Headphones, Lock, Sparkles, ExternalLink, Loader2, CreditCard, Crown } from "lucide-react";
+import { Headphones, Lock, Loader2, CreditCard, Crown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
-import { hasText } from "@/lib/homeUtils";
-import { isHttpUrl } from "@/lib/sanitize";
 import { useToast } from "@/components/ui/use-toast";
-import { fetchReadAlongUrl } from "@/lib/readAlongToken";
 
 // Read-Along access control for the book detail page. Checks entitlement
 // server-side via verifyBookAccess and shows the right state:
@@ -20,11 +17,9 @@ export default function ReadAlongAccess({ book }) {
   const [state, setState] = useState("checking"); // checking | accessible | locked | disabled
   const [lockReason, setLockReason] = useState(null);
   const [checkoutLoading, setCheckoutLoading] = useState(null); // 'buy' | 'subscribe' | null
-  const [tokenLoading, setTokenLoading] = useState(false);
 
   useEffect(() => {
     if (!book) return;
-    if (isHttpUrl(book.readAlongUrl)) return; // external — rendered below, no check needed
     if (book.readAlongEnabled === false) {
       setState("disabled");
       return;
@@ -67,35 +62,6 @@ export default function ReadAlongAccess({ book }) {
       setCheckoutLoading(null);
     }
   };
-
-  // External illustrated edition — mint a gated token, then open the signed URL.
-  const openExternal = async () => {
-    setTokenLoading(true);
-    try {
-      const url = await fetchReadAlongUrl(book.id);
-      window.open(url, "_blank", "noopener,noreferrer");
-    } catch (e) {
-      toast({
-        title: e && e.message === "no_entitlement" ? "Sign in or unlock this book to read along" : "Couldn't open read-along",
-        variant: "destructive",
-      });
-    } finally {
-      setTokenLoading(false);
-    }
-  };
-  if (isHttpUrl(book.readAlongUrl)) {
-    return (
-      <button
-        type="button"
-        onClick={openExternal}
-        disabled={tokenLoading}
-        className="inline-flex items-center gap-2 px-5 py-3 bg-accent text-accent-foreground font-semibold rounded-xl hover:bg-accent/90 soft-shadow disabled:opacity-60"
-      >
-        {tokenLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Sparkles className="w-5 h-5" />}
-        Read Along — Illustrated <ExternalLink className="w-4 h-4 opacity-70" />
-      </button>
-    );
-  }
 
   if (state === "checking") {
     return (

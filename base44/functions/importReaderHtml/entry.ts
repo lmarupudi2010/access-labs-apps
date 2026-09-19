@@ -1,9 +1,14 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 
+const MAX_CHUNK = 19000;
+
 // One-time import of per-story self-contained reader HTML payloads.
-// Accepts a short-lived signed URL to a private JSON bundle, upserts ONE
-// BookPage (pageNumber: 0, readerHtml) per book, and never touches other
-// BookPage records. Admin-only. Nothing is stored from the URL itself.
+// v2 chunked contract: { version: 2, chunked: true, books: [{ bookId, title,
+// slug, chunks: [c1, c2, ...] }] }. Chunk k (1-based) lands on BookPage
+// pageNumber = (k==1 ? 0 : -(k-1)) — i.e. 0, -1, -2, ... Stale pageNumber < 0
+// records for each book are deleted before writing so re-imports leave no
+// orphans. Per-page text records (pageNumber >= 1) are never touched. Chunks
+// are stored verbatim (never truncated); an oversize chunk fails the book.
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -35,13 +40,13 @@ export default async function(req) {
     const allBooks = await base44.asServiceRole.entities.Book.list(null, 500);
     const validBookIds = new Set(allBooks.map((b) => b.id));
 
-    let processed = 0, created = 0, updated = 0, failed = 0;
+    let processed = 0, created = 0, updated = 0, deletedChunks = 0, failed = 0;
     const failures = [];
 
     for (const entry of bundle.books) {
       processed++;
       const bookId = entry && entry.bookId;
-      const html = entry && entry.html;
+      const chunks = entry && entry.chunks;
       if (!bookId || typeof bookId !== 'string') {
         failed++; failures.push({ index: processed - 1, reason: 'missing_bookId' });
         continue;
@@ -50,23 +55,58 @@ export default async function(req) {
         failed++; failures.push({ bookId, title: entry.title, reason: 'book_not_found' });
         continue;
       }
-      if (typeof html !== 'string' || html.length === 0) {
-        failed++; failures.push({ bookId, title: entry.title, reason: 'empty_html' });
+      if (!Array.isArray(chunks) || chunks.length === 0) {
+        failed++; failures.push({ bookId, title: entry.title, reason: 'no_chunks' });
         continue;
       }
+      // Validate chunk sizes — never truncate; fail the book instead.
+      let badChunk = null;
+      for (let i = 0; i < chunks.length; i++) {
+        if (typeof chunks[i] !== 'string' || chunks[i].length === 0) {
+          badChunk = { index: i, reason: 'empty_or_non_string_chunk' }; break;
+        }
+        if (chunks[i].length > MAX_CHUNK) {
+          badChunk = { index: i, len: chunks[i].length, reason: 'chunk_exceeds_limit' }; break;
+        }
+      }
+      if (badChunk) {
+        failed++; failures.push({ bookId, title: entry.title, reason: badChunk.reason, detail: badChunk });
+        continue;
+      }
+
       try {
-        // Upsert the single pageNumber:0 reader record for this book.
+        // 1. Delete existing chunk records (pageNumber < 0) for this book so
+        //    re-imports never leave stale chunks behind.
+        const stale = await base44.asServiceRole.entities.BookPage.filter(
+          { bookId, pageNumber: { $lt: 0 } }
+        );
+        if (stale && stale.length > 0) {
+          await base44.asServiceRole.entities.BookPage.deleteMany(
+            { bookId, pageNumber: { $lt: 0 } }
+          );
+          deletedChunks += stale.length;
+        }
+
+        // 2. Upsert chunk 0 -> pageNumber 0.
         const existing = await base44.asServiceRole.entities.BookPage.filter(
           { bookId, pageNumber: 0 }, null, 1
         );
         if (existing && existing.length > 0) {
           await base44.asServiceRole.entities.BookPage.update(existing[0].id, {
-            readerHtml: html, isPublished: true,
+            readerHtml: chunks[0], isPublished: true,
           });
           updated++;
         } else {
           await base44.asServiceRole.entities.BookPage.create({
-            bookId, pageNumber: 0, readerHtml: html, isPublished: true,
+            bookId, pageNumber: 0, readerHtml: chunks[0], isPublished: true,
+          });
+          created++;
+        }
+
+        // 3. Additional chunks -> pageNumber -1, -2, ...
+        for (let i = 1; i < chunks.length; i++) {
+          await base44.asServiceRole.entities.BookPage.create({
+            bookId, pageNumber: -i, readerHtml: chunks[i], isPublished: true,
           });
           created++;
         }
@@ -80,10 +120,11 @@ export default async function(req) {
       processed,
       created,
       updated,
+      deletedChunks,
       failed,
       failures,
       version: bundle.version || null,
-      generated: bundle.generated || null,
+      chunked: bundle.chunked || false,
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

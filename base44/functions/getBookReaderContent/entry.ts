@@ -22,14 +22,18 @@ export default async function(req) {
     } catch {
       /* no pages yet */
     }
-    // A book may ship a single self-contained HTML reader (one BookPage,
-    // pageNumber 0, with readerHtml). Return it verbatim so the client can
-    // render it in a sandboxed iframe; falls back to page-by-page otherwise.
-    const htmlPage = pages.find((p) => p.readerHtml) || null;
+    // A book may ship a self-contained HTML reader split across chunk records
+    // (pageNumber 0, -1, -2, ... with readerHtml). Concatenate in order
+    // 0, -1, -2, ... (descending pageNumber) so chunk 0 leads; single-chunk
+    // books are identical to before. Falls back to page-by-page otherwise.
+    const chunkPages = pages
+      .filter((p) => p.readerHtml && (p.pageNumber || 0) <= 0)
+      .sort((a, b) => (b.pageNumber || 0) - (a.pageNumber || 0));
+    const readerHtml = chunkPages.length ? chunkPages.map((p) => p.readerHtml).join('') : null;
     return Response.json({
       hasAccess: true,
       accessType: access.accessType,
-      readerHtml: htmlPage ? htmlPage.readerHtml : null,
+      readerHtml,
       book: {
         id: book.id,
         title: book.title,

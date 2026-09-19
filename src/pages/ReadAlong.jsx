@@ -1,0 +1,271 @@
+import React, { useEffect, useRef, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { ArrowLeft, Play, Pause, Square, BookOpen, Gauge } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useSiteSetting } from "@/hooks/useSiteSetting";
+import PageShell from "@/components/layout/PageShell";
+import PageLoader from "@/components/layout/PageLoader";
+import { Image } from "@/components/ui/image";
+import { hasText } from "@/lib/homeUtils";
+
+const SPEEDS = [
+  { key: "slow", label: "Slow", rate: 0.7 },
+  { key: "normal", label: "Normal", rate: 1 },
+  { key: "fast", label: "Fast", rate: 1.4 },
+];
+
+const isUrl = (s) => typeof s === "string" && /^https?:\/\//.test(s.trim());
+
+export default function ReadAlong() {
+  const { bookId } = useParams();
+  const { setting, loading: settingLoading } = useSiteSetting();
+  const [book, setBook] = useState(null);
+  const [status, setStatus] = useState("loading");
+  const [storyHtml, setStoryHtml] = useState(null);
+  const [storyLoading, setStoryLoading] = useState(false);
+  const [speed, setSpeed] = useState("normal");
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+
+  const storyRef = useRef(null);
+  const chunksRef = useRef([]);
+  const speedRef = useRef("normal");
+  const currentIndexRef = useRef(-1);
+  const stoppedRef = useRef(true);
+
+  const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+
+  // Fetch the book record.
+  useEffect(() => {
+    let cancelled = false;
+    setStatus("loading");
+    (async () => {
+      try {
+        const b = await base44.entities.Book.get(bookId);
+        if (cancelled) return;
+        if (!b || !b.isPublished) { setStatus("notfound"); return; }
+        setBook(b);
+        setStatus("found");
+      } catch {
+        if (!cancelled) setStatus("notfound");
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [bookId]);
+
+  // Resolve story HTML (inline for most books; fetched for the URL-hosted anthology).
+  useEffect(() => {
+    if (!book) return;
+    if (!hasText(book.storyText)) { setStoryHtml(""); return; }
+    if (!isUrl(book.storyText)) { setStoryHtml(book.storyText); return; }
+    let cancelled = false;
+    setStoryLoading(true);
+    (async () => {
+      try {
+        const res = await fetch(book.storyText);
+        const html = await res.text();
+        if (!cancelled) setStoryHtml(html);
+      } catch {
+        if (!cancelled) setStoryHtml("<p>This story could not be loaded.</p>");
+      } finally {
+        if (!cancelled) setStoryLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [book]);
+
+  // Collect speakable chunks once the story is in the DOM.
+  useEffect(() => {
+    if (!storyRef.current || !storyHtml) { chunksRef.current = []; return; }
+    chunksRef.current = Array.from(storyRef.current.querySelectorAll("p, h2, h3, li"));
+    chunksRef.current.forEach((n) => n.classList.remove("read-along-active"));
+    setActiveIndex(-1);
+    currentIndexRef.current = -1;
+  }, [storyHtml]);
+
+  // Stop any speech when leaving the page.
+  useEffect(() => {
+    return () => {
+      if (ttsSupported) window.speechSynthesis.cancel();
+    };
+  }, [ttsSupported]);
+
+  const highlight = (index) => {
+    chunksRef.current.forEach((n, i) => n.classList.toggle("read-along-active", i === index));
+    setActiveIndex(index);
+    currentIndexRef.current = index;
+    const node = chunksRef.current[index];
+    if (node && index >= 0) node.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const speakFrom = (index) => {
+    if (!ttsSupported) return;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const chunks = chunksRef.current;
+    if (!chunks.length || index >= chunks.length) {
+      highlight(-1);
+      setIsPlaying(false);
+      setIsPaused(false);
+      return;
+    }
+    stoppedRef.current = false;
+    highlight(index);
+    const u = new SpeechSynthesisUtterance(chunks[index].textContent.trim());
+    u.rate = SPEEDS.find((s) => s.key === speedRef.current)?.rate ?? 1;
+    u.onend = () => {
+      if (stoppedRef.current) return;
+      const next = currentIndexRef.current + 1;
+      if (next < chunksRef.current.length) {
+        speakFrom(next);
+      } else {
+        highlight(-1);
+        setIsPlaying(false);
+        setIsPaused(false);
+      }
+    };
+    u.onerror = () => {
+      setIsPlaying(false);
+      setIsPaused(false);
+    };
+    synth.speak(u);
+  };
+
+  const handlePlayPause = () => {
+    if (!ttsSupported) return;
+    const synth = window.speechSynthesis;
+    if (isPlaying) {
+      synth.pause();
+      setIsPlaying(false);
+      setIsPaused(true);
+      return;
+    }
+    if (isPaused) {
+      synth.resume();
+      setIsPaused(false);
+      setIsPlaying(true);
+      return;
+    }
+    setIsPlaying(true);
+    setIsPaused(false);
+    speakFrom(currentIndexRef.current >= 0 ? currentIndexRef.current : 0);
+  };
+
+  const handleStop = () => {
+    if (!ttsSupported) return;
+    stoppedRef.current = true;
+    window.speechSynthesis.cancel();
+    setIsPlaying(false);
+    setIsPaused(false);
+    highlight(-1);
+  };
+
+  const handleSpeed = (key) => {
+    speedRef.current = key;
+    setSpeed(key);
+    if (isPlaying || isPaused) {
+      setIsPaused(false);
+      setIsPlaying(true);
+      speakFrom(currentIndexRef.current >= 0 ? currentIndexRef.current : 0);
+    }
+  };
+
+  if (settingLoading || status === "loading") return <PageLoader />;
+
+  return (
+    <PageShell setting={setting}>
+      <article className="container-pad mx-auto max-w-3xl py-8">
+        <Link
+          to={book ? `/Catalog/Books/${book.id}` : "/Catalog/Books"}
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary mb-6"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to book
+        </Link>
+
+        {status === "notfound" || !book ? (
+          <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+            <h1 className="text-2xl font-extrabold text-foreground">Book not found</h1>
+            <Link to="/Catalog/Books" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+              <ArrowLeft className="w-4 h-4" /> Back to books
+            </Link>
+          </div>
+        ) : (
+          <>
+            <header className="flex items-center gap-4 mb-6">
+              <div className="w-20 h-28 rounded-xl overflow-hidden bg-muted soft-shadow shrink-0">
+                {book.coverImageUrl ? (
+                  <Image src={book.coverImageUrl} alt={book.title} className="w-full h-full object-cover" fittingType="fill" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
+                    <BookOpen className="w-7 h-7" strokeWidth={1.5} />
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0">
+                {hasText(book.category) && (
+                  <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary mb-1.5">
+                    {book.category}
+                  </span>
+                )}
+                <h1 className="text-2xl md:text-3xl font-extrabold text-foreground leading-tight">{book.title}</h1>
+                {hasText(book.author) && <p className="text-sm text-muted-foreground mt-1">by {book.author}</p>}
+              </div>
+            </header>
+
+            <div className="sticky top-16 md:top-20 z-40 mb-6 rounded-2xl glass border border-border soft-shadow p-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handlePlayPause}
+                disabled={!ttsSupported || storyLoading}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+                {isPlaying ? "Pause" : isPaused ? "Resume" : "Play"}
+              </button>
+              <button
+                type="button"
+                onClick={handleStop}
+                disabled={!ttsSupported || (!isPlaying && !isPaused)}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Square className="w-4 h-4" /> Stop
+              </button>
+              <div className="flex items-center gap-1.5 ml-auto">
+                <Gauge className="w-4 h-4 text-muted-foreground" />
+                <div className="flex rounded-lg bg-muted p-0.5">
+                  {SPEEDS.map((s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => handleSpeed(s.key)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                        speed === s.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {!ttsSupported && (
+              <p className="text-sm text-muted-foreground mb-6">
+                Audio read-aloud isn't supported in this browser, but you can read the story below.
+              </p>
+            )}
+
+            {storyLoading ? (
+              <p className="text-muted-foreground">Loading story…</p>
+            ) : storyHtml ? (
+              <div ref={storyRef} className="rich-body" dangerouslySetInnerHTML={{ __html: storyHtml }} />
+            ) : (
+              <p className="text-muted-foreground">The story for this book is not available yet.</p>
+            )}
+          </>
+        )}
+      </article>
+    </PageShell>
+  );
+}

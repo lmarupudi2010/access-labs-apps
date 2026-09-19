@@ -118,7 +118,7 @@ export default function BookDetail() {
                       Listing coming soon
                     </span>
                   )}
-                  <ReadAlongButton readAlongUrl={book.readAlongUrl} />
+                  <ReadAlongButton bookId={book.id} readAlongUrl={book.readAlongUrl} />
                 </div>
               </div>
             </div>

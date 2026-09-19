@@ -3,6 +3,7 @@ import { BookOpen } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import ReadAlongButton from "@/components/shared/ReadAlongButton";
 
 export default function BookCard({ book }) {
   return (
@@ -53,6 +54,9 @@ export default function BookCard({ book }) {
               </span>
             </div>
           )}
+        </div>
+        <div className="mt-3">
+          <ReadAlongButton bookId={book.id} readAlongUrl={book.readAlongUrl} compact />
         </div>
       </div>
     </article>

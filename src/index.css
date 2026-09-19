@@ -85,4 +85,12 @@
   .rich-body img { border-radius: 1rem; margin: 1.5rem 0; max-width: 100%; }
   .rich-body blockquote { border-left: 4px solid hsl(var(--border)); padding-left: 1rem; font-style: italic; margin: 1rem 0; color: hsl(var(--muted-foreground)); }
   .rich-body strong { font-weight: 700; }
+  .read-along-active {
+    background: hsl(var(--accent) / 0.18);
+    border-radius: 0.5rem;
+    box-shadow: inset 3px 0 0 hsl(var(--accent));
+    margin-left: -0.5rem;
+    padding-left: 0.5rem;
+    transition: background 0.2s ease;
+  }
 }

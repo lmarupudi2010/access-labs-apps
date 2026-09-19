@@ -1,0 +1,65 @@
+{
+  "name": "BookEntitlement",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string"
+    },
+    "bookId": {
+      "type": "string"
+    },
+    "accessType": {
+      "type": "string",
+      "enum": [
+        "purchase",
+        "subscription"
+      ]
+    },
+    "purchaseId": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "refunded",
+        "expired"
+      ],
+      "default": "active"
+    },
+    "purchaseDate": {
+      "type": "string"
+    },
+    "accessExpiration": {
+      "type": "string"
+    },
+    "subscriptionId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "userId",
+    "bookId",
+    "accessType"
+  ],
+  "rls": {
+    "read": {
+      "data.userId": "{{user.id}}"
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

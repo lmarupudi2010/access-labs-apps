@@ -1,0 +1,58 @@
+{
+  "name": "BookPage",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "string"
+    },
+    "pageNumber": {
+      "type": "number"
+    },
+    "pageText": {
+      "type": "string",
+      "format": "rich"
+    },
+    "illustrationUrl": {
+      "type": "string"
+    },
+    "narrationUrl": {
+      "type": "string"
+    },
+    "sentenceTimings": {
+      "type": "string"
+    },
+    "wordTimings": {
+      "type": "string"
+    },
+    "isPublished": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "bookId",
+    "pageNumber"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

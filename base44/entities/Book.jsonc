@@ -9,6 +9,9 @@
       "type": "string",
       "default": "Namu Marupudi"
     },
+    "description": {
+      "type": "string"
+    },
     "themes": {
       "type": "string"
     },
@@ -66,6 +69,17 @@
       "items": {
         "type": "string"
       }
+    },
+    "pageCount": {
+      "type": "number"
+    },
+    "subscriptionEligible": {
+      "type": "boolean",
+      "default": true
+    },
+    "readAlongEnabled": {
+      "type": "boolean",
+      "default": true
     }
   },
   "required": [

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Play, Pause, Square, BookOpen, Gauge } from "lucide-react";
+import { ArrowLeft, Play, Pause, Square, BookOpen, Gauge, Lock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
+import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
@@ -19,8 +20,12 @@ const isUrl = (s) => typeof s === "string" && /^https?:\/\//.test(s.trim());
 export default function ReadAlong() {
   const { bookId } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();
+  const { isAuthenticated } = useAuth();
   const [book, setBook] = useState(null);
+  // loading -> checking -> ready | locked | notfound | redirecting
   const [status, setStatus] = useState("loading");
+  const [lockReason, setLockReason] = useState(null);
+  const [content, setContent] = useState(null);
   const [storyHtml, setStoryHtml] = useState(null);
   const [storyLoading, setStoryLoading] = useState(false);
   const [speed, setSpeed] = useState("normal");
@@ -36,7 +41,7 @@ export default function ReadAlong() {
 
   const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
 
-  // Fetch the book record.
+  // 1. Fetch public book metadata; redirect to the external illustrated edition if present.
   useEffect(() => {
     let cancelled = false;
     setStatus("loading");
@@ -44,26 +49,80 @@ export default function ReadAlong() {
       try {
         const b = await base44.entities.Book.get(bookId);
         if (cancelled) return;
-        if (!b || !b.isPublished) { setStatus("notfound"); return; }
+        if (!b || !b.isPublished) {
+          setStatus("notfound");
+          return;
+        }
         setBook(b);
-        setStatus("found");
+        if (hasText(b.readAlongUrl)) {
+          window.location.href = b.readAlongUrl;
+          setStatus("redirecting");
+          return;
+        }
+        setStatus("checking");
       } catch {
         if (!cancelled) setStatus("notfound");
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [bookId]);
 
-  // Resolve story HTML (inline for most books; fetched for the URL-hosted anthology).
+  // 2. Entitlement check + load protected content ONLY through the backend function.
   useEffect(() => {
-    if (!book) return;
-    if (!hasText(book.storyText)) { setStoryHtml(""); return; }
-    if (!isUrl(book.storyText)) { setStoryHtml(book.storyText); return; }
+    if (!book || hasText(book.readAlongUrl)) return;
+    let cancelled = false;
+    (async () => {
+      const attempt = async () => {
+        try {
+          const r = await base44.functions.invoke("getBookReaderContent", { bookId });
+          return { data: r.data, status: r.status };
+        } catch (e) {
+          return { data: e && e.response && e.response.data, status: (e && e.response && e.response.status) || 0 };
+        }
+      };
+      let res = await attempt();
+      // Retry once shortly after checkout — the webhook may still be processing.
+      if ((!res.data || !res.data.hasAccess) && isAuthenticated && res.data && res.data.reason === "no_entitlement") {
+        await new Promise((r) => setTimeout(r, 2000));
+        if (cancelled) return;
+        res = await attempt();
+      }
+      if (cancelled) return;
+      if (res.data && res.data.hasAccess) {
+        setContent(res.data);
+        setStatus("ready");
+      } else {
+        setLockReason((res.data && res.data.reason) || "no_access");
+        setStatus("locked");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [book, bookId, isAuthenticated]);
+
+  // 3. Resolve story HTML from the protected content.
+  useEffect(() => {
+    if (!content) {
+      setStoryHtml(null);
+      return;
+    }
+    const st = (content.book && content.book.storyText) || "";
+    if (!hasText(st)) {
+      setStoryHtml("");
+      return;
+    }
+    if (!isUrl(st)) {
+      setStoryHtml(st);
+      return;
+    }
     let cancelled = false;
     setStoryLoading(true);
     (async () => {
       try {
-        const res = await fetch(book.storyText);
+        const res = await fetch(st);
         const html = await res.text();
         if (!cancelled) setStoryHtml(html);
       } catch {
@@ -72,12 +131,17 @@ export default function ReadAlong() {
         if (!cancelled) setStoryLoading(false);
       }
     })();
-    return () => { cancelled = true; };
-  }, [book]);
+    return () => {
+      cancelled = true;
+    };
+  }, [content]);
 
   // Collect speakable chunks once the story is in the DOM.
   useEffect(() => {
-    if (!storyRef.current || !storyHtml) { chunksRef.current = []; return; }
+    if (!storyRef.current || !storyHtml) {
+      chunksRef.current = [];
+      return;
+    }
     chunksRef.current = Array.from(storyRef.current.querySelectorAll("p, h2, h3, li"));
     chunksRef.current.forEach((n) => n.classList.remove("read-along-active"));
     setActiveIndex(-1);
@@ -171,7 +235,41 @@ export default function ReadAlong() {
     }
   };
 
-  if (settingLoading || status === "loading") return <PageLoader />;
+  if (settingLoading || status === "loading" || status === "checking" || status === "redirecting") return <PageLoader />;
+
+  if (status === "locked") {
+    return (
+      <PageShell setting={setting}>
+        <div className="container-pad mx-auto max-w-xl py-16 text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted text-muted-foreground mb-5">
+            <Lock className="w-8 h-8" strokeWidth={1.5} />
+          </div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-foreground">This story is locked</h1>
+          <p className="mt-2 text-muted-foreground">
+            {lockReason === "auth_required"
+              ? "Sign in to access your library."
+              : "Buy this book or subscribe to unlock the read-along experience."}
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to={book ? `/Catalog/Books/${book.id}` : "/Catalog/Books"}
+              className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+            >
+              {book ? "Unlock this book" : "Browse books"}
+            </Link>
+            {!isAuthenticated && (
+              <Link
+                to="/login"
+                className="px-5 py-3 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors"
+              >
+                Sign in
+              </Link>
+            )}
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell setting={setting}>

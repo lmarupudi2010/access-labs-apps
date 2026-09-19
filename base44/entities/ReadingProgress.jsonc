@@ -1,0 +1,55 @@
+{
+  "name": "ReadingProgress",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string"
+    },
+    "bookId": {
+      "type": "string"
+    },
+    "currentPage": {
+      "type": "number",
+      "default": 1
+    },
+    "highestPage": {
+      "type": "number",
+      "default": 1
+    },
+    "completionPct": {
+      "type": "number",
+      "default": 0
+    },
+    "startedAt": {
+      "type": "string"
+    },
+    "lastReadAt": {
+      "type": "string"
+    },
+    "completedAt": {
+      "type": "string"
+    },
+    "totalReadingMin": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "userId",
+    "bookId"
+  ],
+  "rls": {
+    "read": {
+      "data.userId": "{{user.id}}"
+    },
+    "create": {
+      "data.userId": "{{user.id}}"
+    },
+    "update": {
+      "data.userId": "{{user.id}}"
+    },
+    "delete": {
+      "data.userId": "{{user.id}}"
+    }
+  }
+}

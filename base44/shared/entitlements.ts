@@ -1,0 +1,59 @@
+// Shared entitlement check used by verifyBookAccess and getBookReaderContent.
+// `base44` is a user-scoped client (createClientFromRequest). `user` may be null (guest).
+// BookEntitlement / UserSubscription reads are RLS-scoped to the user, so a guest
+// (no user.id) naturally gets no records.
+
+export async function checkBookAccess(base44, user, bookId) {
+  let book;
+  try {
+    book = await base44.entities.Book.get(bookId);
+  } catch {
+    return { hasAccess: false, accessType: null, reason: "not_found", book: null };
+  }
+  if (!book || !book.isPublished) {
+    return { hasAccess: false, accessType: null, reason: "not_found", book: book || null };
+  }
+  if (book.readAlongEnabled === false) {
+    return { hasAccess: false, accessType: null, reason: "read_along_disabled", book };
+  }
+  // Free books are open to everyone, including guests.
+  if (book.isFree) {
+    return { hasAccess: true, accessType: "free", reason: "free_book", book };
+  }
+  // Non-free books require an authenticated user.
+  if (!user) {
+    return { hasAccess: false, accessType: null, reason: "auth_required", book };
+  }
+  // (a) Active purchase entitlement for this book.
+  try {
+    const entitlements = await base44.entities.BookEntitlement.filter({
+      userId: user.id,
+      bookId,
+      status: "active",
+    });
+    if (entitlements && entitlements.length > 0) {
+      return { hasAccess: true, accessType: "purchase", reason: "active_entitlement", book };
+    }
+  } catch {
+    /* ignore — treat as no entitlement */
+  }
+  // (c) Active subscription, only if the book is subscription-eligible.
+  if (book.subscriptionEligible !== false) {
+    try {
+      const subs = await base44.entities.UserSubscription.filter({
+        userId: user.id,
+        status: "active",
+      });
+      const now = new Date();
+      const hasActive = (subs || []).some(
+        (s) => !s.currentPeriodEnd || new Date(s.currentPeriodEnd) >= now
+      );
+      if (hasActive) {
+        return { hasAccess: true, accessType: "subscription", reason: "active_subscription", book };
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  return { hasAccess: false, accessType: null, reason: "no_entitlement", book };
+}

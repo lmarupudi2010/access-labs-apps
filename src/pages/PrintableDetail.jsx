@@ -12,6 +12,7 @@ import ShareButtons from "@/components/shared/ShareButtons";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import TagChips from "@/components/shared/TagChips";
+import DetailSections from "@/components/shared/DetailSections";
 
 export default function PrintableDetail() {
   const { id } = useParams();
@@ -130,6 +131,8 @@ export default function PrintableDetail() {
             <div className="mt-8">
               <ShareButtons title={printable.title} />
             </div>
+
+            <DetailSections galleryImages={printable.galleryImages} />
 
             <ReviewSection targetType="Printable" targetId={printable.id} />
 

@@ -35,6 +35,7 @@ const fields = [
   { name: "ageRange", label: "Age Range", type: "text", helper: "e.g. 4-8" },
   { name: "imageUrl", label: "Cover Image", type: "image" },
   { name: "downloadUrl", label: "Downloadable PDF", type: "file", helper: "Upload the PDF; the field stores its public URL." },
+  { name: "galleryImages", label: "Preview Gallery", type: "gallery", helper: "Add multiple preview images so parents can see what they are downloading" },
   { name: "sortOrder", label: "Sort Order", type: "number" },
   { name: "isPublished", label: "Published", type: "boolean" },
 ];

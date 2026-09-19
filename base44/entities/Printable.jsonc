@@ -32,6 +32,12 @@
     "downloadUrl": {
       "type": "string"
     },
+    "galleryImages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "sortOrder": {
       "type": "number",
       "default": 0

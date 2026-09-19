@@ -13,6 +13,7 @@ import ReviewSection from "@/components/reviews/ReviewSection";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import TagChips from "@/components/shared/TagChips";
 import DetailSections from "@/components/shared/DetailSections";
+import { recordView } from "@/lib/recommendations";
 
 export default function PrintableDetail() {
   const { id } = useParams();
@@ -33,6 +34,7 @@ export default function PrintableDetail() {
         }
         setPrintable(p);
         setStatus("found");
+        recordView("Printable", p.id, p.themes);
         try {
           base44.analytics?.track({
             eventName: "printable_view",

@@ -13,6 +13,7 @@ import DetailSections from "@/components/shared/DetailSections";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import TagChips from "@/components/shared/TagChips";
+import { recordView } from "@/lib/recommendations";
 
 export default function BookDetail() {
   const { id } = useParams();
@@ -33,6 +34,7 @@ export default function BookDetail() {
         }
         setBook(b);
         setStatus("found");
+        recordView("Book", b.id, b.themes);
         try {
           base44.analytics?.track({
             eventName: "book_view",

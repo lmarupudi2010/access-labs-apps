@@ -98,8 +98,13 @@ export default function HeroSlideshow() {
 
   if (slides.length === 0) {
     return (
-      <div className="relative rounded-3xl overflow-hidden soft-shadow-lg bg-muted h-[360px] md:h-[480px] flex items-center justify-center">
-        <p className="text-muted-foreground/50 text-sm">Top-rated picks appear here once reviews are approved.</p>
+      <div className="relative rounded-3xl overflow-hidden soft-shadow-lg bg-muted h-[360px] md:h-[480px]">
+        <Image
+          src="https://media.base44.com/images/public/6aac5b702d3cebcc19353126/4d33c9225_generated_image.png"
+          alt="A parent reading a storybook to a child"
+          className="w-full h-full object-cover"
+          fittingType="fill"
+        />
       </div>
     );
   }

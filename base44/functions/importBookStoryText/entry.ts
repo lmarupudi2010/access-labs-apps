@@ -46,8 +46,27 @@ export default async function(req) {
           readAlongUrl: entry.readAlongUrl || null,
         });
       } catch (e) {
-        failed++;
-        results.push({ id: entry.id, title: entry.title, error: e.message });
+        const msg = e.message || '';
+        if (msg.includes('maximum allowed size')) {
+          // Fallback: storyText too large for an entity field — upload it as a
+          // public file and store the returned URL in storyText instead.
+          const file = new File([entry.storyText], `${entry.id}_story.html`, { type: 'text/html' });
+          const up = await base44.asServiceRole.integrations.Core.UploadPublicFile({ file });
+          const update = { storyText: up.file_url };
+          if (entry.readAlongUrl !== undefined) update.readAlongUrl = entry.readAlongUrl;
+          await base44.asServiceRole.entities.Book.update(entry.id, update);
+          updated++;
+          results.push({
+            id: entry.id,
+            title: entry.title,
+            storyTextLength: (entry.storyText || '').length,
+            storyTextStoredAsUrl: up.file_url,
+            readAlongUrl: entry.readAlongUrl || null,
+          });
+        } else {
+          failed++;
+          results.push({ id: entry.id, title: entry.title, error: msg });
+        }
       }
     }
 

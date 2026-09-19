@@ -1,10 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { checkBookAccess } from '../../shared/entitlements.ts';
-import { secrets } from 'base44:runtime';
 
-// Default shared secret used to sign short-lived read-along tokens. The owner
-// can override it with the READ_ALONG_SHARED_SECRET env var (dashboard secrets).
-const DEFAULT_SECRET = 'ALABS-RA-GATE-2026-Jcd-_IZacYrHtCCvc1MRd-U-sPGa7aoQ';
+// Shared secret used to sign short-lived read-along tokens. Must match the
+// proxy-side serveReadAlong gate.
+const SHARED_SECRET = 'ALABS-RA-GATE-2026-Jcd-_IZacYrHtCCvc1MRd-U-sPGa7aoQ';
 
 // HMAC-SHA256(secret, message) -> lowercase hex, via Web Crypto SubtleCrypto.
 async function hmacHex(secret, message) {
@@ -20,16 +19,6 @@ async function hmacHex(secret, message) {
   return Array.from(new Uint8Array(sig))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
-}
-
-function getSharedSecret() {
-  try {
-    const s = secrets.get('READ_ALONG_SHARED_SECRET');
-    if (s) return s;
-  } catch {
-    /* not set — fall back to constant */
-  }
-  return DEFAULT_SECRET;
 }
 
 // Mints a short-lived gated token for a book's external read-along page.
@@ -74,8 +63,7 @@ export default async function(req) {
     const userId = user ? user.id : 'anon';
     const expiry = Math.floor(Date.now() / 1000) + 1800; // 30 minutes
     const message = `${u}|${userId}|${expiry}`;
-    const secret = getSharedSecret();
-    const hmac = await hmacHex(secret, message);
+    const hmac = await hmacHex(SHARED_SECRET, message);
     const token = `${userId}.${expiry}.${hmac}`;
     const url = `${readAlongUrl}&t=${encodeURIComponent(token)}`;
 

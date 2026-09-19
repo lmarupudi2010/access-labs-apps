@@ -6,7 +6,8 @@
       "type": "string",
       "enum": [
         "Book",
-        "App"
+        "App",
+        "Printable"
       ]
     },
     "targetId": {

@@ -9,6 +9,8 @@ import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
+import ReviewSection from "@/components/reviews/ReviewSection";
+import RatingBadge from "@/components/reviews/RatingBadge";
 
 export default function PrintableDetail() {
   const { id } = useParams();
@@ -83,6 +85,7 @@ export default function PrintableDetail() {
                   </span>
                 )}
                 <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight">{printable.title}</h1>
+                <div className="mt-2"><RatingBadge targetType="Printable" targetId={printable.id} /></div>
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
                   {hasText(printable.ageRange) && <span>Recommended ages: {printable.ageRange}</span>}
                   <span>Price: Free</span>
@@ -121,6 +124,8 @@ export default function PrintableDetail() {
             <div className="mt-8">
               <ShareButtons title={printable.title} />
             </div>
+
+            <ReviewSection targetType="Printable" targetId={printable.id} />
 
             <RelatedItems entityName="Printable" category={printable.category} currentId={printable.id} />
 

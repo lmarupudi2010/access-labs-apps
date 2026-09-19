@@ -4,6 +4,7 @@ import { Star, ChevronLeft, ChevronRight, BookOpen, Smartphone, ArrowRight } fro
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import HeroPhotoRotator from "@/components/home/HeroPhotoRotator";
 
 const SLIDE_MS = 5500;
 const MAX_SLIDES = 6;
@@ -97,16 +98,7 @@ export default function HeroSlideshow() {
   }, [paused, slides.length]);
 
   if (slides.length === 0) {
-    return (
-      <div className="relative rounded-3xl overflow-hidden soft-shadow-lg bg-muted h-[360px] md:h-[480px]">
-        <Image
-          src="https://media.base44.com/images/public/6aac5b702d3cebcc19353126/d8c6f7b5d_generated_ebcb2266.jpg"
-          alt="A parent reading a storybook to a child"
-          className="w-full h-full object-cover"
-          fittingType="fill"
-        />
-      </div>
-    );
+    return <HeroPhotoRotator />;
   }
 
   const go = (n) => setIndex((n + slides.length) % slides.length);

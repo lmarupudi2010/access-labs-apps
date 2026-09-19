@@ -12,6 +12,9 @@
       "type": "string",
       "format": "long"
     },
+    "themes": {
+      "type": "string"
+    },
     "price": {
       "type": "number"
     },

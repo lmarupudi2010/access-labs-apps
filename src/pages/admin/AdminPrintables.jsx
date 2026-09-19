@@ -5,6 +5,7 @@ const columns = [
   { key: "imageUrl", label: "Image", type: "image" },
   { key: "title", label: "Title" },
   { key: "category", label: "Category" },
+  { key: "themes", label: "Themes" },
   { key: "ageRange", label: "Ages" },
   {
     key: "downloadUrl",
@@ -24,6 +25,7 @@ const columns = [
 const fields = [
   { name: "title", label: "Title", type: "text", required: true },
   { name: "description", label: "Description", type: "textarea" },
+  { name: "themes", label: "Themes", type: "text", helper: "Comma-separated, e.g. Safety, Education" },
   {
     name: "category",
     label: "Category",

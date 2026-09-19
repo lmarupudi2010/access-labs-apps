@@ -12,6 +12,7 @@ import RatingBadge from "@/components/reviews/RatingBadge";
 import DetailSections from "@/components/shared/DetailSections";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
+import TagChips from "@/components/shared/TagChips";
 
 export default function BookDetail() {
   const { id } = useParams();
@@ -88,8 +89,12 @@ export default function BookDetail() {
                 <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight">{book.title}</h1>
                 {hasText(book.author) && <p className="mt-2 text-muted-foreground">by {book.author}</p>}
                 <div className="mt-2"><RatingBadge targetType="Book" targetId={book.id} /></div>
+                {hasText(book.themes) && (
+                  <div className="mt-4">
+                    <TagChips themes={book.themes} catalogRoute="/Catalog/Books" />
+                  </div>
+                )}
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-                  {hasText(book.themes) && <span>Themes: {book.themes}</span>}
                   {hasText(book.ageRange) && <span>Ages: {book.ageRange}</span>}
                 </div>
                 <div className="mt-6 flex items-center gap-4">

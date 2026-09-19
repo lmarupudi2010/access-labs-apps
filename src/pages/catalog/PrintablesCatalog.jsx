@@ -21,6 +21,7 @@ export default function PrintablesCatalog() {
         nameAccessor={(p) => p.title}
         valueFilters={[
           { key: "category", label: "Category", accessor: (p) => p.category },
+          { key: "theme", label: "Theme", accessor: (p) => p.themes, splitOn: "," },
           { key: "ageRange", label: "Age Range", accessor: (p) => p.ageRange },
         ]}
         renderCard={(p) => <PrintableCard item={p} />}

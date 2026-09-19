@@ -20,6 +20,9 @@ export default function AppsCatalog() {
         priceAccessor={(a) => a.price}
         freeAccessor={(a) => a.price === 0}
         nameAccessor={(a) => a.name}
+        valueFilters={[
+          { key: "theme", label: "Theme", accessor: (a) => a.themes, splitOn: "," },
+        ]}
         renderCard={(a) => <AppCard app={a} />}
       />
       <AuthorSection setting={setting} />

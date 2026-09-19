@@ -8,6 +8,9 @@
     "description": {
       "type": "string"
     },
+    "themes": {
+      "type": "string"
+    },
     "category": {
       "type": "string",
       "enum": [

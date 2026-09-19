@@ -11,6 +11,7 @@ import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import RatingBadge from "@/components/reviews/RatingBadge";
+import TagChips from "@/components/shared/TagChips";
 
 export default function PrintableDetail() {
   const { id } = useParams();
@@ -117,6 +118,11 @@ export default function PrintableDetail() {
                 </div>
                 {hasText(printable.description) && (
                   <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">{printable.description}</p>
+                )}
+                {hasText(printable.themes) && (
+                  <div className="mt-5">
+                    <TagChips themes={printable.themes} catalogRoute="/Catalog/Printables" />
+                  </div>
                 )}
               </div>
             </div>

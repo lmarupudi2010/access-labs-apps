@@ -12,6 +12,7 @@ import RatingBadge from "@/components/reviews/RatingBadge";
 import DetailSections from "@/components/shared/DetailSections";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
+import TagChips from "@/components/shared/TagChips";
 
 export default function AppDetail() {
   const { id } = useParams();
@@ -104,6 +105,11 @@ export default function AppDetail() {
                 </div>
                 {hasText(app.description) && (
                   <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">{app.description}</p>
+                )}
+                {hasText(app.themes) && (
+                  <div className="mt-5">
+                    <TagChips themes={app.themes} catalogRoute="/Catalog/Apps" />
+                  </div>
                 )}
               </div>
             </div>

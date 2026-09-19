@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { hasText } from "@/lib/homeUtils";
+import { isHttpUrl } from "@/lib/sanitize";
 import PageReader from "@/components/reader/PageReader";
 
 // Orchestrator for the read-along experience. It NEVER mounts the page reader
@@ -45,7 +46,7 @@ export default function ReadAlong() {
         }
         setBook(data.book);
         // External illustrated edition -> redirect everyone, as in Phase 1.
-        if (hasText(data.book.readAlongUrl)) {
+        if (isHttpUrl(data.book.readAlongUrl)) {
           window.location.href = data.book.readAlongUrl;
           setStatus("redirecting");
           return;

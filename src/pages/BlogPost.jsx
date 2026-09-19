@@ -9,6 +9,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import PostCard from "@/components/shared/PostCard";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 const CATEGORY_TONE = {
   Health: "bg-primary/10 text-primary",
@@ -108,7 +109,7 @@ export default function BlogPost() {
             {hasText(post.body) && (
               <div
                 className="rich-body mt-8"
-                dangerouslySetInnerHTML={{ __html: post.body }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.body) }}
               />
             )}
             <div className="mt-10">

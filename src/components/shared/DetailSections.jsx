@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { X } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import { sanitizeHtml } from "@/lib/sanitize";
 import StoryContent from "@/components/shared/StoryContent";
 
 export default function DetailSections({ storyText, specs, galleryImages }) {
@@ -24,7 +25,7 @@ export default function DetailSections({ storyText, specs, galleryImages }) {
       {hasSpecs && (
         <section>
           <h2 className="text-2xl font-extrabold text-foreground mb-4">Full Specs</h2>
-          <div className="rich-body max-w-3xl" dangerouslySetInnerHTML={{ __html: specs }} />
+          <div className="rich-body max-w-3xl" dangerouslySetInnerHTML={{ __html: sanitizeHtml(specs) }} />
         </section>
       )}
 

@@ -4,6 +4,7 @@ import { Headphones, Lock, Sparkles, ExternalLink, Loader2, CreditCard, Crown } 
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { hasText } from "@/lib/homeUtils";
+import { isHttpUrl } from "@/lib/sanitize";
 import { useToast } from "@/components/ui/use-toast";
 
 // Read-Along access control for the book detail page. Checks entitlement
@@ -21,7 +22,7 @@ export default function ReadAlongAccess({ book }) {
 
   useEffect(() => {
     if (!book) return;
-    if (hasText(book.readAlongUrl)) return; // external — rendered below, no check needed
+    if (isHttpUrl(book.readAlongUrl)) return; // external — rendered below, no check needed
     if (book.readAlongEnabled === false) {
       setState("disabled");
       return;
@@ -66,7 +67,7 @@ export default function ReadAlongAccess({ book }) {
   };
 
   // External illustrated edition — stays open as-is.
-  if (hasText(book.readAlongUrl)) {
+  if (isHttpUrl(book.readAlongUrl)) {
     return (
       <a
         href={book.readAlongUrl}

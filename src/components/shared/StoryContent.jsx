@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { hasText } from "@/lib/homeUtils";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 function isUrl(s) {
   return typeof s === "string" && /^https?:\/\//.test(s.trim());
@@ -45,8 +46,8 @@ export default function StoryContent({ storyText }) {
     if (error || !fetched) {
       return <p className="rich-body max-w-3xl text-muted-foreground">This story could not be loaded.</p>;
     }
-    return <div className="rich-body max-w-3xl" dangerouslySetInnerHTML={{ __html: fetched }} />;
+    return <div className="rich-body max-w-3xl" dangerouslySetInnerHTML={{ __html: sanitizeHtml(fetched) }} />;
   }
 
-  return <div className="rich-body max-w-3xl" dangerouslySetInnerHTML={{ __html: storyText }} />;
+  return <div className="rich-body max-w-3xl" dangerouslySetInnerHTML={{ __html: sanitizeHtml(storyText) }} />;
 }

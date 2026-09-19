@@ -17,6 +17,7 @@ import BookDetail from './pages/BookDetail';
 import ReadAlong from './pages/ReadAlong';
 import Progress from './pages/Progress';
 import Library from './pages/Library';
+import StoryAdvisor from './pages/StoryAdvisor';
 import AppDetail from './pages/AppDetail';
 import BlogList from './pages/BlogList';
 import BlogPost from './pages/BlogPost';
@@ -97,6 +98,7 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/Progress" element={<Progress />} />
         <Route path="/Library" element={<Library />} />
+        <Route path="/StoryAdvisor" element={<StoryAdvisor />} />
         <Route element={<AdminLayout />}>
           <Route path="/Admin" element={<AdminDashboard />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />

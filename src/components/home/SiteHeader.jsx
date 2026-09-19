@@ -13,6 +13,7 @@ const nav = [
   { label: "Printables", to: "/Catalog/Printables" },
   { label: "Blogs", to: "/Blogs" },
   { label: "Progress", to: "/Progress" },
+  { label: "Story Advisor", to: "/StoryAdvisor" },
   { label: "About Author", to: "/About" },
   { label: "Contact", to: "/Contact" },
 ];

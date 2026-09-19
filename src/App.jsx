@@ -21,6 +21,7 @@ import About from './pages/About';
 import Author from './pages/Author';
 import Contact from './pages/Contact';
 import SearchResults from './pages/SearchResults';
+import Browse from './pages/Browse';
 import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
 import Refund from './pages/Refund';
@@ -84,6 +85,7 @@ const AuthenticatedApp = () => {
       <Route path="/Author" element={<Author />} />
       <Route path="/Contact" element={<Contact />} />
       <Route path="/search" element={<SearchResults />} />
+      <Route path="/Browse" element={<Browse />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/refund" element={<Refund />} />

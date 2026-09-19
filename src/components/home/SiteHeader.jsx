@@ -6,6 +6,7 @@ import { hasText } from "@/lib/homeUtils";
 
 const nav = [
   { label: "Home", to: "/" },
+  { label: "Browse", to: "/Browse" },
   { label: "Apps", to: "/Catalog/Apps" },
   { label: "Books", to: "/Catalog/Books" },
   { label: "Digital Products", to: "/Catalog/Digital" },

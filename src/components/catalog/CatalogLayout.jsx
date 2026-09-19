@@ -8,6 +8,31 @@ import SortDropdown from "@/components/catalog/SortDropdown";
 
 const PAGE_SIZE = 12;
 
+function valueOptions(f, records) {
+  const tokens = [];
+  for (const r of records) {
+    const raw = f.accessor(r);
+    if (f.splitOn) {
+      for (const t of String(raw || "").split(f.splitOn)) {
+        const s = t.trim();
+        if (hasText(s)) tokens.push(s);
+      }
+    } else if (hasText(raw)) {
+      tokens.push(raw);
+    }
+  }
+  return Array.from(new Set(tokens)).sort();
+}
+
+function valueMatches(f, item, sel) {
+  const raw = f.accessor(item);
+  if (f.splitOn) {
+    const tokens = String(raw || "").split(f.splitOn).map((s) => s.trim());
+    return sel.some((v) => tokens.includes(v));
+  }
+  return sel.includes(raw);
+}
+
 export default function CatalogLayout({
   entityName,
   title,
@@ -22,7 +47,15 @@ export default function CatalogLayout({
 }) {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedValues, setSelectedValues] = useState({});
+  const [selectedValues, setSelectedValues] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    const init = {};
+    for (const f of valueFilters) {
+      const v = params.get(f.key);
+      if (v) init[f.key] = [v];
+    }
+    return init;
+  });
   const [priceBands, setPriceBands] = useState([]);
   const [sort, setSort] = useState("default");
   const [visible, setVisible] = useState(PAGE_SIZE);
@@ -54,7 +87,7 @@ export default function CatalogLayout({
     () =>
       valueFilters.map((f) => ({
         ...f,
-        options: Array.from(new Set(records.map(f.accessor).filter(hasText))).sort(),
+        options: valueOptions(f, records),
       })),
     [valueFilters, records]
   );
@@ -78,7 +111,7 @@ export default function CatalogLayout({
       }
       for (const f of valueFilters) {
         const sel = selectedValues[f.key] || [];
-        if (sel.length > 0 && !sel.includes(f.accessor(item))) return false;
+        if (sel.length > 0 && !valueMatches(f, item, sel)) return false;
       }
       return true;
     });

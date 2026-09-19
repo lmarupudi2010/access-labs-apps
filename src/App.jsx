@@ -19,6 +19,7 @@ import Progress from './pages/Progress';
 import Library from './pages/Library';
 import StoryAdvisor from './pages/StoryAdvisor';
 import PrintableAdvisor from './pages/PrintableAdvisor';
+import DigitalAdvisor from './pages/DigitalAdvisor';
 import AppDetail from './pages/AppDetail';
 import BlogList from './pages/BlogList';
 import BlogPost from './pages/BlogPost';
@@ -101,6 +102,7 @@ const AuthenticatedApp = () => {
         <Route path="/Library" element={<Library />} />
         <Route path="/StoryAdvisor" element={<StoryAdvisor />} />
         <Route path="/PrintableAdvisor" element={<PrintableAdvisor />} />
+        <Route path="/DigitalAdvisor" element={<DigitalAdvisor />} />
         <Route element={<AdminLayout />}>
           <Route path="/Admin" element={<AdminDashboard />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />

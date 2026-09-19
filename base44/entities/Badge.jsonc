@@ -1,0 +1,42 @@
+{
+  "name": "Badge",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string"
+    },
+    "badgeType": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "iconKey": {
+      "type": "string"
+    },
+    "earnedAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "userId",
+    "badgeType"
+  ],
+  "rls": {
+    "read": {
+      "data.userId": "{{user.id}}"
+    },
+    "create": {
+      "data.userId": "{{user.id}}"
+    },
+    "update": {
+      "data.userId": "{{user.id}}"
+    },
+    "delete": {
+      "data.userId": "{{user.id}}"
+    }
+  }
+}

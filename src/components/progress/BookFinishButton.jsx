@@ -3,11 +3,12 @@ import { Award, CheckCircle2, Undo2, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
+import { awardCompletionBadge } from "@/lib/badges";
 
 // Lets a parent mark a book as finished (creating a FinishedBook record) and
 // undo it. Each user only sees their own records (enforced by entity RLS).
 export default function BookFinishButton({ bookId, bookTitle }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   const [record, setRecord] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -41,14 +42,16 @@ export default function BookFinishButton({ bookId, bookTitle }) {
     }
     setBusy(true);
     try {
-      const created = await base44.entities.FinishedBook.create({
-        bookId,
-        finishedDate: new Date().toISOString().slice(0, 10),
-      });
-      setRecord(created);
+      const res = await awardCompletionBadge(bookId, user?.id);
+      const items = await base44.entities.FinishedBook.filter({ bookId });
+      setRecord(items[0] || null);
+      const extra = res?.newlyEarned?.length || 0;
       toast({
         title: "Story completed!",
-        description: `You earned a badge for "${bookTitle}".`,
+        description:
+          extra > 0
+            ? `You earned ${extra + 1} badge${extra > 1 ? "s" : ""} for "${bookTitle}"!`
+            : `You earned a badge for "${bookTitle}".`,
       });
     } catch {
       toast({ title: "Couldn't save your progress", variant: "destructive" });

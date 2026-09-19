@@ -23,6 +23,7 @@ import {
   isUrl,
 } from "@/lib/readerPages";
 import { saveProgress } from "@/lib/readerProgress";
+import { awardCompletionBadge } from "@/lib/badges";
 import CompletionScreen from "@/components/reader/CompletionScreen";
 
 const SPEEDS = [
@@ -53,6 +54,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
   const [activeSentence, setActiveSentence] = useState(-1);
   const [activeWord, setActiveWord] = useState(-1);
   const [completed, setCompleted] = useState(false);
+  const [earnedBadges, setEarnedBadges] = useState([]);
   const [audioFailed, setAudioFailed] = useState(false);
 
   const audioRef = useRef(null);
@@ -165,6 +167,12 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
         total: pagesRef.current.length,
         completed: true,
       }).catch(() => {});
+      // Automatically award the completion badge + any newly-earned milestones.
+      awardCompletionBadge(bookIdRef.current, userIdRef.current)
+        .then((res) => {
+          if (res && res.newlyEarned && res.newlyEarned.length) setEarnedBadges(res.newlyEarned);
+        })
+        .catch(() => {});
     }
   }, [stopAll]);
 
@@ -532,7 +540,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
       <main className="flex-1 overflow-y-auto">
         <div className="container-pad mx-auto max-w-4xl py-6">
           {completed ? (
-            <CompletionScreen book={book} onReadAgain={readAgain} />
+            <CompletionScreen book={book} earnedBadges={earnedBadges} onReadAgain={readAgain} />
           ) : (
             <div key={pageIndex} className="rs-page-enter grid md:grid-cols-2 gap-6 md:gap-10 items-start">
               <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[4/3] flex items-center justify-center">

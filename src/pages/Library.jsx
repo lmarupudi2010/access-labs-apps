@@ -110,7 +110,7 @@ export default function Library() {
   const Section = ({ title, children, empty }) => (
     <section className="mt-10">
       <h2 className="text-xl font-extrabold text-foreground mb-4">{title}</h2>
-      {empty ? <p className="text-muted-foreground text-sm">{empty}</p> : children}
+      {children || <p className="text-muted-foreground text-sm">{empty}</p>}
     </section>
   );
 

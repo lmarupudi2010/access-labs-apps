@@ -54,6 +54,9 @@
       "type": "string",
       "format": "rich"
     },
+    "readAlongUrl": {
+      "type": "string"
+    },
     "specs": {
       "type": "string",
       "format": "rich"

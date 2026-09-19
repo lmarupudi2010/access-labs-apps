@@ -12,6 +12,7 @@ import RatingBadge from "@/components/reviews/RatingBadge";
 import DetailSections from "@/components/shared/DetailSections";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
+import ReadAlongButton from "@/components/shared/ReadAlongButton";
 import TagChips from "@/components/shared/TagChips";
 import { recordView } from "@/lib/recommendations";
 
@@ -99,7 +100,7 @@ export default function BookDetail() {
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
                   {hasText(book.ageRange) && <span>Ages: {book.ageRange}</span>}
                 </div>
-                <div className="mt-6 flex items-center gap-4">
+                <div className="mt-6 flex flex-wrap items-center gap-4">
                   <span className="text-2xl font-extrabold text-foreground">
                     {book.isFree ? "Free" : book.price != null ? `$${book.price}` : ""}
                   </span>
@@ -117,6 +118,7 @@ export default function BookDetail() {
                       Listing coming soon
                     </span>
                   )}
+                  <ReadAlongButton readAlongUrl={book.readAlongUrl} />
                 </div>
               </div>
             </div>

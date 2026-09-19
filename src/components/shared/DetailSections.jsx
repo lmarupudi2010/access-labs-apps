@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { X } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import StoryContent from "@/components/shared/StoryContent";
 
 export default function DetailSections({ storyText, specs, galleryImages }) {
   const gallery = Array.isArray(galleryImages) ? galleryImages.filter(Boolean) : [];
@@ -16,7 +17,7 @@ export default function DetailSections({ storyText, specs, galleryImages }) {
       {hasStory && (
         <section>
           <h2 className="text-2xl font-extrabold text-foreground mb-4">The Story</h2>
-          <div className="rich-body max-w-3xl" dangerouslySetInnerHTML={{ __html: storyText }} />
+          <StoryContent storyText={storyText} />
         </section>
       )}
 

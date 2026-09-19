@@ -6,6 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { Image } from "@/components/ui/image";
 import { buildPagesFromBookPages } from "@/lib/readerPages";
+import BookStatusPanel from "@/components/admin/BookStatusPanel";
 
 // "Read-Along Ready" validation for a book + its pages.
 function validateBook(book, pages) {
@@ -181,6 +182,8 @@ export default function BookPageManager({ bookId }) {
           </button>
         </div>
       </div>
+
+      <BookStatusPanel book={book} pageCount={pages.length} onUpdated={load} />
 
       {!validation.ready && (
         <div className="rounded-xl border border-accent/40 bg-accent/10 p-3 mb-4 text-sm text-foreground">

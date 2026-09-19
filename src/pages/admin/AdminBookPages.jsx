@@ -14,7 +14,7 @@ export default function AdminBookPages() {
     let cancelled = false;
     (async () => {
       try {
-        const list = await base44.entities.Book.filter({ isPublished: true }, "title", 100);
+        const list = await base44.entities.Book.filter({}, "title", 100);
         if (!cancelled) {
           setBooks(list);
           if (list[0]) setSelectedId(list[0].id);
@@ -61,7 +61,12 @@ export default function AdminBookPages() {
                   }`}
                 >
                   <BookOpen className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{b.title}</span>
+                  <span className="truncate flex-1">{b.title}</span>
+                  <span className={`shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                    b.isPublished ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
+                  }`}>
+                    {b.isPublished ? "Live" : "Draft"}
+                  </span>
                 </button>
               ))}
               {filtered.length === 0 && <p className="text-sm text-muted-foreground px-3 py-2">No books.</p>}

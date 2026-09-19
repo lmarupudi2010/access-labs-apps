@@ -1,0 +1,673 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Play,
+  Pause,
+  RotateCcw,
+  Repeat,
+  Volume2,
+  VolumeX,
+  Gauge,
+  X,
+  BookOpen,
+} from "lucide-react";
+import { Image } from "@/components/ui/image";
+import { hasText } from "@/lib/homeUtils";
+import {
+  buildPagesFromStory,
+  buildPagesFromBookPages,
+  flatSentences,
+  isUrl,
+} from "@/lib/readerPages";
+import { saveProgress } from "@/lib/readerProgress";
+import CompletionScreen from "@/components/reader/CompletionScreen";
+
+const SPEEDS = [
+  { key: "slow", label: "Slow", rate: 0.8 },
+  { key: "normal", label: "Normal", rate: 1 },
+  { key: "fast", label: "Fast", rate: 1.3 },
+];
+
+const reducedMotion = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Focused, full-screen page-by-page reader. Receives already-entitled content
+// from the orchestrator (ReadAlong.jsx), so no protected text is mounted before
+// access is confirmed. Handles narration (audio file or browser TTS), sentence
+// / word highlighting, page navigation, progress saving, and completion.
+export default function PageReader({ book, content, userId, initialPage = 1, onExit }) {
+  const [pages, setPages] = useState([]);
+  const [pagesLoading, setPagesLoading] = useState(true);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [autoRead, setAutoRead] = useState(false);
+  const [speed, setSpeed] = useState("normal");
+  const [muted, setMuted] = useState(false);
+  const [volume, setVolume] = useState(1);
+  const [activeSentence, setActiveSentence] = useState(-1);
+  const [activeWord, setActiveWord] = useState(-1);
+  const [completed, setCompleted] = useState(false);
+  const [audioFailed, setAudioFailed] = useState(false);
+
+  const audioRef = useRef(null);
+  const pageIndexRef = useRef(0);
+  const autoReadRef = useRef(false);
+  const speedRef = useRef("normal");
+  const playingRef = useRef(false);
+  const stoppedRef = useRef(true);
+  const activeSentenceRef = useRef(-1);
+  const pagesRef = useRef([]);
+  const userIdRef = useRef(userId);
+  const bookIdRef = useRef(book?.id);
+  const initialPageRef = useRef(initialPage);
+
+  const ttsSupported =
+    typeof window !== "undefined" && "speechSynthesis" in window;
+
+  // Build the page list once content arrives.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setPagesLoading(true);
+      let built = [];
+      const rawPages = content.pages || [];
+      const cover = (content.book && content.book.coverImageUrl) || book?.coverImageUrl || null;
+      if (rawPages.length > 0) {
+        built = buildPagesFromBookPages(rawPages, cover);
+      } else {
+        const st = (content.book && content.book.storyText) || "";
+        if (hasText(st)) {
+          let html = st;
+          if (isUrl(st)) {
+            try {
+              const res = await fetch(st);
+              html = await res.text();
+            } catch {
+              html = "";
+            }
+          }
+          built = buildPagesFromStory(html, cover);
+        }
+      }
+      if (cancelled) return;
+      pagesRef.current = built;
+      setPages(built);
+      const start = Math.max(0, Math.min((initialPageRef.current || 1) - 1, (built.length || 1) - 1));
+      pageIndexRef.current = start;
+      setPageIndex(start);
+      setPagesLoading(false);
+      if (userId && built.length > 0) {
+        saveProgress({
+          bookId: book.id,
+          userId,
+          page: start + 1,
+          highestPage: start + 1,
+          total: built.length,
+          completed: false,
+        }).catch(() => {});
+      }
+    })();
+    return () => {
+      cancelled = true;
+      stopAll();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Keep refs in sync with state.
+  useEffect(() => { pageIndexRef.current = pageIndex; }, [pageIndex]);
+  useEffect(() => { autoReadRef.current = autoRead; }, [autoRead]);
+  useEffect(() => { speedRef.current = speed; }, [speed]);
+  useEffect(() => { playingRef.current = isPlaying; }, [isPlaying]);
+  useEffect(() => { activeSentenceRef.current = activeSentence; }, [activeSentence]);
+  useEffect(() => { userIdRef.current = userId; }, [userId]);
+
+  const stopAll = useCallback(() => {
+    stoppedRef.current = true;
+    if (ttsSupported) window.speechSynthesis.cancel();
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      } catch {}
+    }
+    setActiveSentence(-1);
+    setActiveWord(-1);
+    activeSentenceRef.current = -1;
+  }, [ttsSupported]);
+
+  const highlightSentence = useCallback((si) => {
+    setActiveSentence(si);
+    activeSentenceRef.current = si;
+    if (si >= 0) {
+      const el = document.querySelector(`[data-si="${si}"]`);
+      if (el) el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
+    }
+  }, []);
+
+  const completeBook = useCallback(() => {
+    stopAll();
+    setCompleted(true);
+    setIsPlaying(false);
+    setIsPaused(false);
+    if (userIdRef.current && pagesRef.current.length > 0) {
+      saveProgress({
+        bookId: bookIdRef.current,
+        userId: userIdRef.current,
+        page: pagesRef.current.length,
+        highestPage: pagesRef.current.length,
+        total: pagesRef.current.length,
+        completed: true,
+      }).catch(() => {});
+    }
+  }, [stopAll]);
+
+  const advancePage = useCallback(
+    (auto) => {
+      const next = pageIndexRef.current + 1;
+      if (next >= pagesRef.current.length) {
+        completeBook();
+        return;
+      }
+      goToPage(next, { keepPlaying: auto || playingRef.current });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [completeBook]
+  );
+
+  const speakPage = useCallback(
+    (page, fromSentence = 0) => {
+      if (!ttsSupported) {
+        setIsPlaying(false);
+        playingRef.current = false;
+        return;
+      }
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const sentences = flatSentences(page);
+      if (!sentences.length) {
+        highlightSentence(-1);
+        setIsPlaying(false);
+        playingRef.current = false;
+        return;
+      }
+      const speak = (idx) => {
+        if (stoppedRef.current) return;
+        if (idx >= sentences.length) {
+          highlightSentence(-1);
+          setIsPlaying(false);
+          playingRef.current = false;
+          if (autoReadRef.current) advancePage(true);
+          return;
+        }
+        highlightSentence(idx);
+        const u = new SpeechSynthesisUtterance(sentences[idx]);
+        u.rate = SPEEDS.find((s) => s.key === speedRef.current)?.rate ?? 1;
+        u.onend = () => {
+          if (!stoppedRef.current) speak(idx + 1);
+        };
+        u.onerror = () => {
+          setIsPlaying(false);
+          playingRef.current = false;
+        };
+        synth.speak(u);
+      };
+      speak(fromSentence);
+    },
+    [ttsSupported, highlightSentence, advancePage]
+  );
+
+  const playCurrentPage = useCallback(
+    (fromSentence = 0) => {
+      const page = pagesRef.current[pageIndexRef.current];
+      if (!page) return;
+      stopAll();
+      setAudioFailed(false);
+      stoppedRef.current = false;
+      setIsPlaying(true);
+      setIsPaused(false);
+      playingRef.current = true;
+      if (page.audioUrl) {
+        const audio = audioRef.current;
+        if (!audio) return;
+        audio.src = page.audioUrl;
+        audio.muted = muted;
+        audio.volume = volume;
+        audio.currentTime = 0;
+        audio.play().catch(() => {
+          setAudioFailed(true);
+          if (ttsSupported) speakPage(page, fromSentence);
+          else {
+            setIsPlaying(false);
+            playingRef.current = false;
+          }
+        });
+      } else if (ttsSupported) {
+        speakPage(page, fromSentence);
+      } else {
+        setIsPlaying(false);
+        playingRef.current = false;
+      }
+    },
+    [stopAll, muted, volume, ttsSupported, speakPage]
+  );
+
+  const goToPage = useCallback(
+    (next, { keepPlaying = false } = {}) => {
+      stopAll();
+      const clamped = Math.max(0, Math.min(next, (pagesRef.current.length || 1) - 1));
+      pageIndexRef.current = clamped;
+      setPageIndex(clamped);
+      setActiveSentence(-1);
+      setActiveWord(-1);
+      setAudioFailed(false);
+      if (userIdRef.current && pagesRef.current.length > 0) {
+        saveProgress({
+          bookId: bookIdRef.current,
+          userId: userIdRef.current,
+          page: clamped + 1,
+          highestPage: clamped + 1,
+          total: pagesRef.current.length,
+          completed: false,
+        }).catch(() => {});
+      }
+      if (keepPlaying) {
+        setTimeout(() => playCurrentPage(0), 60);
+      }
+    },
+    [stopAll, playCurrentPage]
+  );
+
+  // Cleanup speech on unmount.
+  useEffect(() => {
+    return () => {
+      if (ttsSupported) window.speechSynthesis.cancel();
+    };
+  }, [ttsSupported]);
+
+  // Keyboard navigation.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (completed) return;
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "ArrowRight") { e.preventDefault(); handleNext(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); handlePrev(); }
+      else if (e.key === " ") { e.preventDefault(); handlePlayPause(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [completed, isPlaying, isPaused]);
+
+  const handlePlayPause = () => {
+    if (isPlaying) {
+      if (audioRef.current && pagesRef.current[pageIndex]?.audioUrl) {
+        audioRef.current.pause();
+      } else if (ttsSupported) {
+        window.speechSynthesis.pause();
+      }
+      setIsPlaying(false);
+      setIsPaused(true);
+      return;
+    }
+    if (isPaused) {
+      if (audioRef.current && pagesRef.current[pageIndex]?.audioUrl) {
+        audioRef.current.play().catch(() => {});
+      } else if (ttsSupported) {
+        window.speechSynthesis.resume();
+      }
+      setIsPaused(false);
+      setIsPlaying(true);
+      return;
+    }
+    playCurrentPage(activeSentenceRef.current >= 0 ? activeSentenceRef.current : 0);
+  };
+
+  const handleStop = () => {
+    stopAll();
+    setIsPlaying(false);
+    setIsPaused(false);
+  };
+
+  const handleReplay = () => {
+    playCurrentPage(0);
+  };
+
+  const handleNext = () => {
+    if (pageIndex + 1 >= pages.length) {
+      completeBook();
+      return;
+    }
+    goToPage(pageIndex + 1, { keepPlaying: isPlaying || autoRead });
+  };
+
+  const handlePrev = () => {
+    if (pageIndex <= 0) return;
+    goToPage(pageIndex - 1, { keepPlaying: isPlaying });
+  };
+
+  const toggleAuto = () => {
+    const next = !autoRead;
+    setAutoRead(next);
+    autoReadRef.current = next;
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    if (audioRef.current) audioRef.current.muted = next;
+  };
+
+  const handleVolume = (e) => {
+    const v = Number(e.target.value);
+    setVolume(v);
+    if (audioRef.current) audioRef.current.volume = v;
+  };
+
+  const handleSpeed = (key) => {
+    setSpeed(key);
+    speedRef.current = key;
+    if (isPlaying || isPaused) {
+      setIsPaused(false);
+      setIsPlaying(true);
+      playCurrentPage(activeSentenceRef.current >= 0 ? activeSentenceRef.current : 0);
+    }
+  };
+
+  const onAudioTime = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const t = audio.currentTime;
+    const page = pagesRef.current[pageIndexRef.current];
+    if (!page) return;
+    if (page.sentenceTimings && page.sentenceTimings.length) {
+      let si = -1;
+      for (let i = 0; i < page.sentenceTimings.length; i++) {
+        const s = page.sentenceTimings[i];
+        if (t >= s.start && t < s.end) { si = i; break; }
+        if (t >= s.end) si = i;
+      }
+      if (si !== activeSentenceRef.current) highlightSentence(si);
+    }
+    if (page.wordTimings && page.wordTimings.length) {
+      let wi = -1;
+      for (let i = 0; i < page.wordTimings.length; i++) {
+        const w = page.wordTimings[i];
+        if (t >= w.start && t < w.end) { wi = i; break; }
+        if (t >= w.end) wi = i;
+      }
+      setActiveWord(wi);
+    }
+  };
+
+  const onAudioEnded = () => {
+    highlightSentence(-1);
+    setActiveWord(-1);
+    setIsPlaying(false);
+    playingRef.current = false;
+    if (autoReadRef.current) advancePage(true);
+  };
+
+  const onAudioError = () => {
+    setAudioFailed(true);
+    setIsPlaying(false);
+    playingRef.current = false;
+  };
+
+  const readAgain = () => {
+    setCompleted(false);
+    goToPage(0, { keepPlaying: false });
+  };
+
+  if (pagesLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (pages.length === 0) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 bg-background">
+        <BookOpen className="w-12 h-12 text-muted-foreground/40 mb-4" strokeWidth={1.5} />
+        <h1 className="text-2xl font-extrabold text-foreground">Story coming soon</h1>
+        <p className="mt-2 text-muted-foreground max-w-md">
+          The pages for this book aren't ready yet. Please check back soon.
+        </p>
+        <button
+          type="button"
+          onClick={onExit}
+          className="mt-6 inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to book
+        </button>
+      </div>
+    );
+  }
+
+  const page = pages[pageIndex];
+  const totalPages = pages.length;
+  const progressPct = Math.round(((pageIndex + 1) / totalPages) * 100);
+  const hasAudio = !!page?.audioUrl;
+  const hasWordTimings = !!(page?.wordTimings && page.wordTimings.length);
+
+  // Pre-compute flat sentence + word spans for the current page.
+  let flatSi = 0;
+  let flatWi = 0;
+  const renderedParagraphs = (page?.paragraphs || []).map((p, pi) => {
+    const sentenceSpans = (p.sentences || []).map((s) => {
+      const si = flatSi++;
+      let inner;
+      if (hasWordTimings) {
+        const words = s.split(/\s+/).filter(Boolean);
+        inner = words.map((w) => {
+          const wi = flatWi++;
+          return (
+            <span key={wi} className="rs-word" data-wi={wi} data-active={wi === activeWord ? "1" : undefined}>
+              {w}{" "}
+            </span>
+          );
+        });
+      } else {
+        inner = s;
+      }
+      return (
+        <span key={si} className="rs-sentence" data-si={si} data-active={si === activeSentence ? "1" : undefined}>
+          {inner}
+        </span>
+      );
+    });
+    return (
+      <p key={pi} className="mb-4">
+        {sentenceSpans}
+      </p>
+    );
+  });
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background">
+      <audio
+        ref={audioRef}
+        onTimeUpdate={onAudioTime}
+        onEnded={onAudioEnded}
+        onError={onAudioError}
+        preload="auto"
+        className="hidden"
+      />
+
+      {/* Top bar */}
+      <header className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+        <div className="container-pad mx-auto max-w-4xl flex items-center gap-3 py-3">
+          <button
+            type="button"
+            onClick={onExit}
+            aria-label="Exit reader"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <X className="w-5 h-5" /> Exit
+          </button>
+          <div className="min-w-0 flex-1 text-center px-2">
+            <h1 className="font-extrabold text-foreground truncate text-base md:text-lg">{book?.title}</h1>
+            {hasText(book?.author) && <p className="text-xs text-muted-foreground truncate">by {book.author}</p>}
+          </div>
+          <div className="w-16 text-right text-xs font-semibold text-muted-foreground">
+            {pageIndex + 1} / {totalPages}
+          </div>
+        </div>
+        {/* Progress bar */}
+        <div className="h-1 w-full bg-muted">
+          <div className="h-full bg-accent transition-all duration-300" style={{ width: `${progressPct}%` }} />
+        </div>
+      </header>
+
+      {/* Page content */}
+      <main className="flex-1 overflow-y-auto">
+        <div className="container-pad mx-auto max-w-4xl py-6">
+          {completed ? (
+            <CompletionScreen book={book} onReadAgain={readAgain} />
+          ) : (
+            <div key={pageIndex} className="rs-page-enter grid md:grid-cols-2 gap-6 md:gap-10 items-start">
+              <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[4/3] flex items-center justify-center">
+                {page.illustrationUrl ? (
+                  <Image
+                    src={page.illustrationUrl}
+                    alt={`${book?.title || "Story"} — page ${pageIndex + 1}`}
+                    className="w-full h-full"
+                    fittingType="fit"
+                  />
+                ) : (
+                  <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
+                )}
+              </div>
+              <div className="rs-text text-xl md:text-2xl leading-relaxed text-foreground">
+                {renderedParagraphs}
+                {audioFailed && (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Audio for this page isn't available right now, but you can
+                    still read along.
+                  </p>
+                )}
+                {!ttsSupported && !hasAudio && (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Audio read-aloud isn't supported in this browser, but you
+                    can read the page yourself.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Bottom controls */}
+      {!completed && (
+        <footer className="sticky bottom-0 z-30 bg-background/95 backdrop-blur border-t border-border">
+          <div className="container-pad mx-auto max-w-4xl py-3 flex flex-wrap items-center justify-center gap-2 md:gap-3">
+            <button
+              type="button"
+              onClick={handlePrev}
+              disabled={pageIndex <= 0}
+              aria-label="Previous page"
+              className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+            <button
+              type="button"
+              onClick={handlePlayPause}
+              aria-label={isPlaying ? "Pause narration" : isPaused ? "Resume narration" : "Play narration"}
+              className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+            >
+              {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
+            </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label={pageIndex + 1 >= totalPages ? "Finish book" : "Next page"}
+              className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors"
+            >
+              <ChevronRight className="w-6 h-6" />
+            </button>
+            <button
+              type="button"
+              onClick={handleReplay}
+              aria-label="Replay this page"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors"
+            >
+              <RotateCcw className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleStop}
+              disabled={!isPlaying && !isPaused}
+              aria-label="Stop narration"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <span className="w-4 h-4 rounded-sm bg-current" />
+            </button>
+            <button
+              type="button"
+              onClick={toggleAuto}
+              aria-pressed={autoRead}
+              aria-label="Auto-read: turn the page automatically"
+              className={`inline-flex items-center justify-center gap-1.5 h-11 px-3 rounded-xl font-semibold text-sm transition-colors ${
+                autoRead ? "bg-accent text-accent-foreground" : "bg-muted text-foreground hover:bg-muted/70"
+              }`}
+            >
+              <Repeat className="w-4 h-4" /> Auto
+            </button>
+
+            {hasAudio ? (
+              <>
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  aria-label={muted ? "Unmute" : "Mute"}
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors"
+                >
+                  {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={muted ? 0 : volume}
+                  onChange={handleVolume}
+                  aria-label="Volume"
+                  className="w-20 accent-primary"
+                />
+              </>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <Gauge className="w-4 h-4 text-muted-foreground" />
+                <div className="flex rounded-lg bg-muted p-0.5">
+                  {SPEEDS.map((s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => handleSpeed(s.key)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                        speed === s.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </footer>
+      )}
+    </div>
+  );
+}

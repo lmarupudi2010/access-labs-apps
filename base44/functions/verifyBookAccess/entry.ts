@@ -21,6 +21,10 @@ export default async function(req) {
             price: result.book.price,
             subscriptionEligible: result.book.subscriptionEligible !== false,
             readAlongEnabled: result.book.readAlongEnabled !== false,
+            readAlongUrl: result.book.readAlongUrl || "",
+            coverImageUrl: result.book.coverImageUrl || "",
+            author: result.book.author || "",
+            category: result.book.category || "",
           }
         : null,
     });

@@ -14,6 +14,7 @@ import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
 import BookFinishButton from "@/components/progress/BookFinishButton";
+import ContinueReading from "@/components/reader/ContinueReading";
 import TagChips from "@/components/shared/TagChips";
 import { recordView } from "@/lib/recommendations";
 
@@ -101,6 +102,9 @@ export default function BookDetail() {
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
                   {hasText(book.ageRange) && <span>Ages: {book.ageRange}</span>}
                 </div>
+                {hasText(book.description) && (
+                  <p className="mt-4 text-foreground/80 leading-relaxed">{book.description}</p>
+                )}
                 <div className="mt-6 flex flex-wrap items-center gap-4">
                   <span className="text-2xl font-extrabold text-foreground">
                     {book.isFree ? "Free" : book.price != null ? `$${book.price}` : ""}
@@ -124,6 +128,9 @@ export default function BookDetail() {
                 <div className="mt-4">
                   <BookFinishButton bookId={book.id} bookTitle={book.title} />
                 </div>
+                <div className="mt-4">
+                  <ContinueReading bookId={book.id} />
+                </div>
               </div>
             </div>
 
@@ -131,7 +138,7 @@ export default function BookDetail() {
               <ShareButtons title={book.title} />
             </div>
 
-            <DetailSections storyText={book.storyText} specs={book.specs} galleryImages={book.galleryImages} />
+            <DetailSections specs={book.specs} galleryImages={book.galleryImages} />
             <ReviewSection targetType="Book" targetId={book.id} />
 
             <RelatedItems entityName="Book" category={book.category} currentId={book.id} />

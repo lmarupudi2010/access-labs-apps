@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { Image } from "@/components/ui/image";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const PHOTOS = [
   "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/743c63bd8_generated_image.png",
@@ -19,30 +20,81 @@ const ROTATE_MS = 5 * 60 * 1000;
 export default function HeroPhotoRotator() {
   const [active, setActive] = useState(0);
 
+  // Auto-rotate every ROTATE_MS; restarts the timer whenever `active` changes
+  // (including manual selections), so the slideshow continues from the new image.
   useEffect(() => {
     const id = setInterval(() => {
       setActive((i) => (i + 1) % PHOTOS.length);
     }, ROTATE_MS);
     return () => clearInterval(id);
+  }, [active]);
+
+  const goTo = useCallback((i) => {
+    setActive(((i % PHOTOS.length) + PHOTOS.length) % PHOTOS.length);
   }, []);
+  const prev = useCallback(() => goTo(active - 1), [active, goTo]);
+  const next = useCallback(() => goTo(active + 1), [active, goTo]);
 
   return (
-    <div className="relative rounded-3xl overflow-hidden soft-shadow-lg bg-muted h-[360px] md:h-[480px]">
-      {PHOTOS.map((src, i) => (
-        <div
-          key={src}
-          className={`absolute inset-0 transition-opacity duration-1000 ${
-            i === active ? "opacity-100" : "opacity-0"
-          }`}
+    <div>
+      <div className="relative rounded-3xl overflow-hidden soft-shadow-lg bg-muted h-[360px] md:h-[480px] group">
+        {PHOTOS.map((src, i) => (
+          <div
+            key={src}
+            className={`absolute inset-0 transition-opacity duration-1000 ${
+              i === active ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <Image
+              src={src}
+              alt="A parent reading a storybook to a child"
+              className="w-full h-full object-cover"
+              fittingType="fill"
+            />
+          </div>
+        ))}
+
+        {/* Prev / Next arrows */}
+        <button
+          type="button"
+          onClick={prev}
+          aria-label="Previous image"
+          className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full glass text-foreground flex items-center justify-center soft-shadow hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors"
         >
-          <Image
-            src={src}
-            alt="A parent reading a storybook to a child"
-            className="w-full h-full object-cover"
-            fittingType="fill"
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          onClick={next}
+          aria-label="Next image"
+          className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full glass text-foreground flex items-center justify-center soft-shadow hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Navigation dots */}
+      <div
+        role="tablist"
+        aria-label="Choose hero image"
+        className="mt-4 flex justify-center gap-2 flex-wrap"
+      >
+        {PHOTOS.map((src, i) => (
+          <button
+            key={src}
+            type="button"
+            role="tab"
+            aria-selected={i === active}
+            aria-label={`Show image ${i + 1} of ${PHOTOS.length}`}
+            onClick={() => goTo(i)}
+            className={`w-2.5 h-2.5 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+              i === active
+                ? "bg-primary w-6"
+                : "bg-muted-foreground/40 hover:bg-muted-foreground/70"
+            }`}
           />
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

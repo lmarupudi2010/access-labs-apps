@@ -13,6 +13,7 @@ import DetailSections from "@/components/shared/DetailSections";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import ReadAlongButton from "@/components/shared/ReadAlongButton";
+import BookFinishButton from "@/components/progress/BookFinishButton";
 import TagChips from "@/components/shared/TagChips";
 import { recordView } from "@/lib/recommendations";
 
@@ -119,6 +120,9 @@ export default function BookDetail() {
                     </span>
                   )}
                   <ReadAlongButton bookId={book.id} readAlongUrl={book.readAlongUrl} />
+                </div>
+                <div className="mt-4">
+                  <BookFinishButton bookId={book.id} bookTitle={book.title} />
                 </div>
               </div>
             </div>

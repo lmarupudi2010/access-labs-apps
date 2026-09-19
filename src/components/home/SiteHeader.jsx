@@ -12,6 +12,7 @@ const nav = [
   { label: "Digital Products", to: "/Catalog/Digital" },
   { label: "Printables", to: "/Catalog/Printables" },
   { label: "Blogs", to: "/Blogs" },
+  { label: "Progress", to: "/Progress" },
   { label: "About Author", to: "/About" },
   { label: "Contact", to: "/Contact" },
 ];

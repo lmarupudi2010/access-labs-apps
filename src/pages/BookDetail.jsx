@@ -31,6 +31,12 @@ export default function BookDetail() {
         }
         setBook(b);
         setStatus("found");
+        try {
+          base44.analytics?.track({
+            eventName: "book_view",
+            properties: { book_id: b.id, title: b.title, category: b.category || "" },
+          });
+        } catch {}
       } catch {
         if (!cancelled) setStatus("notfound");
       }

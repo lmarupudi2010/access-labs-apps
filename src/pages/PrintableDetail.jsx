@@ -28,6 +28,12 @@ export default function PrintableDetail() {
         }
         setPrintable(p);
         setStatus("found");
+        try {
+          base44.analytics?.track({
+            eventName: "printable_view",
+            properties: { printable_id: p.id, title: p.title, category: p.category || "" },
+          });
+        } catch {}
       } catch {
         if (!cancelled) setStatus("notfound");
       }
@@ -87,6 +93,14 @@ export default function PrintableDetail() {
                       href={printable.downloadUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() => {
+                        try {
+                          base44.analytics?.track({
+                            eventName: "printable_download",
+                            properties: { printable_id: printable.id, title: printable.title, category: printable.category || "" },
+                          });
+                        } catch {}
+                      }}
                       className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
                     >
                       <Download className="w-4 h-4" /> Download

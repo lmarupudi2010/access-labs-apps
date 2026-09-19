@@ -16,6 +16,7 @@ import PrintableDetail from './pages/PrintableDetail';
 import BookDetail from './pages/BookDetail';
 import ReadAlong from './pages/ReadAlong';
 import Progress from './pages/Progress';
+import Library from './pages/Library';
 import AppDetail from './pages/AppDetail';
 import BlogList from './pages/BlogList';
 import BlogPost from './pages/BlogPost';
@@ -35,6 +36,7 @@ import ResetPassword from './pages/ResetPassword';
 import AdminLayout from '@/components/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminBooks from './pages/admin/AdminBooks';
+import AdminBookPages from './pages/admin/AdminBookPages';
 import AdminApps from './pages/admin/AdminApps';
 import AdminDigitalProducts from './pages/admin/AdminDigitalProducts';
 import AdminPrintables from './pages/admin/AdminPrintables';
@@ -94,9 +96,11 @@ const AuthenticatedApp = () => {
       <Route path="/refund" element={<Refund />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/Progress" element={<Progress />} />
+        <Route path="/Library" element={<Library />} />
         <Route element={<AdminLayout />}>
           <Route path="/Admin" element={<AdminDashboard />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />
+          <Route path="/Admin/BookPages" element={<AdminBookPages />} />
           <Route path="/Admin/Apps" element={<AdminApps />} />
           <Route path="/Admin/DigitalProducts" element={<AdminDigitalProducts />} />
           <Route path="/Admin/Printables" element={<AdminPrintables />} />

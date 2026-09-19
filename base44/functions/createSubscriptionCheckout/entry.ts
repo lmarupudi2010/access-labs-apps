@@ -9,8 +9,17 @@ export default async function(req) {
     const STRIPE_SECRET_KEY = secrets.get('STRIPE_SECRET_KEY');
     if (!STRIPE_SECRET_KEY) return Response.json({ error: 'Stripe is not configured yet' }, { status: 500 });
     const currency = (secrets.get('STRIPE_CURRENCY') || 'usd').toLowerCase();
-    const priceCents = parseInt(secrets.get('STRIPE_SUBSCRIPTION_PRICE_CENTS') || '499', 10);
-    const planName = secrets.get('STRIPE_SUBSCRIPTION_PLAN_NAME') || 'All Access Books';
+    let priceCents = parseInt(secrets.get('STRIPE_SUBSCRIPTION_PRICE_CENTS') || '499', 10);
+    let planName = secrets.get('STRIPE_SUBSCRIPTION_PLAN_NAME') || 'All Access Books';
+    // Admin-managed plan config (SiteSetting) takes precedence over secrets.
+    try {
+      const settings = await base44.asServiceRole.entities.SiteSetting.list();
+      const s = settings && settings[0];
+      if (s) {
+        if (s.subscriptionPlanName) planName = s.subscriptionPlanName;
+        if (s.subscriptionPrice && s.subscriptionPrice > 0) priceCents = Math.round(s.subscriptionPrice * 100);
+      }
+    } catch { /* fall back to secrets */ }
 
     const origin = new URL(req.url).origin;
     const body = await req.json().catch(() => ({}));

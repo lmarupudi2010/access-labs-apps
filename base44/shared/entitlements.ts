@@ -54,6 +54,22 @@ export async function checkBookAccess(base44, user, bookId) {
     } catch {
       /* ignore */
     }
+    // (d) Expired / cancelled subscription -> renewal prompt (progress preserved).
+    try {
+      const allSubs = await base44.entities.UserSubscription.filter({ userId: user.id });
+      const now = new Date();
+      const hasExpired = (allSubs || []).some(
+        (s) =>
+          s.status === "expired" ||
+          s.status === "cancelled" ||
+          (s.currentPeriodEnd && new Date(s.currentPeriodEnd) < now)
+      );
+      if (hasExpired) {
+        return { hasAccess: false, accessType: "subscription", reason: "subscription_expired", book };
+      }
+    } catch {
+      /* ignore */
+    }
   }
   return { hasAccess: false, accessType: null, reason: "no_entitlement", book };
 }

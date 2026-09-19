@@ -31,7 +31,6 @@ export default async function(req) {
         author: book.author,
         category: book.category,
         coverImageUrl: book.coverImageUrl,
-        storyText: book.storyText || '',
         pageCount: book.pageCount,
       },
       pages: pages.map((p) => ({

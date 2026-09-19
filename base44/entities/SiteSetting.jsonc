@@ -88,6 +88,14 @@
     "footerBlurb": {
       "type": "string",
       "format": "long"
+    },
+    "subscriptionPlanName": {
+      "type": "string",
+      "default": "All Access Books"
+    },
+    "subscriptionPrice": {
+      "type": "number",
+      "default": 4.99
     }
   },
   "required": []

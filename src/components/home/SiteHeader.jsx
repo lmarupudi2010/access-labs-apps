@@ -23,7 +23,9 @@ export default function SiteHeader() {
   const [query, setQuery] = useState("");
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
-  const items = isAuthenticated ? [...nav, { label: "Admin", to: "/Admin" }] : nav;
+  const items = isAuthenticated
+    ? [...nav.slice(0, 8), { label: "Library", to: "/Library" }, ...nav.slice(8), { label: "Admin", to: "/Admin" }]
+    : nav;
 
   const submitSearch = (e) => {
     e.preventDefault();

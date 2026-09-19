@@ -16,6 +16,7 @@ export default function ReadAlongAccess({ book }) {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const [state, setState] = useState("checking"); // checking | accessible | locked | disabled
+  const [lockReason, setLockReason] = useState(null);
   const [checkoutLoading, setCheckoutLoading] = useState(null); // 'buy' | 'subscribe' | null
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export default function ReadAlongAccess({ book }) {
       try {
         const res = await base44.functions.invoke("verifyBookAccess", { bookId: book.id });
         if (cancelled) return;
+        setLockReason(res.data && res.data.reason);
         setState(res.data && res.data.hasAccess ? "accessible" : "locked");
       } catch {
         if (!cancelled) setState("locked");
@@ -105,25 +107,41 @@ export default function ReadAlongAccess({ book }) {
   }
 
   // locked
+  const expired = lockReason === "subscription_expired";
   return (
     <div className="rounded-2xl border border-border bg-muted/40 p-4">
       <div className="flex items-center gap-2 text-foreground font-bold mb-1">
-        <Lock className="w-4 h-4" /> Read-Along locked
+        {expired ? <Crown className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+        {expired ? "Subscription expired" : "Read-Along locked"}
       </div>
       <p className="text-sm text-muted-foreground mb-3">
-        Buy this book or subscribe to unlock the read-along experience.
+        {expired
+          ? "Your All Access subscription has ended. Renew to keep reading — your progress is saved."
+          : "Buy this book or subscribe to unlock the read-along experience."}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => startCheckout("buy")}
-          disabled={checkoutLoading !== null}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
-        >
-          {checkoutLoading === "buy" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-          Buy · {book.price != null ? `$${book.price}` : "—"}
-        </button>
-        {book.subscriptionEligible !== false && (
+        {expired ? (
+          <button
+            type="button"
+            onClick={() => startCheckout("subscribe")}
+            disabled={checkoutLoading !== null}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+          >
+            {checkoutLoading === "subscribe" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crown className="w-4 h-4" />}
+            Renew Subscription
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => startCheckout("buy")}
+            disabled={checkoutLoading !== null}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+          >
+            {checkoutLoading === "buy" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
+            Buy · {book.price != null ? `$${book.price}` : "—"}
+          </button>
+        )}
+        {book.subscriptionEligible !== false && !expired && (
           <button
             type="button"
             onClick={() => startCheckout("subscribe")}

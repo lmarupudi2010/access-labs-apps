@@ -109,20 +109,6 @@ export default function BookDetail() {
                   <span className="text-2xl font-extrabold text-foreground">
                     {book.isFree ? "Free" : book.price != null ? `$${book.price}` : ""}
                   </span>
-                  {hasText(book.buyUrl) ? (
-                    <a
-                      href={book.buyUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-                    >
-                      Buy Now
-                    </a>
-                  ) : (
-                    <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
-                      Listing coming soon
-                    </span>
-                  )}
                   <ReadAlongAccess book={book} />
                 </div>
                 <div className="mt-4">

@@ -8,6 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import RelatedItems from "@/components/shared/RelatedItems";
+import ShareButtons from "@/components/shared/ShareButtons";
 
 export default function PrintableDetail() {
   const { id } = useParams();
@@ -115,6 +116,10 @@ export default function PrintableDetail() {
                   <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">{printable.description}</p>
                 )}
               </div>
+            </div>
+
+            <div className="mt-8">
+              <ShareButtons title={printable.title} />
             </div>
 
             <RelatedItems entityName="Printable" category={printable.category} currentId={printable.id} />

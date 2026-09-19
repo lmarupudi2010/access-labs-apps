@@ -11,6 +11,7 @@ import ReviewSection from "@/components/reviews/ReviewSection";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import DetailSections from "@/components/shared/DetailSections";
 import RelatedItems from "@/components/shared/RelatedItems";
+import ShareButtons from "@/components/shared/ShareButtons";
 
 export default function BookDetail() {
   const { id } = useParams();
@@ -111,6 +112,10 @@ export default function BookDetail() {
                   )}
                 </div>
               </div>
+            </div>
+
+            <div className="mt-8">
+              <ShareButtons title={book.title} />
             </div>
 
             <DetailSections storyText={book.storyText} specs={book.specs} galleryImages={book.galleryImages} />

@@ -11,6 +11,7 @@ import ReviewSection from "@/components/reviews/ReviewSection";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import DetailSections from "@/components/shared/DetailSections";
 import RelatedItems from "@/components/shared/RelatedItems";
+import ShareButtons from "@/components/shared/ShareButtons";
 
 export default function AppDetail() {
   const { id } = useParams();
@@ -105,6 +106,10 @@ export default function AppDetail() {
                   <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">{app.description}</p>
                 )}
               </div>
+            </div>
+
+            <div className="mt-8">
+              <ShareButtons title={app.name} />
             </div>
 
             <DetailSections storyText={app.storyText} specs={app.specs} galleryImages={app.galleryImages} />

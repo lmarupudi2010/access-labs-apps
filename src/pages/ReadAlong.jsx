@@ -186,6 +186,7 @@ export default function ReadAlong() {
       content={content}
       userId={user?.id}
       initialPage={initialPage}
+      pdfSignedUrl={content?.pdfSignedUrl}
       onExit={backToBook}
     />
   );

@@ -30,10 +30,26 @@ export default async function(req) {
       .filter((p) => p.readerHtml && (p.pageNumber || 0) <= 0)
       .sort((a, b) => (b.pageNumber || 0) - (a.pageNumber || 0));
     const readerHtml = chunkPages.length ? chunkPages.map((p) => p.readerHtml).join('') : null;
+    // For PDF-imported books, mint a short-lived signed URL for the private
+    // source PDF so the reader can render page images client-side. Only minted
+    // after access is confirmed; the raw sourcePdfUrl is never returned.
+    let pdfSignedUrl = null;
+    if (book.sourcePdfUrl) {
+      try {
+        const signed = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
+          file_uri: book.sourcePdfUrl,
+          expires_in: 3600,
+        });
+        pdfSignedUrl = signed?.signed_url || null;
+      } catch {
+        pdfSignedUrl = null;
+      }
+    }
     return Response.json({
       hasAccess: true,
       accessType: access.accessType,
       readerHtml,
+      pdfSignedUrl,
       book: {
         id: book.id,
         title: book.title,

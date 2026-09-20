@@ -52,7 +52,7 @@ const reducedMotion = () =>
 // from the orchestrator (ReadAlong.jsx), so no protected text is mounted before
 // access is confirmed. Handles narration (audio file or browser TTS), sentence
 // / word highlighting, page navigation, progress saving, and completion.
-export default function PageReader({ book, content, userId, initialPage = 1, onExit }) {
+export default function PageReader({ book, content, userId, initialPage = 1, pdfSignedUrl, onExit }) {
   const [pages, setPages] = useState([]);
   const [pagesLoading, setPagesLoading] = useState(true);
   const [pageIndex, setPageIndex] = useState(0);
@@ -70,8 +70,14 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
   const [completed, setCompleted] = useState(false);
   const [earnedBadges, setEarnedBadges] = useState([]);
   const [audioFailed, setAudioFailed] = useState(false);
+  const [pdfDoc, setPdfDoc] = useState(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState(false);
 
   const audioRef = useRef(null);
+  const canvasRef = useRef(null);
+  const pdfDocRef = useRef(null);
+  const pdfRenderTaskRef = useRef(null);
   const pageIndexRef = useRef(0);
   const autoReadRef = useRef(false);
   const speedRef = useRef("normal");
@@ -193,6 +199,72 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
     })();
     return () => { cancelled = true; };
   }, [userId]);
+
+  // Load the source PDF (pdf.js) for two-pane PDF-imported books. The signed
+  // URL is minted server-side only after access is confirmed.
+  useEffect(() => {
+    if (!pdfSignedUrl) {
+      setPdfDoc(null);
+      pdfDocRef.current = null;
+      return;
+    }
+    let cancelled = false;
+    setPdfLoading(true);
+    setPdfError(false);
+    (async () => {
+      try {
+        const lib = await import("pdfjs-dist");
+        lib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+        const doc = await lib.getDocument({ url: pdfSignedUrl }).promise;
+        if (cancelled) {
+          try { await doc.destroy(); } catch {}
+          return;
+        }
+        pdfDocRef.current = doc;
+        setPdfDoc(doc);
+      } catch {
+        if (!cancelled) setPdfError(true);
+      } finally {
+        if (!cancelled) setPdfLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (pdfRenderTaskRef.current) { try { pdfRenderTaskRef.current.cancel(); } catch {} }
+    };
+  }, [pdfSignedUrl]);
+
+  // Render the current PDF page to the left-pane canvas.
+  useEffect(() => {
+    if (!pdfDoc) return;
+    let cancelled = false;
+    (async () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const pageNum = pageIndex + 1;
+      if (pageNum < 1 || pageNum > pdfDoc.numPages) return;
+      try {
+        if (pdfRenderTaskRef.current) { try { pdfRenderTaskRef.current.cancel(); } catch {} }
+        const page = await pdfDoc.getPage(pageNum);
+        if (cancelled) return;
+        const containerW = canvas.parentElement?.clientWidth || 400;
+        const base = page.getViewport({ scale: 1 });
+        const scale = Math.min(2.5, Math.max(0.3, containerW / base.width));
+        const viewport = page.getViewport({ scale });
+        const ctx = canvas.getContext("2d");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        canvas.style.width = "100%";
+        canvas.style.height = "auto";
+        const task = page.render({ canvasContext: ctx, viewport });
+        pdfRenderTaskRef.current = task;
+        await task.promise;
+      } catch {
+        /* render cancelled or failed — ignore */
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [pdfDoc, pageIndex]);
 
   const stopAll = useCallback(() => {
     stoppedRef.current = true;
@@ -410,6 +482,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
   useEffect(() => {
     return () => {
       if (ttsSupported) window.speechSynthesis.cancel();
+      if (pdfRenderTaskRef.current) { try { pdfRenderTaskRef.current.cancel(); } catch {} }
+      if (pdfDocRef.current) { try { pdfDocRef.current.destroy(); } catch {} }
     };
   }, [ttsSupported]);
 
@@ -662,18 +736,30 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
             <CompletionScreen book={book} earnedBadges={earnedBadges} onReadAgain={readAgain} />
           ) : (
             <div key={pageIndex} className="rs-page-enter grid md:grid-cols-2 gap-6 md:gap-10 items-start">
-              <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[4/3] flex items-center justify-center">
-                {page.illustrationUrl ? (
-                  <Image
-                    src={page.illustrationUrl}
-                    alt={`${book?.title || "Story"} — page ${pageIndex + 1}`}
-                    className="w-full h-full"
-                    fittingType="fit"
-                  />
-                ) : (
-                  <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
-                )}
-              </div>
+              {pdfSignedUrl ? (
+                <div className="rounded-2xl overflow-hidden bg-muted soft-shadow flex items-center justify-center min-h-[280px]">
+                  {pdfLoading ? (
+                    <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+                  ) : pdfError ? (
+                    <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
+                  ) : (
+                    <canvas ref={canvasRef} className="w-full h-auto" />
+                  )}
+                </div>
+              ) : (
+                <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[4/3] flex items-center justify-center">
+                  {page.illustrationUrl ? (
+                    <Image
+                      src={page.illustrationUrl}
+                      alt={`${book?.title || "Story"} — page ${pageIndex + 1}`}
+                      className="w-full h-full"
+                      fittingType="fit"
+                    />
+                  ) : (
+                    <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
+                  )}
+                </div>
+              )}
               <div className="rs-text text-xl md:text-2xl leading-relaxed text-foreground">
                 {renderedParagraphs}
                 {audioFailed && (

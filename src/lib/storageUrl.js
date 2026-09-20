@@ -1,0 +1,16 @@
+// Validate that a stored file URL belongs to the app's storage domain before
+// rendering it. Reader assets (illustrationUrl, narrationUrl) and cover images
+// must resolve to one of these hosts; anything else is rejected to prevent
+// rendering arbitrary external/untrusted URLs sourced from entity fields.
+const ALLOWED_HOSTS = ["media.base44.com", "static.wixstatic.com"];
+
+export function isValidStorageUrl(url) {
+  if (!url || typeof url !== "string") return false;
+  let host;
+  try {
+    host = new URL(url).host.toLowerCase();
+  } catch {
+    return false;
+  }
+  return ALLOWED_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+}

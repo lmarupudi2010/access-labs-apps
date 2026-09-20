@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   LogOut,
   Layers,
+  FileUp,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -21,6 +22,7 @@ const NAV = [
   { to: "/Admin", label: "Dashboard", Icon: LayoutDashboard, end: true },
   { to: "/Admin/Books", label: "Books", Icon: BookOpen },
   { to: "/Admin/BookPages", label: "Book Pages", Icon: Layers },
+  { to: "/Admin/PdfImport", label: "PDF Import", Icon: FileUp },
   { to: "/Admin/Apps", label: "Apps", Icon: Smartphone },
   { to: "/Admin/DigitalProducts", label: "Digital Products", Icon: FileText },
   { to: "/Admin/Printables", label: "Printables", Icon: Printer },

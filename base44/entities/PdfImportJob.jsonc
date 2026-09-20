@@ -1,0 +1,69 @@
+{
+  "name": "PdfImportJob",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "string"
+    },
+    "fileName": {
+      "type": "string"
+    },
+    "pdfUrl": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "processing",
+        "completed",
+        "failed"
+      ],
+      "default": "queued"
+    },
+    "totalPagesDetected": {
+      "type": "number",
+      "default": 0
+    },
+    "pagesImported": {
+      "type": "number",
+      "default": 0
+    },
+    "errorMessage": {
+      "type": "string"
+    },
+    "startedAt": {
+      "type": "string"
+    },
+    "finishedAt": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "bookId",
+    "pdfUrl",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

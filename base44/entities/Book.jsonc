@@ -80,6 +80,25 @@
     "readAlongEnabled": {
       "type": "boolean",
       "default": true
+    },
+    "sourcePdfUrl": {
+      "type": "string"
+    },
+    "importStatus": {
+      "type": "string",
+      "enum": [
+        "none",
+        "queued",
+        "processing",
+        "review",
+        "ready",
+        "failed"
+      ],
+      "default": "none"
+    },
+    "language": {
+      "type": "string",
+      "default": "en"
     }
   },
   "required": [

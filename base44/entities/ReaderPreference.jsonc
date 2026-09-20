@@ -10,20 +10,20 @@
       "type": "string"
     },
     "rate": {
-      "type": "number"
+      "type": "number",
+      "default": 1
     },
     "pitch": {
-      "type": "number"
+      "type": "number",
+      "default": 1
+    },
+    "language": {
+      "type": "string",
+      "default": "en"
     },
     "autoNext": {
       "type": "boolean",
       "default": true
-    },
-    "language": {
-      "type": "string"
-    },
-    "readingMode": {
-      "type": "string"
     }
   },
   "required": [

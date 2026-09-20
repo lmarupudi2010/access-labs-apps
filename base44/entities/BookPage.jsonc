@@ -31,6 +31,13 @@
     "isPublished": {
       "type": "boolean",
       "default": true
+    },
+    "extractedFromPdf": {
+      "type": "boolean",
+      "default": false
+    },
+    "durationMs": {
+      "type": "number"
     }
   },
   "required": [

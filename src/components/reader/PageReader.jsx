@@ -24,7 +24,17 @@ import {
 } from "@/lib/readerPages";
 import { saveProgress } from "@/lib/readerProgress";
 import { awardCompletionBadge } from "@/lib/badges";
+import { base44 } from "@/api/base44Client";
 import CompletionScreen from "@/components/reader/CompletionScreen";
+
+const VOICES = [
+  { key: "river", label: "River (calm)" },
+  { key: "honey", label: "Honey (warm)" },
+  { key: "sunny", label: "Sunny (cheerful)" },
+  { key: "storm", label: "Storm (storyteller)" },
+  { key: "spark", label: "Spark (playful)" },
+];
+const DEFAULT_VOICE = "honey";
 
 const SPEEDS = [
   { key: "slow", label: "Slow", rate: 0.8 },
@@ -49,6 +59,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
   const [isPaused, setIsPaused] = useState(false);
   const [autoRead, setAutoRead] = useState(false);
   const [speed, setSpeed] = useState("normal");
+  const [narrationVoice, setNarrationVoice] = useState(DEFAULT_VOICE);
+  const [narrationAudioUrl, setNarrationAudioUrl] = useState(null);
+  const [narrationLoading, setNarrationLoading] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(1);
   const [activeSentence, setActiveSentence] = useState(-1);
@@ -61,6 +74,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
   const pageIndexRef = useRef(0);
   const autoReadRef = useRef(false);
   const speedRef = useRef("normal");
+  const narrationVoiceRef = useRef(DEFAULT_VOICE);
+  const narrationAudioUrlRef = useRef(null);
+  const narrationFetchIdRef = useRef(0);
   const playingRef = useRef(false);
   const stoppedRef = useRef(true);
   const activeSentenceRef = useRef(-1);
@@ -126,12 +142,18 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
   useEffect(() => { pageIndexRef.current = pageIndex; }, [pageIndex]);
   useEffect(() => { autoReadRef.current = autoRead; }, [autoRead]);
   useEffect(() => { speedRef.current = speed; }, [speed]);
+  useEffect(() => { narrationVoiceRef.current = narrationVoice; }, [narrationVoice]);
+  useEffect(() => { narrationAudioUrlRef.current = narrationAudioUrl; }, [narrationAudioUrl]);
   useEffect(() => { playingRef.current = isPlaying; }, [isPlaying]);
   useEffect(() => { activeSentenceRef.current = activeSentence; }, [activeSentence]);
   useEffect(() => { userIdRef.current = userId; }, [userId]);
 
   const stopAll = useCallback(() => {
     stoppedRef.current = true;
+    narrationFetchIdRef.current += 1; // invalidate any in-flight backend narration
+    setNarrationLoading(false);
+    setNarrationAudioUrl(null);
+    narrationAudioUrlRef.current = null;
     if (ttsSupported) window.speechSynthesis.cancel();
     if (audioRef.current) {
       try {
@@ -231,6 +253,27 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
     [ttsSupported, highlightSentence, advancePage]
   );
 
+  const fetchBackendNarration = useCallback(async (page) => {
+    const text = flatSentences(page).join(" ").trim();
+    if (!text) return null;
+    const fetchId = ++narrationFetchIdRef.current;
+    setNarrationLoading(true);
+    try {
+      const res = await base44.functions.invoke("generateReadAlongNarration", {
+        bookId: bookIdRef.current,
+        text,
+        voiceName: narrationVoiceRef.current,
+      });
+      if (fetchId !== narrationFetchIdRef.current) return null; // stale
+      return res?.data?.audioUrl || null;
+    } catch {
+      if (fetchId !== narrationFetchIdRef.current) return null;
+      return null;
+    } finally {
+      if (fetchId === narrationFetchIdRef.current) setNarrationLoading(false);
+    }
+  }, []);
+
   const playCurrentPage = useCallback(
     (fromSentence = 0) => {
       const page = pagesRef.current[pageIndexRef.current];
@@ -256,14 +299,39 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
             playingRef.current = false;
           }
         });
-      } else if (ttsSupported) {
-        speakPage(page, fromSentence);
-      } else {
-        setIsPlaying(false);
-        playingRef.current = false;
+        return;
       }
+      // No pre-recorded narration: use backend narration with the selected
+      // voice. Falls back to browser TTS if the backend call fails/empty.
+      fetchBackendNarration(page).then((url) => {
+        if (stoppedRef.current) return;
+        if (url) {
+          const audio = audioRef.current;
+          if (!audio) return;
+          setNarrationAudioUrl(url);
+          narrationAudioUrlRef.current = url;
+          audio.src = url;
+          audio.muted = muted;
+          audio.volume = volume;
+          audio.currentTime = 0;
+          audio.play().catch(() => {
+            setAudioFailed(true);
+            if (ttsSupported) speakPage(page, fromSentence);
+            else {
+              setIsPlaying(false);
+              playingRef.current = false;
+            }
+          });
+        } else if (ttsSupported) {
+          speakPage(page, fromSentence);
+        } else {
+          setAudioFailed(true);
+          setIsPlaying(false);
+          playingRef.current = false;
+        }
+      });
     },
-    [stopAll, muted, volume, ttsSupported, speakPage]
+    [stopAll, muted, volume, ttsSupported, speakPage, fetchBackendNarration]
   );
 
   const goToPage = useCallback(
@@ -315,8 +383,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
   }, [completed, isPlaying, isPaused]);
 
   const handlePlayPause = () => {
+    const usingAudio = !!(audioRef.current && (pagesRef.current[pageIndex]?.audioUrl || narrationAudioUrlRef.current));
     if (isPlaying) {
-      if (audioRef.current && pagesRef.current[pageIndex]?.audioUrl) {
+      if (usingAudio) {
         audioRef.current.pause();
       } else if (ttsSupported) {
         window.speechSynthesis.pause();
@@ -326,7 +395,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
       return;
     }
     if (isPaused) {
-      if (audioRef.current && pagesRef.current[pageIndex]?.audioUrl) {
+      if (usingAudio) {
         audioRef.current.play().catch(() => {});
       } else if (ttsSupported) {
         window.speechSynthesis.resume();
@@ -379,13 +448,13 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
     if (audioRef.current) audioRef.current.volume = v;
   };
 
-  const handleSpeed = (key) => {
-    setSpeed(key);
-    speedRef.current = key;
+  const handleVoiceChange = (key) => {
+    setNarrationVoice(key);
+    narrationVoiceRef.current = key;
     if (isPlaying || isPaused) {
       setIsPaused(false);
       setIsPlaying(true);
-      playCurrentPage(activeSentenceRef.current >= 0 ? activeSentenceRef.current : 0);
+      playCurrentPage(0);
     }
   };
 
@@ -420,6 +489,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
     setActiveWord(-1);
     setIsPlaying(false);
     playingRef.current = false;
+    setNarrationAudioUrl(null);
+    narrationAudioUrlRef.current = null;
     if (autoReadRef.current) advancePage(true);
   };
 
@@ -464,7 +535,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
   const page = pages[pageIndex];
   const totalPages = pages.length;
   const progressPct = Math.round(((pageIndex + 1) / totalPages) * 100);
-  const hasAudio = !!page?.audioUrl;
+  const hasAudio = !!(page?.audioUrl || narrationAudioUrl);
   const hasWordTimings = !!(page?.wordTimings && page.wordTimings.length);
 
   // Pre-compute flat sentence + word spans for the current page.
@@ -633,7 +704,25 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
               <Repeat className="w-4 h-4" /> Auto
             </button>
 
-            {hasAudio ? (
+            {!page?.audioUrl && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-muted-foreground">Voice</span>
+                <select
+                  value={narrationVoice}
+                  onChange={(e) => handleVoiceChange(e.target.value)}
+                  aria-label="Narration voice"
+                  className="h-9 rounded-lg bg-muted px-2 text-sm font-semibold text-foreground border-0 focus:outline-none focus:ring-2 focus:ring-primary max-w-[150px]"
+                >
+                  {VOICES.map((v) => (
+                    <option key={v.key} value={v.key}>{v.label}</option>
+                  ))}
+                </select>
+                {narrationLoading && (
+                  <span className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                )}
+              </div>
+            )}
+            {hasAudio && (
               <>
                 <button
                   type="button"
@@ -654,24 +743,6 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
                   className="w-20 accent-primary"
                 />
               </>
-            ) : (
-              <div className="flex items-center gap-1.5">
-                <Gauge className="w-4 h-4 text-muted-foreground" />
-                <div className="flex rounded-lg bg-muted p-0.5">
-                  {SPEEDS.map((s) => (
-                    <button
-                      key={s.key}
-                      type="button"
-                      onClick={() => handleSpeed(s.key)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
-                        speed === s.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
             )}
           </div>
         </footer>

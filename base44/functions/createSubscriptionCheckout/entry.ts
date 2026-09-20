@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { secrets } from 'base44:runtime';
+import { safeCheckoutUrl } from '../../shared/safeRedirectUrl.ts';
 
 export default async function(req) {
   try {
@@ -23,8 +24,8 @@ export default async function(req) {
 
     const origin = new URL(req.url).origin;
     const body = await req.json().catch(() => ({}));
-    const successUrl = body.successUrl || `${origin}/Browse?subscribed=1`;
-    const cancelUrl = body.cancelUrl || `${origin}/Browse`;
+    const successUrl = safeCheckoutUrl(body.successUrl, `${origin}/Browse?subscribed=1`, origin);
+    const cancelUrl = safeCheckoutUrl(body.cancelUrl, `${origin}/Browse`, origin);
 
     const params = new URLSearchParams();
     params.append('payment_method_types[]', 'card');

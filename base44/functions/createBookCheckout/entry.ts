@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { secrets } from 'base44:runtime';
+import { safeCheckoutUrl } from '../../shared/safeRedirectUrl.ts';
 
 export default async function(req) {
   try {
@@ -19,8 +20,8 @@ export default async function(req) {
     if (!STRIPE_SECRET_KEY) return Response.json({ error: 'Stripe is not configured yet' }, { status: 500 });
     const currency = (secrets.get('STRIPE_CURRENCY') || 'usd').toLowerCase();
     const origin = new URL(req.url).origin;
-    const successUrl = body.successUrl || `${origin}/Catalog/Books/${bookId}?paid=1`;
-    const cancelUrl = body.cancelUrl || `${origin}/Catalog/Books/${bookId}`;
+    const successUrl = safeCheckoutUrl(body.successUrl, `${origin}/Catalog/Books/${bookId}?paid=1`, origin);
+    const cancelUrl = safeCheckoutUrl(body.cancelUrl, `${origin}/Catalog/Books/${bookId}`, origin);
 
     const params = new URLSearchParams();
     params.append('payment_method_types[]', 'card');

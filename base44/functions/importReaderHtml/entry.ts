@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { isSafeExternalUrl } from '../../shared/ssrfGuard.ts';
 
 const MAX_CHUNK = 19000;
 
@@ -27,6 +28,9 @@ export default async function(req) {
     }
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
       return Response.json({ error: 'bundleUrl must be an http(s) URL' }, { status: 400 });
+    }
+    if (!isSafeExternalUrl(bundleUrl)) {
+      return Response.json({ error: 'bundleUrl must not point to a private or internal address' }, { status: 400 });
     }
 
     const resp = await fetch(bundleUrl);

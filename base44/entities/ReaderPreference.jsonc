@@ -1,0 +1,82 @@
+{
+  "name": "ReaderPreference",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string",
+      "unique": true
+    },
+    "voiceName": {
+      "type": "string"
+    },
+    "rate": {
+      "type": "number"
+    },
+    "pitch": {
+      "type": "number"
+    },
+    "autoNext": {
+      "type": "boolean",
+      "default": true
+    },
+    "language": {
+      "type": "string"
+    },
+    "readingMode": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "userId"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

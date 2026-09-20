@@ -12,6 +12,7 @@ export default async function(req) {
     return Response.json({
       hasAccess: result.hasAccess,
       accessType: result.accessType,
+      subscriptionSource: result.hasAccess ? result.accessType : null,
       reason: result.reason,
       book: result.book
         ? {

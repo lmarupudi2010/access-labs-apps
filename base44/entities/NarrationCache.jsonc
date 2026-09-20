@@ -1,0 +1,51 @@
+{
+  "name": "NarrationCache",
+  "type": "object",
+  "properties": {
+    "cacheKey": {
+      "type": "string",
+      "unique": true
+    },
+    "audioUrl": {
+      "type": "string"
+    },
+    "durationMs": {
+      "type": "number"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "voiceName": {
+      "type": "string"
+    },
+    "chars": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "cacheKey",
+    "audioUrl"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

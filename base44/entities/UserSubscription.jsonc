@@ -34,7 +34,16 @@
   ],
   "rls": {
     "read": {
-      "data.userId": "{{user.id}}"
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
     },
     "create": {
       "user_condition": {

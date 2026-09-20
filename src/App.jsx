@@ -21,6 +21,8 @@ import StoryAdvisor from './pages/StoryAdvisor';
 import PrintableAdvisor from './pages/PrintableAdvisor';
 import DigitalAdvisor from './pages/DigitalAdvisor';
 import ReadAlongCompanion from './pages/ReadAlongCompanion';
+import Onboarding from './pages/Onboarding';
+import Settings from './pages/Settings';
 import AppDetail from './pages/AppDetail';
 import BlogList from './pages/BlogList';
 import BlogPost from './pages/BlogPost';
@@ -107,6 +109,8 @@ const AuthenticatedApp = () => {
         <Route path="/PrintableAdvisor" element={<PrintableAdvisor />} />
         <Route path="/DigitalAdvisor" element={<DigitalAdvisor />} />
         <Route path="/ReadAlongCompanion" element={<ReadAlongCompanion />} />
+        <Route path="/onboarding" element={<Onboarding />} />
+        <Route path="/settings" element={<Settings />} />
         <Route element={<AdminLayout />}>
           <Route path="/Admin" element={<AdminDashboard />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />

@@ -25,11 +25,11 @@ export default function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const items = isAuthenticated
-    ? [...nav.slice(0, 8), { label: "Library", to: "/Library" }, ...nav.slice(8), { label: "Admin", to: "/Admin" }]
-    : [...nav, { label: "Sign In", to: "/login" }];
+    ? [...nav.slice(0, 8), { label: "Library", to: "/Library" }, ...nav.slice(8), { label: "My Profile", to: "/settings" }, { label: "Admin", to: "/Admin" }, { label: "Sign out", action: "logout" }]
+    : [...nav, { label: "Sign In", to: "/login" }, { label: "Create Account", to: "/register" }];
 
   const submitSearch = (e) => {
     e.preventDefault();
@@ -62,15 +62,17 @@ export default function SiteHeader() {
         </Link>
 
         <nav className="hidden lg:flex items-center gap-7">
-          {items.map((n) => (
-            <Link
-              key={n.to}
-              to={n.to}
-              className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors"
-            >
-              {n.label}
-            </Link>
-          ))}
+          {items.map((n) =>
+            n.action === "logout" ? (
+              <button key="logout" type="button" onClick={() => logout()} className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
+                Sign out
+              </button>
+            ) : (
+              <Link key={n.to} to={n.to} className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
+                {n.label}
+              </Link>
+            )
+          )}
         </nav>
 
         <form onSubmit={submitSearch} className="hidden md:flex items-center relative w-44 lg:w-56">
@@ -109,16 +111,17 @@ export default function SiteHeader() {
               />
             </form>
             <nav className="flex flex-col gap-1">
-              {items.map((n) => (
-                <Link
-                  key={n.to}
-                  to={n.to}
-                  onClick={() => setOpen(false)}
-                  className="px-3 py-3 rounded-lg text-foreground/80 hover:bg-muted hover:text-primary font-medium"
-                >
-                  {n.label}
-                </Link>
-              ))}
+              {items.map((n) =>
+                n.action === "logout" ? (
+                  <button key="logout" type="button" onClick={() => { setOpen(false); logout(); }} className="px-3 py-3 rounded-lg text-foreground/80 hover:bg-muted hover:text-primary font-medium text-left">
+                    Sign out
+                  </button>
+                ) : (
+                  <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="px-3 py-3 rounded-lg text-foreground/80 hover:bg-muted hover:text-primary font-medium">
+                    {n.label}
+                  </Link>
+                )
+              )}
             </nav>
           </div>
         </div>

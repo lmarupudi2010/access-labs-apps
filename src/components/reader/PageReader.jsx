@@ -13,6 +13,7 @@ import {
   Gauge,
   X,
   BookOpen,
+  Sparkles,
 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
@@ -762,6 +763,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               )}
               <div className="rs-text text-xl md:text-2xl leading-relaxed text-foreground">
                 {renderedParagraphs}
+                {renderedParagraphs.length === 0 && (
+                  <div className="flex items-center justify-center py-10 text-muted-foreground/40">
+                    <Sparkles className="w-6 h-6" />
+                  </div>
+                )}
                 {audioFailed && (
                   <p className="mt-4 text-sm text-muted-foreground">
                     Audio for this page isn't available right now, but you can

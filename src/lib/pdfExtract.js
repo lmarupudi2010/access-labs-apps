@@ -27,11 +27,19 @@ export async function extractPdfPages(file, onProgress) {
   for (let i = 1; i <= total; i++) {
     const page = await pdf.getPage(i);
     const content = await page.getTextContent();
-    const text = (content.items || [])
+    let text = (content.items || [])
       .map((it) => (typeof it.str === "string" ? it.str : ""))
       .join(" ")
       .replace(/\s+/g, " ")
       .trim();
+    // Strip a trailing printed folio that matches the page's own number (a
+    // common artifact of the text layer). Folio-only pages become empty so
+    // the reader shows the illustration alone with nothing to read aloud.
+    const tokens = text.split(/\s+/);
+    const last = tokens[tokens.length - 1];
+    if (last && /^\d+$/.test(last) && Number(last) === i) {
+      text = text.slice(0, text.length - last.length).replace(/\s+$/, "");
+    }
     pages.push({ pageNumber: i, pageText: text });
     if (onProgress) onProgress(i, total);
   }

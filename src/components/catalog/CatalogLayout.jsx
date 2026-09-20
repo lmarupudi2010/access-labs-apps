@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { SlidersHorizontal, ChevronRight, X } from "lucide-react";
+import { SlidersHorizontal, ChevronRight, X, Search } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { hasText } from "@/lib/homeUtils";
 import FilterSidebar, { PRICE_BANDS } from "@/components/catalog/FilterSidebar";
@@ -42,6 +42,7 @@ export default function CatalogLayout({
   freeAccessor,
   nameAccessor,
   renderCard,
+  searchFields,
   showPrice = true,
   priceBandsConfig = PRICE_BANDS,
 }) {
@@ -60,6 +61,9 @@ export default function CatalogLayout({
   const [sort, setSort] = useState("default");
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(
+    () => new URLSearchParams(window.location.search).get("q") || ""
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -93,10 +97,17 @@ export default function CatalogLayout({
   );
 
   const hasActiveFilters =
-    priceBands.length > 0 || Object.values(selectedValues).some((arr) => arr.length > 0);
+    priceBands.length > 0 ||
+    Object.values(selectedValues).some((arr) => arr.length > 0) ||
+    (searchQuery.trim() !== "" && !!searchFields);
 
   const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     const list = records.filter((item) => {
+      if (q && searchFields) {
+        const fields = searchFields(item) || [];
+        if (!fields.some((f) => hasText(f) && String(f).toLowerCase().includes(q))) return false;
+      }
       if (priceBands.length > 0) {
         const p = priceAccessor(item);
         const free = freeAccessor(item);
@@ -133,7 +144,7 @@ export default function CatalogLayout({
         break;
     }
     return sorted;
-  }, [records, priceBands, selectedValues, sort, priceAccessor, freeAccessor, nameAccessor, valueFilters]);
+  }, [records, priceBands, selectedValues, sort, searchQuery, searchFields, priceAccessor, freeAccessor, nameAccessor, valueFilters]);
 
   const shown = filtered.slice(0, visible);
   const itemNoun = sectionLabel.toLowerCase();
@@ -152,6 +163,7 @@ export default function CatalogLayout({
   const clearAll = () => {
     setSelectedValues({});
     setPriceBands([]);
+    setSearchQuery("");
     setVisible(PAGE_SIZE);
   };
 
@@ -190,6 +202,21 @@ export default function CatalogLayout({
         </aside>
 
         <div>
+          {searchFields && (
+            <div className="relative mb-6">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setVisible(PAGE_SIZE);
+                }}
+                placeholder="Search by title, theme, or age range…"
+                className="w-full pl-11 pr-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+          )}
           <div className="flex items-center justify-between gap-3 mb-6">
             <button
               onClick={() => setDrawerOpen(true)}

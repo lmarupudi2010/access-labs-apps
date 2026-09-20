@@ -23,6 +23,7 @@ export default function BooksCatalog() {
         priceAccessor={(b) => b.price}
         freeAccessor={(b) => !!b.isFree || b.price === 0}
         nameAccessor={(b) => b.title}
+        searchFields={(b) => [b.title, b.themes, b.ageRange]}
         renderCard={(b) => <BookCard book={b} />}
       />
       <AuthorSection setting={setting} />

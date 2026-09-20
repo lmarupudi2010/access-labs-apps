@@ -23,6 +23,7 @@ import {
   isUrl,
 } from "@/lib/readerPages";
 import { saveProgress } from "@/lib/readerProgress";
+import { loadReaderPreference, saveReaderPreference } from "@/lib/readerPreferences";
 import { awardCompletionBadge } from "@/lib/badges";
 import { base44 } from "@/api/base44Client";
 import CompletionScreen from "@/components/reader/CompletionScreen";
@@ -84,6 +85,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
   const userIdRef = useRef(userId);
   const bookIdRef = useRef(book?.id);
   const initialPageRef = useRef(initialPage);
+  const prefLoadedRef = useRef(false);
 
   const ttsSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
@@ -147,6 +149,50 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
   useEffect(() => { playingRef.current = isPlaying; }, [isPlaying]);
   useEffect(() => { activeSentenceRef.current = activeSentence; }, [activeSentence]);
   useEffect(() => { userIdRef.current = userId; }, [userId]);
+
+  // Persist reader preferences (voice, auto-read, rate) for logged-in users.
+  const persistPreference = useCallback((overrides = {}) => {
+    if (!userIdRef.current || !prefLoadedRef.current) return;
+    const rate = SPEEDS.find((s) => s.key === speedRef.current)?.rate ?? 1;
+    saveReaderPreference(userIdRef.current, {
+      voiceName: narrationVoiceRef.current,
+      autoNext: autoReadRef.current,
+      rate,
+      ...overrides,
+    }).catch(() => {});
+  }, []);
+
+  // Load saved preferences on mount for logged-in users.
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    (async () => {
+      const pref = await loadReaderPreference(userId);
+      if (cancelled) return;
+      if (pref) {
+        if (pref.voiceName) {
+          setNarrationVoice(pref.voiceName);
+          narrationVoiceRef.current = pref.voiceName;
+        }
+        if (typeof pref.autoNext === "boolean") {
+          setAutoRead(pref.autoNext);
+          autoReadRef.current = pref.autoNext;
+        }
+        if (typeof pref.rate === "number") {
+          let best = SPEEDS[0];
+          let bestDiff = Infinity;
+          for (const s of SPEEDS) {
+            const d = Math.abs(s.rate - pref.rate);
+            if (d < bestDiff) { bestDiff = d; best = s; }
+          }
+          setSpeed(best.key);
+          speedRef.current = best.key;
+        }
+      }
+      prefLoadedRef.current = true;
+    })();
+    return () => { cancelled = true; };
+  }, [userId]);
 
   const stopAll = useCallback(() => {
     stoppedRef.current = true;
@@ -434,6 +480,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
     const next = !autoRead;
     setAutoRead(next);
     autoReadRef.current = next;
+    persistPreference({ autoNext: next });
   };
 
   const toggleMute = () => {
@@ -451,6 +498,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, onE
   const handleVoiceChange = (key) => {
     setNarrationVoice(key);
     narrationVoiceRef.current = key;
+    persistPreference({ voiceName: key });
     if (isPlaying || isPaused) {
       setIsPaused(false);
       setIsPlaying(true);

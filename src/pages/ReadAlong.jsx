@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Lock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { getProgress } from "@/lib/readerProgress";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
@@ -22,12 +23,21 @@ export default function ReadAlong() {
   const [status, setStatus] = useState("loading"); // loading | checking | ready | locked | notfound
   const [lockReason, setLockReason] = useState(null);
   const [initialPage, setInitialPage] = useState(1);
+  // Tracks whether the URL carried an explicit ?page= (Continue Reading / Start
+  // from Beginning). When absent, the reader resumes at the last-saved page.
+  const explicitPageRef = useRef(false);
 
   // Read ?page= from the URL for "Continue Reading".
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const p = parseInt(params.get("page"), 10);
-    setInitialPage(Number.isFinite(p) && p > 0 ? p : 1);
+    if (Number.isFinite(p) && p > 0) {
+      explicitPageRef.current = true;
+      setInitialPage(p);
+    } else {
+      explicitPageRef.current = false;
+      setInitialPage(1);
+    }
   }, []);
 
   // 1. Public metadata + access check (no story text returned).
@@ -89,6 +99,17 @@ export default function ReadAlong() {
       }
       if (cancelled) return;
       if (res.data && res.data.hasAccess) {
+        // Resume: when no explicit page was requested and this is the
+        // page-by-page reader (no immersive HTML), jump to the reader's
+        // last-saved page from ReadingProgress before mounting the reader.
+        if (!explicitPageRef.current && !res.data.readerHtml && isAuthenticated) {
+          const p = await getProgress(bookId);
+          if (cancelled) return;
+          if (p && (p.currentPage || p.highestPage)) {
+            setInitialPage(Math.max(1, p.currentPage || p.highestPage || 1));
+          }
+        }
+        if (cancelled) return;
         setContent(res.data);
         setStatus("ready");
       } else {

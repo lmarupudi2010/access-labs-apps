@@ -22,11 +22,6 @@ const MAX_TEXT_CHARS = 3000;
 const cache = new Map();
 const CACHE_MAX = 200;
 
-function clampNum(v, min, max, dflt) {
-  const n = typeof v === 'number' && Number.isFinite(v) ? v : dflt;
-  return Math.min(max, Math.max(min, n));
-}
-
 async function sha256Hex(str) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
   return Array.from(new Uint8Array(buf))
@@ -56,16 +51,17 @@ export default async function (req) {
     }
 
     // (b) Honor voiceName (validated against the provider's voice set; invalid
-    // names like "nova" fall back to the soft default). Clamp rate/pitch.
+    // names like "nova" fall back to the soft default). GenerateSpeech has no
+    // rate/pitch params — server audio uses the voice's natural pacing. The
+    // browser Read-aloud (speechSynthesis) keeps handling rate/pitch for
+    // client-side playback, so rate/pitch are NOT part of the cache key or
+    // forwarded here.
     const voiceName = ALLOWED_VOICES.has(body.voiceName) ? body.voiceName : DEFAULT_VOICE;
-    const rate = clampNum(body.rate, 0.5, 2.0, 1.0);
-    const pitch = clampNum(body.pitch, 0.5, 2.0, 1.0);
     const language = body.language ? String(body.language) : undefined;
-    // guidelines is accepted but not forwarded — the provider has no such param.
 
-    // (c) Deterministic cache key over the full audio contract.
+    // (c) Deterministic cache key over text + resolved voice + language.
     const cacheKey = await sha256Hex(
-      `${text}|${voiceName}|${rate}|${pitch}|${language || ''}`
+      `${text}|${voiceName}|${language || ''}`
     );
 
     // Cache hit (isolate-scoped): return the cached public audio URL directly.
@@ -76,6 +72,7 @@ export default async function (req) {
         durationMs: cached.durationMs,
         provider: cached.provider,
         cacheKey,
+        voice: voiceName,
         cached: true,
       });
     }
@@ -88,10 +85,10 @@ export default async function (req) {
       language_code: language,
     });
 
-    // The provider does not expose real duration; estimate from text length and
-    // rate (~15 chars/sec at rate 1.0). rate/pitch are honored in the cache key
-    // and duration estimate; the provider itself applies voice + language only.
-    const durationMs = Math.round((text.length / (15 * rate)) * 1000);
+    // The provider does not expose real duration; estimate from text length
+    // (~15 chars/sec). GenerateSpeech applies voice + language only (no
+    // rate/pitch), so the estimate uses the voice's natural pacing.
+    const durationMs = Math.round((text.length / 15) * 1000);
     const provider = 'generate_speech';
 
     if (cache.size >= CACHE_MAX) {
@@ -105,6 +102,7 @@ export default async function (req) {
       durationMs,
       provider,
       cacheKey,
+      voice: voiceName,
       cached: false,
     });
   } catch (error) {

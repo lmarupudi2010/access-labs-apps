@@ -7,6 +7,7 @@ import AppsSection from "@/components/home/AppsSection";
 import BooksSection from "@/components/home/BooksSection";
 import DigitalProductsSection from "@/components/home/DigitalProductsSection";
 import PrintablesSection from "@/components/home/PrintablesSection";
+import RecommendedByAge from "@/components/home/RecommendedByAge";
 import RecommendedForYou from "@/components/home/RecommendedForYou";
 import BlogSection from "@/components/home/BlogSection";
 import AuthorSection from "@/components/home/AuthorSection";
@@ -34,6 +35,7 @@ export default function Home() {
         <BooksSection setting={setting} books={books} />
         <DigitalProductsSection setting={setting} items={digital} />
         <PrintablesSection setting={setting} items={printables} />
+        <RecommendedByAge />
         <RecommendedForYou />
         <BlogSection setting={setting} posts={posts} />
         <AuthorSection setting={setting} />

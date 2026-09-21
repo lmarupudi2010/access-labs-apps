@@ -48,7 +48,7 @@ export default function RecommendedForYou() {
           <Sparkles className="w-4 h-4" /> Just for you
         </div>
         <h2 className="mt-3 text-3xl md:text-4xl font-extrabold text-foreground text-balance">
-          Recommended for You
+          More to Explore
         </h2>
         <p className="mt-2 text-muted-foreground">Picked from the themes you&rsquo;ve been exploring.</p>
       </div>

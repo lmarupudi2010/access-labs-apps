@@ -34,7 +34,7 @@ export default function Home() {
         <TrustBar setting={setting} />
         <AppsSection setting={setting} apps={apps} />
         <BooksSection setting={setting} books={books} />
-        <ReadingGallery books={books} />
+        <ReadingGallery />
         <DigitalProductsSection setting={setting} items={digital} />
         <PrintablesSection setting={setting} items={printables} />
         <RecommendedByAge />

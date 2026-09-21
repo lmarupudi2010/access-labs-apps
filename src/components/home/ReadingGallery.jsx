@@ -1,7 +1,6 @@
-import React from "react";
-import { Link } from "react-router-dom";
+import React, { useRef, useState, useCallback, useEffect } from "react";
 import { Image } from "@/components/ui/image";
-import { BookOpen } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const READING_PHOTOS = [
   "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/743c63bd8_generated_image.png",
@@ -16,30 +15,40 @@ const READING_PHOTOS = [
   "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/8948f50dd_generated_image.png",
 ];
 
-const TOTAL_TILES = 18;
+// 20 tiles — cycle through the available reading photos
+const GALLERY_PHOTOS = Array.from(
+  { length: 20 },
+  (_, i) => READING_PHOTOS[i % READING_PHOTOS.length]
+);
 
-function buildTiles(books) {
-  const bookPool = (books || []).filter((b) => b.coverImageUrl);
-  const tiles = [];
-  let photoIdx = 0;
-  let bookIdx = 0;
-  for (let i = 0; i < TOTAL_TILES; i++) {
-    // Odd indices are book covers; even indices are reading photos.
-    // When books run out, the slot gracefully falls back to a photo.
-    if (i % 2 === 1 && bookIdx < bookPool.length) {
-      tiles.push({ type: "book", book: bookPool[bookIdx++] });
-    } else {
-      tiles.push({ type: "photo", src: READING_PHOTOS[photoIdx++ % READING_PHOTOS.length] });
+export default function ReadingGallery() {
+  const scrollRef = useRef(null);
+  const [active, setActive] = useState(0);
+
+  const goTo = useCallback((i) => {
+    const clamped =
+      ((i % GALLERY_PHOTOS.length) + GALLERY_PHOTOS.length) % GALLERY_PHOTOS.length;
+    setActive(clamped);
+  }, []);
+
+  const prev = useCallback(() => goTo(active - 1), [active, goTo]);
+  const next = useCallback(() => goTo(active + 1), [active, goTo]);
+
+  // Scroll the strip to the active tile
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!container) return;
+    const tile = container.children[active];
+    if (tile) {
+      container.scrollTo({ left: tile.offsetLeft, behavior: "smooth" });
     }
-  }
-  return tiles;
-}
-
-export default function ReadingGallery({ books }) {
-  const tiles = buildTiles(books);
+  }, [active]);
 
   return (
-    <section id="reading-gallery" className="bg-secondary/40 border-y border-border scroll-mt-24">
+    <section
+      id="reading-gallery"
+      className="bg-secondary/40 border-y border-border scroll-mt-24"
+    >
       <div className="container-pad mx-auto max-w-pad py-16 md:py-20">
         <h2 className="text-3xl md:text-4xl font-extrabold text-foreground text-balance mb-2">
           Reading Together
@@ -53,46 +62,67 @@ export default function ReadingGallery({ books }) {
           <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-secondary/80 to-transparent z-10 hidden md:block" />
           <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-secondary/80 to-transparent z-10 hidden md:block" />
 
-          <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 hide-scrollbar">
-            {tiles.map((tile, i) => (
-              <div key={i} className="snap-start shrink-0 w-36 sm:w-44 md:w-48">
-                {tile.type === "book" ? (
-                  <Link
-                    to={`/Catalog/Books/${tile.book.id}`}
-                    className="group block relative aspect-[3/4] rounded-2xl overflow-hidden soft-shadow bg-muted"
-                  >
-                    <Image
-                      src={tile.book.coverImageUrl}
-                      alt={tile.book.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      fittingType="fill"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-foreground/90 via-foreground/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-3">
-                      <div>
-                        <div className="text-primary-foreground text-sm font-bold leading-tight line-clamp-2">
-                          {tile.book.title}
-                        </div>
-                        {tile.book.author && (
-                          <div className="text-primary-foreground/70 text-xs mt-0.5">
-                            by {tile.book.author}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </Link>
-                ) : (
-                  <div className="relative aspect-[3/4] rounded-2xl overflow-hidden soft-shadow bg-muted">
-                    <Image
-                      src={tile.src}
-                      alt="A parent reading with a child"
-                      className="w-full h-full object-cover"
-                      fittingType="fill"
-                    />
-                  </div>
-                )}
+          <div
+            ref={scrollRef}
+            className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 hide-scrollbar"
+          >
+            {GALLERY_PHOTOS.map((src, i) => (
+              <div
+                key={i}
+                className="snap-start shrink-0 w-36 sm:w-44 md:w-48"
+              >
+                <div className="relative aspect-[3/4] rounded-2xl overflow-hidden soft-shadow bg-muted">
+                  <Image
+                    src={src}
+                    alt="A parent reading with a child"
+                    className="w-full h-full object-cover"
+                    fittingType="fill"
+                  />
+                </div>
               </div>
             ))}
           </div>
+
+          {/* Prev / Next arrows */}
+          <button
+            type="button"
+            onClick={prev}
+            aria-label="Previous image"
+            className="absolute left-1 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full glass text-foreground flex items-center justify-center soft-shadow hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={next}
+            aria-label="Next image"
+            className="absolute right-1 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full glass text-foreground flex items-center justify-center soft-shadow hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Navigation dots */}
+        <div
+          role="tablist"
+          aria-label="Choose gallery image"
+          className="mt-4 flex justify-center gap-1.5 flex-wrap"
+        >
+          {GALLERY_PHOTOS.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              role="tab"
+              aria-selected={i === active}
+              aria-label={`Show image ${i + 1} of ${GALLERY_PHOTOS.length}`}
+              onClick={() => goTo(i)}
+              className={`w-2.5 h-2.5 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                i === active
+                  ? "bg-primary w-6"
+                  : "bg-muted-foreground/40 hover:bg-muted-foreground/70"
+              }`}
+            />
+          ))}
         </div>
       </div>
     </section>

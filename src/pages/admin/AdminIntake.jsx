@@ -62,9 +62,7 @@ export default function AdminIntake() {
   const booksById = {};
   for (const b of books) booksById[b.book_id] = b;
 
-  const needsFixes = books.filter(
-    (b) => (b.missing_files && b.missing_files.trim()) || b.blocking_issues > 0
-  );
+  const needsFixes = books.filter((b) => !b.approval_ready && b.status !== 'Archived');
   const ready = books.filter((b) => b.approval_ready);
 
   return (

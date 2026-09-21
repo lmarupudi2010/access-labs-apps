@@ -33,13 +33,18 @@ export default async function (req) {
     // Recompute approval readiness from current Files + QA_Issues (rules 3 + 4).
     const state = await recomputeBookState(base44, book_id);
 
-    if (status === 'Approved' && !state.approval_ready) {
+    if (status === 'Approved' && (!state.approval_ready || state.spine_recheck_needed)) {
       const missing = state.missing_files ? state.missing_files.split(', ').filter(Boolean) : [];
       return Response.json(
         {
-          error: 'Cannot approve: not approval-ready',
+          error: state.spine_recheck_needed
+            ? 'Cannot approve: open Cover-spine recheck'
+            : 'Cannot approve: not approval-ready',
           missing,
-          blocking_issues: state.blocking_issues,
+          open_high_issues: state.open_high_issues,
+          version_match: state.version_match,
+          readalong_ready: state.readalong_ready,
+          spine_recheck_needed: state.spine_recheck_needed,
         },
         { status: 409 }
       );

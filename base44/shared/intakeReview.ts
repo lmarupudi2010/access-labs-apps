@@ -268,6 +268,13 @@ export async function upsertIntakeBook(base44, data) {
     missing_files: data.missing_files || '',
     blocking_issues: data.blocking_issues || 0,
     approval_ready: !!data.approval_ready,
+    required_file_types: REQUIRED_FILE_TYPES.join(', '),
+    received_file_types: '',
+    version_match: false,
+    open_high_issues: 0,
+    open_total_issues: 0,
+    spine_recheck_needed: false,
+    readalong_ready: false,
   };
   if (existing && existing.length > 0) {
     await base44.asServiceRole.entities.Books.update(existing[0].id, rec);

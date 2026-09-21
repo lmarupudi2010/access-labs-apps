@@ -141,11 +141,28 @@ export async function syncVersionMismatchIssues(base44, bookKey) {
   return { created, closed };
 }
 
-// Rules 3 + 4: recompute blocking_issues, approval_ready, and missing_files
+// The issue_type used to mark a Cover-spine recheck (created by
+// createSpineRecheckIssue when the interior version changes after cover
+// approval). An open issue of this type means spine_recheck_needed = true.
+export const SPINE_RECHECK_ISSUE_TYPE = 'Spine recheck required (interior version changed)';
+
+// Rules 3 + 4 (extended): recompute every computed readiness field on Books
 // from the live Files + QA_Issues, and update the Books record. Idempotent:
 // creates/updates nothing but Books. Status is NOT touched here (rule 1 sets
 // it at creation; rule 5 gates Approved via setIntakeBookStatus). Returns the
 // recomputed values, or null if no Books record exists.
+//
+// Computed fields:
+//   required_file_types  – fixed constant list
+//   received_file_types  – file types present in Files
+//   missing_files        – required minus received
+//   version_match        – all 5 version fields equal and non-empty
+//   open_high_issues     – count of Open High-severity QA_Issues
+//   open_total_issues    – count of all Open QA_Issues
+//   blocking_issues      – kept in sync with open_high_issues
+//   readalong_ready      – Narration_Master AND ReadAlong_Timing both present
+//   spine_recheck_needed – an open spine-recheck QA_Issue exists
+//   approval_ready       – no missing AND version_match AND 0 high AND readalong
 export async function recomputeBookState(base44, bookKey) {
   const book = await findIntakeBook(base44, bookKey);
   if (!book) return null;
@@ -153,25 +170,63 @@ export async function recomputeBookState(base44, bookKey) {
     base44.asServiceRole.entities.Files.filter({ book_id: bookKey }, null, 100),
     base44.asServiceRole.entities.QA_Issues.filter({ book_id: bookKey }, null, 500),
   ]);
-  const blocking = (issues || []).filter(
-    (i) => i.severity === 'High' && i.status === 'Open'
-  ).length;
+
+  const openIssues = (issues || []).filter((i) => i.status === 'Open');
+  const openHigh = openIssues.filter((i) => i.severity === 'High').length;
+  const openTotal = openIssues.length;
+
   const presentTypes = new Set((files || []).map((f) => f.file_type));
+  const receivedText = REQUIRED_FILE_TYPES.filter((t) => presentTypes.has(t)).join(', ');
   const missing = REQUIRED_FILE_TYPES.filter((t) => !presentTypes.has(t));
-  const approvalReady = blocking === 0 && missing.length === 0;
   const missingText = missing.join(', ');
 
+  // version_match: all 5 version fields are the same non-empty value AND no
+  // open Version-mismatch QA_Issue exists (every File version aligns with its
+  // Books field). A single mismatched file flips this to false.
+  const versions = REQUIRED_VERSION_FIELDS.map((f) => (book[f] ? String(book[f]).trim() : ''));
+  const first = versions[0];
+  const fieldsAligned = first !== '' && versions.every((v) => v === first);
+  const hasOpenMismatch = openIssues.some((i) => i.issue_type === 'Version mismatch');
+  const versionMatch = fieldsAligned && !hasOpenMismatch;
+
+  // readalong_ready: both narration + timing files present.
+  const readalongReady = presentTypes.has('Narration_Master') && presentTypes.has('ReadAlong_Timing');
+
+  // spine_recheck_needed: an open Cover-spine recheck issue exists (rule 6).
+  const spineRecheckNeeded = openIssues.some(
+    (i) => i.issue_type === SPINE_RECHECK_ISSUE_TYPE
+  );
+
+  // approval_ready: all four conditions (rule 7).
+  const approvalReady =
+    missing.length === 0 && versionMatch && openHigh === 0 && readalongReady;
+
+  const requiredText = REQUIRED_FILE_TYPES.join(', ');
   const updates = {};
-  if (book.blocking_issues !== blocking) updates.blocking_issues = blocking;
-  if (book.approval_ready !== approvalReady) updates.approval_ready = approvalReady;
+  if (book.required_file_types !== requiredText) updates.required_file_types = requiredText;
+  if (book.received_file_types !== receivedText) updates.received_file_types = receivedText;
   if (book.missing_files !== missingText) updates.missing_files = missingText;
+  if (book.version_match !== versionMatch) updates.version_match = versionMatch;
+  if (book.open_high_issues !== openHigh) updates.open_high_issues = openHigh;
+  if (book.open_total_issues !== openTotal) updates.open_total_issues = openTotal;
+  if (book.blocking_issues !== openHigh) updates.blocking_issues = openHigh;
+  if (book.readalong_ready !== readalongReady) updates.readalong_ready = readalongReady;
+  if (book.spine_recheck_needed !== spineRecheckNeeded) updates.spine_recheck_needed = spineRecheckNeeded;
+  if (book.approval_ready !== approvalReady) updates.approval_ready = approvalReady;
   if (Object.keys(updates).length > 0) {
     await base44.asServiceRole.entities.Books.update(book.id, updates);
   }
   return {
     book_id: bookKey,
-    blocking_issues: blocking,
-    approval_ready: approvalReady,
+    required_file_types: requiredText,
+    received_file_types: receivedText,
     missing_files: missingText,
+    version_match: versionMatch,
+    open_high_issues: openHigh,
+    open_total_issues: openTotal,
+    blocking_issues: openHigh,
+    readalong_ready: readalongReady,
+    spine_recheck_needed: spineRecheckNeeded,
+    approval_ready: approvalReady,
   };
 }

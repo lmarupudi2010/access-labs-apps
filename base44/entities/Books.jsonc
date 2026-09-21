@@ -79,17 +79,55 @@
     "qa_version": {
       "type": "string"
     },
+    "required_file_types": {
+      "type": "string",
+      "format": "long",
+      "description": "Fixed list of required intake file types (computed constant)"
+    },
+    "received_file_types": {
+      "type": "string",
+      "format": "long",
+      "description": "Comma-separated file types present in linked Files records (computed)"
+    },
     "missing_files": {
       "type": "string",
-      "format": "long"
+      "format": "long",
+      "description": "Required file types not yet received (computed, not manual)"
+    },
+    "version_match": {
+      "type": "boolean",
+      "default": false,
+      "description": "Computed: true only if all 5 version fields are the same non-empty value"
+    },
+    "open_high_issues": {
+      "type": "number",
+      "default": 0,
+      "description": "Computed: count of Open High-severity QA_Issues"
+    },
+    "open_total_issues": {
+      "type": "number",
+      "default": 0,
+      "description": "Computed: count of all Open QA_Issues"
     },
     "blocking_issues": {
       "type": "number",
-      "default": 0
+      "default": 0,
+      "description": "Computed: kept in sync with open_high_issues (same value)"
+    },
+    "spine_recheck_needed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Computed: true when an open Cover-spine recheck QA_Issue exists"
+    },
+    "readalong_ready": {
+      "type": "boolean",
+      "default": false,
+      "description": "Computed: true only if Narration_Master and ReadAlong_Timing both exist in Files"
     },
     "approval_ready": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "description": "Computed: true only if missing_files empty AND version_match AND open_high_issues=0 AND readalong_ready"
     }
   },
   "required": [

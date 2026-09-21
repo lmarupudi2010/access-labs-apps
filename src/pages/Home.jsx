@@ -5,7 +5,6 @@ import Hero from "@/components/home/Hero";
 import TrustBar from "@/components/home/TrustBar";
 import AppsSection from "@/components/home/AppsSection";
 import BooksSection from "@/components/home/BooksSection";
-import ReadingGallerySection from "@/components/home/ReadingGallerySection";
 import DigitalProductsSection from "@/components/home/DigitalProductsSection";
 import PrintablesSection from "@/components/home/PrintablesSection";
 import RecommendedByAge from "@/components/home/RecommendedByAge";
@@ -34,7 +33,6 @@ export default function Home() {
         <TrustBar setting={setting} />
         <AppsSection setting={setting} apps={apps} />
         <BooksSection setting={setting} books={books} />
-        <ReadingGallerySection books={books} />
         <DigitalProductsSection setting={setting} items={digital} />
         <PrintablesSection setting={setting} items={printables} />
         <RecommendedByAge />

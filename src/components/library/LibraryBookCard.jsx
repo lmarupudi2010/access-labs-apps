@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, CheckCircle2, RotateCcw, Crown, Headphones } from "lucide-react";
+import { BookOpen, CheckCircle2, Crown } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 

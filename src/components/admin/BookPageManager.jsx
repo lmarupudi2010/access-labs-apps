@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
-  Loader2, Plus, Trash2, ChevronUp, ChevronDown, Save, Upload, Eye, CheckCircle2, AlertTriangle, X,
+  Loader2, Plus, Trash2, ChevronUp, ChevronDown, Save, Eye, CheckCircle2, AlertTriangle, X,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";

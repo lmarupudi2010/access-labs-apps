@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, XCircle, FileText, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle, FileText } from "lucide-react";
 import StatusBadge from "@/components/admin/production/StatusBadge";
 import UploadDropzone from "@/components/admin/production/UploadDropzone";
 import ChecklistPanel from "@/components/admin/production/ChecklistPanel";

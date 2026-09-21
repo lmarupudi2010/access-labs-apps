@@ -4,10 +4,8 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import {
-  getUserProfile,
   ensureUserProfile,
   updateUserProfile,
-  getUserConsent,
   ensureUserConsent,
   updateUserConsent,
 } from "@/lib/userProfile";

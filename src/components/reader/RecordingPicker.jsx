@@ -1,5 +1,5 @@
 import React from "react";
-import { Mic, Loader2 } from "lucide-react";
+import { Mic } from "lucide-react";
 
 // Voice-picker add-on for the "Record your own voice" premium perk. Renders a
 // small control that lists the user's private recordings for the current book

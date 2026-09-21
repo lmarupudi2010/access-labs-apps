@@ -12,7 +12,6 @@ import {
   SplitSquareHorizontal,
   Trash2,
   Upload,
-  ImageOff,
   ImageIcon,
 } from "lucide-react";
 import { isValidStorageUrl } from "@/lib/storageUrl";

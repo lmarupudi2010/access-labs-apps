@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckCircle2, XCircle, AlertTriangle, FolderOpen, FileText } from "lucide-react";
+import { CheckCircle2, XCircle, AlertTriangle, FolderOpen } from "lucide-react";
 import { INTAKE_FOLDERS } from "@/lib/productionStages";
 
 // One intake package card: shows the six-folder structure, file presence,

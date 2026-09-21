@@ -1,9 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
-import {
-  TERMINAL_STATUS,
-  STATUS_FLOW,
-  rejectStatus,
-} from '../../shared/productionStages.ts';
+import { TERMINAL_STATUS } from '../../shared/productionStages.ts';
 
 function fail(msg, status = 400) {
   return Response.json({ error: msg }, { status });
@@ -22,39 +18,39 @@ export default async function (req) {
 
     const existing = await base44.asServiceRole.entities.ProductionStage.filter({ bookId, stage }, null, 50);
     let stg = existing && existing[0];
-    // Release has no file upload, so its stage record is created on first approval.
+    // Release has no file upload, so its stage record is created on first action.
     if (!stg && stage === 'Release') {
       stg = await base44.asServiceRole.entities.ProductionStage.create({
         bookId,
         stage: 'Release',
-        status: 'Final QA passed',
+        status: 'Draft',
       });
     }
     if (!stg) return fail('stage record not found; upload a file first', 404);
 
-    // Advance to the next status in the flow (e.g. ReadAlong Synced → Playback tested).
-    if (action === 'advance') {
-      const flow = STATUS_FLOW[stage];
-      const idx = flow.indexOf(stg.status);
-      const next = idx >= 0 && idx < flow.length - 1 ? flow[idx + 1] : stg.status;
-      if (next !== stg.status) {
-        await base44.asServiceRole.entities.ProductionStage.update(stg.id, { status: next });
+    const versionForLog = stg.file_version || stg.secondary_file_version || '';
+
+    // Submit for review (advance): move a pre-approval stage to "Under Review".
+    if (action === 'submit' || action === 'advance') {
+      if (stg.status === 'Draft' || stg.status === 'Uploaded' || stg.status === 'Needs Fixes') {
+        await base44.asServiceRole.entities.ProductionStage.update(stg.id, { status: 'Under Review' });
+        return Response.json({ stage, status: 'Under Review' });
       }
-      return Response.json({ stage, status: next });
+      return Response.json({ stage, status: stg.status });
     }
 
-    // Approve / reject
+    // Approve: write a Pass log and move to the terminal "Approved" status.
     if (result === 'Pass') {
       await base44.asServiceRole.entities.QAApprovalLog.create({
         bookId,
         stage,
         reviewer,
         date: new Date().toISOString(),
-        version: stg.file_version || '',
+        version: versionForLog,
         result: 'Pass',
         notes: notes || '',
       });
-      const terminal = TERMINAL_STATUS[stage];
+      const terminal = TERMINAL_STATUS[stage]; // "Approved"
       await base44.asServiceRole.entities.ProductionStage.update(stg.id, {
         status: terminal,
         approved_by: reviewer,
@@ -63,13 +59,13 @@ export default async function (req) {
       return Response.json({ stage, status: terminal, result: 'Pass' });
     }
 
-    // Fail / reject
+    // Reject: write a Fail log, open an issue, reset to "Needs Fixes".
     await base44.asServiceRole.entities.QAApprovalLog.create({
       bookId,
       stage,
       reviewer,
       date: new Date().toISOString(),
-      version: stg.file_version || '',
+      version: versionForLog,
       result: 'Fail',
       notes: notes || 'Reviewer rejected',
     });
@@ -83,14 +79,12 @@ export default async function (req) {
       reviewer,
       status: 'Open',
     });
-    const hadPreflight = !!(stg.preflight_results);
-    const reset = rejectStatus(stage, hadPreflight);
     await base44.asServiceRole.entities.ProductionStage.update(stg.id, {
-      status: reset,
+      status: 'Needs Fixes',
       approved_by: null,
       approved_date: null,
     });
-    return Response.json({ stage, status: reset, result: 'Fail' });
+    return Response.json({ stage, status: 'Needs Fixes', result: 'Fail' });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

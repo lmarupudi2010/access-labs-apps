@@ -26,6 +26,19 @@
     "file_name": {
       "type": "string"
     },
+    "secondary_file_url": {
+      "type": "string"
+    },
+    "secondary_file_name": {
+      "type": "string"
+    },
+    "secondary_file_version": {
+      "type": "string"
+    },
+    "timings": {
+      "type": "string",
+      "format": "long"
+    },
     "preflight_results": {
       "type": "string",
       "format": "long"

@@ -102,6 +102,15 @@
     "language": {
       "type": "string",
       "default": "en"
+    },
+    "isbn": {
+      "type": "string"
+    },
+    "trimSize": {
+      "type": "string"
+    },
+    "versionNumber": {
+      "type": "string"
     }
   },
   "required": [

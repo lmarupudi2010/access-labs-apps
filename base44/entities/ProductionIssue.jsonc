@@ -31,6 +31,13 @@
     "recommended_correction": {
       "type": "string"
     },
+    "owner": {
+      "type": "string"
+    },
+    "dueDate": {
+      "type": "string",
+      "format": "date"
+    },
     "reviewer": {
       "type": "string"
     },
@@ -41,6 +48,9 @@
         "Resolved"
       ],
       "default": "Open"
+    },
+    "approvalDate": {
+      "type": "string"
     },
     "resolved_date": {
       "type": "string"

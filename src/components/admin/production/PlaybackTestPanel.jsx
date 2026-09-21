@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { Loader2, Play } from "lucide-react";
 
+// ReadAlong playback test panel — plays the master narration (primary file).
 export default function PlaybackTestPanel({ bookId, onAdvanced }) {
   const { toast } = useToast();
   const [url, setUrl] = useState(null);
@@ -14,7 +15,7 @@ export default function PlaybackTestPanel({ bookId, onAdvanced }) {
     let active = true;
     (async () => {
       try {
-        const r = await base44.functions.invoke("getProductionFileUrl", { bookId, stage: "ReadAlong" });
+        const r = await base44.functions.invoke("getProductionFileUrl", { bookId, stage: "ReadAlong", fileKind: "primary" });
         if (active) setUrl(r.data?.signed_url || null);
       } catch {
         if (active) setUrl(null);
@@ -30,8 +31,8 @@ export default function PlaybackTestPanel({ bookId, onAdvanced }) {
   const markTested = async () => {
     setBusy(true);
     try {
-      await base44.functions.invoke("recordStageApproval", { bookId, stage: "ReadAlong", action: "advance" });
-      toast({ title: "Marked playback tested" });
+      await base44.functions.invoke("recordStageApproval", { bookId, stage: "ReadAlong", action: "submit" });
+      toast({ title: "Marked under review" });
       onAdvanced?.();
     } catch (e) {
       toast({ title: "Failed", description: e.response?.data?.error || e.message, variant: "destructive" });
@@ -52,8 +53,7 @@ export default function PlaybackTestPanel({ bookId, onAdvanced }) {
         <li>Final-page completion</li>
       </ul>
       <Button size="sm" variant="outline" onClick={markTested} disabled={busy}>
-        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-        Mark playback tested
+        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />} Submit for review
       </Button>
     </div>
   );

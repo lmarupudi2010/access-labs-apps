@@ -1,12 +1,14 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
-import { TERMINAL_STATUS, READY_STATUS } from '../../shared/productionStages.ts';
+import { READY_STATUS } from '../../shared/productionStages.ts';
 
 function fail(msg, status = 400) {
   return Response.json({ error: msg }, { status });
 }
 
-// Hard server-side gate: a book can only move to "Ready to publish" when every
-// stage is at its terminal approved status AND has a Pass approval log.
+// Hard server-side gate: a book can only move to "Ready to Publish" when every
+// stage (Cover, Interior, ReadAlong, Release/Final QA) is at "Approved" AND has
+// a Pass approval log. The reader, entitlement gates, and the live publish flow
+// are untouched — this only sets the Release stage status.
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -16,24 +18,19 @@ export default async function (req) {
     const { bookId } = body || {};
     if (!bookId) return fail('bookId required');
 
-    const required = [
-      { stage: 'Cover', terminal: TERMINAL_STATUS.Cover },
-      { stage: 'Interior', terminal: TERMINAL_STATUS.Interior },
-      { stage: 'ReadAlong', terminal: TERMINAL_STATUS.ReadAlong },
-      { stage: 'Release', terminal: TERMINAL_STATUS.Release },
-    ];
-
+    const required = ['Cover', 'Interior', 'ReadAlong', 'Release'];
     const missing = [];
-    for (const r of required) {
-      const stages = await base44.asServiceRole.entities.ProductionStage.filter({ bookId, stage: r.stage }, null, 10);
+    for (const stage of required) {
+      const stages = await base44.asServiceRole.entities.ProductionStage.filter({ bookId, stage }, null, 10);
       const stg = stages && stages[0];
-      if (!stg || stg.status !== r.terminal) {
-        missing.push(`${r.stage} stage not at "${r.terminal}"`);
+      if (!stg || stg.status !== 'Approved') {
+        missing.push(`${stage} stage not at "Approved"`);
         continue;
       }
-      const logs = await base44.asServiceRole.entities.QAApprovalLog.filter({ bookId, stage: r.stage }, '-date', 50);
-      const hasPass = (logs || []).some((l) => l.result === 'Pass');
-      if (!hasPass) missing.push(`${r.stage} has no Pass approval log`);
+      const logs = await base44.asServiceRole.entities.QAApprovalLog.filter({ bookId, stage }, '-date', 50);
+      if (!(logs || []).some((l) => l.result === 'Pass')) {
+        missing.push(`${stage} has no Pass approval log`);
+      }
     }
 
     if (missing.length) {

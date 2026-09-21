@@ -9,7 +9,6 @@ import {
 function fail(msg, status = 400) {
   return Response.json({ error: msg }, { status });
 }
-
 function pass(item, detail) {
   return { key: item.key, label: item.label, result: 'pass', detail };
 }
@@ -33,8 +32,7 @@ function runChecklist(stage, ctx) {
 }
 
 function evaluate(item, stage, ctx) {
-  const fileName = ctx.fileName || '';
-  const lower = fileName.toLowerCase();
+  const fileName = (ctx.fileName || '').toLowerCase();
   const interiorPageCount = ctx.interiorPageCount;
   const book = ctx.book;
   switch (item.key) {
@@ -42,22 +40,19 @@ function evaluate(item, stage, ctx) {
       return pass(item, 'File uploaded');
     case 'file_type':
       if (stage === 'Cover') {
-        const ok = lower.endsWith('.pdf') || /\.(jpg|jpeg|png)$/.test(lower);
-        return ok
+        return fileName.endsWith('.pdf') || /\.(jpg|jpeg|png)$/.test(fileName)
           ? pass(item, 'Valid cover file type')
           : failCheck(item, 'Cover must be PDF or JPG/PNG', 'Re-upload as Cover_Print.pdf or Cover_Web.jpg/png', 'Major');
       }
       if (stage === 'Interior') {
-        const ok = lower.endsWith('.pdf') || lower.endsWith('.epub');
-        return ok
+        return fileName.endsWith('.pdf') || fileName.endsWith('.epub')
           ? pass(item, 'Valid interior file type')
           : failCheck(item, 'Interior must be PDF or EPUB', 'Re-upload as Interior_Print.pdf or Interior.epub', 'Major');
       }
       if (stage === 'ReadAlong') {
-        const ok = /\.(mp3|wav)$/.test(lower);
-        return ok
-          ? pass(item, 'Valid narration file type')
-          : failCheck(item, 'Narration must be MP3 or WAV', 'Re-upload Narration_Master.mp3', 'Major');
+        return ctx.masterAudioPresent
+          ? pass(item, 'Master narration uploaded')
+          : failCheck(item, 'Narration_Master file missing', 'Upload Narration_Master.mp3/wav', 'Blocker');
       }
       return pass(item, 'ok');
     case 'spine_width': {
@@ -93,19 +88,28 @@ function evaluate(item, stage, ctx) {
         : failCheck(item, `Interior ${interiorPageCount} vs cover ${bookPc}`, 'Re-verify cover spine', 'Blocker');
     }
     case 'master_narration':
-      return /narration_master|master/i.test(fileName) || ctx.fileUri
-        ? pass(item, 'Master narration present')
-        : failCheck(item, 'Narration_Master file missing', 'Upload Narration_Master.mp3/wav', 'Major');
+      return ctx.masterAudioPresent
+        ? pass(item, 'Master narration file uploaded')
+        : failCheck(item, 'Narration_Master file missing', 'Upload Narration_Master.mp3/wav', 'Blocker');
     case 'timings_present':
-      return ctx.timings
-        ? pass(item, 'Timings provided')
-        : failCheck(item, 'ReadAlong_Timings missing', 'Provide ReadAlong_Timings.json', 'Major');
+      return (ctx.timingFilePresent && ctx.timings)
+        ? pass(item, 'Timing file uploaded')
+        : failCheck(item, 'ReadAlong_Timings file missing', 'Upload ReadAlong_Timings.csv/json', 'Blocker');
     case 'timings_per_page': {
-      if (!ctx.timings) return failCheck(item, 'No timings', `Add timings for all ${interiorPageCount} pages`, 'Major');
-      const count = Array.isArray(ctx.timings) ? ctx.timings.length : Object.keys(ctx.timings).length;
-      return count >= interiorPageCount
-        ? pass(item, `${count} timing entries for ${interiorPageCount} pages`)
-        : failCheck(item, `Only ${count} timing entries for ${interiorPageCount} pages`, `Add timings for all ${interiorPageCount} pages`, 'Major');
+      const pc = book.pageCount || interiorPageCount;
+      if (!ctx.timings) return failCheck(item, 'No timings provided', `Add timings for all ${pc} pages`, 'Blocker');
+      const entries = Array.isArray(ctx.timings) ? ctx.timings : Object.values(ctx.timings || {});
+      const have = new Set(entries.map((e) => Number(e && e.page)).filter((n) => n > 0));
+      const missing = [];
+      for (let i = 1; i <= pc; i++) if (!have.has(i)) missing.push(i);
+      if (missing.length === 0) return pass(item, `All ${pc} pages have timing markers`);
+      const list = missing.slice(0, 60).join(', ');
+      return failCheck(
+        item,
+        `Pages missing audio/timing: ${list}${missing.length > 60 ? ' …' : ''}`,
+        `Add timing markers for pages: ${list}`,
+        'Blocker'
+      );
     }
     default:
       return pass(item, 'ok');
@@ -118,12 +122,15 @@ export default async function (req) {
     const user = await base44.auth.me().catch(() => null);
     if (!user || user.role !== 'admin') return fail('admin only', 403);
     const body = await req.json().catch(() => ({}));
-    const { bookId, stage, fileName, fileUri, version, timings, pageCount } = body || {};
+    const { bookId, stage, fileName, fileUri, version, timings, pageCount, fileKind } = body || {};
     if (!bookId) return fail('bookId required');
     if (!STAGES.includes(stage)) return fail('invalid stage');
     if (stage === 'Release') return fail('Release stage has no file upload; use setReleaseStatus');
     if (!version || !String(version).trim()) return fail('Version number is required for every upload');
     if (!fileName || !fileUri) return fail('fileName and fileUri are required');
+    const kind = fileKind || 'primary';
+    if (kind !== 'primary' && kind !== 'timing') return fail('invalid fileKind');
+    if (kind === 'timing' && stage !== 'ReadAlong') return fail('timing fileKind only valid for ReadAlong');
 
     const book = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
     if (!book) return fail('book not found', 404);
@@ -132,38 +139,81 @@ export default async function (req) {
     const pageList = pages || [];
     const interiorPageCount = pageList.length || book.pageCount || (typeof pageCount === 'number' ? pageCount : 0);
 
-    const checks = runChecklist(stage, { fileName, fileUri, interiorPageCount, book, timings, pages: pageList });
-    const hasFail = checks.some((c) => c.result === 'fail');
-    const newStatus = hasFail ? (stage === 'ReadAlong' ? 'Audio uploaded' : 'Uploaded') : postUploadStatus(stage);
-    const preflightResults = JSON.stringify({ checks, runAt: new Date().toISOString(), version: String(version).trim() });
-
     const existing = await base44.asServiceRole.entities.ProductionStage.filter({ bookId, stage }, null, 50);
     const prev = existing && existing[0];
     const reviewer = user.email || user.id;
+    const versionStr = String(version).trim();
+
+    // Resolve the timings array: from this payload (timing upload) or the stored record.
+    let timingsArr = null;
+    if (kind === 'timing') {
+      timingsArr = Array.isArray(timings) ? timings : null;
+    } else if (prev && prev.timings) {
+      try { timingsArr = JSON.parse(prev.timings); } catch { timingsArr = null; }
+    }
+
+    const masterAudioPresent = kind === 'primary' ? true : !!(prev && prev.file_url);
+    const timingFilePresent = kind === 'timing' ? true : !!(prev && prev.secondary_file_url);
+
+    const checks = runChecklist(stage, {
+      fileName: kind === 'timing' ? (prev ? prev.file_name : fileName) : fileName,
+      fileUri,
+      interiorPageCount,
+      book,
+      timings: timingsArr,
+      masterAudioPresent,
+      timingFilePresent,
+      pages: pageList,
+    });
+    const hasFail = checks.some((c) => c.result === 'fail');
+    const newStatus = postUploadStatus(stage, hasFail);
+    const preflightResults = JSON.stringify({ checks, runAt: new Date().toISOString(), version: versionStr });
+
+    const update = {
+      status: newStatus,
+      preflight_results: preflightResults,
+      approved_by: null,
+      approved_date: null,
+    };
+    if (kind === 'primary') {
+      update.file_version = versionStr;
+      update.file_url = fileUri;
+      update.file_name = fileName;
+    } else {
+      update.secondary_file_url = fileUri;
+      update.secondary_file_name = fileName;
+      update.secondary_file_version = versionStr;
+      update.timings = timingsArr ? JSON.stringify(timingsArr) : '';
+    }
 
     if (prev) {
-      await base44.asServiceRole.entities.ProductionStage.update(prev.id, {
-        status: newStatus,
-        file_version: String(version).trim(),
-        file_url: fileUri,
-        file_name: fileName,
-        preflight_results: preflightResults,
-        approved_by: null,
-        approved_date: null,
-      });
+      await base44.asServiceRole.entities.ProductionStage.update(prev.id, update);
     } else {
       await base44.asServiceRole.entities.ProductionStage.create({
         bookId,
         stage,
         status: newStatus,
-        file_version: String(version).trim(),
-        file_url: fileUri,
-        file_name: fileName,
+        file_version: kind === 'primary' ? versionStr : '',
+        file_url: kind === 'primary' ? fileUri : '',
+        file_name: kind === 'primary' ? fileName : '',
+        secondary_file_url: kind === 'timing' ? fileUri : '',
+        secondary_file_name: kind === 'timing' ? fileName : '',
+        secondary_file_version: kind === 'timing' ? versionStr : '',
+        timings: timingsArr ? JSON.stringify(timingsArr) : '',
         preflight_results: preflightResults,
       });
     }
 
-    // Record an issue for each failed auto-check.
+    // Auto-resolve open auto-generated issues (no owner) for this stage on pass.
+    if (!hasFail) {
+      const openIssues = await base44.asServiceRole.entities.ProductionIssue.filter({ bookId, stage, status: 'Open' }, null, 200);
+      for (const iss of (openIssues || [])) {
+        if (!iss.owner) {
+          await base44.asServiceRole.entities.ProductionIssue.update(iss.id, { status: 'Resolved', resolved_date: new Date().toISOString() });
+        }
+      }
+    }
+    // Create an issue for each failed auto-check (Blocker/Major).
     for (const c of checks) {
       if (c.result === 'fail') {
         await base44.asServiceRole.entities.ProductionIssue.create({
@@ -179,16 +229,14 @@ export default async function (req) {
       }
     }
 
-    // Interior replacement rule: reset Cover + ReadAlong, flag for re-verification.
+    // Interior replacement rule: reset Cover + ReadAlong to "Needs Fixes" and
+    // open a re-verification task on each (spine re-check / sync re-check).
     if (stage === 'Interior') {
       for (const resetStage of ['Cover', 'ReadAlong']) {
         const rs = await base44.asServiceRole.entities.ProductionStage.filter({ bookId, stage: resetStage }, null, 10);
         if (rs && rs[0]) {
-          const resetStatus = rs[0].file_url
-            ? (resetStage === 'Cover' ? 'Uploaded' : 'Audio uploaded')
-            : 'Draft';
           await base44.asServiceRole.entities.ProductionStage.update(rs[0].id, {
-            status: resetStatus,
+            status: 'Needs Fixes',
             approved_by: null,
             approved_date: null,
           });
@@ -198,10 +246,14 @@ export default async function (req) {
           stage: resetStage,
           severity: 'Major',
           location: resetStage === 'Cover' ? 'spine' : 'sync',
-          description: `Re-verification required after interior replacement (v${String(version).trim()})`,
-          recommended_correction: resetStage === 'Cover'
-            ? 'Re-run cover preflight; confirm spine width matches new page count.'
-            : 'Re-check ReadAlong sync markers against new interior pages.',
+          description:
+            resetStage === 'Cover'
+              ? `Spine re-check required after interior change (v${versionStr})`
+              : `Re-check sync markers against new interior pages (v${versionStr})`,
+          recommended_correction:
+            resetStage === 'Cover'
+              ? 'Re-run cover preflight; confirm spine width matches the new page count.'
+              : 'Re-check ReadAlong sync markers against the new interior pages.',
           reviewer,
           status: 'Open',
         });

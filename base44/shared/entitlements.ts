@@ -11,8 +11,15 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   } catch {
     return { hasAccess: false, accessType: null, reason: "not_found", book: null };
   }
-  if (!book || (!book.isPublished && !allowUnpublishedPreview)) {
-    return { hasAccess: false, accessType: null, reason: "not_found", book: book || null };
+  if (!book) {
+    return { hasAccess: false, accessType: null, reason: "not_found", book: null };
+  }
+  // Admins have unrestricted access to all books, published or not.
+  if (user && user.role === "admin") {
+    return { hasAccess: true, accessType: "admin", reason: "admin_access", book };
+  }
+  if (!book.isPublished && !allowUnpublishedPreview) {
+    return { hasAccess: false, accessType: null, reason: "not_found", book };
   }
   if (book.readAlongEnabled === false) {
     return { hasAccess: false, accessType: null, reason: "read_along_disabled", book };

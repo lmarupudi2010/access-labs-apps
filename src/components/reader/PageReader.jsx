@@ -29,6 +29,9 @@ import { awardCompletionBadge } from "@/lib/badges";
 import { base44 } from "@/api/base44Client";
 import CompletionScreen from "@/components/reader/CompletionScreen";
 import { VOICES, DEFAULT_VOICE } from "@/lib/voices";
+import { listRecordings, getRecordingPlayback } from "@/lib/userRecordings";
+import RecordingPicker from "@/components/reader/RecordingPicker";
+import RecordingStudio from "@/components/reader/RecordingStudio";
 
 const SPEEDS = [
   { key: "slow", label: "Slow", rate: 0.8 },
@@ -63,6 +66,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const [completed, setCompleted] = useState(false);
   const [earnedBadges, setEarnedBadges] = useState([]);
   const [audioFailed, setAudioFailed] = useState(false);
+  const [recordings, setRecordings] = useState([]);
+  const [activeRecordingId, setActiveRecordingId] = useState("");
+  const [recordingTracks, setRecordingTracks] = useState({});
+  const [recordingLoading, setRecordingLoading] = useState(false);
+  const [showStudio, setShowStudio] = useState(false);
   const [pdfDoc, setPdfDoc] = useState(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState(false);
@@ -80,6 +88,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const playingRef = useRef(false);
   const stoppedRef = useRef(true);
   const activeSentenceRef = useRef(-1);
+  const activeWordRef = useRef(-1);
+  const estimatedTimingsRef = useRef(null);
+  const activeRecordingRef = useRef(null);
+  const recordingTracksRef = useRef({});
   const pagesRef = useRef([]);
   const userIdRef = useRef(userId);
   const bookIdRef = useRef(book?.id);
@@ -147,6 +159,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   useEffect(() => { narrationAudioUrlRef.current = narrationAudioUrl; }, [narrationAudioUrl]);
   useEffect(() => { playingRef.current = isPlaying; }, [isPlaying]);
   useEffect(() => { activeSentenceRef.current = activeSentence; }, [activeSentence]);
+  useEffect(() => { activeWordRef.current = activeWord; }, [activeWord]);
+  useEffect(() => { recordingTracksRef.current = recordingTracks; }, [recordingTracks]);
   useEffect(() => { userIdRef.current = userId; }, [userId]);
 
   // Persist reader preferences (voice, auto-read, rate) for logged-in users.
@@ -160,6 +174,17 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       ...overrides,
     }).catch(() => {});
   }, []);
+
+  // Load the user's private voice recordings for this book (premium perk).
+  useEffect(() => {
+    if (!userId || !book?.id) return;
+    let cancelled = false;
+    (async () => {
+      const list = await listRecordings(book.id);
+      if (!cancelled) setRecordings(list || []);
+    })();
+    return () => { cancelled = true; };
+  }, [userId, book?.id]);
 
   // Load saved preferences on mount for logged-in users.
   useEffect(() => {
@@ -275,6 +300,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     setActiveSentence(-1);
     setActiveWord(-1);
     activeSentenceRef.current = -1;
+    activeWordRef.current = -1;
+    estimatedTimingsRef.current = null;
   }, [ttsSupported]);
 
   const highlightSentence = useCallback((si) => {
@@ -283,6 +310,15 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     if (si >= 0) {
       const el = document.querySelector(`[data-si="${si}"]`);
       if (el) el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
+    }
+  }, []);
+
+  const highlightWord = useCallback((wi) => {
+    activeWordRef.current = wi;
+    setActiveWord(wi);
+    if (wi >= 0) {
+      const el = document.querySelector(`[data-wi="${wi}"]`);
+      if (el) el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest", inline: "nearest" });
     }
   }, []);
 
@@ -395,16 +431,21 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       setIsPlaying(true);
       setIsPaused(false);
       playingRef.current = true;
-      if (page.audioUrl) {
+      // Recording mode (parent's own narration) overrides pre-recorded + TTS.
+      const recSrc = activeRecordingRef.current
+        ? (recordingTracksRef.current[page.pageNumber] || null)
+        : null;
+      const audioSrc = recSrc || page.audioUrl || null;
+      if (audioSrc) {
         const audio = audioRef.current;
         if (!audio) return;
-        audio.src = page.audioUrl;
+        audio.src = audioSrc;
         audio.muted = muted;
         audio.volume = volume;
         audio.currentTime = 0;
         audio.play().catch(() => {
           setAudioFailed(true);
-          if (ttsSupported) speakPage(page, fromSentence);
+          if (!recSrc && ttsSupported) speakPage(page, fromSentence);
           else {
             setIsPlaying(false);
             playingRef.current = false;
@@ -453,6 +494,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       setPageIndex(clamped);
       setActiveSentence(-1);
       setActiveWord(-1);
+      activeWordRef.current = -1;
+      estimatedTimingsRef.current = null;
       setAudioFailed(false);
       if (userIdRef.current && pagesRef.current.length > 0) {
         saveProgress({
@@ -573,21 +616,67 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     }
   };
 
+  const handleSelectRecording = async (recId) => {
+    if (!recId) {
+      setActiveRecordingId("");
+      activeRecordingRef.current = null;
+      setRecordingTracks({});
+      recordingTracksRef.current = {};
+      if (isPlaying || isPaused) playCurrentPage(0);
+      return;
+    }
+    setRecordingLoading(true);
+    try {
+      const data = await getRecordingPlayback(recId);
+      const map = {};
+      (data?.tracks || []).forEach((t) => {
+        if (t.signedUrl) map[t.pageNumber] = t.signedUrl;
+      });
+      const rec = recordings.find((r) => r.id === recId) || data?.recording || null;
+      setActiveRecordingId(recId);
+      activeRecordingRef.current = rec;
+      setRecordingTracks(map);
+      recordingTracksRef.current = map;
+      if (isPlaying || isPaused) playCurrentPage(0);
+    } catch {
+      setActiveRecordingId("");
+      activeRecordingRef.current = null;
+      setRecordingTracks({});
+      recordingTracksRef.current = {};
+    } finally {
+      setRecordingLoading(false);
+    }
+  };
+
+  const onRecordingSaved = async (rec) => {
+    setShowStudio(false);
+    const list = await listRecordings(book.id);
+    setRecordings(list || []);
+    if (rec?.id) await handleSelectRecording(rec.id);
+  };
+
   const onAudioTime = () => {
     const audio = audioRef.current;
     if (!audio) return;
     const t = audio.currentTime;
     const page = pagesRef.current[pageIndexRef.current];
     if (!page) return;
-    if (page.sentenceTimings && page.sentenceTimings.length) {
+    // Sentence highlighting: real per-page timings, or estimated timings
+    // derived from narration duration when no ReadAlong_Timing data exists.
+    const realSent = page.sentenceTimings && page.sentenceTimings.length ? page.sentenceTimings : null;
+    const estSent = estimatedTimingsRef.current && estimatedTimingsRef.current.pageIndex === pageIndexRef.current
+      ? estimatedTimingsRef.current.sentenceTimings : null;
+    const sentTimings = realSent || estSent;
+    if (sentTimings && sentTimings.length) {
       let si = -1;
-      for (let i = 0; i < page.sentenceTimings.length; i++) {
-        const s = page.sentenceTimings[i];
+      for (let i = 0; i < sentTimings.length; i++) {
+        const s = sentTimings[i];
         if (t >= s.start && t < s.end) { si = i; break; }
         if (t >= s.end) si = i;
       }
       if (si !== activeSentenceRef.current) highlightSentence(si);
     }
+    // Word highlighting: only when real per-word timings exist.
     if (page.wordTimings && page.wordTimings.length) {
       let wi = -1;
       for (let i = 0; i < page.wordTimings.length; i++) {
@@ -595,7 +684,42 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         if (t >= w.start && t < w.end) { wi = i; break; }
         if (t >= w.end) wi = i;
       }
-      setActiveWord(wi);
+      if (wi !== activeWordRef.current) highlightWord(wi);
+    }
+  };
+
+  const onAudioLoadedMetadata = () => {
+    const audio = audioRef.current;
+    if (!audio || !Number.isFinite(audio.duration) || audio.duration === 0) return;
+    const page = pagesRef.current[pageIndexRef.current];
+    if (!page) return;
+    if (page.sentenceTimings && page.sentenceTimings.length) return; // real timings exist
+    const sentences = flatSentences(page);
+    if (!sentences.length) return;
+    const totalChars = sentences.reduce((a, s) => a + Math.max(1, s.trim().length), 0) || 1;
+    let acc = 0;
+    const est = sentences.map((s) => {
+      const start = (acc / totalChars) * audio.duration;
+      acc += Math.max(1, s.trim().length);
+      const end = (acc / totalChars) * audio.duration;
+      return { text: s, start, end };
+    });
+    estimatedTimingsRef.current = { pageIndex: pageIndexRef.current, sentenceTimings: est };
+  };
+
+  const handleWordClick = (wi) => {
+    const page = pagesRef.current[pageIndexRef.current];
+    const w = page?.wordTimings?.[wi];
+    const audio = audioRef.current;
+    if (!w || !audio || !audio.src) return;
+    const start = Math.max(0, Number(w.start) || 0);
+    if (!Number.isFinite(start)) return;
+    try { audio.currentTime = start; } catch {}
+    if (audio.paused) {
+      audio.play().catch(() => {});
+      setIsPlaying(true);
+      setIsPaused(false);
+      playingRef.current = true;
     }
   };
 
@@ -650,7 +774,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const page = pages[pageIndex];
   const totalPages = pages.length;
   const progressPct = Math.round(((pageIndex + 1) / totalPages) * 100);
-  const hasAudio = !!(page?.audioUrl || narrationAudioUrl);
+  const hasAudio = !!(recordingTracks[page?.pageNumber] || page?.audioUrl || narrationAudioUrl);
   const hasWordTimings = !!(page?.wordTimings && page.wordTimings.length);
 
   // Pre-compute flat sentence + word spans for the current page.
@@ -665,7 +789,13 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         inner = words.map((w) => {
           const wi = flatWi++;
           return (
-            <span key={wi} className="rs-word" data-wi={wi} data-active={wi === activeWord ? "1" : undefined}>
+            <span
+              key={wi}
+              className="rs-word cursor-pointer"
+              data-wi={wi}
+              data-active={wi === activeWord ? "1" : undefined}
+              onClick={() => handleWordClick(wi)}
+            >
               {w}{" "}
             </span>
           );
@@ -691,6 +821,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       <audio
         ref={audioRef}
         onTimeUpdate={onAudioTime}
+        onLoadedMetadata={onAudioLoadedMetadata}
         onEnded={onAudioEnded}
         onError={onAudioError}
         preload="auto"
@@ -836,7 +967,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               <Repeat className="w-4 h-4" /> Auto
             </button>
 
-            {!page?.audioUrl && (
+            {!page?.audioUrl && !activeRecordingId && (
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-semibold text-muted-foreground">Voice</span>
                 <select
@@ -853,6 +984,15 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
                   <span className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
                 )}
               </div>
+            )}
+            {userId && (
+              <RecordingPicker
+                recordings={recordings}
+                activeRecordingId={activeRecordingId}
+                loading={recordingLoading}
+                onSelect={handleSelectRecording}
+                onNew={() => setShowStudio(true)}
+              />
             )}
             {hasAudio && (
               <>
@@ -878,6 +1018,14 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
             )}
           </div>
         </footer>
+      )}
+      {showStudio && (
+        <RecordingStudio
+          book={book}
+          pages={pages.map((p) => ({ pageNumber: p.pageNumber, text: flatSentences(p).join(" ") }))}
+          onClose={() => setShowStudio(false)}
+          onSaved={onRecordingSaved}
+        />
       )}
     </div>
   );

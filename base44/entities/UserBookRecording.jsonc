@@ -1,0 +1,57 @@
+{
+  "name": "UserBookRecording",
+  "type": "object",
+  "properties": {
+    "book_id": {
+      "type": "string",
+      "description": "The Book this narration recording belongs to"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "The recording owner (denormalized; mirrors created_by_id for querying)"
+    },
+    "title": {
+      "type": "string",
+      "description": "Display name for this recording, e.g. 'Mom's bedtime voice'"
+    },
+    "voice_label": {
+      "type": "string",
+      "description": "Who is speaking, e.g. 'Mom', 'Grandpa', 'Dad'"
+    },
+    "tracksJson": {
+      "type": "string",
+      "format": "long",
+      "description": "JSON array of per-page tracks: [{ pageNumber, fileUri, durationMs }]. fileUri is a private storage URI."
+    },
+    "durationMs": {
+      "type": "number",
+      "default": 0,
+      "description": "Total narration duration across all tracks"
+    },
+    "pageCount": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of page tracks in this recording"
+    }
+  },
+  "required": [
+    "book_id",
+    "user_id",
+    "title",
+    "voice_label"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

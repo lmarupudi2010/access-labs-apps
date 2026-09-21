@@ -108,6 +108,7 @@
   }
   .rs-word[data-active="1"] {
     background: hsl(var(--accent) / 0.45);
+    font-weight: 700;
   }
   .rs-page-enter {
     animation: rs-fade-slide 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;

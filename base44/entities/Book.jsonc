@@ -18,6 +18,10 @@
     "ageRange": {
       "type": "string"
     },
+    "readingLevel": {
+      "type": "string",
+      "description": "Reading level label, e.g. Pre-Reader, Early Reader, Beginning Reader, Fluent Reader"
+    },
     "price": {
       "type": "number",
       "default": 0

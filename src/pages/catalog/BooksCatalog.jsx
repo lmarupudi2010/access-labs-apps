@@ -16,14 +16,14 @@ export default function BooksCatalog() {
         title="Books & Guides"
         sectionLabel="Books"
         valueFilters={[
-          { key: "category", label: "Category", accessor: (b) => b.category },
+          { key: "ageRange", label: "Age Group", accessor: (b) => b.ageRange },
+          { key: "readingLevel", label: "Reading Level", accessor: (b) => b.readingLevel },
           { key: "theme", label: "Theme", accessor: (b) => b.themes, splitOn: "," },
-          { key: "ageRange", label: "Age Range", accessor: (b) => b.ageRange },
         ]}
         priceAccessor={(b) => b.price}
         freeAccessor={(b) => !!b.isFree || b.price === 0}
         nameAccessor={(b) => b.title}
-        searchFields={(b) => [b.title, b.themes, b.ageRange]}
+        searchFields={(b) => [b.title, b.themes, b.ageRange, b.readingLevel]}
         renderCard={(b) => <BookCard book={b} />}
       />
       <AuthorSection setting={setting} />

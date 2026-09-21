@@ -8,25 +8,28 @@ import {
   downloadText,
   parseMetadataCsv,
   parseQaLogCsv,
-  crossCheckVersions,
-  reconcileQaIssues,
-  reconcileCrossCheckIssues,
-  countIssues,
-  derivePublicationStatus,
-  reviewStageSummary,
-  upsertBookPackage,
+  buildFileRecords,
+  replaceIntakeFiles,
+  importQaIssues,
+  createSpineRecheckIssue,
+  countBlockingIssues,
+  deriveIntakeStatus,
+  upsertIntakeBook,
 } from '../../shared/intakeReview.ts';
 
 // Zapier-compatible intake processor. Scans the Drive intake folder
 // (Books_Upload_Ready) via the app's Google Drive connector and processes every
 // NNN_Title-Name package CSV-first: Metadata_vNN.csv is the source of truth for
 // title details + expected per-file versions, QA_Log_vNN.csv holds review
-// findings. Version fields are cross-checked against the actual filename
-// versions (mismatch = Blocker), QA-log entries are reconciled onto the
-// tracker, and a BookPackage dashboard record is upserted per book. Files are
-// ingested (downloaded, staged, preflighted) only when a new version arrives —
-// re-running for the same version updates issues + the dashboard record without
-// re-creating stages, so approvals are preserved.
+// findings. For each package it:
+//   - ingests the production files (publish-flow Book + stages) on a new version
+//   - upserts a Books dashboard record (by book_id = production Book id)
+//   - replaces the Files records for the book
+//   - imports QA_Log rows into QA_Issues
+//   - flags a Cover spine-recheck QA_Issue when interior_version changes
+//   - computes blocking_issues (open High QA_Issues) + approval_ready (all
+//     required file types present AND no blocking issues) and derives status
+//     (never Approved unless approval-ready).
 //
 // Triggered by the Intake Dashboard (admin SDK call) or an external automation
 // service: POST { folder_id?, title_id?, secret? } to
@@ -34,36 +37,13 @@ import {
 
 const DEFAULT_INTAKE_FOLDER_ID = '1pBGQRHZD2_OrhyQArz8Z_NA0y84Pd8VY';
 
-const TYPE_BY_FOLDER = {
-  '01_Cover': { type: 'Cover', prefixes: ['Cover_'] },
-  '02_Interior': { type: 'Interior', prefixes: ['Interior_'] },
-  '03_Audio': { type: 'Narration', prefixes: ['Narration_'] },
-  '04_Timing': { type: 'Timing', prefixes: ['Timing_', 'ReadAlong_Timing'] },
-  '05_Metadata': { type: 'Metadata', prefixes: ['Metadata'] },
-  '06_QA': { type: 'QA', prefixes: ['QA_'] },
-};
-
-function buildFilesSummary(folders) {
-  const files = {};
-  for (const [folderKey, { type, prefixes }] of Object.entries(TYPE_BY_FOLDER)) {
-    const present = folders[folderKey] || [];
-    files[type] = present
-      .filter((f) =>
-        prefixes.some((p) => String(f.name || '').toLowerCase().startsWith(p.toLowerCase()))
-      )
-      .map((f) => ({ name: f.name, version: f.version }));
-  }
-  return files;
-}
-
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({})) || {};
 
     // Auth: admin SDK calls pass; external (Zapier) calls require the shared
-    // secret when INTAKE_WEBHOOK_SECRET is configured. With no secret set the
-    // endpoint is open (simple Zapier webhook) — the intake is idempotent.
+    // secret when INTAKE_WEBHOOK_SECRET is configured.
     const user = await base44.auth.me().catch(() => null);
     const isAdmin = !!(user && user.role === 'admin');
     let webhookSecret = '';
@@ -98,25 +78,13 @@ export default async function (req) {
 
     const results = [];
     for (const pkg of packages) {
-      const base = {
-        titleId: pkg.titleId,
-        title: pkg.title,
-        matchedBookId: pkg.matchedBookId || null,
-        files: buildFilesSummary(pkg.folders),
-        versionMatch: pkg.versionMatch,
-        missingFolders: pkg.missingFolders,
-        missingFiles: pkg.missingFiles,
-        audioSubstitute: pkg.audioSubstitute,
-      };
-
+      const base = { titleId: pkg.titleId, title: pkg.title, matchedBookId: pkg.matchedBookId || null };
       try {
         // --- CSV-first: read Metadata + QA log (highest version only) -----
-        const metadataFiles = pkg.folders['05_Metadata'] || [];
-        const qaFiles = pkg.folders['06_QA'] || [];
-        const metaFile = pickHighestVersionCsv(metadataFiles, 'Metadata');
+        const metaFile = pickHighestVersionCsv(pkg.folders['05_Metadata'] || [], 'Metadata');
         const qaFile =
-          pickHighestVersionCsv(qaFiles, 'QA_Log') || pickHighestVersionCsv(qaFiles, 'QA_');
-
+          pickHighestVersionCsv(pkg.folders['06_QA'] || [], 'QA_Log') ||
+          pickHighestVersionCsv(pkg.folders['06_QA'] || [], 'QA_');
         let metadata = {};
         if (metaFile) {
           try {
@@ -130,10 +98,7 @@ export default async function (req) {
           } catch {}
         }
 
-        // --- Cross-check metadata version fields vs filename versions -----
-        const mismatches = crossCheckVersions(metadata, pkg.versions || {});
-
-        // --- Idempotent ingest: only on a new version --------------------
+        // --- Idempotent ingest (publish-flow Book + stages) on new version --
         const pkgVersion =
           metadata.qa_version || Object.values(pkg.versions || {}).find((v) => v) || null;
         const stages = await base44.asServiceRole.entities.ProductionStage.filter(
@@ -145,7 +110,6 @@ export default async function (req) {
         const alreadyIngested = pkgVersion
           ? activeStages.some((s) => s.file_version === pkgVersion)
           : activeStages.length > 0;
-
         let bookId = pkg.matchedBookId || (activeStages[0] && activeStages[0].bookId) || null;
         if (!alreadyIngested) {
           const out = await ingestPackage(base44, {
@@ -156,60 +120,85 @@ export default async function (req) {
           });
           bookId = out.bookId;
         }
-
         if (!bookId) {
           results.push({ ...base, status: 'error', error: 'No book resolved' });
           continue;
         }
 
-        // --- Reconcile QA-log + version cross-check issues ---------------
-        await reconcileQaIssues(base44, bookId, pkg.titleId, qaEntries, reviewer);
-        await reconcileCrossCheckIssues(base44, bookId, pkg.titleId, mismatches, reviewer);
+        // --- Build File records + missing list ----------------------------
+        const { records: fileRecords, missing } = buildFileRecords(pkg, metadata);
+        const missingFilesText = missing.join(', ');
 
-        // --- Counts + derived publication status ------------------------
-        const { open, blocking } = await countIssues(base44, bookId);
-        const fresh = await base44.asServiceRole.entities.ProductionStage.filter(
-          { bookId, title_id: pkg.titleId },
+        // --- Detect interior_version change for the spine recheck ---------
+        const existingBooks = await base44.asServiceRole.entities.Books.filter(
+          { book_id: bookId },
           null,
-          50
+          5
         );
-        const freshActive = (fresh || []).filter((s) => s.status !== ARCHIVED_STATUS);
-        const publicationStatus = derivePublicationStatus(freshActive, pkg.missingFiles, blocking);
+        const existing = (existingBooks || [])[0] || null;
+        const newInteriorVersion =
+          metadata.interior_version || (pkg.versions || {})['02_Interior'] || '';
+        const interiorChanged = !!(
+          existing &&
+          existing.interior_version &&
+          existing.interior_version !== newInteriorVersion &&
+          newInteriorVersion
+        );
 
-        // --- Upsert BookPackage dashboard record ------------------------
-        await upsertBookPackage(base44, {
+        // --- Upsert Books (initial, before QA issues are counted) ---------
+        const booksId = await upsertIntakeBook(base44, {
           book_id: bookId,
           title: metadata.title || pkg.title,
+          subtitle: metadata.subtitle || '',
           series: metadata.series || '',
-          volume: metadata.volume || '',
+          volume: metadata.volume || 0,
+          author: metadata.author || '',
+          illustrator: metadata.illustrator || '',
           language: metadata.language || 'en',
+          isbn_print: metadata.isbn_print || '',
+          isbn_digital: metadata.isbn_digital || '',
           trim_size: metadata.trim_size || '',
-          page_count: Number(metadata.page_count) || 0,
+          page_count: metadata.page_count || 0,
+          reading_level: metadata.reading_level || '',
           age_range: metadata.age_range || '',
-          publication_status: publicationStatus,
+          publisher: metadata.publisher || '',
+          status: existing ? existing.status : 'Draft',
+          drive_folder: pkg.titleId,
           cover_version: metadata.cover_version || (pkg.versions || {})['01_Cover'] || '',
-          interior_version: metadata.interior_version || (pkg.versions || {})['02_Interior'] || '',
+          interior_version: newInteriorVersion,
           audio_version: metadata.audio_version || (pkg.versions || {})['03_Audio'] || '',
           timing_version: metadata.timing_version || (pkg.versions || {})['04_Timing'] || '',
           qa_version: metadata.qa_version || (pkg.versions || {})['06_QA'] || '',
-          drive_folder: pkg.titleId,
-          last_updated: new Date().toISOString(),
-          missing_files: pkg.missingFiles,
-          open_issues_count: open,
-          blocking_issues_count: blocking,
-          review_stage_summary: reviewStageSummary(qaEntries),
+          missing_files: missingFilesText,
+          blocking_issues: 0,
+          approval_ready: false,
+        });
+
+        // --- Replace Files, import QA issues, spine recheck ---------------
+        await replaceIntakeFiles(base44, booksId, fileRecords);
+        await importQaIssues(base44, booksId, qaEntries);
+        if (interiorChanged) await createSpineRecheckIssue(base44, booksId);
+
+        // --- Final counts + status + approval_ready ----------------------
+        const blocking = await countBlockingIssues(base44, booksId);
+        const approvalReady = missing.length === 0 && blocking === 0;
+        const status = deriveIntakeStatus(existing, missing.length, blocking);
+        await base44.asServiceRole.entities.Books.update(booksId, {
+          blocking_issues: blocking,
+          approval_ready: approvalReady,
+          status,
         });
 
         results.push({
           ...base,
           status: alreadyIngested ? 'updated' : 'ingested',
           bookId,
-          metadata: { title: metadata.title || '', publication_status: metadata.publication_status || '' },
-          versionMismatches: mismatches,
-          qaEntries: qaEntries.length,
-          openIssues: open,
+          booksId,
+          missingFiles: missing,
           blockingIssues: blocking,
-          publicationStatus,
+          approvalReady,
+          intakeStatus: status,
+          qaEntries: qaEntries.length,
         });
       } catch (e) {
         results.push({ ...base, status: 'error', error: e.message });

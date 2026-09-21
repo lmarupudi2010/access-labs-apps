@@ -1,22 +1,37 @@
 {
-  "name": "BookPackage",
+  "name": "Books",
   "type": "object",
   "properties": {
     "book_id": {
       "type": "string",
       "unique": true,
-      "description": "The production Book entity id this package record mirrors"
+      "description": "The production Book entity id this intake record mirrors (stable across re-ingests)"
     },
     "title": {
+      "type": "string"
+    },
+    "subtitle": {
       "type": "string"
     },
     "series": {
       "type": "string"
     },
     "volume": {
+      "type": "number"
+    },
+    "author": {
+      "type": "string"
+    },
+    "illustrator": {
       "type": "string"
     },
     "language": {
+      "type": "string"
+    },
+    "isbn_print": {
+      "type": "string"
+    },
+    "isbn_digital": {
       "type": "string"
     },
     "trim_size": {
@@ -25,10 +40,16 @@
     "page_count": {
       "type": "number"
     },
+    "reading_level": {
+      "type": "string"
+    },
     "age_range": {
       "type": "string"
     },
-    "publication_status": {
+    "publisher": {
+      "type": "string"
+    },
+    "status": {
       "type": "string",
       "enum": [
         "Draft",
@@ -39,6 +60,9 @@
         "Archived"
       ],
       "default": "Draft"
+    },
+    "drive_folder": {
+      "type": "string"
     },
     "cover_version": {
       "type": "string"
@@ -55,29 +79,17 @@
     "qa_version": {
       "type": "string"
     },
-    "drive_folder": {
-      "type": "string",
-      "description": "The NNN_Title-Name intake folder id this package was ingested from"
-    },
-    "last_updated": {
-      "type": "string"
-    },
     "missing_files": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
+      "type": "string",
+      "format": "long"
     },
-    "open_issues_count": {
+    "blocking_issues": {
       "type": "number",
       "default": 0
     },
-    "blocking_issues_count": {
-      "type": "number",
-      "default": 0
-    },
-    "review_stage_summary": {
-      "type": "string"
+    "approval_ready": {
+      "type": "boolean",
+      "default": false
     }
   },
   "required": [

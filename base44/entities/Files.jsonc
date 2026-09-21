@@ -1,0 +1,70 @@
+{
+  "name": "Files",
+  "type": "object",
+  "properties": {
+    "book_id": {
+      "type": "string",
+      "description": "Relation to Books (the Books record id)"
+    },
+    "file_type": {
+      "type": "string",
+      "enum": [
+        "Cover_Print",
+        "Cover_Web",
+        "Interior_Print",
+        "Interior_Digital",
+        "Narration_Master",
+        "ReadAlong_Timing",
+        "Metadata",
+        "QA_Log"
+      ]
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "file_version": {
+      "type": "string"
+    },
+    "drive_path": {
+      "type": "string"
+    },
+    "uploaded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "validated": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string",
+      "format": "long"
+    }
+  },
+  "required": [
+    "book_id",
+    "file_type"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

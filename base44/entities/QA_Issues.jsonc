@@ -1,0 +1,91 @@
+{
+  "name": "QA_Issues",
+  "type": "object",
+  "properties": {
+    "book_id": {
+      "type": "string",
+      "description": "Relation to Books (the Books record id)"
+    },
+    "review_stage": {
+      "type": "string",
+      "enum": [
+        "Cover Review",
+        "Interior Review",
+        "ReadAlong Review",
+        "Final QA"
+      ]
+    },
+    "file_type": {
+      "type": "string"
+    },
+    "page_or_section": {
+      "type": "string"
+    },
+    "issue_type": {
+      "type": "string"
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "Low",
+        "Medium",
+        "High"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Open",
+        "Closed"
+      ],
+      "default": "Open"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "date_found": {
+      "type": "string",
+      "format": "date"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "resolution": {
+      "type": "string",
+      "format": "long"
+    },
+    "approval_date": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "book_id",
+    "review_stage",
+    "severity",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

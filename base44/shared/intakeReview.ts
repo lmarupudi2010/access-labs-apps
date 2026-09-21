@@ -1,13 +1,9 @@
-// CSV-first intake review helpers shared by processIntakePackage. Reads the
-// Metadata_vNN.csv (source of truth for title details + expected per-file
-// versions) and QA_Log_vNN.csv (review findings by stage), cross-checks the
-// metadata version fields against the actual filename versions, reconciles
-// QA-log + version-mismatch issues onto the production tracker, and upserts
-// the BookPackage dashboard record. All entity writes run as the service role.
+// CSV-first intake review + dashboard data model (Books / Files / QA_Issues).
+// processIntakePackage uses these helpers to upsert the Books dashboard record,
+// replace Files per run, import QA_Log rows into QA_Issues, and enforce the
+// approval-ready gate + cover-spine recheck. Entity writes run as the service
+// role (the caller authorizes the request).
 
-import { norm } from './driveIntake.ts';
-
-// Pick the highest-version CSV file in a folder matching a prefix.
 export function pickHighestVersionCsv(files, prefix) {
   const matches = (files || []).filter((f) => {
     const n = String(f.name || '').toLowerCase();
@@ -18,7 +14,6 @@ export function pickHighestVersionCsv(files, prefix) {
   return matches[0];
 }
 
-// Download a Drive file's text content (CSV).
 export async function downloadText(auth, fileId, name) {
   const r = await fetch(
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
@@ -40,13 +35,12 @@ function splitCsv(text) {
 const META_COLUMNS = [
   'book_id', 'title', 'subtitle', 'series', 'volume', 'author', 'illustrator',
   'language', 'isbn_print', 'isbn_digital', 'trim_size', 'page_count',
-  'reading_level', 'age_range', 'rights_region', 'publisher',
-  'publication_status', 'cover_version', 'interior_version', 'audio_version',
-  'timing_version', 'qa_version', 'drive_folder', 'last_updated',
+  'reading_level', 'age_range', 'rights_region', 'publisher', 'publication_status',
+  'cover_version', 'interior_version', 'audio_version', 'timing_version',
+  'qa_version', 'drive_folder', 'last_updated',
 ];
 
-// Parse metadata CSV: header-style (one column per field) or key-value
-// (field,value rows). Returns a flat lowercase-keyed map.
+// Parse metadata CSV: header-style (one column per field) or key-value rows.
 export function parseMetadataCsv(text) {
   const rows = splitCsv(text);
   if (rows.length === 0) return {};
@@ -56,9 +50,7 @@ export function parseMetadataCsv(text) {
     const header = first;
     const data = rows[1] || [];
     const map = {};
-    for (let i = 0; i < header.length; i++) {
-      if (header[i]) map[header[i]] = data[i] || '';
-    }
+    for (let i = 0; i < header.length; i++) if (header[i]) map[header[i]] = data[i] || '';
     return map;
   }
   const map = {};
@@ -81,167 +73,185 @@ export function parseQaLogCsv(text) {
     const r = rows[i];
     if (!r[0] && !r[1] && !r[2]) continue;
     const entry = {};
-    for (let j = 0; j < header.length; j++) {
-      if (header[j]) entry[header[j]] = r[j] || '';
-    }
+    for (let j = 0; j < header.length; j++) if (header[j]) entry[header[j]] = r[j] || '';
     out.push(entry);
   }
   return out;
 }
 
-// Cross-check metadata version fields vs the actual parsed filename versions.
-export function crossCheckVersions(metadata, pkgVersions) {
-  const map = {
-    cover_version: '01_Cover',
-    interior_version: '02_Interior',
-    audio_version: '03_Audio',
-    timing_version: '04_Timing',
-    qa_version: '06_QA',
-  };
-  const mismatches = [];
-  for (const [field, folderKey] of Object.entries(map)) {
-    const expected = (metadata[field] || '').trim();
-    const actual = (pkgVersions && pkgVersions[folderKey]) || '';
-    if (expected && actual && expected !== actual) {
-      mismatches.push({ field, folder: folderKey, expected, actual });
-    }
-  }
-  return mismatches;
+// One entry per required file type. versionField = the metadata field holding
+// the expected version for that type (null for Metadata/QA_Log themselves).
+export const FILE_TYPE_MAP = [
+  { type: 'Cover_Print', folder: '01_Cover', prefix: 'Cover_Print', versionField: 'cover_version' },
+  { type: 'Cover_Web', folder: '01_Cover', prefix: 'Cover_Web', versionField: 'cover_version' },
+  { type: 'Interior_Print', folder: '02_Interior', prefix: 'Interior_Print', versionField: 'interior_version' },
+  { type: 'Interior_Digital', folder: '02_Interior', prefix: 'Interior_Digital', versionField: 'interior_version' },
+  { type: 'Narration_Master', folder: '03_Audio', prefix: 'Narration_Master', versionField: 'audio_version' },
+  { type: 'ReadAlong_Timing', folder: '04_Timing', prefix: 'ReadAlong_Timing', versionField: 'timing_version' },
+  { type: 'Metadata', folder: '05_Metadata', prefix: 'Metadata', versionField: null },
+  { type: 'QA_Log', folder: '06_QA', prefix: 'QA_Log', versionField: null },
+];
+
+export const REQUIRED_FILE_TYPES = FILE_TYPE_MAP.map((f) => f.type);
+
+function findFile(files, prefix) {
+  return (files || []).find((f) => String(f.name || '').toLowerCase().startsWith(prefix.toLowerCase()));
 }
 
-export function mapQaStage(reviewStage) {
+// Build File records for the found files + the list of missing required types.
+export function buildFileRecords(pkg, metadata) {
+  const records = [];
+  const missing = [];
+  for (const ft of FILE_TYPE_MAP) {
+    const present = (pkg.folders || {})[ft.folder] || [];
+    const file = findFile(present, ft.prefix);
+    if (!file) {
+      missing.push(ft.type);
+      continue;
+    }
+    let validated = true;
+    let notes = '';
+    if (ft.versionField) {
+      const expected = (metadata[ft.versionField] || '').trim();
+      const actual = file.version || '';
+      if (expected && actual && expected !== actual) {
+        validated = false;
+        notes = `Version mismatch: metadata ${ft.versionField}=${expected}, file=${actual}`;
+      }
+    }
+    records.push({
+      file_type: ft.type,
+      file_name: file.name,
+      file_version: file.version || '',
+      drive_path: `${ft.folder}/${file.name}`,
+      uploaded_at: file.modified || new Date().toISOString(),
+      validated,
+      notes,
+    });
+  }
+  return { records, missing };
+}
+
+export function mapQaReviewStage(reviewStage) {
   const s = String(reviewStage || '').toLowerCase();
-  if (s.includes('cover')) return 'Cover';
-  if (s.includes('interior')) return 'Interior';
-  if (s.includes('readalong') || s.includes('read along') || s.includes('audio')) return 'ReadAlong';
-  return 'Release';
+  if (s.includes('cover')) return 'Cover Review';
+  if (s.includes('interior')) return 'Interior Review';
+  if (s.includes('readalong') || s.includes('read along') || s.includes('audio')) return 'ReadAlong Review';
+  return 'Final QA';
 }
 
 export function mapQaSeverity(sev) {
   const s = String(sev || '').toLowerCase();
-  if (s.startsWith('high')) return 'Blocker';
-  if (s.startsWith('low')) return 'Minor';
-  if (s.startsWith('medium')) return 'Major';
-  return 'Major';
+  if (s.startsWith('high')) return 'High';
+  if (s.startsWith('low')) return 'Low';
+  if (s.startsWith('medium')) return 'Medium';
+  return 'Medium';
 }
 
-// Reconcile QA-log-derived issues: delete the prior qa_log set for the book,
-// then create fresh records from the CSV (source of truth).
-export async function reconcileQaIssues(base44, bookId, titleId, qaEntries, reviewer) {
-  await base44.asServiceRole.entities.ProductionIssue.deleteMany({
-    bookId,
-    mismatch_type: 'qa_log',
-  });
+// Replace all Files for a book (delete old, create fresh) — one run = one set.
+export async function replaceIntakeFiles(base44, booksId, fileRecords) {
+  await base44.asServiceRole.entities.Files.deleteMany({ book_id: booksId });
+  if (fileRecords.length) {
+    await base44.asServiceRole.entities.Files.bulkCreate(
+      fileRecords.map((r) => ({ ...r, book_id: booksId }))
+    );
+  }
+}
+
+// Import QA_Log rows into QA_Issues (delete old for the book, create fresh).
+export async function importQaIssues(base44, booksId, qaEntries) {
+  await base44.asServiceRole.entities.QA_Issues.deleteMany({ book_id: booksId });
   for (const e of qaEntries || []) {
-    const status = String(e.status || '').toLowerCase().startsWith('clos') ? 'Resolved' : 'Open';
-    const desc = [e.issue_type, e.notes].filter(Boolean).join(' — ');
-    await base44.asServiceRole.entities.ProductionIssue.create({
-      bookId,
-      title_id: titleId,
-      stage: mapQaStage(e.review_stage),
+    const status = String(e.status || '').toLowerCase().startsWith('clos') ? 'Closed' : 'Open';
+    await base44.asServiceRole.entities.QA_Issues.create({
+      book_id: booksId,
+      review_stage: mapQaReviewStage(e.review_stage),
+      file_type: e.file_type || '',
+      page_or_section: e.page_or_section || '',
+      issue_type: e.issue_type || '',
       severity: mapQaSeverity(e.severity),
-      mismatch_type: 'qa_log',
-      location: e.page_or_section || e.file_type || '',
-      description: desc || e.review_stage || 'QA log entry',
-      recommended_correction: e.resolution || '',
-      owner: e.owner || '',
-      dueDate: e.due_date || '',
-      approvalDate: e.approval_date || '',
-      reviewer: reviewer || 'intake',
       status,
+      owner: e.owner || '',
+      date_found: e.date_found || '',
+      due_date: e.due_date || '',
+      resolution: e.resolution || '',
+      approval_date: e.approval_date || '',
     });
   }
 }
 
-// Reconcile metadata-vs-filename version cross-check issues (Blockers).
-export async function reconcileCrossCheckIssues(base44, bookId, titleId, mismatches, reviewer) {
-  await base44.asServiceRole.entities.ProductionIssue.deleteMany({
-    bookId,
-    mismatch_type: 'version_crosscheck',
+// Flag the Cover for spine recheck when the interior version changes.
+export async function createSpineRecheckIssue(base44, booksId) {
+  await base44.asServiceRole.entities.QA_Issues.create({
+    book_id: booksId,
+    review_stage: 'Cover Review',
+    file_type: 'Cover_Print',
+    page_or_section: 'cover spine',
+    issue_type: 'Spine recheck required (interior version changed)',
+    severity: 'High',
+    status: 'Open',
+    resolution: 'Re-verify cover spine width against the new interior page count.',
   });
-  for (const m of mismatches || []) {
-    await base44.asServiceRole.entities.ProductionIssue.create({
-      bookId,
-      title_id: titleId,
-      stage: 'Release',
-      severity: 'Blocker',
-      mismatch_type: 'version_crosscheck',
-      location: m.folder,
-      description: `Version mismatch: metadata ${m.field}=${m.expected} but file is ${m.actual}`,
-      recommended_correction: `Align ${m.folder} file version to ${m.expected} (or update metadata).`,
-      reviewer: reviewer || 'intake',
-      status: 'Open',
-    });
-  }
 }
 
-// Count open + blocking (Blocker) issues for a book.
-export async function countIssues(base44, bookId) {
-  const issues = await base44.asServiceRole.entities.ProductionIssue.filter({ bookId }, null, 500);
-  const open = (issues || []).filter((i) => i.status === 'Open');
-  const blocking = open.filter((i) => i.severity === 'Blocker');
-  return { open: open.length, blocking: blocking.length };
+// Count open High-severity QA_Issues for a book (= blocking_issues).
+export async function countBlockingIssues(base44, booksId) {
+  const issues = await base44.asServiceRole.entities.QA_Issues.filter(
+    { book_id: booksId, status: 'Open', severity: 'High' },
+    null,
+    500
+  );
+  return (issues || []).length;
 }
 
-// Derive the dashboard publication_status from active stages + missing files
-// + blocking issue count.
-export function derivePublicationStatus(activeStages, missingFiles, blocking) {
-  if (blocking > 0 || (missingFiles && missingFiles.length > 0)) return 'Needs Fixes';
-  const statuses = (activeStages || []).map((s) => s.status);
-  if (statuses.includes('Ready to Publish')) return 'Approved';
-  if (statuses.length >= 3 && statuses.every((s) => s === 'Approved')) return 'Approved';
-  if (statuses.includes('Under Review')) return 'Under Review';
-  if (activeStages && activeStages.length > 0) return 'Uploaded';
-  return 'Draft';
+// Derive the Books status. Never returns "Approved" unless the book is already
+// approved AND still approval-ready (no missing files, no blocking issues).
+export function deriveIntakeStatus(existing, missingCount, blocking) {
+  if (missingCount > 0 || blocking > 0) return 'Needs Fixes';
+  if (existing && existing.status === 'Approved') return 'Approved';
+  if (existing && existing.status === 'Under Review') return 'Under Review';
+  return 'Uploaded';
 }
 
-// Short summary of QA review stages: "Cover Review: 1/2 open; Final QA: 0/1 open".
-export function reviewStageSummary(qaEntries) {
-  if (!qaEntries || qaEntries.length === 0) return '';
-  const stages = {};
-  for (const e of qaEntries) {
-    const st = e.review_stage || 'Unknown';
-    const open = String(e.status || '').toLowerCase().startsWith('clos') ? 0 : 1;
-    if (!stages[st]) stages[st] = { open: 0, total: 0 };
-    stages[st].total++;
-    stages[st].open += open;
-  }
-  return Object.entries(stages).map(([k, v]) => `${k}: ${v.open}/${v.total} open`).join('; ');
-}
-
-// Upsert a BookPackage record by book_id.
-export async function upsertBookPackage(base44, data) {
-  const existing = await base44.asServiceRole.entities.BookPackage.filter(
+// Upsert a Books record by book_id (the production Book entity id). Returns the
+// Books record id (the platform id used as the Files/QA_Issues relation).
+export async function upsertIntakeBook(base44, data) {
+  const existing = await base44.asServiceRole.entities.Books.filter(
     { book_id: data.book_id },
     null,
     5
   );
-  const pkg = {
+  const rec = {
     book_id: data.book_id,
     title: data.title || '',
+    subtitle: data.subtitle || '',
     series: data.series || '',
-    volume: data.volume || '',
+    volume: data.volume ? Number(data.volume) : 0,
+    author: data.author || '',
+    illustrator: data.illustrator || '',
     language: data.language || '',
+    isbn_print: data.isbn_print || '',
+    isbn_digital: data.isbn_digital || '',
     trim_size: data.trim_size || '',
-    page_count: data.page_count || 0,
+    page_count: data.page_count ? Number(data.page_count) : 0,
+    reading_level: data.reading_level || '',
     age_range: data.age_range || '',
-    publication_status: data.publication_status || 'Draft',
+    publisher: data.publisher || '',
+    status: data.status || 'Draft',
+    drive_folder: data.drive_folder || '',
     cover_version: data.cover_version || '',
     interior_version: data.interior_version || '',
     audio_version: data.audio_version || '',
     timing_version: data.timing_version || '',
     qa_version: data.qa_version || '',
-    drive_folder: data.drive_folder || '',
-    last_updated: data.last_updated || new Date().toISOString(),
-    missing_files: data.missing_files || [],
-    open_issues_count: data.open_issues_count || 0,
-    blocking_issues_count: data.blocking_issues_count || 0,
-    review_stage_summary: data.review_stage_summary || '',
+    missing_files: data.missing_files || '',
+    blocking_issues: data.blocking_issues || 0,
+    approval_ready: !!data.approval_ready,
   };
   if (existing && existing.length > 0) {
-    await base44.asServiceRole.entities.BookPackage.update(existing[0].id, pkg);
+    await base44.asServiceRole.entities.Books.update(existing[0].id, rec);
     return existing[0].id;
   }
-  const created = await base44.asServiceRole.entities.BookPackage.create(pkg);
+  const created = await base44.asServiceRole.entities.Books.create(rec);
   return created.id;
 }

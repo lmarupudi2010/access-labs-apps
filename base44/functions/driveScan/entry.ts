@@ -1,13 +1,17 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import {
+  INTAKE_ROOT,
+  INTAKE_FOLDERS,
+  parseDriveVersion,
+  validateIntakePackage,
+} from '../../shared/productionStages.ts';
 
-// Admin-only: scan the owner's Google Drive ("Books to Upload" folder and its
-// subfolders) for book PDFs. Each book is encoded in its filename:
-//   <Title>_INTERIOR.pdf          -> interior (extracted into BookPage records)
-//   <Title>_COVER-WRAP.pdf        -> cover (stored + first page rendered)
-//   <Title>_PUBLISHING-GUIDE.pdf  -> ignored
-// Files are grouped by parsed title and matched to existing Book records by
-// slug. Returns a preview list only — no file contents are downloaded and no
-// Drive folder IDs leak to guest APIs (this endpoint is admin-gated).
+// Admin-only: scan the owner's Google Drive for the final book intake
+// convention. The only monitored root is "Books_Upload_Ready"; each child is a
+// book folder named NNN_Title-Name/ containing the six numbered subfolders
+// (01_Cover .. 06_QA). Returns a preview list of packages with their folder
+// structure, detected files, parsed versions, and validation flags — no file
+// contents are downloaded and no Drive folder IDs leak to guest APIs.
 
 function norm(s) {
   return (s || '')
@@ -26,7 +30,7 @@ async function driveList(q, fields, auth) {
     const r = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, { headers: auth });
     if (!r.ok) {
       const t = await r.text().catch(() => '');
-      throw new Error(`Drive list failed (${r.status}): ${t.slice(0, 200)}`);
+      throw new Error(`Drive list failed (${r.status}) [q=${q.slice(0, 120)}]: ${t.slice(0, 160)}`);
     }
     const j = await r.json();
     items.push(...(j.files || []));
@@ -35,27 +39,12 @@ async function driveList(q, fields, auth) {
   return items;
 }
 
-// Parse a Drive PDF filename into { kind, title }. kind is interior/cover/guide.
-function parsePdf(name) {
-  const base = name.replace(/\.pdf$/i, '');
-  const lower = base.toLowerCase();
-  const types = [
-    { re: /publishing[-_ ]?guide/, kind: 'guide' },
-    { re: /cover[-_ ]?wrap/, kind: 'cover' },
-    { re: /interior/, kind: 'interior' },
-  ];
-  let kind = null;
-  let cut = -1;
-  for (const t of types) {
-    const m = lower.match(t.re);
-    if (m) { kind = t.kind; cut = m.index; break; }
-  }
-  if (!kind) return null;
-  if (kind === 'guide') return { kind: 'guide' };
-  let titlePart = base.slice(0, cut);
-  titlePart = titlePart.replace(/^0*\d+[_\-\s]+/, ''); // leading sequence number
-  titlePart = titlePart.replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  return { kind, title: titlePart };
+// NNN_Title-Name -> { seq, title }. "001_The-Hidden-Map" -> "The Hidden Map".
+function parseBookFolder(name) {
+  const m = String(name || '').match(/^(\d{1,4})[_\-\s]+(.+)$/);
+  if (!m) return { seq: null, title: name };
+  const title = m[2].replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return { seq: m[1], title };
 }
 
 export default async function (req) {
@@ -75,73 +64,106 @@ export default async function (req) {
     );
     const folderById = new Map(folders.map((f) => [f.id, f]));
 
-    // Upload root = any folder whose name normalizes to include "upload".
-    const rootIds = new Set();
+    // Intake root = the folder named exactly "Books_Upload_Ready".
+    const root = folders.find((f) => f.name === INTAKE_ROOT) || null;
+    if (!root) {
+      return Response.json({ groups: [], uploadRootFound: false, total: 0 });
+    }
+
+    // Book folders = direct children of the root.
+    const bookFolders = folders.filter((f) => f.parents && f.parents[0] === root.id);
+
+    // Subfolders of every book folder, keyed by parent (book folder id).
+    const subByParent = new Map();
     for (const f of folders) {
-      if (norm(f.name).includes('upload')) rootIds.add(f.id);
+      const pid = f.parents && f.parents[0];
+      if (!pid) continue;
+      if (!subByParent.has(pid)) subByParent.set(pid, []);
+      subByParent.get(pid).push(f);
     }
-    const uploadRootFound = rootIds.size > 0;
 
-    function underRoot(folderId) {
-      let cur = folderById.get(folderId);
-      let depth = 0;
-      while (cur && depth < 12) {
-        if (rootIds.has(cur.id)) return true;
-        const pid = cur.parents && cur.parents[0];
-        cur = pid ? folderById.get(pid) : null;
-        depth++;
+    // Collect every subfolder id (across all books) to fetch their files in
+    // one Drive query.
+    const allSubIds = [];
+    for (const subs of subByParent.values()) {
+      for (const s of subs) allSubIds.push(s.id);
+    }
+
+    let parentFiles = new Map(); // subfolderId -> [files]
+    if (allSubIds.length) {
+      // Chunk subfolder IDs so the query URL stays well under Drive's limit.
+      const CHUNK = 20;
+      for (let i = 0; i < allSubIds.length; i += CHUNK) {
+        const chunk = allSubIds.slice(i, i + CHUNK);
+        const q = chunk.map((id) => `'${id}' in parents`).join(' or ');
+        const files = await driveList(
+          `trashed=false and (${q})`,
+          'files(id,name,parents,size,modifiedTime)',
+          auth
+        );
+        for (const f of files) {
+          const pid = f.parents && f.parents[0];
+          if (!pid) continue;
+          if (!parentFiles.has(pid)) parentFiles.set(pid, []);
+          parentFiles.get(pid).push(f);
+        }
       }
-      return false;
     }
 
-    const pdfs = await driveList(
-      "mimeType='application/pdf' and trashed=false",
-      'files(id,name,parents,size,modifiedTime)',
-      auth
-    );
-
-    const groups = new Map(); // slug -> { title, slug, interior: [], cover: [] }
-    for (const p of pdfs) {
-      const parentId = p.parents && p.parents[0];
-      if (!parentId || !underRoot(parentId)) continue;
-      const parsed = parsePdf(p.name);
-      if (!parsed || parsed.kind === 'guide' || !parsed.title) continue;
-      const slug = norm(parsed.title);
-      if (!slug) continue;
-      if (!groups.has(slug)) {
-        groups.set(slug, { title: parsed.title, slug, interior: [], cover: [] });
-      }
-      const g = groups.get(slug);
-      const entry = { id: p.id, name: p.name, size: Number(p.size || 0), modified: p.modifiedTime || '' };
-      g[parsed.kind].push(entry);
-    }
-
+    // Match to existing books by slug of the parsed title.
     const books = await base44.asServiceRole.entities.Book.list(null, 500);
     const bookBySlug = new Map();
-    for (const b of books || []) {
-      bookBySlug.set(norm(b.title), b);
-    }
+    for (const b of books || []) bookBySlug.set(norm(b.title), b);
 
-    const byNewest = (a, b) => (b.modified || '').localeCompare(a.modified || '');
-    const out = [];
-    for (const g of groups.values()) {
-      const interior = (g.interior.slice().sort(byNewest))[0] || null;
-      const cover = (g.cover.slice().sort(byNewest))[0] || null;
-      if (!interior) continue; // nothing to import without an interior PDF
-      const book = bookBySlug.get(g.slug) || null;
-      const alreadyImported = !!(book && (book.importStatus === 'ready' || book.isPublished));
-      out.push({
-        key: g.slug,
-        title: g.title,
-        interior,
-        cover,
+    const groups = [];
+    for (const bf of bookFolders) {
+      const { seq, title } = parseBookFolder(bf.name);
+      const subs = subByParent.get(bf.id) || [];
+      const subByName = new Map(subs.map((s) => [s.name, s]));
+
+      const foldersMap = {};
+      for (const f of INTAKE_FOLDERS) {
+        // Match subfolder by exact name or leading prefix (e.g. "01_Cover").
+        const sub = subByName.get(f.key) || subs.find((s) => s.name.startsWith(f.key));
+        if (sub) {
+          foldersMap[f.key] = (parentFiles.get(sub.id) || []).map((file) => ({
+            id: file.id,
+            name: file.name,
+            size: Number(file.size || 0),
+            modified: file.modifiedTime || '',
+            version: parseDriveVersion(file.name),
+          }));
+        } else {
+          foldersMap[f.key] = [];
+        }
+      }
+
+      const validation = validateIntakePackage({ folders: foldersMap });
+      const slug = norm(title);
+      const book = bookBySlug.get(slug) || null;
+
+      groups.push({
+        key: bf.id,
+        titleId: bf.name,
+        seq,
+        title,
+        slug,
+        folders: foldersMap,
+        versions: validation.versions,
+        versionMatch: validation.versionMatch,
+        missingFolders: validation.missingFolders,
+        missingFiles: validation.missingFiles,
+        audioSubstitute: validation.audioSubstitute,
         matchedBookId: book ? book.id : null,
         matchedTitle: book ? book.title : null,
-        alreadyImported,
+        alreadyImported: !!(book && (book.importStatus === 'ready' || book.isPublished)),
       });
     }
 
-    return Response.json({ groups: out, uploadRootFound, total: out.length });
+    // Sort by sequence number then title.
+    groups.sort((a, b) => (a.seq || '9999').localeCompare(b.seq || '9999') || a.title.localeCompare(b.title));
+
+    return Response.json({ groups, uploadRootFound: true, total: groups.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

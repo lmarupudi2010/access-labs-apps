@@ -5,6 +5,10 @@
     "bookId": {
       "type": "string"
     },
+    "title_id": {
+      "type": "string",
+      "description": "The NNN_Title-Name intake folder ID this stage record belongs to"
+    },
     "stage": {
       "type": "string",
       "enum": [

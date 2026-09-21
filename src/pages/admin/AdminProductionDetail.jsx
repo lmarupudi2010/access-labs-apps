@@ -27,7 +27,7 @@ export default function AdminProductionDetail() {
       ]);
       setBook(b);
       const map = {};
-      for (const s of stageRecs || []) map[s.stage] = s;
+      for (const s of stageRecs || []) if (s.status !== "Archived") map[s.stage] = s;
       setStages(map);
       setIssues(issueRecs || []);
       setLogs(logRecs || []);

@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
-import { READY_STATUS } from '../../shared/productionStages.ts';
+import { READY_STATUS, pickActive } from '../../shared/productionStages.ts';
 
 function fail(msg, status = 400) {
   return Response.json({ error: msg }, { status });
@@ -22,9 +22,14 @@ export default async function (req) {
     const missing = [];
     for (const stage of required) {
       const stages = await base44.asServiceRole.entities.ProductionStage.filter({ bookId, stage }, null, 10);
-      const stg = stages && stages[0];
+      const stg = pickActive(stages);
       if (!stg || stg.status !== 'Approved') {
         missing.push(`${stage} stage not at "Approved"`);
+        continue;
+      }
+      // Rule 5: ReadAlong must have both the master audio and the timing file.
+      if (stage === 'ReadAlong' && (!stg.file_url || !stg.secondary_file_url)) {
+        missing.push(`ReadAlong missing ${!stg.file_url ? 'audio' : 'timing'} file`);
         continue;
       }
       const logs = await base44.asServiceRole.entities.QAApprovalLog.filter({ bookId, stage }, '-date', 50);
@@ -38,8 +43,9 @@ export default async function (req) {
     }
 
     const rel = await base44.asServiceRole.entities.ProductionStage.filter({ bookId, stage: 'Release' }, null, 10);
-    if (rel && rel[0]) {
-      await base44.asServiceRole.entities.ProductionStage.update(rel[0].id, { status: READY_STATUS });
+    const relActive = pickActive(rel);
+    if (relActive) {
+      await base44.asServiceRole.entities.ProductionStage.update(relActive.id, { status: READY_STATUS });
     } else {
       await base44.asServiceRole.entities.ProductionStage.create({
         bookId,

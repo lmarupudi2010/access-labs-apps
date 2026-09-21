@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { pickActive } from '../../shared/productionStages.ts';
 
 function fail(msg, status = 400) {
   return Response.json({ error: msg }, { status });
@@ -18,7 +19,7 @@ export default async function (req) {
     const kind = fileKind || 'primary';
 
     const stages = await base44.asServiceRole.entities.ProductionStage.filter({ bookId, stage }, null, 10);
-    const stg = stages && stages[0];
+    const stg = pickActive(stages);
     const fileUri = kind === 'timing' ? stg && stg.secondary_file_url : stg && stg.file_url;
     if (!fileUri) return fail('no file uploaded for this stage', 404);
 

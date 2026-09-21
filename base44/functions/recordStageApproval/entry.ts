@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
-import { TERMINAL_STATUS } from '../../shared/productionStages.ts';
+import { TERMINAL_STATUS, pickActive } from '../../shared/productionStages.ts';
 
 function fail(msg, status = 400) {
   return Response.json({ error: msg }, { status });
@@ -17,7 +17,7 @@ export default async function (req) {
     const reviewer = user.email || user.id;
 
     const existing = await base44.asServiceRole.entities.ProductionStage.filter({ bookId, stage }, null, 50);
-    let stg = existing && existing[0];
+    let stg = pickActive(existing);
     // Release has no file upload, so its stage record is created on first action.
     if (!stg && stage === 'Release') {
       stg = await base44.asServiceRole.entities.ProductionStage.create({
@@ -41,6 +41,26 @@ export default async function (req) {
 
     // Approve: write a Pass log and move to the terminal "Approved" status.
     if (result === 'Pass') {
+      // Rule 5: ReadAlong approval is blocked server-side if the master audio
+      // OR the timing file is missing.
+      if (stage === 'ReadAlong' && (!stg.file_url || !stg.secondary_file_url)) {
+        const missingAudio = !stg.file_url;
+        await base44.asServiceRole.entities.ProductionIssue.create({
+          bookId,
+          stage,
+          severity: 'Blocker',
+          location: 'readalong_gate',
+          missing_item: missingAudio ? '03_Audio/Narration_Master' : '04_Timing/ReadAlong_Timing',
+          description: `Cannot approve ReadAlong: ${missingAudio ? 'master audio' : 'timing file'} is missing`,
+          recommended_correction: `Upload the ${missingAudio ? 'Narration_Master' : 'ReadAlong_Timing'} file before approving.`,
+          reviewer,
+          status: 'Open',
+        });
+        return Response.json(
+          { error: 'ReadAlong approval blocked', missing: missingAudio ? 'audio' : 'timing' },
+          { status: 409 }
+        );
+      }
       await base44.asServiceRole.entities.QAApprovalLog.create({
         bookId,
         stage,

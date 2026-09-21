@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Cloud, RefreshCw, Loader2, Download, AlertTriangle, FolderOpen } from "lucide-react";
 import DriveSyncGroup from "@/components/admin/drive/DriveSyncGroup";
-import { importDriveBook } from "@/lib/driveImport";
+import { INTAKE_ROOT } from "@/lib/productionStages";
 
 export default function AdminDriveSync() {
   const navigate = useNavigate();
@@ -41,10 +41,10 @@ export default function AdminDriveSync() {
       setUploadRoot(!!res.data?.uploadRootFound);
       const init = {};
       g.forEach((gr) => {
+        const valid = gr.missingFolders.length === 0 && gr.missingFiles.length === 0 && gr.versionMatch;
         init[gr.key] = {
-          selected: !gr.alreadyImported,
+          selected: valid,
           bookId: gr.matchedBookId || "",
-          reimport: false,
         };
       });
       setChoices(init);
@@ -67,38 +67,38 @@ export default function AdminDriveSync() {
     const out = [];
     for (const g of selected) {
       const ch = choices[g.key];
-      const createNew = ch.bookId === "";
-      const bookId = createNew ? null : ch.bookId;
-      setProgress({ label: g.title, cur: 0, total: 0 });
+      setProgress({ label: g.titleId, cur: 0, total: 0 });
       try {
-        const r = await importDriveBook({
-          group: g,
-          bookId,
-          createNew,
-          reimport: ch.reimport,
-          onProgress: (c, t) => setProgress({ label: g.title, cur: c, total: t }),
+        const r = await base44.functions.invoke("ingestBookPackage", {
+          bookId: ch.bookId || null,
+          titleId: g.titleId,
+          folders: g.folders,
         });
-        out.push({ title: g.title, bookId: r.bookId, total: r.total });
+        out.push({
+          title: g.titleId,
+          bookId: r.data?.bookId,
+          valid: r.data?.validation?.missingFiles.length === 0 && r.data?.validation?.versionMatch,
+        });
       } catch (e) {
-        out.push({ title: g.title, error: e?.message || "Import failed" });
+        out.push({ title: g.titleId, error: e?.response?.data?.error || e?.message || "Ingest failed" });
       }
     }
     setResults(out);
     setCommitting(false);
     setProgress(null);
     const first = out.find((r) => r.bookId);
-    if (first) navigate(`/Admin/PdfReview/${first.bookId}`);
+    if (first) navigate(`/Admin/Production/${first.bookId}`);
   };
 
   return (
-    <div className="p-6 md:p-8 max-w-3xl mx-auto">
+    <div className="p-6 md:p-8 max-w-4xl mx-auto">
       <header className="mb-6 flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold flex items-center gap-2">
-            <Cloud className="w-6 h-6 text-primary" /> Sync from Google Drive
+            <Cloud className="w-6 h-6 text-primary" /> Intake from Google Drive
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Scan your Drive for interior + cover PDFs and import them through the same review pipeline.
+            Scan the <code>{INTAKE_ROOT}</code> folder for book packages (NNN_Title-Name with six numbered subfolders) and ingest them into the production tracker.
           </p>
         </div>
         <button
@@ -118,14 +118,22 @@ export default function AdminDriveSync() {
         </div>
       )}
 
-      {groups && groups.length === 0 && !error && (
+      {groups && !uploadRoot && !error && (
         <div className="rounded-2xl border border-dashed border-border p-8 text-center">
           <FolderOpen className="w-10 h-10 mx-auto text-muted-foreground/50" />
-          <p className="mt-3 font-medium">No book folders found</p>
+          <p className="mt-3 font-medium">No <code>{INTAKE_ROOT}</code> folder found</p>
           <p className="text-sm text-muted-foreground mt-1">
-            Organize each book in Drive as{" "}
-            <code>/upload/&lt;book&gt;/04-print-pdf/interior.pdf</code> and{" "}
-            <code>/02-cover/cover.pdf</code>, then scan again.
+            Create a Drive folder named <code>{INTAKE_ROOT}</code>, add a <code>NNN_Title-Name/</code> folder per book with the six numbered subfolders, then scan again.
+          </p>
+        </div>
+      )}
+
+      {groups && groups.length === 0 && uploadRoot && !error && (
+        <div className="rounded-2xl border border-dashed border-border p-8 text-center">
+          <FolderOpen className="w-10 h-10 mx-auto text-muted-foreground/50" />
+          <p className="mt-3 font-medium">No book packages found</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Add <code>NNN_Title-Name/</code> folders with the six numbered subfolders under <code>{INTAKE_ROOT}</code>, then scan again.
           </p>
         </div>
       )}
@@ -133,8 +141,7 @@ export default function AdminDriveSync() {
       {groups && groups.length > 0 && (
         <>
           <p className="text-xs text-muted-foreground mb-3">
-            {groups.length} book folder{groups.length !== 1 ? "s" : ""} found
-            {uploadRoot ? " (under your “upload” folder)" : ""}. Select what to import.
+            {groups.length} book package{groups.length !== 1 ? "s" : ""} found. Valid packages are pre-selected; toggle any to ingest.
           </p>
           <div className="space-y-3">
             {groups.map((g) => (
@@ -154,11 +161,11 @@ export default function AdminDriveSync() {
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60"
             >
               {committing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              Import {selected.length} selected
+              Ingest {selected.length} selected
             </button>
             {progress && (
               <span className="text-sm text-muted-foreground">
-                {progress.label}: {progress.total > 0 ? `${progress.cur}/${progress.total}` : "working…"}
+                {progress.label}: working…
               </span>
             )}
           </div>
@@ -167,14 +174,16 @@ export default function AdminDriveSync() {
 
       {results.length > 0 && (
         <div className="mt-6 rounded-2xl border border-border bg-card p-4 space-y-2">
-          <h2 className="font-bold text-sm">Import results</h2>
+          <h2 className="font-bold text-sm">Ingest results</h2>
           {results.map((r, i) => (
             <div key={i} className="text-sm flex items-center justify-between gap-2">
               <span className="truncate">{r.title}</span>
               {r.error ? (
                 <span className="text-destructive">{r.error}</span>
               ) : (
-                <span className="text-emerald-600">{r.total} pages → review</span>
+                <span className={r.valid ? "text-emerald-600" : "text-amber-600"}>
+                  {r.valid ? "Ingested → tracker" : "Ingested with issues → tracker"}
+                </span>
               )}
             </div>
           ))}

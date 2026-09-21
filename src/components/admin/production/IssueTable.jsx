@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SEVERITY_META } from "@/lib/productionStages";
 
-// Issues table with inline owner / due-date / approval-date editing and resolve.
+// Issues table with inline owner / due-date / approval-date editing and
+// resolve. Shows the intake-convention fields title_id, missing_item, and
+// mismatch_type alongside severity, location, and correction notes.
 export default function IssueTable({ issues, onResolved, onUpdated }) {
   const [editId, setEditId] = useState(null);
   const [draft, setDraft] = useState({});
@@ -33,6 +35,9 @@ export default function IssueTable({ issues, onResolved, onUpdated }) {
         <thead>
           <tr className="text-left text-xs text-muted-foreground border-b border-border">
             <th className="py-2 pr-3">Severity</th>
+            <th className="py-2 pr-3">Title ID</th>
+            <th className="py-2 pr-3">Missing item</th>
+            <th className="py-2 pr-3">Mismatch</th>
             <th className="py-2 pr-3">Page/Location</th>
             <th className="py-2 pr-3">Description</th>
             <th className="py-2 pr-3">Owner</th>
@@ -46,6 +51,9 @@ export default function IssueTable({ issues, onResolved, onUpdated }) {
           {issues.map((i) => (
             <tr key={i.id} className="border-b border-border/60 align-top">
               <td className="py-2 pr-3 font-semibold" style={{ color: SEVERITY_META[i.severity]?.color }}>{i.severity}</td>
+              <td className="py-2 pr-3 whitespace-nowrap text-xs text-muted-foreground">{i.title_id || "—"}</td>
+              <td className="py-2 pr-3 whitespace-nowrap text-xs">{i.missing_item || "—"}</td>
+              <td className="py-2 pr-3 whitespace-nowrap text-xs">{i.mismatch_type || "—"}</td>
               <td className="py-2 pr-3 whitespace-nowrap">{i.location}</td>
               <td className="py-2 pr-3 max-w-xs">
                 {i.description}

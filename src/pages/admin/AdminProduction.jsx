@@ -36,6 +36,7 @@ export default function AdminProduction() {
 
   const stagesByBook = {};
   for (const s of stages) {
+    if (s.status === "Archived") continue;
     (stagesByBook[s.bookId] = stagesByBook[s.bookId] || {})[s.stage] = s;
   }
 

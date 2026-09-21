@@ -10,14 +10,15 @@ export const TERMINAL_STATUS = {
 };
 
 export const READY_STATUS = "Ready to Publish";
+export const ARCHIVED_STATUS = "Archived";
 
-export const ALL_STATUSES = ["Draft", "Uploaded", "Needs Fixes", "Under Review", "Approved", "Ready to Publish"];
+export const ALL_STATUSES = ["Draft", "Uploaded", "Needs Fixes", "Under Review", "Approved", "Ready to Publish", "Archived"];
 
 export const STATUS_FLOW = {
-  Cover: ["Draft", "Uploaded", "Needs Fixes", "Under Review", "Approved"],
-  Interior: ["Draft", "Uploaded", "Needs Fixes", "Under Review", "Approved"],
-  ReadAlong: ["Draft", "Uploaded", "Needs Fixes", "Under Review", "Approved"],
-  Release: ["Draft", "Under Review", "Approved", "Ready to Publish"],
+  Cover: ["Draft", "Uploaded", "Needs Fixes", "Under Review", "Approved", "Archived"],
+  Interior: ["Draft", "Uploaded", "Needs Fixes", "Under Review", "Approved", "Archived"],
+  ReadAlong: ["Draft", "Uploaded", "Needs Fixes", "Under Review", "Approved", "Archived"],
+  Release: ["Draft", "Under Review", "Approved", "Ready to Publish", "Archived"],
 };
 
 export const STAGE_META = {
@@ -32,6 +33,67 @@ export const SEVERITY_META = {
   Major: { color: "#E9A23B" },
   Minor: { color: "#6B7280" },
 };
+
+// ---- Intake package convention (Books_Upload_Ready) -----------------------
+export const INTAKE_ROOT = "Books_Upload_Ready";
+
+export const INTAKE_FOLDERS = [
+  { key: "01_Cover", label: "Cover", files: ["Cover_Print", "Cover_Web"], stage: "Cover" },
+  { key: "02_Interior", label: "Interior", files: ["Interior_Print", "Interior_Digital"], stage: "Interior" },
+  { key: "03_Audio", label: "Audio", files: ["Narration_Master"], stage: "ReadAlong", allowReadmeSubstitute: true },
+  { key: "04_Timing", label: "Timing", files: ["ReadAlong_Timing"], stage: "ReadAlong" },
+  { key: "05_Metadata", label: "Metadata", files: ["Metadata"], stage: null },
+  { key: "06_QA", label: "QA", files: ["QA_Log"], stage: "Release" },
+];
+
+export const REQUIRED_FILES = [
+  "01_Cover/Cover_Print",
+  "01_Cover/Cover_Web",
+  "02_Interior/Interior_Print",
+  "02_Interior/Interior_Digital",
+  "03_Audio/Narration_Master",
+  "04_Timing/ReadAlong_Timing",
+  "05_Metadata/Metadata",
+  "06_QA/QA_Log",
+];
+
+export function parseDriveVersion(fileName) {
+  const s = String(fileName || "");
+  const m = s.match(/_v(\d{1,3})\./i) || s.match(/v(\d{1,3})(?=\.|$)/i);
+  return m ? "v" + m[1].padStart(2, "0") : null;
+}
+
+export function validateIntakePackage(pkg) {
+  const folders = (pkg && pkg.folders) || {};
+  const missingFolders = [];
+  const missingFiles = [];
+  const versions = {};
+  let audioSubstitute = false;
+  for (const f of INTAKE_FOLDERS) {
+    const present = folders[f.key] || [];
+    if (present.length === 0) missingFolders.push(f.key);
+    for (const req of f.files) {
+      const found = present.find((file) => String(file.name || "").toLowerCase().startsWith(req.toLowerCase()));
+      if (!found) {
+        if (f.allowReadmeSubstitute && present.some((file) => /readme/i.test(file.name || ""))) {
+          audioSubstitute = true;
+        } else {
+          missingFiles.push(`${f.key}/${req}`);
+        }
+      } else {
+        const v = parseDriveVersion(found.name);
+        if (v) versions[f.key] = v;
+      }
+    }
+  }
+  const vset = new Set(Object.values(versions));
+  return { missingFolders, missingFiles, versions, versionMatch: vset.size <= 1, audioSubstitute };
+}
+
+export function pickActive(records) {
+  if (!records || records.length === 0) return null;
+  return records.find((r) => r && r.status !== ARCHIVED_STATUS) || records[0];
+}
 
 // The six dashboard sections, mapped onto the four stage gates.
 export const SECTIONS = [
@@ -63,6 +125,8 @@ export function statusBadgeClass(status) {
       return "bg-emerald-100 text-emerald-700";
     case "Ready to Publish":
       return "bg-emerald-600 text-white";
+    case "Archived":
+      return "bg-zinc-200 text-zinc-600";
     default:
       return "bg-muted text-muted-foreground";
   }

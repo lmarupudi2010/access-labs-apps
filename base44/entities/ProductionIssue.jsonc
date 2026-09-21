@@ -5,6 +5,10 @@
     "bookId": {
       "type": "string"
     },
+    "title_id": {
+      "type": "string",
+      "description": "The NNN_Title-Name intake folder ID this issue belongs to"
+    },
     "stage": {
       "type": "string",
       "enum": [
@@ -21,6 +25,14 @@
         "Major",
         "Minor"
       ]
+    },
+    "missing_item": {
+      "type": "string",
+      "description": "The missing folder/file key (e.g. 03_Audio/Narration_Master) when the issue is a missing-item failure"
+    },
+    "mismatch_type": {
+      "type": "string",
+      "description": "The kind of mismatch (e.g. version, spine, page_count) when the issue is a mismatch failure"
     },
     "location": {
       "type": "string"

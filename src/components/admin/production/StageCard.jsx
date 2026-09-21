@@ -19,7 +19,7 @@ export default function StageCard({ stage, rec, busy, onApprove, bookId }) {
         {terminal && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
       </div>
       <div className="text-sm font-semibold leading-tight">{status}</div>
-      {rec?.file_version && <div className="text-xs text-muted-foreground">v{rec.file_version}</div>}
+      {rec?.file_version && <div className="text-xs text-muted-foreground">{rec.file_version.startsWith("v") ? rec.file_version : `v${rec.file_version}`}</div>}
       {checks.length > 0 && (
         <div className="text-xs text-muted-foreground">
           {pass} pass · {fails} fail · {manual} manual

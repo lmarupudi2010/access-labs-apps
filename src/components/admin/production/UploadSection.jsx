@@ -52,7 +52,7 @@ export default function UploadSection({ section, book, stageRec, issues, logs, o
       </header>
 
       <div className="text-xs text-muted-foreground">
-        {version ? `File v${version}` : "No file uploaded"}
+        {version ? `File ${version.startsWith("v") ? version : `v${version}`}` : "No file uploaded"}
         {stageRec?.approved_by && ` · approved by ${stageRec.approved_by}`}
       </div>
 

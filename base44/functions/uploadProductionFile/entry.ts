@@ -177,8 +177,8 @@ export default async function (req) {
           mismatch_type: resetStage === 'Cover' ? 'spine' : 'sync',
           description:
             resetStage === 'Cover'
-              ? `Spine re-check required after interior change (v${versionStr})`
-              : `Re-check sync markers against new interior pages (v${versionStr})`,
+              ? `Spine re-check required after interior change (${versionStr.startsWith("v") ? versionStr : `v${versionStr}`})`
+              : `Re-check sync markers against new interior pages (${versionStr.startsWith("v") ? versionStr : `v${versionStr}`})`,
           recommended_correction:
             resetStage === 'Cover'
               ? 'Re-run cover preflight; confirm spine width matches the new page count.'

@@ -47,7 +47,7 @@ export function parseBookFolder(name) {
 
 // Scan the intake root and return validated package previews.
 // `base44` must be a client with asServiceRole (connectors + entities).
-export async function scanIntakePackages(base44) {
+export async function scanIntakePackages(base44, options = {}) {
   const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
   const auth = { Authorization: `Bearer ${accessToken}` };
 
@@ -57,8 +57,11 @@ export async function scanIntakePackages(base44) {
     auth
   );
 
-  // Intake root = the folder named exactly "Books_Upload_Ready".
-  const root = folders.find((f) => f.name === INTAKE_ROOT) || null;
+  // Intake root: a specific folder id if provided, else the folder named
+  // exactly "Books_Upload_Ready".
+  const root = options.rootFolderId
+    ? folders.find((f) => f.id === options.rootFolderId)
+    : folders.find((f) => f.name === INTAKE_ROOT);
   if (!root) {
     return { groups: [], uploadRootFound: false, total: 0, rootId: null };
   }

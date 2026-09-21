@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Lock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { useAuth } from "@/lib/AuthContext";
+import { getProgress } from "@/lib/readerProgress";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import PageReader from "@/components/reader/PageReader";
@@ -19,6 +20,21 @@ export default function ReadyBookReader() {
   const { isAuthenticated, user } = useAuth();
   const [data, setData] = useState(null);
   const [status, setStatus] = useState("loading");
+  const [initialPage, setInitialPage] = useState(1);
+  const explicitPageRef = useRef(false);
+
+  // Read ?page= (Continue Reading). When absent, resume at the last-saved page.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const p = parseInt(params.get("page"), 10);
+    if (Number.isFinite(p) && p > 0) {
+      explicitPageRef.current = true;
+      setInitialPage(p);
+    } else {
+      explicitPageRef.current = false;
+      setInitialPage(1);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,8 +44,23 @@ export default function ReadyBookReader() {
         const res = await base44.functions.invoke("getReadyBookContent", { bookId });
         if (cancelled) return;
         const d = res.data || res;
-        setData(d);
-        setStatus(d.hasAccess ? "ready" : d.book ? "locked" : "notfound");
+        if (d.hasAccess) {
+          // Resume at the last-saved page when no explicit page was requested
+          // and this is the page-by-page reader (no immersive HTML).
+          if (!explicitPageRef.current && !d.readerHtml && user?.id) {
+            const p = await getProgress(bookId);
+            if (cancelled) return;
+            if (p && (p.currentPage || p.highestPage)) {
+              setInitialPage(Math.max(1, p.currentPage || p.highestPage || 1));
+            }
+          }
+          if (cancelled) return;
+          setData(d);
+          setStatus("ready");
+        } else {
+          setData(d);
+          setStatus(d.book ? "locked" : "notfound");
+        }
       } catch {
         if (!cancelled) setStatus("notfound");
       }
@@ -37,7 +68,7 @@ export default function ReadyBookReader() {
     return () => {
       cancelled = true;
     };
-  }, [bookId]);
+  }, [bookId, user?.id]);
 
   if (loading || status === "loading") return <PageLoader />;
 
@@ -102,7 +133,7 @@ export default function ReadyBookReader() {
       book={book}
       content={data}
       userId={user?.id}
-      initialPage={1}
+      initialPage={initialPage}
       pdfSignedUrl={data.pdfSignedUrl}
       onExit={back}
     />

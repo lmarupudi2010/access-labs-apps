@@ -4,6 +4,8 @@
 // getReadyBookContent (Ready-to-Publish preview). Runs as the service role:
 // BookPage is admin-only at the data layer, so it cannot be listed by guests.
 
+import { estimateTimings, hasWordTimings } from './timingEstimator.ts';
+
 export async function fetchReaderContent(base44, book) {
   let pages = [];
   try {
@@ -11,6 +13,35 @@ export async function fetchReaderContent(base44, book) {
     pages.sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
   } catch {
     /* no pages yet */
+  }
+
+  // Estimate + cache per-word timings for pages that have none. Real
+  // ReadAlong_Timing data (when present) is never overwritten. The estimate
+  // is cached on the BookPage record so it's computed once, not on every load.
+  const timingUpdates = [];
+  for (const p of pages) {
+    // Skip chunk pages (readerHtml, pageNumber <= 0) — they have no story text.
+    if (p.readerHtml && (p.pageNumber || 0) <= 0) continue;
+    // Skip pages that already have word timings (real or previously cached).
+    if (hasWordTimings(p)) continue;
+    // Skip pages with no extractable text.
+    const plain = String(p.pageText || '').replace(/<[^>]+>/g, ' ').trim();
+    if (!plain) continue;
+    const estimated = estimateTimings(p.pageText, p.durationMs || null);
+    p.wordTimings = estimated.wordTimings;
+    p.sentenceTimings = estimated.sentenceTimings;
+    timingUpdates.push({
+      id: p.id,
+      wordTimings: estimated.wordTimings,
+      sentenceTimings: estimated.sentenceTimings,
+    });
+  }
+  if (timingUpdates.length > 0) {
+    try {
+      await base44.asServiceRole.entities.BookPage.bulkUpdate(timingUpdates);
+    } catch {
+      /* cache write failure is non-fatal — timings are still in the response */
+    }
   }
   // A book may ship a self-contained HTML reader split across chunk records
   // (pageNumber 0, -1, -2, ... with readerHtml). Concatenate in order

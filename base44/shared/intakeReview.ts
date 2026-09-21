@@ -29,13 +29,50 @@ export async function downloadText(auth, fileId, name) {
   return await r.text();
 }
 
+// Proper CSV parser: handles quoted fields (with embedded commas/newlines),
+// strips BOM, and skips blank rows. Replaces the naive split(',') which
+// broke on quoted fields and couldn't detect field-count mismatches.
 function splitCsv(text) {
+  const raw = String(text || '').replace(/^\ufeff/, ''); // strip UTF-8 BOM
   const rows = [];
-  for (const line of String(text || '').split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    rows.push(line.split(',').map((s) => s.trim().replace(/^"|"$/g, '')));
+  let field = '';
+  let row = [];
+  let inQuotes = false;
+  const flushRow = () => {
+    if (row.some((c) => c !== '')) rows.push(row);
+    row = [];
+  };
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (raw[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(field);
+        field = '';
+      } else if (ch === '\n') {
+        row.push(field);
+        field = '';
+        flushRow();
+      } else if (ch === '\r') {
+        // skip — \n follows
+      } else {
+        field += ch;
+      }
+    }
   }
-  return rows;
+  if (field !== '' || row.length > 0) {
+    row.push(field);
+    flushRow();
+  }
+  return rows.map((r) => r.map((s) => s.trim()));
 }
 
 const META_COLUMNS = [
@@ -47,6 +84,9 @@ const META_COLUMNS = [
 ];
 
 // Parse metadata CSV: header-style (one column per field) or key-value rows.
+// Handles data rows with more fields than the header (stray commas in empty
+// runs) by removing extra empty fields from the longest consecutive empty
+// run, and pads short rows (trailing empties omitted).
 export function parseMetadataCsv(text) {
   const rows = splitCsv(text);
   if (rows.length === 0) return {};
@@ -54,9 +94,35 @@ export function parseMetadataCsv(text) {
   const isHeader = first.some((c) => META_COLUMNS.includes(c)) || first.length > 2;
   if (isHeader) {
     const header = first;
-    const data = rows[1] || [];
+    let data = rows[1] || [];
+    // Remove extra empty fields when the data row has more columns than the
+    // header (common cause: stray commas in a run of empty fields). Remove
+    // from the longest consecutive empty run so legitimate single empties
+    // are preserved.
+    while (data.length > header.length) {
+      let bestStart = -1;
+      let bestLen = 0;
+      let runStart = -1;
+      let runLen = 0;
+      for (let i = 0; i < data.length; i++) {
+        if (data[i] === '') {
+          if (runStart < 0) runStart = i;
+          runLen++;
+          if (runLen > bestLen) { bestLen = runLen; bestStart = runStart; }
+        } else {
+          runStart = -1;
+          runLen = 0;
+        }
+      }
+      if (bestStart < 0) break; // no empty fields to remove
+      data = [...data.slice(0, bestStart), ...data.slice(bestStart + 1)];
+    }
+    // Pad short rows (trailing empty fields omitted by the CSV writer).
+    while (data.length < header.length) data.push('');
     const map = {};
-    for (let i = 0; i < header.length; i++) if (header[i]) map[header[i]] = data[i] || '';
+    for (let i = 0; i < header.length; i++) {
+      if (header[i]) map[header[i]] = data[i] || '';
+    }
     return map;
   }
   const map = {};

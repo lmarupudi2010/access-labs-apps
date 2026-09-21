@@ -1,0 +1,100 @@
+{
+  "name": "Storybook",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "author": {
+      "type": "string"
+    },
+    "ageRange": {
+      "type": "string"
+    },
+    "ownerId": {
+      "type": "string",
+      "description": "The importing user's id (owner). Admin imports set isCatalog=true so everyone can read."
+    },
+    "isCatalog": {
+      "type": "boolean",
+      "default": false,
+      "description": "true = admin shared catalog (readable by all authenticated users); false = parent private library (owner only)"
+    },
+    "coverImageUrl": {
+      "type": "string"
+    },
+    "pageCount": {
+      "type": "number",
+      "default": 0
+    },
+    "voiceName": {
+      "type": "string",
+      "default": "honey"
+    },
+    "activityContent": {
+      "type": "string",
+      "format": "long",
+      "description": "JSON string of AI-generated end-of-book activities (vocabulary, discussion questions, what we learn, parents' notes)"
+    },
+    "sourcePdfUrl": {
+      "type": "string"
+    },
+    "importStatus": {
+      "type": "string",
+      "enum": [
+        "extracting",
+        "ready",
+        "failed"
+      ],
+      "default": "ready"
+    }
+  },
+  "required": [
+    "title",
+    "ownerId"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.isCatalog": true
+        },
+        {
+          "data.ownerId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.ownerId": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "data.ownerId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.ownerId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

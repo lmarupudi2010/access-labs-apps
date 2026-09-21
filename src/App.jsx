@@ -58,6 +58,9 @@ import AdminProductionDetail from './pages/admin/AdminProductionDetail';
 import AdminIntake from './pages/admin/AdminIntake';
 import ReadyBooks from './pages/ReadyBooks';
 import ReadyBookReader from './pages/ReadyBookReader';
+import Storybooks from './pages/Storybooks';
+import AddStorybook from './pages/AddStorybook';
+import StorybookReader from './pages/StorybookReader';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -119,6 +122,9 @@ const AuthenticatedApp = () => {
         <Route path="/ReadAlongCompanion" element={<ReadAlongCompanion />} />
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/Storybooks" element={<Storybooks />} />
+        <Route path="/Storybooks/:id" element={<StorybookReader />} />
+        <Route path="/AddStorybook" element={<AddStorybook />} />
         <Route element={<AdminLayout />}>
           <Route path="/Admin" element={<AdminDashboard />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Crown, CreditCard, Loader2, Library as LibraryIcon, CheckCircle2, Headphones } from "lucide-react";
+import { BookOpen, Crown, CreditCard, Loader2, Library as LibraryIcon, CheckCircle2, Headphones, Wand2, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -130,6 +130,31 @@ export default function Library() {
             <Crown className="w-4 h-4" /> All Access subscription active
           </p>
         )}
+
+        <div className="rounded-2xl border border-accent/40 bg-accent/10 p-5 mb-2 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-bold text-foreground flex items-center gap-2">
+              <Wand2 className="w-4 h-4 text-accent" /> Narrate your own storybook
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Import a picture book PDF and we’ll read it aloud page by page with a warm voice.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/Storybooks"
+              className="px-4 py-2.5 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors"
+            >
+              My Storybooks
+            </Link>
+            <Link
+              to="/AddStorybook"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+            >
+              <Plus className="w-4 h-4" /> Add a storybook
+            </Link>
+          </div>
+        </div>
 
         <Section title="Continue Reading" empty="No books in progress yet.">
           {continueReading.length > 0 && (

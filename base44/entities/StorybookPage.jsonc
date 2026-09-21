@@ -1,0 +1,84 @@
+{
+  "name": "StorybookPage",
+  "type": "object",
+  "properties": {
+    "storybookId": {
+      "type": "string",
+      "description": "Relation to Storybook (the Storybook record id)"
+    },
+    "pageNumber": {
+      "type": "number"
+    },
+    "pageText": {
+      "type": "string"
+    },
+    "illustrationUrl": {
+      "type": "string"
+    },
+    "narrationUrl": {
+      "type": "string",
+      "description": "Cached narration audio URL (public, media.base44.com). Persisted after first generation."
+    },
+    "durationMs": {
+      "type": "number",
+      "default": 0
+    },
+    "ownerId": {
+      "type": "string",
+      "description": "Denormalized owner for RLS (matches the Storybook owner)"
+    },
+    "isCatalog": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "storybookId",
+    "pageNumber",
+    "ownerId"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.isCatalog": true
+        },
+        {
+          "data.ownerId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.ownerId": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "data.ownerId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.ownerId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

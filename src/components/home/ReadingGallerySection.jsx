@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import { BookOpen } from "lucide-react";
@@ -17,16 +17,16 @@ const READING_PHOTOS = [
   "https://images.unsplash.com/photo-1503676262381-6f8b1be5f1d5?fm=jpg&q=80&w=600&fit=crop",
 ];
 
+const AUTO_ADVANCE_MS = 30000;
+
 export default function ReadingGallerySection({ books }) {
   // Build an alternating list: reading photo, book cover, reading photo, book cover...
-  // Continue until we have 10-20 items.
   const bookCovers = (books || []).filter((b) => b.coverImageUrl);
   const items = [];
   const maxItems = 18;
   let photoIdx = 0;
   let bookIdx = 0;
   while (items.length < maxItems) {
-    // Alternate: even index = reading photo, odd index = book cover
     if (items.length % 2 === 0) {
       items.push({ type: "reading", src: READING_PHOTOS[photoIdx % READING_PHOTOS.length] });
       photoIdx++;
@@ -36,12 +36,66 @@ export default function ReadingGallerySection({ books }) {
         items.push({ type: "book", book });
         bookIdx++;
       } else {
-        // No books yet — fill with another reading photo
         items.push({ type: "reading", src: READING_PHOTOS[photoIdx % READING_PHOTOS.length] });
         photoIdx++;
       }
     }
   }
+
+  const stripRef = useRef(null);
+  const [pageCount, setPageCount] = useState(1);
+  const [activePage, setActivePage] = useState(0);
+
+  // Compute how many viewport-width pages fit in the scroll content.
+  const computePages = useCallback(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    const viewport = el.clientWidth;
+    if (viewport <= 0) return;
+    const total = el.scrollWidth;
+    const pages = Math.max(1, Math.ceil(total / viewport));
+    setPageCount(pages);
+  }, []);
+
+  useEffect(() => {
+    computePages();
+    const onResize = () => {
+      computePages();
+      // Clamp active page if shrink reduced page count
+      setActivePage((p) => Math.min(p, Math.max(0, pageCount - 1)));
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items.length]);
+
+  // Auto-advance every 30 seconds.
+  useEffect(() => {
+    if (pageCount <= 1) return;
+    const id = setInterval(() => {
+      setActivePage((p) => (p + 1) % pageCount);
+    }, AUTO_ADVANCE_MS);
+    return () => clearInterval(id);
+  }, [pageCount]);
+
+  // Scroll the strip when the active page changes.
+  const goToPage = useCallback((page) => {
+    const el = stripRef.current;
+    if (!el) return;
+    const viewport = el.clientWidth;
+    el.scrollTo({ left: page * viewport, behavior: "smooth" });
+    setActivePage(page);
+  }, []);
+
+  // Keep active page in sync when user scrolls manually.
+  const onScroll = useCallback(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    const viewport = el.clientWidth;
+    if (viewport <= 0) return;
+    const page = Math.round(el.scrollLeft / viewport);
+    setActivePage((p) => (p !== page ? page : p));
+  }, []);
 
   return (
     <section className="bg-background py-16 md:py-20 overflow-hidden">
@@ -55,7 +109,11 @@ export default function ReadingGallerySection({ books }) {
       </div>
 
       {/* Horizontal scroll strip */}
-      <div className="flex gap-4 overflow-x-auto px-[max(1.25rem,5vw)] pb-4 snap-x snap-mandatory hide-scrollbar">
+      <div
+        ref={stripRef}
+        onScroll={onScroll}
+        className="flex gap-4 overflow-x-auto px-[max(1.25rem,5vw)] pb-4 snap-x snap-mandatory hide-scrollbar scroll-smooth"
+      >
         {items.map((item, i) =>
           item.type === "reading" ? (
             <div
@@ -96,6 +154,25 @@ export default function ReadingGallerySection({ books }) {
           )
         )}
       </div>
+
+      {/* Page dots */}
+      {pageCount > 1 && (
+        <div className="flex items-center justify-center gap-2 mt-6">
+          {Array.from({ length: pageCount }).map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Go to page ${i + 1}`}
+              onClick={() => goToPage(i)}
+              className={`h-2.5 rounded-full transition-all duration-300 ${
+                i === activePage
+                  ? "w-8 bg-primary"
+                  : "w-2.5 bg-muted-foreground/30 hover:bg-muted-foreground/50"
+              }`}
+            />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

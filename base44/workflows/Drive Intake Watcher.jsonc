@@ -10,17 +10,17 @@
       "resource_id": null
     }
   },
-  "description": "Watches the Books_Upload_Ready Google Drive folder and auto-imports new complete book packages into the production tracker.",
+  "description": "Watches the Google Drive for new production book packages (Books_Upload_Ready) and new storybook PDFs (Storybook_PDFs_Upload), auto-importing both.",
   "definition": {
     "document": {
       "dsl": "1.0.0",
       "name": "drive_intake_watcher",
-      "version": "1.0",
+      "version": "1.1",
       "namespace": "base44"
     },
     "do": [
       {
-        "sync": {
+        "sync_production": {
           "call": "invoke_backend_function",
           "with": {
             "function_name": "driveWatchSync",
@@ -28,10 +28,26 @@
               "data": "${ .trigger.data }"
             }
           },
+          "then": "sync_storybooks",
+          "x-base44": {
+            "title": "Scan production packages",
+            "description": "Import complete book packages from Books_Upload_Ready"
+          }
+        }
+      },
+      {
+        "sync_storybooks": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "driveStorybookSync",
+            "args": {
+              "data": "${ .trigger.data }"
+            }
+          },
           "then": "end",
           "x-base44": {
-            "title": "Scan and ingest new packages",
-            "description": "Scan Books_Upload_Ready and import complete packages"
+            "title": "Scan storybook PDFs",
+            "description": "Import new storybook PDFs from Storybook_PDFs_Upload into the catalog"
           }
         }
       }

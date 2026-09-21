@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { Cloud, RefreshCw, Loader2, Download, AlertTriangle, FolderOpen } from "lucide-react";
+import { Cloud, RefreshCw, Loader2, Download, AlertTriangle, FolderOpen, BookOpen } from "lucide-react";
 import DriveSyncGroup from "@/components/admin/drive/DriveSyncGroup";
 import { INTAKE_ROOT } from "@/lib/productionStages";
 
@@ -16,6 +16,8 @@ export default function AdminDriveSync() {
   const [committing, setCommitting] = useState(false);
   const [progress, setProgress] = useState(null);
   const [results, setResults] = useState([]);
+  const [storybookSyncing, setStorybookSyncing] = useState(false);
+  const [storybookResults, setStorybookResults] = useState(null);
 
   const loadBooks = useCallback(async () => {
     try {
@@ -60,6 +62,20 @@ export default function AdminDriveSync() {
 
   const selected = (groups || []).filter((g) => choices[g.key]?.selected);
 
+  const syncStorybooks = async () => {
+    setStorybookSyncing(true);
+    setError("");
+    setStorybookResults(null);
+    try {
+      const res = await base44.functions.invoke("driveStorybookSync", {});
+      setStorybookResults(res.data || res);
+    } catch (e) {
+      setError(e?.message || "Storybook sync failed");
+    } finally {
+      setStorybookSyncing(false);
+    }
+  };
+
   const commit = async () => {
     setCommitting(true);
     setError("");
@@ -101,14 +117,24 @@ export default function AdminDriveSync() {
             Scan the <code>{INTAKE_ROOT}</code> folder for book packages (NNN_Title-Name with six numbered subfolders) and ingest them into the production tracker.
           </p>
         </div>
-        <button
-          onClick={scan}
-          disabled={scanning}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60"
-        >
-          {scanning ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-          Scan Drive
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={syncStorybooks}
+            disabled={storybookSyncing}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent text-accent-foreground text-sm font-semibold disabled:opacity-60"
+          >
+            {storybookSyncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <BookOpen className="w-4 h-4" />}
+            Sync Storybook PDFs
+          </button>
+          <button
+            onClick={scan}
+            disabled={scanning}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60"
+          >
+            {scanning ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+            Scan Drive
+          </button>
+        </div>
       </header>
 
       {error && (
@@ -187,6 +213,41 @@ export default function AdminDriveSync() {
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {storybookResults && (
+        <div className="mt-6 rounded-2xl border border-border bg-card p-4 space-y-3">
+          <h2 className="font-bold text-sm flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-accent" /> Storybook sync results
+          </h2>
+          {storybookResults.status === 'no_folder' ? (
+            <p className="text-sm text-muted-foreground">
+              No <code>Storybook_PDFs_Upload</code> folder found in your Drive. Create one and add PDF files to auto-import them as catalog storybooks.
+            </p>
+          ) : (
+            <>
+              <p className="text-xs text-muted-foreground">
+                {storybookResults.imported?.length || 0} imported, {storybookResults.skipped?.length || 0} skipped, {storybookResults.total || 0} total PDFs.
+              </p>
+              {(storybookResults.imported || []).map((r, i) => (
+                <div key={`imp-${i}`} className="text-sm flex items-center justify-between gap-2">
+                  <span className="truncate">{r.title}</span>
+                  <span className="text-emerald-600 whitespace-nowrap">
+                    {r.pages} pages → <Link to={`/Storybooks/${r.bookId}`} className="underline">view</Link>
+                  </span>
+                </div>
+              ))}
+              {(storybookResults.skipped || []).map((r, i) => (
+                <div key={`skip-${i}`} className="text-sm flex items-center justify-between gap-2">
+                  <span className="truncate text-muted-foreground">{r.name}</span>
+                  <span className="text-amber-600 whitespace-nowrap">
+                    {r.reason === 'already_imported' ? 'Already in catalog' : r.error || r.reason}
+                  </span>
+                </div>
+              ))}
+            </>
+          )}
         </div>
       )}
     </div>

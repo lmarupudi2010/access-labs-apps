@@ -6,6 +6,7 @@ import {
   ARCHIVED_STATUS,
 } from './productionStages.ts';
 import { norm } from './driveIntake.ts';
+import { parseMetadataCsv } from './intakeReview.ts';
 
 // Shared book-package ingestion core used by the admin "ingest" action
 // (ingestBookPackage) and the automated Drive watcher (driveWatchSync).
@@ -35,17 +36,7 @@ function parseTimingCsv(text) {
   }
   return out;
 }
-function parseMetadataCsv(text) {
-  const rows = parseCsv(text);
-  const map = {};
-  for (const r of rows) {
-    if (!r[0]) continue;
-    const k = r[0].toLowerCase();
-    if (k === 'field' || k === 'key') continue; // header
-    map[k] = r[1] || '';
-  }
-  return map;
-}
+// parseMetadataCsv is imported from intakeReview.ts (handles header + key-value).
 
 // Download a Drive file's bytes and store it privately; returns { file_uri }.
 async function downloadPrivate(base44, auth, fileId, name) {
@@ -154,10 +145,10 @@ export async function ingestPackage(base44, { bookId, titleId, folders, reviewer
     book = (all || []).find((b) => norm(b.title) === norm(parsedTitle)) || null;
   }
   const bookPatch = {
-    isbn: metadata.isbn || metadata.isbn13 || metadata.isbn10 || '',
+    isbn: metadata.isbn || metadata.isbn_print || metadata.isbn13 || metadata.isbn10 || '',
     trimSize: metadata.trim_size || metadata.trimsize || metadata.trim || '',
     language: metadata.language || 'en',
-    versionNumber: metadata.version || '',
+    versionNumber: metadata.version || metadata.qa_version || '',
   };
   if (metadata.author) bookPatch.author = metadata.author;
   if (metadata.page_count) bookPatch.pageCount = Number(metadata.page_count) || 0;

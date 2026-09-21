@@ -55,11 +55,16 @@ export default function AdminProduction() {
           <h1 className="text-2xl font-extrabold">Production Tracker</h1>
           <p className="text-muted-foreground">Full-story read-along book production pipeline.</p>
         </div>
-        <Link to="/Admin/Books">
-          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
-            <Plus className="w-4 h-4" /> New book
-          </span>
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link to="/Admin/Intake" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+            Intake Dashboard
+          </Link>
+          <Link to="/Admin/Books">
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+              <Plus className="w-4 h-4" /> New book
+            </span>
+          </Link>
+        </div>
       </header>
 
       {books.length === 0 && <p className="text-muted-foreground">No books yet.</p>}

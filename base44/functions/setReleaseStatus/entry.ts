@@ -38,6 +38,14 @@ export default async function (req) {
       }
     }
 
+    // CSV-first review gate: block publication while any open Blocker (High
+    // severity) issue remains on the tracker.
+    const issues = await base44.asServiceRole.entities.ProductionIssue.filter({ bookId }, null, 500);
+    const openBlockers = (issues || []).filter((i) => i.status === 'Open' && i.severity === 'Blocker');
+    if (openBlockers.length) {
+      missing.push(`${openBlockers.length} open Blocker issue(s) on the tracker`);
+    }
+
     if (missing.length) {
       return Response.json({ error: 'Not ready to publish', missing }, { status: 409 });
     }

@@ -1,0 +1,108 @@
+{
+  "name": "BookPackage",
+  "type": "object",
+  "properties": {
+    "book_id": {
+      "type": "string",
+      "unique": true,
+      "description": "The production Book entity id this package record mirrors"
+    },
+    "title": {
+      "type": "string"
+    },
+    "series": {
+      "type": "string"
+    },
+    "volume": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string"
+    },
+    "trim_size": {
+      "type": "string"
+    },
+    "page_count": {
+      "type": "number"
+    },
+    "age_range": {
+      "type": "string"
+    },
+    "publication_status": {
+      "type": "string",
+      "enum": [
+        "Draft",
+        "Uploaded",
+        "Needs Fixes",
+        "Under Review",
+        "Approved",
+        "Archived"
+      ],
+      "default": "Draft"
+    },
+    "cover_version": {
+      "type": "string"
+    },
+    "interior_version": {
+      "type": "string"
+    },
+    "audio_version": {
+      "type": "string"
+    },
+    "timing_version": {
+      "type": "string"
+    },
+    "qa_version": {
+      "type": "string"
+    },
+    "drive_folder": {
+      "type": "string",
+      "description": "The NNN_Title-Name intake folder id this package was ingested from"
+    },
+    "last_updated": {
+      "type": "string"
+    },
+    "missing_files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "open_issues_count": {
+      "type": "number",
+      "default": 0
+    },
+    "blocking_issues_count": {
+      "type": "number",
+      "default": 0
+    },
+    "review_stage_summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "book_id"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "connector",
+      "events": [
+        "changes"
+      ],
+      "integration_type": "googledrive",
+      "resource_id": null
+    }
+  },
+  "description": "Watches the Books_Upload_Ready Google Drive folder and auto-imports new complete book packages into the production tracker.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "drive_intake_watcher",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "driveWatchSync",
+            "args": {
+              "data": "${ .trigger.data }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Scan and ingest new packages",
+            "description": "Scan Books_Upload_Ready and import complete packages"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Drive Intake Watcher"
+}

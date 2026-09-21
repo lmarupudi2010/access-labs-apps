@@ -1,0 +1,42 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "intake_qa_issue_recompute",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "recompute": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "recomputeIntakeState",
+            "args": {
+              "book_id": "${ .trigger.data.book_id // .trigger.old_data.book_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Recompute intake state",
+            "description": "Update blocking + approval_ready"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "entity_name": "QA_Issues"
+    }
+  },
+  "description": "On QA_Issues create/update/delete, recompute the linked book's blocking_issues and approval_ready (rules 3 + 4).",
+  "name": "Intake QA Issue Recompute"
+}

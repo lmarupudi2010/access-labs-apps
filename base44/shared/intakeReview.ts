@@ -3,6 +3,12 @@
 // replace Files per run, import QA_Log rows into QA_Issues, and enforce the
 // approval-ready gate + cover-spine recheck. Entity writes run as the service
 // role (the caller authorizes the request).
+//
+// Join key: the stable intake folder id (book_id), shared across Books, Files,
+// and QA_Issues. Files/QA_Issues.book_id stores the folder id, NOT the Books
+// platform row id.
+
+import { initialBookStatus } from './intakeAutomations.ts';
 
 export function pickHighestVersionCsv(files, prefix) {
   const matches = (files || []).filter((f) => {
@@ -145,45 +151,58 @@ export function mapQaSeverity(sev) {
   if (s.startsWith('high')) return 'High';
   if (s.startsWith('low')) return 'Low';
   if (s.startsWith('medium')) return 'Medium';
-  return 'Medium';
+  return null;
+}
+
+// Map a QA_Log status string to the QA_Issues status enum. "Pending" placeholder
+// rows stay Pending; anything Closed-ish becomes Closed; otherwise Open.
+function mapQaStatus(status) {
+  const s = String(status || '').toLowerCase();
+  if (s.startsWith('pend')) return 'Pending';
+  if (s.startsWith('clos')) return 'Closed';
+  return 'Open';
 }
 
 // Replace all Files for a book (delete old, create fresh) — one run = one set.
-export async function replaceIntakeFiles(base44, booksId, fileRecords) {
-  await base44.asServiceRole.entities.Files.deleteMany({ book_id: booksId });
+// bookKey = the intake folder id (book_id), the join key across entities.
+export async function replaceIntakeFiles(base44, bookKey, fileRecords) {
+  await base44.asServiceRole.entities.Files.deleteMany({ book_id: bookKey });
   if (fileRecords.length) {
     await base44.asServiceRole.entities.Files.bulkCreate(
-      fileRecords.map((r) => ({ ...r, book_id: booksId }))
+      fileRecords.map((r) => ({ ...r, book_id: bookKey }))
     );
   }
 }
 
 // Import QA_Log rows into QA_Issues (delete old for the book, create fresh).
-export async function importQaIssues(base44, booksId, qaEntries) {
-  await base44.asServiceRole.entities.QA_Issues.deleteMany({ book_id: booksId });
+// Pending placeholder rows keep severity null (not blocking) and notes intact.
+export async function importQaIssues(base44, bookKey, qaEntries) {
+  await base44.asServiceRole.entities.QA_Issues.deleteMany({ book_id: bookKey });
   for (const e of qaEntries || []) {
-    const status = String(e.status || '').toLowerCase().startsWith('clos') ? 'Closed' : 'Open';
-    await base44.asServiceRole.entities.QA_Issues.create({
-      book_id: booksId,
+    const severity = e.severity && String(e.severity).trim() ? mapQaSeverity(e.severity) : null;
+    const payload = {
+      book_id: bookKey,
       review_stage: mapQaReviewStage(e.review_stage),
       file_type: e.file_type || '',
       page_or_section: e.page_or_section || '',
       issue_type: e.issue_type || '',
-      severity: mapQaSeverity(e.severity),
-      status,
+      status: mapQaStatus(e.status),
       owner: e.owner || '',
       date_found: e.date_found || '',
       due_date: e.due_date || '',
       resolution: e.resolution || '',
       approval_date: e.approval_date || '',
-    });
+      notes: e.notes || '',
+    };
+    if (severity) payload.severity = severity;
+    await base44.asServiceRole.entities.QA_Issues.create(payload);
   }
 }
 
 // Flag the Cover for spine recheck when the interior version changes.
-export async function createSpineRecheckIssue(base44, booksId) {
+export async function createSpineRecheckIssue(base44, bookKey) {
   await base44.asServiceRole.entities.QA_Issues.create({
-    book_id: booksId,
+    book_id: bookKey,
     review_stage: 'Cover Review',
     file_type: 'Cover_Print',
     page_or_section: 'cover spine',
@@ -195,9 +214,9 @@ export async function createSpineRecheckIssue(base44, booksId) {
 }
 
 // Count open High-severity QA_Issues for a book (= blocking_issues).
-export async function countBlockingIssues(base44, booksId) {
+export async function countBlockingIssues(base44, bookKey) {
   const issues = await base44.asServiceRole.entities.QA_Issues.filter(
-    { book_id: booksId, status: 'Open', severity: 'High' },
+    { book_id: bookKey, status: 'Open', severity: 'High' },
     null,
     500
   );
@@ -206,6 +225,8 @@ export async function countBlockingIssues(base44, booksId) {
 
 // Derive the Books status. Never returns "Approved" unless the book is already
 // approved AND still approval-ready (no missing files, no blocking issues).
+// Kept for callers that want a one-shot status suggestion; the automation
+// layer does not auto-change status except rule 1 (creation) + rule 5 (gate).
 export function deriveIntakeStatus(existing, missingCount, blocking) {
   if (missingCount > 0 || blocking > 0) return 'Needs Fixes';
   if (existing && existing.status === 'Approved') return 'Approved';
@@ -213,8 +234,9 @@ export function deriveIntakeStatus(existing, missingCount, blocking) {
   return 'Uploaded';
 }
 
-// Upsert a Books record by book_id (the production Book entity id). Returns the
-// Books record id (the platform id used as the Files/QA_Issues relation).
+// Upsert a Books record by book_id (the intake folder id). Returns the Books
+// record id (the platform row id). On create, status is set by rule 1
+// (initialBookStatus); on update, status is preserved (not overridden).
 export async function upsertIntakeBook(base44, data) {
   const existing = await base44.asServiceRole.entities.Books.filter(
     { book_id: data.book_id },
@@ -237,7 +259,6 @@ export async function upsertIntakeBook(base44, data) {
     reading_level: data.reading_level || '',
     age_range: data.age_range || '',
     publisher: data.publisher || '',
-    status: data.status || 'Draft',
     drive_folder: data.drive_folder || '',
     cover_version: data.cover_version || '',
     interior_version: data.interior_version || '',
@@ -252,6 +273,9 @@ export async function upsertIntakeBook(base44, data) {
     await base44.asServiceRole.entities.Books.update(existing[0].id, rec);
     return existing[0].id;
   }
-  const created = await base44.asServiceRole.entities.Books.create(rec);
+  const created = await base44.asServiceRole.entities.Books.create({
+    ...rec,
+    status: initialBookStatus(rec),
+  });
   return created.id;
 }

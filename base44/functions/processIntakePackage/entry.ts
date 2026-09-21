@@ -4,6 +4,10 @@ import { scanIntakePackages } from '../../shared/driveIntake.ts';
 import { ingestPackage } from '../../shared/bookIngest.ts';
 import { ARCHIVED_STATUS } from '../../shared/productionStages.ts';
 import {
+  syncVersionMismatchIssues,
+  recomputeBookState,
+} from '../../shared/intakeAutomations.ts';
+import {
   pickHighestVersionCsv,
   downloadText,
   parseMetadataCsv,
@@ -12,8 +16,6 @@ import {
   replaceIntakeFiles,
   importQaIssues,
   createSpineRecheckIssue,
-  countBlockingIssues,
-  deriveIntakeStatus,
   upsertIntakeBook,
 } from '../../shared/intakeReview.ts';
 
@@ -23,13 +25,14 @@ import {
 // title details + expected per-file versions, QA_Log_vNN.csv holds review
 // findings. For each package it:
 //   - ingests the production files (publish-flow Book + stages) on a new version
-//   - upserts a Books dashboard record (by book_id = production Book id)
-//   - replaces the Files records for the book
-//   - imports QA_Log rows into QA_Issues
+//   - upserts a Books dashboard record (by book_id = intake folder id)
+//   - replaces the Files records for the book (joined by book_id)
+//   - imports QA_Log rows into QA_Issues (notes preserved, Pending kept)
 //   - flags a Cover spine-recheck QA_Issue when interior_version changes
-//   - computes blocking_issues (open High QA_Issues) + approval_ready (all
-//     required file types present AND no blocking issues) and derives status
-//     (never Approved unless approval-ready).
+//   - runs the shared automation rules: reconciles Version-mismatch QA_Issues
+//     (rule 2) and recomputes blocking_issues + approval_ready + missing_files
+//     (rules 3 + 4). Status is set by rule 1 at creation; Approved is gated by
+//     setIntakeBookStatus (rule 5).
 //
 // Triggered by the Intake Dashboard (admin SDK call) or an external automation
 // service: POST { folder_id?, title_id?, secret? } to
@@ -78,6 +81,8 @@ export default async function (req) {
 
     const results = [];
     for (const pkg of packages) {
+      // bookKey = intake folder id (the join key across Books/Files/QA_Issues).
+      const bookKey = pkg.titleId;
       const base = { titleId: pkg.titleId, title: pkg.title, matchedBookId: pkg.matchedBookId || null };
       try {
         // --- CSV-first: read Metadata + QA log (highest version only) -----
@@ -131,7 +136,7 @@ export default async function (req) {
 
         // --- Detect interior_version change for the spine recheck ---------
         const existingBooks = await base44.asServiceRole.entities.Books.filter(
-          { book_id: bookId },
+          { book_id: bookKey },
           null,
           5
         );
@@ -145,9 +150,9 @@ export default async function (req) {
           newInteriorVersion
         );
 
-        // --- Upsert Books (initial, before QA issues are counted) ---------
+        // --- Upsert Books (rule 1 sets status on create) -----------------
         const booksId = await upsertIntakeBook(base44, {
-          book_id: bookId,
+          book_id: bookKey,
           title: metadata.title || pkg.title,
           subtitle: metadata.subtitle || '',
           series: metadata.series || '',
@@ -162,8 +167,7 @@ export default async function (req) {
           reading_level: metadata.reading_level || '',
           age_range: metadata.age_range || '',
           publisher: metadata.publisher || '',
-          status: existing ? existing.status : 'Draft',
-          drive_folder: pkg.titleId,
+          drive_folder: metadata.drive_folder || ('Books_Upload_Ready/' + pkg.titleId),
           cover_version: metadata.cover_version || (pkg.versions || {})['01_Cover'] || '',
           interior_version: newInteriorVersion,
           audio_version: metadata.audio_version || (pkg.versions || {})['03_Audio'] || '',
@@ -175,29 +179,25 @@ export default async function (req) {
         });
 
         // --- Replace Files, import QA issues, spine recheck ---------------
-        await replaceIntakeFiles(base44, booksId, fileRecords);
-        await importQaIssues(base44, booksId, qaEntries);
-        if (interiorChanged) await createSpineRecheckIssue(base44, booksId);
+        await replaceIntakeFiles(base44, bookKey, fileRecords);
+        await importQaIssues(base44, bookKey, qaEntries);
+        if (interiorChanged) await createSpineRecheckIssue(base44, bookKey);
 
-        // --- Final counts + status + approval_ready ----------------------
-        const blocking = await countBlockingIssues(base44, booksId);
-        const approvalReady = missing.length === 0 && blocking === 0;
-        const status = deriveIntakeStatus(existing, missing.length, blocking);
-        await base44.asServiceRole.entities.Books.update(booksId, {
-          blocking_issues: blocking,
-          approval_ready: approvalReady,
-          status,
-        });
+        // --- Shared automation rules (rules 2 + 3 + 4) -------------------
+        const sync = await syncVersionMismatchIssues(base44, bookKey);
+        const state = await recomputeBookState(base44, bookKey);
 
         results.push({
           ...base,
           status: alreadyIngested ? 'updated' : 'ingested',
           bookId,
           booksId,
+          bookKey,
           missingFiles: missing,
-          blockingIssues: blocking,
-          approvalReady,
-          intakeStatus: status,
+          blockingIssues: state ? state.blocking_issues : 0,
+          approvalReady: state ? state.approval_ready : false,
+          mismatchIssuesCreated: sync.created,
+          mismatchIssuesClosed: sync.closed,
           qaEntries: qaEntries.length,
         });
       } catch (e) {

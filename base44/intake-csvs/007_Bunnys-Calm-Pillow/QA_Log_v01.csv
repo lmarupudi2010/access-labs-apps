@@ -1,0 +1,5 @@
+book_id,review_stage,file_type,page_or_section,issue_type,severity,status,owner,date_found,due_date,resolution,approval_date,notes
+007_Bunnys-Calm-Pillow,Cover Review,Cover_Print,Spine,,,Pending,,,,,Awaiting review
+007_Bunnys-Calm-Pillow,Interior Review,Interior_Print,All,,,Pending,,,,,Awaiting review
+007_Bunnys-Calm-Pillow,ReadAlong Review,Narration_Master,All,,,Pending,,,,,Awaiting review - TTS narration via app
+007_Bunnys-Calm-Pillow,Final QA,All,All,,,Pending,,,,,Awaiting review

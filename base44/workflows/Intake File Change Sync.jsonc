@@ -1,0 +1,42 @@
+{
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "intake_file_change_sync",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "onFileChange",
+            "args": {
+              "book_id": "${ .trigger.data.book_id // .trigger.old_data.book_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Sync file change",
+            "description": "Reconcile mismatches + recompute state"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create",
+        "update",
+        "delete"
+      ],
+      "entity_name": "Files"
+    }
+  },
+  "description": "On Files create/update/delete, reconcile Version-mismatch QA_Issues (rule 2) and recompute the book's blocking_issues, approval_ready, and missing_files (rules 3 + 4).",
+  "name": "Intake File Change Sync"
+}

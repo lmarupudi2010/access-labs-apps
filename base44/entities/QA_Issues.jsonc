@@ -4,7 +4,7 @@
   "properties": {
     "book_id": {
       "type": "string",
-      "description": "Relation to Books (the Books record id)"
+      "description": "The stable intake folder id (e.g. 007_Bunnys-Calm-Pillow) matching Books.book_id"
     },
     "review_stage": {
       "type": "string",
@@ -36,7 +36,8 @@
       "type": "string",
       "enum": [
         "Open",
-        "Closed"
+        "Closed",
+        "Pending"
       ],
       "default": "Open"
     },
@@ -58,12 +59,16 @@
     "approval_date": {
       "type": "string",
       "format": "date"
+    },
+    "notes": {
+      "type": "string",
+      "format": "long",
+      "description": "Free-form notes from the QA_Log CSV row"
     }
   },
   "required": [
     "book_id",
     "review_stage",
-    "severity",
     "status"
   ],
   "rls": {

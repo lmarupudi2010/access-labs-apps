@@ -3,14 +3,15 @@
 // BookEntitlement / UserSubscription reads are RLS-scoped to the user, so a guest
 // (no user.id) naturally gets no records.
 
-export async function checkBookAccess(base44, user, bookId) {
+export async function checkBookAccess(base44, user, bookId, options = {}) {
+  const allowUnpublishedPreview = options && options.allowUnpublishedPreview === true;
   let book;
   try {
     book = await base44.entities.Book.get(bookId);
   } catch {
     return { hasAccess: false, accessType: null, reason: "not_found", book: null };
   }
-  if (!book || !book.isPublished) {
+  if (!book || (!book.isPublished && !allowUnpublishedPreview)) {
     return { hasAccess: false, accessType: null, reason: "not_found", book: book || null };
   }
   if (book.readAlongEnabled === false) {

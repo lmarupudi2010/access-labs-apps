@@ -1,0 +1,110 @@
+import React, { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { ArrowLeft, Lock } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useSiteSetting } from "@/hooks/useSiteSetting";
+import { useAuth } from "@/lib/AuthContext";
+import PageShell from "@/components/layout/PageShell";
+import PageLoader from "@/components/layout/PageLoader";
+import PageReader from "@/components/reader/PageReader";
+import HtmlReader from "@/components/reader/HtmlReader";
+
+// Public Ready-to-Publish reader. Loads a book that has a "Ready to Publish"
+// Release stage and applies the entitlement gate (free books open; paid books
+// require a subscription/purchase). Reuses the same PageReader / HtmlReader as
+// the entitled read-along, so navigation + audio behave identically.
+export default function ReadyBookReader() {
+  const { bookId } = useParams();
+  const { setting, loading } = useSiteSetting();
+  const { isAuthenticated, user } = useAuth();
+  const [data, setData] = useState(null);
+  const [status, setStatus] = useState("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    setStatus("loading");
+    (async () => {
+      try {
+        const res = await base44.functions.invoke("getReadyBookContent", { bookId });
+        if (cancelled) return;
+        const d = res.data || res;
+        setData(d);
+        setStatus(d.hasAccess ? "ready" : d.book ? "locked" : "notfound");
+      } catch {
+        if (!cancelled) setStatus("notfound");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [bookId]);
+
+  if (loading || status === "loading") return <PageLoader />;
+
+  if (status === "notfound") {
+    return (
+      <PageShell setting={setting}>
+        <div className="container-pad mx-auto max-w-xl py-16 text-center">
+          <h1 className="text-2xl font-extrabold text-foreground">Book not found</h1>
+          <p className="mt-2 text-muted-foreground">This book isn't available for preview yet.</p>
+          <Link to="/ReadyBooks" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+            <ArrowLeft className="w-4 h-4" /> Back to previews
+          </Link>
+        </div>
+      </PageShell>
+    );
+  }
+
+  if (status === "locked") {
+    return (
+      <PageShell setting={setting}>
+        <div className="container-pad mx-auto max-w-xl py-16 text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted text-muted-foreground mb-5">
+            <Lock className="w-8 h-8" strokeWidth={1.5} />
+          </div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-foreground">This preview is locked</h1>
+          <p className="mt-2 text-muted-foreground">
+            {data?.reason === "auth_required"
+              ? "Sign in to access this preview."
+              : "Subscribe to preview this book before it's released."}
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/Catalog/Books"
+              className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+            >
+              Browse books
+            </Link>
+            {!isAuthenticated && (
+              <Link
+                to="/login"
+                className="px-5 py-3 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors"
+              >
+                Sign in
+              </Link>
+            )}
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
+
+  // ready — reuse the existing readers.
+  const book = data.book;
+  const back = () => {
+    window.location.href = "/ReadyBooks";
+  };
+  if (data.readerHtml) {
+    return <HtmlReader book={book} readerHtml={data.readerHtml} onExit={back} />;
+  }
+  return (
+    <PageReader
+      book={book}
+      content={data}
+      userId={user?.id}
+      initialPage={1}
+      pdfSignedUrl={data.pdfSignedUrl}
+      onExit={back}
+    />
+  );
+}

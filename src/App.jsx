@@ -56,6 +56,8 @@ import AdminDriveSync from './pages/admin/AdminDriveSync';
 import AdminProduction from './pages/admin/AdminProduction';
 import AdminProductionDetail from './pages/admin/AdminProductionDetail';
 import AdminIntake from './pages/admin/AdminIntake';
+import ReadyBooks from './pages/ReadyBooks';
+import ReadyBookReader from './pages/ReadyBookReader';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -92,6 +94,8 @@ const AuthenticatedApp = () => {
       <Route path="/Catalog/Apps/:id" element={<AppDetail />} />
       <Route path="/Catalog/Books" element={<BooksCatalog />} />
       <Route path="/Catalog/Books/:id" element={<BookDetail />} />
+      <Route path="/ReadyBooks" element={<ReadyBooks />} />
+      <Route path="/ReadyBooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />
       <Route path="/Catalog/Digital" element={<DigitalCatalog />} />
       <Route path="/Catalog/Printables" element={<PrintablesCatalog />} />

@@ -1,0 +1,76 @@
+{
+  "name": "ProductionIssue",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "string"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "Cover",
+        "Interior",
+        "ReadAlong",
+        "Release"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "Blocker",
+        "Major",
+        "Minor"
+      ]
+    },
+    "location": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "recommended_correction": {
+      "type": "string"
+    },
+    "reviewer": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "Open",
+        "Resolved"
+      ],
+      "default": "Open"
+    },
+    "resolved_date": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "bookId",
+    "stage",
+    "severity"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

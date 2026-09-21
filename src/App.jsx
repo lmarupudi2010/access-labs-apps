@@ -53,6 +53,8 @@ import AdminReviews from './pages/admin/AdminReviews';
 import AdminPdfImport from './pages/admin/AdminPdfImport';
 import AdminPdfReview from './pages/admin/AdminPdfReview';
 import AdminDriveSync from './pages/admin/AdminDriveSync';
+import AdminProduction from './pages/admin/AdminProduction';
+import AdminProductionStage from './pages/admin/AdminProductionStage';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -126,6 +128,8 @@ const AuthenticatedApp = () => {
           <Route path="/Admin/PdfImport" element={<AdminPdfImport />} />
           <Route path="/Admin/PdfReview/:bookId" element={<AdminPdfReview />} />
           <Route path="/Admin/DriveSync" element={<AdminDriveSync />} />
+          <Route path="/Admin/Production" element={<AdminProduction />} />
+          <Route path="/Admin/Production/:bookId/:stage" element={<AdminProductionStage />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

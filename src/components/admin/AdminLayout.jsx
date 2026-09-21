@@ -16,6 +16,7 @@ import {
   Layers,
   FileUp,
   Cloud,
+  ClipboardCheck,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -25,6 +26,7 @@ const NAV = [
   { to: "/Admin/BookPages", label: "Book Pages", Icon: Layers },
   { to: "/Admin/PdfImport", label: "PDF Import", Icon: FileUp },
   { to: "/Admin/DriveSync", label: "Drive Sync", Icon: Cloud },
+  { to: "/Admin/Production", label: "Production", Icon: ClipboardCheck },
   { to: "/Admin/Apps", label: "Apps", Icon: Smartphone },
   { to: "/Admin/DigitalProducts", label: "Digital Products", Icon: FileText },
   { to: "/Admin/Printables", label: "Printables", Icon: Printer },

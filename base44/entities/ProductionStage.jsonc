@@ -1,0 +1,66 @@
+{
+  "name": "ProductionStage",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "string"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "Cover",
+        "Interior",
+        "ReadAlong",
+        "Release"
+      ]
+    },
+    "status": {
+      "type": "string"
+    },
+    "file_version": {
+      "type": "string"
+    },
+    "file_url": {
+      "type": "string"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "preflight_results": {
+      "type": "string",
+      "format": "long"
+    },
+    "approved_by": {
+      "type": "string"
+    },
+    "approved_date": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "bookId",
+    "stage"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

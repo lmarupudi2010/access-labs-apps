@@ -84,6 +84,9 @@
     "sourcePdfUrl": {
       "type": "string"
     },
+    "sourceCoverPdfUrl": {
+      "type": "string"
+    },
     "importStatus": {
       "type": "string",
       "enum": [

@@ -28,15 +28,7 @@ import { loadReaderPreference, saveReaderPreference } from "@/lib/readerPreferen
 import { awardCompletionBadge } from "@/lib/badges";
 import { base44 } from "@/api/base44Client";
 import CompletionScreen from "@/components/reader/CompletionScreen";
-
-const VOICES = [
-  { key: "river", label: "River (calm)" },
-  { key: "honey", label: "Honey (warm)" },
-  { key: "sunny", label: "Sunny (cheerful)" },
-  { key: "storm", label: "Storm (storyteller)" },
-  { key: "spark", label: "Spark (playful)" },
-];
-const DEFAULT_VOICE = "honey";
+import { VOICES, DEFAULT_VOICE } from "@/lib/voices";
 
 const SPEEDS = [
   { key: "slow", label: "Slow", rate: 0.8 },

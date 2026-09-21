@@ -45,6 +45,7 @@ export default function CatalogLayout({
   searchFields,
   showPrice = true,
   priceBandsConfig = PRICE_BANDS,
+  topSlot,
 }) {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -202,6 +203,7 @@ export default function CatalogLayout({
         </aside>
 
         <div>
+          {typeof topSlot === "function" && topSlot({ selectedValues, priceBands, records, filtered, hasActiveFilters })}
           {searchFields && (
             <div className="relative mb-6">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />

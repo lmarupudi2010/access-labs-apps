@@ -5,6 +5,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import CatalogLayout from "@/components/catalog/CatalogLayout";
 import { BookCard } from "@/components/catalog/CatalogCards";
 import AuthorSection from "@/components/home/AuthorSection";
+import AiBookRecommendations from "@/components/catalog/AiBookRecommendations";
 
 export default function BooksCatalog() {
   const { setting, loading } = useSiteSetting();
@@ -25,6 +26,9 @@ export default function BooksCatalog() {
         nameAccessor={(b) => b.title}
         searchFields={(b) => [b.title, b.themes, b.ageRange, b.readingLevel]}
         renderCard={(b) => <BookCard book={b} />}
+        topSlot={({ selectedValues, filtered }) => (
+          <AiBookRecommendations selectedValues={selectedValues} books={filtered} />
+        )}
       />
       <AuthorSection setting={setting} />
     </PageShell>

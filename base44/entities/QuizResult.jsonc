@@ -1,0 +1,79 @@
+{
+  "name": "QuizResult",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string",
+      "description": "The user who took this quiz (denormalized; mirrors created_by_id)"
+    },
+    "bookId": {
+      "type": "string",
+      "description": "The book this quiz was for"
+    },
+    "questions": {
+      "type": "string",
+      "format": "long",
+      "description": "JSON array of {question, options[], correctIndex, selectedIndex}"
+    },
+    "score": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of correct answers"
+    },
+    "totalQuestions": {
+      "type": "number",
+      "default": 0
+    },
+    "completedDate": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "userId",
+    "bookId",
+    "score",
+    "totalQuestions"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.userId": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

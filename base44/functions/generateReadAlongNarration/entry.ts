@@ -3,22 +3,14 @@ import { checkBookAccess } from '../../shared/entitlements.ts';
 
 // Full audio contract for the Read-Along Companion's narration.
 // Entitlement-gated, voice-honoring, clamped, capped, cached.
-//
-// Storage note: the SDK's private upload (UploadPrivateFile) cannot accept a
-// Blob/bytes from inside a backend function — it requires a multipart file
-// payload the integration client cannot serialize here. We therefore use the
-// GenerateSpeech public URL, which is already on media.base44.com with an
-// unguessable filename. This is the documented residual-risk fallback; audio
-// URLs are long, random, and not enumerated anywhere. A private+signed path
-// can be revisited if a file-bearing upload becomes available to functions.
+// Now also estimates sentence/word timings and persists them to BookPage
+// so karaoke highlighting works on subsequent loads without re-generation.
 
 const ALLOWED_VOICES = new Set(['river', 'honey', 'sunny', 'storm', 'spark']);
 const DEFAULT_VOICE = 'honey';
 const MAX_TEXT_CHARS = 3000;
 
-// Phase-1 cache: best-effort, isolate-scoped (survives across warm invocations,
-// lost on cold start). A durable NarrationCache entity replaces this in the
-// next phase. Keyed by cacheKey -> { audioUrl, durationMs, provider, chars }.
+// Isolate-scoped cache (survives warm invocations, lost on cold start).
 const cache = new Map();
 const CACHE_MAX = 200;
 
@@ -27,6 +19,41 @@ async function sha256Hex(str) {
   return Array.from(new Uint8Array(buf))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+}
+
+// Split text into sentences (mirrors the client-side splitSentences).
+function splitSentences(text) {
+  if (!text) return [];
+  const parts = text.match(/[^.!?…]+[.!?…]+(?:["'”’)\s]+|$)|[^.!?…]+$/g) || [];
+  return parts.map((s) => s.trim()).filter(Boolean);
+}
+
+// Estimate sentence + word timings from text length, distributed by
+// character count. GenerateSpeech does not return real timestamps.
+function estimateTimings(text, durationMs) {
+  const sentences = splitSentences(text);
+  if (sentences.length === 0) return { sentenceTimings: [], wordTimings: [] };
+  const durationSec = Math.max(0.1, durationMs / 1000);
+  const totalChars = sentences.reduce((a, s) => a + Math.max(1, s.length), 0) || 1;
+  const sentenceTimings = [];
+  const wordTimings = [];
+  let acc = 0;
+  for (const sentence of sentences) {
+    const start = (acc / totalChars) * durationSec;
+    acc += Math.max(1, sentence.length);
+    const end = (acc / totalChars) * durationSec;
+    sentenceTimings.push({ text: sentence, start, end });
+    const words = sentence.split(/\s+/).filter(Boolean);
+    const sentChars = words.reduce((a, w) => a + Math.max(1, w.length), 0) || 1;
+    let wAcc = 0;
+    for (const word of words) {
+      const wStart = start + (wAcc / sentChars) * (end - start);
+      wAcc += Math.max(1, word.length);
+      const wEnd = start + (wAcc / sentChars) * (end - start);
+      wordTimings.push({ word, start: wStart, end: wEnd });
+    }
+  }
+  return { sentenceTimings, wordTimings };
 }
 
 export default async function (req) {
@@ -40,9 +67,7 @@ export default async function (req) {
       return Response.json({ error: 'text required' }, { status: 400 });
     }
 
-    // (a) Entitlement gate: when bookId is provided, the caller must have access
-    // to that book before any audio is generated. Guests never convert premium
-    // text to audio (free books are open to everyone, including guests).
+    // (a) Entitlement gate
     if (body.bookId) {
       const access = await checkBookAccess(base44, user, body.bookId);
       if (!access.hasAccess) {
@@ -50,60 +75,63 @@ export default async function (req) {
       }
     }
 
-    // (b) Honor voiceName (validated against the provider's voice set; invalid
-    // names like "nova" fall back to the soft default). GenerateSpeech has no
-    // rate/pitch params — server audio uses the voice's natural pacing. The
-    // browser Read-aloud (speechSynthesis) keeps handling rate/pitch for
-    // client-side playback, so rate/pitch are NOT part of the cache key or
-    // forwarded here.
     const voiceName = ALLOWED_VOICES.has(body.voiceName) ? body.voiceName : DEFAULT_VOICE;
     const language = body.language ? String(body.language) : undefined;
 
-    // (c) Deterministic cache key over text + resolved voice + language.
-    const cacheKey = await sha256Hex(
-      `${text}|${voiceName}|${language || ''}`
-    );
+    // (b) Cache key over text + voice + language
+    const cacheKey = await sha256Hex(`${text}|${voiceName}|${language || ''}`);
 
-    // Cache hit (isolate-scoped): return the cached public audio URL directly.
     const cached = cache.get(cacheKey);
+    let audioUrl, durationMs, provider, timings;
+
     if (cached) {
-      return Response.json({
-        audioUrl: cached.audioUrl,
-        durationMs: cached.durationMs,
-        provider: cached.provider,
-        cacheKey,
+      audioUrl = cached.audioUrl;
+      durationMs = cached.durationMs;
+      provider = cached.provider;
+      timings = cached.timings || estimateTimings(text, durationMs);
+    } else {
+      const tts = await base44.asServiceRole.integrations.Core.GenerateSpeech({
+        text,
         voice: voiceName,
-        cached: true,
+        language_code: language,
       });
+      durationMs = Math.round((text.length / 15) * 1000);
+      provider = 'generate_speech';
+      timings = estimateTimings(text, durationMs);
+      if (cache.size >= CACHE_MAX) {
+        const firstKey = cache.keys().next().value;
+        if (firstKey) cache.delete(firstKey);
+      }
+      cache.set(cacheKey, { audioUrl: tts.url, durationMs, provider, chars: text.length, timings });
+      audioUrl = tts.url;
     }
 
-    // Generate speech. The returned URL is on media.base44.com with an
-    // unguessable filename (see storage note above).
-    const tts = await base44.asServiceRole.integrations.Core.GenerateSpeech({
-      text,
-      voice: voiceName,
-      language_code: language,
-    });
-
-    // The provider does not expose real duration; estimate from text length
-    // (~15 chars/sec). GenerateSpeech applies voice + language only (no
-    // rate/pitch), so the estimate uses the voice's natural pacing.
-    const durationMs = Math.round((text.length / 15) * 1000);
-    const provider = 'generate_speech';
-
-    if (cache.size >= CACHE_MAX) {
-      const firstKey = cache.keys().next().value;
-      if (firstKey) cache.delete(firstKey);
+    // (c) Persist estimated timings to BookPage so they accumulate per page.
+    // Only write if the BookPage doesn't already have real timings (from intake).
+    if (body.bookPageId) {
+      try {
+        const bp = await base44.asServiceRole.entities.BookPage.get(body.bookPageId).catch(() => null);
+        if (bp && !bp.sentenceTimings) {
+          await base44.asServiceRole.entities.BookPage.update(body.bookPageId, {
+            sentenceTimings: JSON.stringify(timings.sentenceTimings),
+            wordTimings: JSON.stringify(timings.wordTimings),
+            durationMs,
+          });
+        }
+      } catch {
+        // best-effort — don't fail the narration if BookPage update fails
+      }
     }
-    cache.set(cacheKey, { audioUrl: tts.url, durationMs, provider, chars: text.length });
 
     return Response.json({
-      audioUrl: tts.url,
+      audioUrl,
       durationMs,
       provider,
       cacheKey,
       voice: voiceName,
-      cached: false,
+      cached: !!cached,
+      sentenceTimings: timings.sentenceTimings,
+      wordTimings: timings.wordTimings,
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

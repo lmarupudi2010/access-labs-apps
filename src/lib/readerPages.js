@@ -124,6 +124,7 @@ export function buildPagesFromBookPages(pages, coverUrl) {
       const paragraphs = paragraphsToSentences(extractParagraphs(p.pageText || ""));
       const timings = normalizeTimings(p.sentenceTimings, p.wordTimings);
       return {
+        bookPageId: p.id || null,
         pageNumber: p.pageNumber || i + 1,
         illustrationUrl: p.illustrationUrl || coverUrl || null,
         audioUrl: p.narrationUrl || null,

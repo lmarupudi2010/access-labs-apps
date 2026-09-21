@@ -24,6 +24,26 @@
     "autoNext": {
       "type": "boolean",
       "default": true
+    },
+    "dyslexiaFont": {
+      "type": "boolean",
+      "default": false,
+      "description": "Apply dyslexia-friendly text styling (letter/word spacing) to reader text"
+    },
+    "fontSize": {
+      "type": "string",
+      "default": "medium",
+      "description": "Reader text size: small, medium, large, xlarge"
+    },
+    "lineSpacing": {
+      "type": "string",
+      "default": "normal",
+      "description": "Reader line spacing: compact, normal, relaxed"
+    },
+    "backgroundTint": {
+      "type": "string",
+      "default": "none",
+      "description": "Reader text background tint: none, cream, sepia, mint, sky"
     }
   },
   "required": [

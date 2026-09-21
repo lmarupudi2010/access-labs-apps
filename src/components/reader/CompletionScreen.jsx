@@ -1,12 +1,12 @@
 import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Award, RotateCcw, BookOpen, Compass, Sparkles } from "lucide-react";
+import { Award, RotateCcw, BookOpen, Compass, Sparkles, Brain } from "lucide-react";
 import confetti from "canvas-confetti";
 
 // Friendly end-of-book screen. Does not auto-close — the child picks the next
 // action. When badges were earned by finishing, they're shown here with a
 // confetti celebration. Read Again restarts from page 1.
-export default function CompletionScreen({ book, earnedBadges = [], onReadAgain }) {
+export default function CompletionScreen({ book, earnedBadges = [], onReadAgain, onTryQuiz }) {
   useEffect(() => {
     try {
       if (earnedBadges.length > 0) {
@@ -57,6 +57,15 @@ export default function CompletionScreen({ book, earnedBadges = [], onReadAgain 
       )}
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        {onTryQuiz && (
+          <button
+            type="button"
+            onClick={onTryQuiz}
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+          >
+            <Brain className="w-5 h-5" /> Try a Quiz
+          </button>
+        )}
         <button
           type="button"
           onClick={onReadAgain}

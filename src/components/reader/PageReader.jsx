@@ -12,6 +12,7 @@ import {
   X,
   BookOpen,
   Sparkles,
+  Settings,
 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
@@ -30,6 +31,9 @@ import { VOICES, DEFAULT_VOICE } from "@/lib/voices";
 import { listRecordings, getRecordingPlayback } from "@/lib/userRecordings";
 import RecordingPicker from "@/components/reader/RecordingPicker";
 import RecordingStudio from "@/components/reader/RecordingStudio";
+import ReaderSettingsPanel from "@/components/reader/ReaderSettingsPanel";
+import QuizPanel from "@/components/reader/QuizPanel";
+import { getReaderTextStyles } from "@/lib/readerStyles";
 
 const SPEEDS = [
   { key: "slow", label: "Slow", rate: 0.8 },
@@ -69,6 +73,13 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const [recordingTracks, setRecordingTracks] = useState({});
   const [recordingLoading, setRecordingLoading] = useState(false);
   const [showStudio, setShowStudio] = useState(false);
+  const [pitch, setPitch] = useState(1);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showQuiz, setShowQuiz] = useState(false);
+  const [dyslexiaFont, setDyslexiaFont] = useState(false);
+  const [fontSize, setFontSize] = useState("medium");
+  const [lineSpacing, setLineSpacing] = useState("normal");
+  const [backgroundTint, setBackgroundTint] = useState("none");
   const [pdfDoc, setPdfDoc] = useState(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState(false);
@@ -95,6 +106,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const bookIdRef = useRef(book?.id);
   const initialPageRef = useRef(initialPage);
   const prefLoadedRef = useRef(false);
+  const pitchRef = useRef(1);
+  const dyslexiaFontRef = useRef(false);
+  const fontSizeRef = useRef("medium");
+  const lineSpacingRef = useRef("normal");
+  const backgroundTintRef = useRef("none");
 
   const ttsSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
@@ -153,6 +169,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   useEffect(() => { pageIndexRef.current = pageIndex; }, [pageIndex]);
   useEffect(() => { autoReadRef.current = autoRead; }, [autoRead]);
   useEffect(() => { speedRef.current = speed; }, [speed]);
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.playbackRate = SPEEDS.find((s) => s.key === speed)?.rate ?? 1;
+    }
+  }, [speed]);
   useEffect(() => { narrationVoiceRef.current = narrationVoice; }, [narrationVoice]);
   useEffect(() => { narrationAudioUrlRef.current = narrationAudioUrl; }, [narrationAudioUrl]);
   useEffect(() => { playingRef.current = isPlaying; }, [isPlaying]);
@@ -160,6 +181,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   useEffect(() => { activeWordRef.current = activeWord; }, [activeWord]);
   useEffect(() => { recordingTracksRef.current = recordingTracks; }, [recordingTracks]);
   useEffect(() => { userIdRef.current = userId; }, [userId]);
+  useEffect(() => { pitchRef.current = pitch; }, [pitch]);
+  useEffect(() => { dyslexiaFontRef.current = dyslexiaFont; }, [dyslexiaFont]);
+  useEffect(() => { fontSizeRef.current = fontSize; }, [fontSize]);
+  useEffect(() => { lineSpacingRef.current = lineSpacing; }, [lineSpacing]);
+  useEffect(() => { backgroundTintRef.current = backgroundTint; }, [backgroundTint]);
 
   // Persist reader preferences (voice, auto-read, rate) for logged-in users.
   const persistPreference = useCallback((overrides = {}) => {
@@ -169,6 +195,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       voiceName: narrationVoiceRef.current,
       autoNext: autoReadRef.current,
       rate,
+      pitch: pitchRef.current,
+      dyslexiaFont: dyslexiaFontRef.current,
+      fontSize: fontSizeRef.current,
+      lineSpacing: lineSpacingRef.current,
+      backgroundTint: backgroundTintRef.current,
       ...overrides,
     }).catch(() => {});
   }, []);
@@ -210,6 +241,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           setSpeed(best.key);
           speedRef.current = best.key;
         }
+        if (typeof pref.pitch === "number") { setPitch(pref.pitch); pitchRef.current = pref.pitch; }
+        if (typeof pref.dyslexiaFont === "boolean") { setDyslexiaFont(pref.dyslexiaFont); dyslexiaFontRef.current = pref.dyslexiaFont; }
+        if (pref.fontSize) { setFontSize(pref.fontSize); fontSizeRef.current = pref.fontSize; }
+        if (pref.lineSpacing) { setLineSpacing(pref.lineSpacing); lineSpacingRef.current = pref.lineSpacing; }
+        if (pref.backgroundTint) { setBackgroundTint(pref.backgroundTint); backgroundTintRef.current = pref.backgroundTint; }
       }
       prefLoadedRef.current = true;
     })();
@@ -384,6 +420,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         highlightSentence(idx);
         const u = new SpeechSynthesisUtterance(sentences[idx]);
         u.rate = SPEEDS.find((s) => s.key === speedRef.current)?.rate ?? 1;
+        u.pitch = pitchRef.current;
         u.onend = () => {
           if (!stoppedRef.current) speak(idx + 1);
         };
@@ -408,9 +445,24 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         bookId: bookIdRef.current,
         text,
         voiceName: narrationVoiceRef.current,
+        bookPageId: page.bookPageId || null,
       });
       if (fetchId !== narrationFetchIdRef.current) return null; // stale
-      return res?.data?.audioUrl || null;
+      const data = res?.data || {};
+      // If the backend returned timings, update the local page so highlighting
+      // works immediately without a reload.
+      if (Array.isArray(data.sentenceTimings) && page.bookPageId) {
+        const idx = pagesRef.current.findIndex((p) => p.bookPageId === page.bookPageId);
+        if (idx >= 0) {
+          pagesRef.current[idx] = {
+            ...pagesRef.current[idx],
+            sentenceTimings: data.sentenceTimings,
+            wordTimings: data.wordTimings || pagesRef.current[idx].wordTimings,
+          };
+          setPages([...pagesRef.current]);
+        }
+      }
+      return data.audioUrl || null;
     } catch {
       if (fetchId !== narrationFetchIdRef.current) return null;
       return null;
@@ -589,6 +641,42 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     setAutoRead(next);
     autoReadRef.current = next;
     persistPreference({ autoNext: next });
+  };
+
+  const handleSettingsChange = (newPrefs) => {
+    const changed = {};
+    if (newPrefs.voiceName !== undefined && newPrefs.voiceName !== narrationVoice) {
+      setNarrationVoice(newPrefs.voiceName);
+      narrationVoiceRef.current = newPrefs.voiceName;
+      changed.voiceName = newPrefs.voiceName;
+    }
+    if (newPrefs.speed !== undefined && newPrefs.speed !== speed) {
+      setSpeed(newPrefs.speed);
+      speedRef.current = newPrefs.speed;
+      const rate = SPEEDS.find((s) => s.key === newPrefs.speed)?.rate ?? 1;
+      if (audioRef.current) audioRef.current.playbackRate = rate;
+      changed.rate = rate;
+    }
+    if (newPrefs.pitch !== undefined && newPrefs.pitch !== pitch) {
+      setPitch(newPrefs.pitch);
+      pitchRef.current = newPrefs.pitch;
+      changed.pitch = newPrefs.pitch;
+    }
+    if (newPrefs.autoNext !== undefined && newPrefs.autoNext !== autoRead) {
+      setAutoRead(newPrefs.autoNext);
+      autoReadRef.current = newPrefs.autoNext;
+      changed.autoNext = newPrefs.autoNext;
+    }
+    if (newPrefs.dyslexiaFont !== undefined) { setDyslexiaFont(newPrefs.dyslexiaFont); dyslexiaFontRef.current = newPrefs.dyslexiaFont; changed.dyslexiaFont = newPrefs.dyslexiaFont; }
+    if (newPrefs.fontSize !== undefined) { setFontSize(newPrefs.fontSize); fontSizeRef.current = newPrefs.fontSize; changed.fontSize = newPrefs.fontSize; }
+    if (newPrefs.lineSpacing !== undefined) { setLineSpacing(newPrefs.lineSpacing); lineSpacingRef.current = newPrefs.lineSpacing; changed.lineSpacing = newPrefs.lineSpacing; }
+    if (newPrefs.backgroundTint !== undefined) { setBackgroundTint(newPrefs.backgroundTint); backgroundTintRef.current = newPrefs.backgroundTint; changed.backgroundTint = newPrefs.backgroundTint; }
+    if (Object.keys(changed).length > 0) persistPreference(changed);
+    if (changed.voiceName && (isPlaying || isPaused)) {
+      setIsPaused(false);
+      setIsPlaying(true);
+      playCurrentPage(0);
+    }
   };
 
   const toggleMute = () => {
@@ -855,7 +943,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       <main className="flex-1 overflow-y-auto">
         <div className="container-pad mx-auto max-w-4xl py-6">
           {completed ? (
-            <CompletionScreen book={book} earnedBadges={earnedBadges} onReadAgain={readAgain} />
+            showQuiz ? (
+              <QuizPanel book={book} userId={userId} onBack={() => setShowQuiz(false)} />
+            ) : (
+              <CompletionScreen book={book} earnedBadges={earnedBadges} onReadAgain={readAgain} onTryQuiz={() => setShowQuiz(true)} />
+            )
           ) : (
             <div key={pageIndex} className="rs-page-enter grid md:grid-cols-2 gap-6 md:gap-10 items-start">
               {pdfSignedUrl ? (
@@ -882,7 +974,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
                   )}
                 </div>
               )}
-              <div className="rs-text text-xl md:text-2xl leading-relaxed text-foreground">
+              <div {...getReaderTextStyles({ dyslexiaFont, fontSize, lineSpacing, backgroundTint })}>
                 {renderedParagraphs}
                 {renderedParagraphs.length === 0 && (
                   <div className="flex items-center justify-center py-10 text-muted-foreground/40">
@@ -965,23 +1057,16 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               <Repeat className="w-4 h-4" /> Auto
             </button>
 
-            {!page?.audioUrl && !activeRecordingId && (
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-muted-foreground">Voice</span>
-                <select
-                  value={narrationVoice}
-                  onChange={(e) => handleVoiceChange(e.target.value)}
-                  aria-label="Narration voice"
-                  className="h-9 rounded-lg bg-muted px-2 text-sm font-semibold text-foreground border-0 focus:outline-none focus:ring-2 focus:ring-primary max-w-[150px]"
-                >
-                  {VOICES.map((v) => (
-                    <option key={v.key} value={v.key}>{v.label}</option>
-                  ))}
-                </select>
-                {narrationLoading && (
-                  <span className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-                )}
-              </div>
+            <button
+              type="button"
+              onClick={() => setShowSettings(true)}
+              aria-label="Reader settings"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors"
+            >
+              <Settings className="w-5 h-5" />
+            </button>
+            {narrationLoading && (
+              <span className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
             )}
             {userId && (
               <RecordingPicker
@@ -1025,6 +1110,12 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           onSaved={onRecordingSaved}
         />
       )}
+      <ReaderSettingsPanel
+        open={showSettings}
+        onClose={() => setShowSettings(false)}
+        prefs={{ voiceName: narrationVoice, speed, pitch, autoNext: autoRead, dyslexiaFont, fontSize, lineSpacing, backgroundTint }}
+        onChange={handleSettingsChange}
+      />
     </div>
   );
 }

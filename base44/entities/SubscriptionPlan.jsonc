@@ -1,0 +1,60 @@
+{
+  "name": "SubscriptionPlan",
+  "type": "object",
+  "properties": {
+    "plan_name": {
+      "type": "string"
+    },
+    "tier": {
+      "type": "string",
+      "description": "Internal tier key, e.g. all_access"
+    },
+    "price_inr": {
+      "type": "number",
+      "description": "Price in INR (whole rupees)"
+    },
+    "currency": {
+      "type": "string",
+      "default": "INR"
+    },
+    "billing_cycle": {
+      "type": "string",
+      "enum": [
+        "monthly",
+        "yearly"
+      ],
+      "default": "monthly"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": false
+    },
+    "features": {
+      "type": "string",
+      "description": "Human-readable feature summary shown on the site"
+    }
+  },
+  "required": [
+    "plan_name",
+    "tier",
+    "price_inr"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Award, RotateCcw, BookOpen, Compass, Sparkles, Brain } from "lucide-react";
 import confetti from "canvas-confetti";
+import AllAccessButton from "@/components/shared/AllAccessButton";
 
 // Friendly end-of-book screen. Does not auto-close — the child picks the next
 // action. When badges were earned by finishing, they're shown here with a
@@ -91,6 +92,18 @@ export default function CompletionScreen({ book, earnedBadges = [], onReadAgain,
         >
           <Compass className="w-5 h-5" /> Explore More
         </Link>
+      </div>
+
+      <div className="mt-8 rounded-2xl border border-accent/30 bg-accent/10 p-5 max-w-lg w-full">
+        <p className="text-sm font-bold text-accent-foreground flex items-center justify-center gap-1.5">
+          <Compass className="w-4 h-4" /> Want every story?
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground text-center">
+          Unlock unlimited reading and full narration for every book.
+        </p>
+        <div className="mt-4 flex justify-center">
+          <AllAccessButton label="Get All Access" />
+        </div>
       </div>
     </div>
   );

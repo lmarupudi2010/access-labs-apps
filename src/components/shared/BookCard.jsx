@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import ReadAlongButton from "@/components/shared/ReadAlongButton";
+import BookCardPurchase from "@/components/shared/BookCardPurchase";
 
 export default function BookCard({ book }) {
   return (
@@ -35,25 +36,7 @@ export default function BookCard({ book }) {
           <span className="text-sm font-bold text-foreground">
             {book.isFree ? "Free" : book.price != null ? `$${book.price}` : ""}
           </span>
-          {hasText(book.buyUrl) ? (
-            <a
-              href={book.buyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
-            >
-              Buy Now
-            </a>
-          ) : (
-            <div className="relative group/tooltip">
-              <span className="px-4 py-2 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed">
-                Buy Now
-              </span>
-              <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap rounded-lg bg-foreground text-background text-xs font-medium px-2.5 py-1 opacity-0 group-hover/tooltip:opacity-100 transition-opacity">
-                Listing coming soon
-              </span>
-            </div>
-          )}
+          <BookCardPurchase book={book} />
         </div>
         <div className="mt-3">
           <ReadAlongButton bookId={book.id} compact />

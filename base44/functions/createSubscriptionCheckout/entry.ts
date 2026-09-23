@@ -9,18 +9,22 @@ export default async function(req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     const STRIPE_SECRET_KEY = secrets.get('STRIPE_SECRET_KEY');
     if (!STRIPE_SECRET_KEY) return Response.json({ error: 'Stripe is not configured yet' }, { status: 500 });
-    const currency = (secrets.get('STRIPE_CURRENCY') || 'usd').toLowerCase();
-    let priceCents = parseInt(secrets.get('STRIPE_SUBSCRIPTION_PRICE_CENTS') || '499', 10);
-    let planName = secrets.get('STRIPE_SUBSCRIPTION_PLAN_NAME') || 'All Access Books';
-    // Admin-managed plan config (SiteSetting) takes precedence over secrets.
+
+    // Read plan config from the SubscriptionPlan entity (tier = all_access).
+    let planName = 'All Access';
+    let priceCents = 29900; // fallback 299 INR
+    let currency = 'inr';
+    let interval = 'month';
     try {
-      const settings = await base44.asServiceRole.entities.SiteSetting.list();
-      const s = settings && settings[0];
-      if (s) {
-        if (s.subscriptionPlanName) planName = s.subscriptionPlanName;
-        if (s.subscriptionPrice && s.subscriptionPrice > 0) priceCents = Math.round(s.subscriptionPrice * 100);
+      const plans = await base44.asServiceRole.entities.SubscriptionPlan.filter({ tier: 'all_access' });
+      const plan = plans && plans[0];
+      if (plan) {
+        planName = plan.plan_name || planName;
+        if (plan.price_inr && plan.price_inr > 0) priceCents = Math.round(plan.price_inr * 100);
+        if (plan.currency) currency = plan.currency.toLowerCase();
+        if (plan.billing_cycle === 'yearly') interval = 'year';
       }
-    } catch { /* fall back to secrets */ }
+    } catch { /* fall back to defaults */ }
 
     const origin = new URL(req.url).origin;
     const body = await req.json().catch(() => ({}));
@@ -31,7 +35,7 @@ export default async function(req) {
     params.append('payment_method_types[]', 'card');
     params.append('line_items[0][price_data][currency]', currency);
     params.append('line_items[0][price_data][unit_amount]', String(priceCents));
-    params.append('line_items[0][price_data][recurring][interval]', 'month');
+    params.append('line_items[0][price_data][recurring][interval]', interval);
     params.append('line_items[0][price_data][product_data][name]', planName);
     params.append('line_items[0][quantity]', '1');
     params.append('mode', 'subscription');

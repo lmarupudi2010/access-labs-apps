@@ -18,7 +18,7 @@ export default async function(req) {
 
     const STRIPE_SECRET_KEY = secrets.get('STRIPE_SECRET_KEY');
     if (!STRIPE_SECRET_KEY) return Response.json({ error: 'Stripe is not configured yet' }, { status: 500 });
-    const currency = (secrets.get('STRIPE_CURRENCY') || 'usd').toLowerCase();
+    const currency = (secrets.get('STRIPE_CURRENCY') || 'inr').toLowerCase();
     const origin = new URL(req.url).origin;
     const successUrl = safeCheckoutUrl(body.successUrl, `${origin}/Catalog/Books/${bookId}?paid=1`, origin);
     const cancelUrl = safeCheckoutUrl(body.cancelUrl, `${origin}/Catalog/Books/${bookId}`, origin);

@@ -42,7 +42,11 @@ export default async function(req) {
     const obj = event.data && event.data.object;
     const md = (obj && obj.metadata) || {};
     const userId = md.userId;
-    const planName = secrets.get('STRIPE_SUBSCRIPTION_PLAN_NAME') || 'All Access Books';
+    let planName = 'All Access';
+    try {
+      const plans = await base44.asServiceRole.entities.SubscriptionPlan.filter({ tier: 'all_access' });
+      if (plans && plans.length > 0 && plans[0].plan_name) planName = plans[0].plan_name;
+    } catch { /* keep default */ }
 
     if (event.type === 'checkout.session.completed') {
       if (obj.mode === 'subscription') {

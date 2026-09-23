@@ -8,7 +8,6 @@ import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import PageReader from "@/components/reader/PageReader";
-import HtmlReader from "@/components/reader/HtmlReader";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -173,13 +172,12 @@ export default function ReadAlong() {
     );
   }
 
-  // ready — embedded per-story HTML reader if present, else page-by-page fallback.
+  // ready — page-by-page reader with mode selection, word-by-word highlighting,
+  // and browser Web Speech narration. The embedded HTML reader is bypassed so
+  // all books use the new-generation read-along experience.
   const backToBook = () => {
     window.location.href = `/Catalog/Books/${book.id}`;
   };
-  if (content && content.readerHtml) {
-    return <HtmlReader book={book} readerHtml={content.readerHtml} onExit={backToBook} />;
-  }
   return (
     <PageReader
       book={book}

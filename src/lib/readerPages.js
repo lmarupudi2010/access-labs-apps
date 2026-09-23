@@ -119,6 +119,7 @@ export function normalizeTimings(sentenceTimings, wordTimings) {
 export function buildPagesFromBookPages(pages, coverUrl) {
   return (pages || [])
     .filter(Boolean)
+    .filter((p) => (p.pageNumber || 0) > 0) // exclude readerHtml chunk pages
     .sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0))
     .map((p, i) => {
       const paragraphs = paragraphsToSentences(extractParagraphs(p.pageText || ""));

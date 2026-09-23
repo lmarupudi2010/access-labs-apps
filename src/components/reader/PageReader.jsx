@@ -27,6 +27,8 @@ import { loadReaderPreference, saveReaderPreference } from "@/lib/readerPreferen
 import { awardCompletionBadge } from "@/lib/badges";
 import { base44 } from "@/api/base44Client";
 import CompletionScreen from "@/components/reader/CompletionScreen";
+import ReaderStartScreen from "@/components/reader/ReaderStartScreen";
+import EndCard from "@/components/reader/EndCard";
 import { VOICES, DEFAULT_VOICE } from "@/lib/voices";
 import { listRecordings, getRecordingPlayback } from "@/lib/userRecordings";
 import RecordingPicker from "@/components/reader/RecordingPicker";
@@ -36,9 +38,9 @@ import QuizPanel from "@/components/reader/QuizPanel";
 import { getReaderTextStyles } from "@/lib/readerStyles";
 
 const SPEEDS = [
-  { key: "slow", label: "Slow", rate: 0.8 },
-  { key: "normal", label: "Normal", rate: 1 },
-  { key: "fast", label: "Fast", rate: 1.3 },
+  { key: "slow", label: "Slow", rate: 0.75 },
+  { key: "normal", label: "Normal", rate: 0.9 },
+  { key: "fast", label: "Fast", rate: 1.1 },
 ];
 
 const reducedMotion = () =>
@@ -83,6 +85,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const [pdfDoc, setPdfDoc] = useState(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState(false);
+  const [mode, setMode] = useState(null); // null = start screen, "readToMe", "readByMyself"
+  const [browserVoices, setBrowserVoices] = useState([]);
+  const [selectedVoiceURI, setSelectedVoiceURI] = useState("");
+  const [showEndCard, setShowEndCard] = useState(false);
 
   const audioRef = useRef(null);
   const canvasRef = useRef(null);
@@ -111,9 +117,33 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const fontSizeRef = useRef("medium");
   const lineSpacingRef = useRef("normal");
   const backgroundTintRef = useRef("none");
+  const wordOffsetsRef = useRef([]);
+  const fullTextRef = useRef("");
+  const selectedVoiceURIRef = useRef("");
 
   const ttsSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
+
+  // Load browser speechSynthesis voices for the in-reader voice select.
+  // These are browser-provided system voices — separate from the five-voice
+  // server TTS whitelist used for the companion chat narration feature.
+  useEffect(() => {
+    if (!ttsSupported) return;
+    const load = () => {
+      const v = window.speechSynthesis.getVoices();
+      if (v && v.length) {
+        setBrowserVoices(v);
+        setSelectedVoiceURI((prev) => prev || v[0].voiceURI);
+      }
+    };
+    load();
+    window.speechSynthesis.onvoiceschanged = load;
+    return () => {
+      if (ttsSupported) window.speechSynthesis.onvoiceschanged = null;
+    };
+  }, [ttsSupported]);
+
+  useEffect(() => { selectedVoiceURIRef.current = selectedVoiceURI; }, [selectedVoiceURI]);
 
   // Build the page list once content arrives.
   useEffect(() => {
@@ -392,8 +422,29 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     [completeBook]
   );
 
+  // Pre-compute word character offsets for the page so the Web Speech API
+  // onboundary event can map charIndex → word span → highlight. This native
+  // approach removes the dependency on ReadAlong_Timing ingestion for
+  // word-by-word karaoke highlighting.
+  const computeWordOffsets = useCallback((page) => {
+    const sentences = flatSentences(page);
+    const fullText = sentences.join(" ");
+    const offsets = [];
+    let charOffset = 0;
+    let wordIndex = 0;
+    for (let si = 0; si < sentences.length; si++) {
+      const words = sentences[si].split(/\s+/).filter(Boolean);
+      for (const w of words) {
+        offsets.push({ wi: wordIndex, si, start: charOffset, end: charOffset + w.length });
+        charOffset += w.length + 1; // +1 for the space between words
+        wordIndex++;
+      }
+    }
+    return { fullText, offsets };
+  }, []);
+
   const speakPage = useCallback(
-    (page, fromSentence = 0) => {
+    (page) => {
       if (!ttsSupported) {
         setIsPlaying(false);
         playingRef.current = false;
@@ -401,38 +452,45 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       }
       const synth = window.speechSynthesis;
       synth.cancel();
-      const sentences = flatSentences(page);
-      if (!sentences.length) {
+      const { fullText, offsets } = computeWordOffsets(page);
+      if (!fullText.trim()) {
         highlightSentence(-1);
         setIsPlaying(false);
         playingRef.current = false;
+        if (autoReadRef.current) advancePage(true);
         return;
       }
-      const speak = (idx) => {
+      wordOffsetsRef.current = offsets;
+      fullTextRef.current = fullText;
+      const u = new SpeechSynthesisUtterance(fullText);
+      u.rate = SPEEDS.find((s) => s.key === speedRef.current)?.rate ?? 0.9;
+      u.pitch = pitchRef.current;
+      const voice = browserVoices.find((v) => v.voiceURI === selectedVoiceURIRef.current);
+      if (voice) u.voice = voice;
+      u.onboundary = (e) => {
         if (stoppedRef.current) return;
-        if (idx >= sentences.length) {
-          highlightSentence(-1);
-          setIsPlaying(false);
-          playingRef.current = false;
-          if (autoReadRef.current) advancePage(true);
-          return;
+        if (e.name && e.name !== "word") return;
+        const entry = offsets.find((o) => e.charIndex >= o.start && e.charIndex < o.end);
+        if (entry) {
+          highlightWord(entry.wi);
+          highlightSentence(entry.si);
         }
-        highlightSentence(idx);
-        const u = new SpeechSynthesisUtterance(sentences[idx]);
-        u.rate = SPEEDS.find((s) => s.key === speedRef.current)?.rate ?? 1;
-        u.pitch = pitchRef.current;
-        u.onend = () => {
-          if (!stoppedRef.current) speak(idx + 1);
-        };
-        u.onerror = () => {
-          setIsPlaying(false);
-          playingRef.current = false;
-        };
-        synth.speak(u);
       };
-      speak(fromSentence);
+      u.onend = () => {
+        if (stoppedRef.current) return;
+        highlightSentence(-1);
+        highlightWord(-1);
+        setIsPlaying(false);
+        playingRef.current = false;
+        if (autoReadRef.current) advancePage(true);
+      };
+      u.onerror = () => {
+        setIsPlaying(false);
+        playingRef.current = false;
+      };
+      synth.speak(u);
     },
-    [ttsSupported, highlightSentence, advancePage]
+    [ttsSupported, computeWordOffsets, highlightSentence, highlightWord, advancePage, browserVoices]
   );
 
   const fetchBackendNarration = useCallback(async (page) => {
@@ -581,12 +639,12 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       if (e.key === "ArrowRight") { e.preventDefault(); handleNext(); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); handlePrev(); }
-      else if (e.key === " ") { e.preventDefault(); handlePlayPause(); }
+      else if (e.key === " " && mode === "readToMe") { e.preventDefault(); handlePlayPause(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [completed, isPlaying, isPaused]);
+  }, [completed, isPlaying, isPaused, mode]);
 
   const handlePlayPause = () => {
     const usingAudio = !!(audioRef.current && (pagesRef.current[pageIndex]?.audioUrl || narrationAudioUrlRef.current));
@@ -617,6 +675,28 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     stopAll();
     setIsPlaying(false);
     setIsPaused(false);
+  };
+
+  const handleModeSelect = (selectedMode) => {
+    setMode(selectedMode);
+    if (selectedMode === "readToMe") {
+      setAutoRead(true);
+      autoReadRef.current = true;
+    } else {
+      setAutoRead(false);
+      autoReadRef.current = false;
+      stopAll();
+    }
+  };
+
+  const handleBrowserVoiceChange = (uri) => {
+    setSelectedVoiceURI(uri);
+    selectedVoiceURIRef.current = uri;
+    if (isPlaying || isPaused) {
+      setIsPaused(false);
+      setIsPlaying(true);
+      playCurrentPage(0);
+    }
   };
 
   const handleReplay = () => {
@@ -827,6 +907,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
 
   const readAgain = () => {
     setCompleted(false);
+    setShowEndCard(false);
     goToPage(0, { keepPlaying: false });
   };
 
@@ -857,6 +938,17 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     );
   }
 
+  // Start / cover screen with mode selection (Read to Me / Read by Myself).
+  if (mode === null) {
+    return (
+      <ReaderStartScreen
+        book={book}
+        pageCount={pages.length}
+        onModeSelect={handleModeSelect}
+      />
+    );
+  }
+
   const page = pages[pageIndex];
   const totalPages = pages.length;
   const progressPct = Math.round(((pageIndex + 1) / totalPages) * 100);
@@ -869,26 +961,22 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const renderedParagraphs = (page?.paragraphs || []).map((p, pi) => {
     const sentenceSpans = (p.sentences || []).map((s) => {
       const si = flatSi++;
-      let inner;
-      if (hasWordTimings) {
-        const words = s.split(/\s+/).filter(Boolean);
-        inner = words.map((w) => {
-          const wi = flatWi++;
-          return (
-            <span
-              key={wi}
-              className="rs-word cursor-pointer"
-              data-wi={wi}
-              data-active={wi === activeWord ? "1" : undefined}
-              onClick={() => handleWordClick(wi)}
-            >
-              {w}{" "}
-            </span>
-          );
-        });
-      } else {
-        inner = s;
-      }
+      const words = s.split(/\s+/).filter(Boolean);
+      const inner = words.map((w) => {
+        const wi = flatWi++;
+        return (
+          <span
+            key={wi}
+            className="rs-word"
+            data-wi={wi}
+            data-active={wi === activeWord ? "1" : undefined}
+            onClick={hasWordTimings ? () => handleWordClick(wi) : undefined}
+            style={hasWordTimings ? { cursor: "pointer" } : undefined}
+          >
+            {w}{" "}
+          </span>
+        );
+      });
       return (
         <span key={si} className="rs-sentence" data-si={si} data-active={si === activeSentence ? "1" : undefined}>
           {inner}
@@ -943,7 +1031,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       <main className="flex-1 overflow-y-auto">
         <div className="container-pad mx-auto max-w-4xl py-6">
           {completed ? (
-            showQuiz ? (
+            showEndCard ? (
+              <EndCard onContinue={() => setShowEndCard(false)} />
+            ) : showQuiz ? (
               <QuizPanel book={book} userId={userId} onBack={() => setShowQuiz(false)} />
             ) : (
               <CompletionScreen book={book} earnedBadges={earnedBadges} onReadAgain={readAgain} onTryQuiz={() => setShowQuiz(true)} />
@@ -1000,9 +1090,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       </main>
 
       {/* Bottom controls */}
-      {!completed && (
+      {!completed && !showEndCard && (
         <footer className="sticky bottom-0 z-30 bg-background/95 backdrop-blur border-t border-border">
           <div className="container-pad mx-auto max-w-4xl py-3 flex flex-wrap items-center justify-center gap-2 md:gap-3">
+            {/* Always visible: Back / Next / Settings */}
             <button
               type="button"
               onClick={handlePrev}
@@ -1012,14 +1103,16 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
-            <button
-              type="button"
-              onClick={handlePlayPause}
-              aria-label={isPlaying ? "Pause narration" : isPaused ? "Resume narration" : "Play narration"}
-              className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-            >
-              {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
-            </button>
+            {mode === "readToMe" && (
+              <button
+                type="button"
+                onClick={handlePlayPause}
+                aria-label={isPlaying ? "Pause narration" : isPaused ? "Resume narration" : "Play narration"}
+                className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+              >
+                {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
+              </button>
+            )}
             <button
               type="button"
               onClick={handleNext}
@@ -1028,35 +1121,102 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
             >
               <ChevronRight className="w-6 h-6" />
             </button>
-            <button
-              type="button"
-              onClick={handleReplay}
-              aria-label="Replay this page"
-              className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors"
-            >
-              <RotateCcw className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={handleStop}
-              disabled={!isPlaying && !isPaused}
-              aria-label="Stop narration"
-              className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              <span className="w-4 h-4 rounded-sm bg-current" />
-            </button>
-            <button
-              type="button"
-              onClick={toggleAuto}
-              aria-pressed={autoRead}
-              aria-label="Auto-read: turn the page automatically"
-              className={`inline-flex items-center justify-center gap-1.5 h-11 px-3 rounded-xl font-semibold text-sm transition-colors ${
-                autoRead ? "bg-accent text-accent-foreground" : "bg-muted text-foreground hover:bg-muted/70"
-              }`}
-            >
-              <Repeat className="w-4 h-4" /> Auto
-            </button>
-
+            {mode === "readToMe" && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleReplay}
+                  aria-label="Replay this page"
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors"
+                >
+                  <RotateCcw className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleStop}
+                  disabled={!isPlaying && !isPaused}
+                  aria-label="Stop narration"
+                  className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <span className="w-4 h-4 rounded-sm bg-current" />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleAuto}
+                  aria-pressed={autoRead}
+                  aria-label="Auto-read: turn the page automatically"
+                  className={`inline-flex items-center justify-center gap-1.5 h-11 px-3 rounded-xl font-semibold text-sm transition-colors ${
+                    autoRead ? "bg-accent text-accent-foreground" : "bg-muted text-foreground hover:bg-muted/70"
+                  }`}
+                >
+                  <Repeat className="w-4 h-4" /> Auto
+                </button>
+                {/* Speed select */}
+                <select
+                  value={speed}
+                  onChange={(e) => {
+                    setSpeed(e.target.value);
+                    speedRef.current = e.target.value;
+                    const rate = SPEEDS.find((s) => s.key === e.target.value)?.rate ?? 0.9;
+                    if (audioRef.current) audioRef.current.playbackRate = rate;
+                    persistPreference({ rate });
+                  }}
+                  aria-label="Reading speed"
+                  className="h-11 px-2 rounded-xl bg-muted text-foreground text-sm font-semibold border-0 cursor-pointer hover:bg-muted/70 transition-colors"
+                >
+                  {SPEEDS.map((s) => (
+                    <option key={s.key} value={s.key}>{s.label}</option>
+                  ))}
+                </select>
+                {/* Voice select from browser speechSynthesis voices */}
+                {ttsSupported && browserVoices.length > 0 && (
+                  <select
+                    value={selectedVoiceURI}
+                    onChange={(e) => handleBrowserVoiceChange(e.target.value)}
+                    aria-label="Narration voice"
+                    className="h-11 px-2 rounded-xl bg-muted text-foreground text-sm font-semibold border-0 cursor-pointer hover:bg-muted/70 transition-colors max-w-[140px] truncate"
+                  >
+                    {browserVoices.map((v) => (
+                      <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>
+                    ))}
+                  </select>
+                )}
+                {narrationLoading && (
+                  <span className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                )}
+                {userId && (
+                  <RecordingPicker
+                    recordings={recordings}
+                    activeRecordingId={activeRecordingId}
+                    loading={recordingLoading}
+                    onSelect={handleSelectRecording}
+                    onNew={() => setShowStudio(true)}
+                  />
+                )}
+                {hasAudio && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={toggleMute}
+                      aria-label={muted ? "Unmute" : "Mute"}
+                      className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors"
+                    >
+                      {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                    </button>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={muted ? 0 : volume}
+                      onChange={handleVolume}
+                      aria-label="Volume"
+                      className="w-20 accent-primary"
+                    />
+                  </>
+                )}
+              </>
+            )}
             <button
               type="button"
               onClick={() => setShowSettings(true)}
@@ -1065,40 +1225,6 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
             >
               <Settings className="w-5 h-5" />
             </button>
-            {narrationLoading && (
-              <span className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
-            )}
-            {userId && (
-              <RecordingPicker
-                recordings={recordings}
-                activeRecordingId={activeRecordingId}
-                loading={recordingLoading}
-                onSelect={handleSelectRecording}
-                onNew={() => setShowStudio(true)}
-              />
-            )}
-            {hasAudio && (
-              <>
-                <button
-                  type="button"
-                  onClick={toggleMute}
-                  aria-label={muted ? "Unmute" : "Mute"}
-                  className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors"
-                >
-                  {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-                </button>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={muted ? 0 : volume}
-                  onChange={handleVolume}
-                  aria-label="Volume"
-                  className="w-20 accent-primary"
-                />
-              </>
-            )}
           </div>
         </footer>
       )}

@@ -17,12 +17,15 @@ import BookFinishButton from "@/components/progress/BookFinishButton";
 import ContinueReading from "@/components/reader/ContinueReading";
 import TagChips from "@/components/shared/TagChips";
 import { recordView } from "@/lib/recommendations";
+import { formatBookPrice } from "@/lib/money";
+import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 
 export default function BookDetail() {
   const { id } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [book, setBook] = useState(null);
   const [status, setStatus] = useState("loading");
+  const { pending: checkoutPending } = useCheckoutReturn();
 
   useEffect(() => {
     let cancelled = false;
@@ -107,9 +110,9 @@ export default function BookDetail() {
                 )}
                 <div className="mt-6 flex flex-wrap items-center gap-4">
                   <span className="text-2xl font-extrabold text-foreground">
-                    {book.isFree ? "Free" : book.price != null ? `$${book.price}` : ""}
+                    {formatBookPrice(book)}
                   </span>
-                  <ReadAlongAccess book={book} />
+                  <ReadAlongAccess book={book} pending={checkoutPending} />
                 </div>
                 <div className="mt-4">
                   <BookFinishButton bookId={book.id} bookTitle={book.title} />

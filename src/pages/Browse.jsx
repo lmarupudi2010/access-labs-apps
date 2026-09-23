@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { hasText } from "@/lib/homeUtils";
+import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 
 function splitThemes(v) {
   return String(v || "")
@@ -51,6 +52,7 @@ function Card({ to, title, count, countLabel, icon: Icon, accent }) {
 
 export default function Browse() {
   const { setting, loading } = useSiteSetting();
+  const { pending: checkoutPending } = useCheckoutReturn();
   const [books, setBooks] = useState([]);
   const [printables, setPrintables] = useState([]);
   const [loadingData, setLoadingData] = useState(true);

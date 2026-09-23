@@ -5,11 +5,11 @@ import { Image } from "@/components/ui/image";
 import SectionHeading from "@/components/home/SectionHeading";
 import { hasText } from "@/lib/homeUtils";
 
+import { formatPrice } from "@/lib/money";
+
 function priceLabel(app) {
   if (app.price == null) return null;
-  if (app.price === 0) return "Free";
-  const suffix = app.billingPeriod === "month" ? "/mo" : app.billingPeriod === "year" ? "/yr" : "";
-  return `$${app.price}${suffix}`;
+  return formatPrice(app.price, { billingPeriod: app.billingPeriod });
 }
 
 function AppCard({ app }) {

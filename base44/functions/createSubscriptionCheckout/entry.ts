@@ -19,6 +19,9 @@ export default async function(req) {
       const plans = await base44.asServiceRole.entities.SubscriptionPlan.filter({ tier: 'all_access' });
       const plan = plans && plans[0];
       if (plan) {
+        if (plan.is_active === false) {
+          return Response.json({ error: 'This subscription plan is not currently available.' }, { status: 403 });
+        }
         planName = plan.plan_name || planName;
         if (plan.price_inr && plan.price_inr > 0) priceCents = Math.round(plan.price_inr * 100);
         if (plan.currency) currency = plan.currency.toLowerCase();

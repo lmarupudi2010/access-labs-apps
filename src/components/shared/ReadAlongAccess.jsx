@@ -4,6 +4,7 @@ import { Headphones, Lock, Loader2, CreditCard, Crown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
+import { formatBookPrice } from "@/lib/money";
 
 // Read-Along access control for the book detail page. Checks entitlement
 // server-side via verifyBookAccess and shows the right state:
@@ -11,10 +12,10 @@ import { useToast } from "@/components/ui/use-toast";
 //  - readAlongEnabled === false -> "coming soon"
 //  - accessible (free / purchased / subscribed) -> "Read Along" primary button
 //  - locked -> Buy + Subscribe panel (Stripe checkout)
-export default function ReadAlongAccess({ book }) {
+export default function ReadAlongAccess({ book, pending = false }) {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
-  const [state, setState] = useState("checking"); // checking | accessible | locked | disabled
+  const [state, setState] = useState("checking"); // checking | accessible | locked | disabled | pending
   const [lockReason, setLockReason] = useState(null);
   const [checkoutLoading, setCheckoutLoading] = useState(null); // 'buy' | 'subscribe' | null
 
@@ -62,6 +63,14 @@ export default function ReadAlongAccess({ book }) {
       setCheckoutLoading(null);
     }
   };
+
+  if (pending || state === "pending") {
+    return (
+      <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-accent/15 text-accent font-semibold">
+        <Loader2 className="w-5 h-5 animate-spin" /> Verifying your access…
+      </span>
+    );
+  }
 
   if (state === "checking") {
     return (
@@ -122,7 +131,7 @@ export default function ReadAlongAccess({ book }) {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             {checkoutLoading === "buy" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-            Buy · {book.price != null ? `$${book.price}` : "—"}
+            Buy · {formatBookPrice(book) || "—"}
           </button>
         )}
         {book.subscriptionEligible !== false && !expired && (

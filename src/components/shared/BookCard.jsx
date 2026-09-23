@@ -5,6 +5,7 @@ import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import ReadAlongButton from "@/components/shared/ReadAlongButton";
 import BookCardPurchase from "@/components/shared/BookCardPurchase";
+import { formatBookPrice } from "@/lib/money";
 
 export default function BookCard({ book }) {
   return (
@@ -34,7 +35,7 @@ export default function BookCard({ book }) {
         {hasText(book.author) && <p className="text-sm text-muted-foreground mt-1">by {book.author}</p>}
         <div className="mt-4 flex items-center justify-between gap-3">
           <span className="text-sm font-bold text-foreground">
-            {book.isFree ? "Free" : book.price != null ? `$${book.price}` : ""}
+            {formatBookPrice(book)}
           </span>
           <BookCardPurchase book={book} />
         </div>

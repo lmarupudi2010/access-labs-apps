@@ -14,6 +14,7 @@ import SecuritySection from "@/components/settings/SecuritySection";
 import PreferencesSection from "@/components/settings/PreferencesSection";
 import ConsentSection from "@/components/settings/ConsentSection";
 import DataSection from "@/components/settings/DataSection";
+import ProfileBadges from "@/components/settings/ProfileBadges";
 
 function Section({ title, description, children }) {
   return (
@@ -71,6 +72,9 @@ export default function Settings() {
         </div>
         <Section title="Profile" description="Your display name, avatar, and age group.">
           <ProfileSection profile={profile} onSave={saveProfile} />
+        </Section>
+        <Section title="Reading Badges" description="Badges you've earned by completing stories. Updates automatically as you read.">
+          <ProfileBadges />
         </Section>
         <Section title="Security" description="Email verification and password.">
           <SecuritySection user={user} />

@@ -18,6 +18,7 @@ export default function NewsletterSignup() {
     setSubmitting(true);
     try {
       await base44.entities.NewsletterSubscriber.create({ email: trimmed });
+      try { base44.analytics.track({ eventName: "newsletter_signup" }); } catch {}
       toast({
         title: "You're subscribed!",
         description: "We'll let you know when new books, apps, and printables arrive.",

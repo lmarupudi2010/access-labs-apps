@@ -61,6 +61,7 @@ export default function ContactSection({ setting }) {
         subject: form.subject.trim(),
         message: form.message.trim(),
       });
+      try { base44.analytics.track({ eventName: "contact_form_submit" }); } catch {}
       setSent(true);
       setForm({ name: "", email: "", subject: "", message: "" });
     } finally {

@@ -6,6 +6,7 @@ import TitleRecordPanel from "@/components/admin/production/TitleRecordPanel";
 import UploadSection from "@/components/admin/production/UploadSection";
 import QASection from "@/components/admin/production/QASection";
 import PublishSection from "@/components/admin/production/PublishSection";
+import GeneratePublishHtml from "@/components/admin/production/GeneratePublishHtml";
 import StagePipelinePanel from "@/components/admin/production/StagePipelinePanel";
 import FilesPanel from "@/components/admin/production/FilesPanel";
 import QaIssuesPanel from "@/components/admin/production/QaIssuesPanel";
@@ -159,6 +160,7 @@ export default function AdminProductionDetail() {
             />
             <PublishSection book={book} stages={stages} onRefresh={load} />
           </div>
+          <GeneratePublishHtml book={book} />
         </>
       ) : (
         <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-6 text-center">

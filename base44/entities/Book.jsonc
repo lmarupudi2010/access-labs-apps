@@ -115,6 +115,11 @@
     },
     "versionNumber": {
       "type": "string"
+    },
+    "publicationDate": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the book was published (ISO YYYY-MM-DD). Used on the copyright page and back cover."
     }
   },
   "required": [

@@ -36,6 +36,7 @@ import RecordingStudio from "@/components/reader/RecordingStudio";
 import ReaderSettingsPanel from "@/components/reader/ReaderSettingsPanel";
 import QuizPanel from "@/components/reader/QuizPanel";
 import { getReaderTextStyles } from "@/lib/readerStyles";
+import { pageThemeName, getSceneTheme } from "@/lib/readerThemes";
 
 const SPEEDS = [
   { key: "slow", label: "Slow", rate: 0.75 },
@@ -954,6 +955,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const progressPct = Math.round(((pageIndex + 1) / totalPages) * 100);
   const hasAudio = !!(recordingTracks[page?.pageNumber] || page?.audioUrl || narrationAudioUrl);
   const hasWordTimings = !!(page?.wordTimings && page.wordTimings.length);
+  const sceneThemeName = pageThemeName(page);
+  const sceneTheme = getSceneTheme(sceneThemeName);
 
   // Pre-compute flat sentence + word spans for the current page.
   let flatSi = 0;
@@ -1028,7 +1031,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       </header>
 
       {/* Page content */}
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 overflow-y-auto transition-colors duration-500" style={!completed ? { background: sceneTheme?.bg } : undefined}>
         <div className="container-pad mx-auto max-w-4xl py-6">
           {completed ? (
             showEndCard ? (
@@ -1039,50 +1042,81 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               <CompletionScreen book={book} earnedBadges={earnedBadges} onReadAgain={readAgain} onTryQuiz={() => setShowQuiz(true)} />
             )
           ) : (
-            <div key={pageIndex} className="rs-page-enter grid md:grid-cols-2 gap-6 md:gap-10 items-start">
-              {pdfSignedUrl ? (
-                <div className="rounded-2xl overflow-hidden bg-muted soft-shadow flex items-center justify-center min-h-[280px]">
-                  {pdfLoading ? (
-                    <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-                  ) : pdfError ? (
-                    <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
-                  ) : (
-                    <canvas ref={canvasRef} className="w-full h-auto" />
-                  )}
-                </div>
-              ) : (
-                <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[4/3] flex items-center justify-center">
-                  {page.illustrationUrl ? (
-                    <Image
-                      src={page.illustrationUrl}
-                      alt={`${book?.title || "Story"} — page ${pageIndex + 1}`}
-                      className="w-full h-full"
-                      fittingType="fit"
-                    />
-                  ) : (
-                    <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
-                  )}
-                </div>
-              )}
-              <div {...getReaderTextStyles({ dyslexiaFont, fontSize, lineSpacing, backgroundTint })}>
-                {renderedParagraphs}
-                {renderedParagraphs.length === 0 && (
-                  <div className="flex items-center justify-center py-10 text-muted-foreground/40">
-                    <Sparkles className="w-6 h-6" />
+            <div key={pageIndex} className="rs-page-enter">
+              <div className="grid md:grid-cols-2 gap-6 md:gap-10 items-center">
+                {pdfSignedUrl ? (
+                  <div className="rounded-2xl overflow-hidden bg-white/50 soft-shadow flex items-center justify-center min-h-[280px]">
+                    {pdfLoading ? (
+                      <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+                    ) : pdfError ? (
+                      <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
+                    ) : (
+                      <canvas ref={canvasRef} className="w-full h-auto" />
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-2xl overflow-hidden bg-white/50 soft-shadow aspect-[4/3] flex items-center justify-center">
+                    {page.illustrationUrl ? (
+                      <Image
+                        src={page.illustrationUrl}
+                        alt={`${book?.title || "Story"} — page ${pageIndex + 1}`}
+                        className="w-full h-full"
+                        fittingType="fit"
+                      />
+                    ) : (
+                      <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
+                    )}
                   </div>
                 )}
-                {audioFailed && (
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    Audio for this page isn't available right now, but you can
-                    still read along.
-                  </p>
-                )}
-                {!ttsSupported && !hasAudio && (
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    Audio read-aloud isn't supported in this browser, but you
-                    can read the page yourself.
-                  </p>
-                )}
+                <div
+                  className="rounded-2xl"
+                  style={{
+                    border: `4px solid ${sceneTheme.border}`,
+                    outline: `1px solid ${sceneTheme.border}`,
+                    outlineOffset: "6px",
+                    background: "rgba(255, 255, 255, 0.6)",
+                    backdropFilter: "blur(6px)",
+                    padding: "1.5rem",
+                  }}
+                >
+                  <div {...getReaderTextStyles({ dyslexiaFont, fontSize, lineSpacing, backgroundTint })}>
+                    {renderedParagraphs}
+                    {renderedParagraphs.length === 0 && (
+                      <div className="flex items-center justify-center py-10 text-muted-foreground/40">
+                        <Sparkles className="w-6 h-6" />
+                      </div>
+                    )}
+                    {audioFailed && (
+                      <p className="mt-4 text-sm text-muted-foreground">
+                        Audio for this page isn't available right now, but you can
+                        still read along.
+                      </p>
+                    )}
+                    {!ttsSupported && !hasAudio && (
+                      <p className="mt-4 text-sm text-muted-foreground">
+                        Audio read-aloud isn't supported in this browser, but you
+                        can read the page yourself.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+              {/* Circled page number */}
+              <div className="flex justify-center pt-8">
+                <div
+                  className="flex items-center justify-center font-semibold"
+                  style={{
+                    width: "36px",
+                    height: "36px",
+                    border: `2px solid ${sceneTheme.border}`,
+                    borderRadius: "50%",
+                    fontSize: "14px",
+                    color: sceneTheme.accent,
+                    background: "rgba(255, 255, 255, 0.7)",
+                  }}
+                >
+                  {pageIndex + 1}
+                </div>
               </div>
             </div>
           )}

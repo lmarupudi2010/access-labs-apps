@@ -1,0 +1,95 @@
+{
+  "name": "ReadingSession",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string",
+      "description": "The parent who scheduled this session (denormalized; mirrors created_by_id)"
+    },
+    "bookId": {
+      "type": "string",
+      "description": "The Book to read in this session"
+    },
+    "bookTitle": {
+      "type": "string",
+      "description": "Denormalized book title for display"
+    },
+    "scheduledDateTime": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the session starts (ISO 8601)"
+    },
+    "durationMin": {
+      "type": "number",
+      "default": 15,
+      "description": "Session duration in minutes"
+    },
+    "recurrence": {
+      "type": "string",
+      "enum": [
+        "none",
+        "daily",
+        "weekly"
+      ],
+      "default": "none"
+    },
+    "calendarEventId": {
+      "type": "string",
+      "description": "Google Calendar event ID"
+    },
+    "calendarSynced": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "userId",
+    "bookId",
+    "bookTitle",
+    "scheduledDateTime"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.userId": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

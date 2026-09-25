@@ -10,6 +10,7 @@ import { hasText } from "@/lib/homeUtils";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import DetailSections from "@/components/shared/DetailSections";
+import BookSpreadGallery from "@/components/books/BookSpreadGallery";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
@@ -104,10 +105,8 @@ export default function BookDetail() {
                 )}
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
                   {hasText(book.ageRange) && <span>Ages: {book.ageRange}</span>}
+                  {hasText(book.readingLevel) && <span>Reading Level: {book.readingLevel}</span>}
                 </div>
-                {hasText(book.description) && (
-                  <p className="mt-4 text-foreground/80 leading-relaxed">{book.description}</p>
-                )}
                 <div className="mt-6 flex flex-wrap items-center gap-4">
                   <span className="text-2xl font-extrabold text-foreground">
                     {formatBookPrice(book)}
@@ -128,11 +127,20 @@ export default function BookDetail() {
               </div>
             </div>
 
+            {hasText(book.description) && (
+              <section className="mt-10">
+                <h2 className="text-2xl font-extrabold text-foreground mb-4">Story Summary</h2>
+                <p className="text-foreground/80 leading-relaxed text-lg max-w-3xl">{book.description}</p>
+              </section>
+            )}
+
+            <BookSpreadGallery bookId={book.id} bookTitle={book.title} galleryImages={book.galleryImages} />
+
             <div className="mt-8">
               <ShareButtons title={book.title} />
             </div>
 
-            <DetailSections specs={book.specs} galleryImages={book.galleryImages} />
+            <DetailSections specs={book.specs} />
             <ReviewSection targetType="Book" targetId={book.id} />
 
             <RelatedItems entityName="Book" category={book.category} currentId={book.id} />

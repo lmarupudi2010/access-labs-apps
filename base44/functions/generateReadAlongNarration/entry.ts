@@ -81,29 +81,63 @@ export default async function (req) {
     // (b) Cache key over text + voice + language
     const cacheKey = await sha256Hex(`${text}|${voiceName}|${language || ''}`);
 
-    const cached = cache.get(cacheKey);
+    let wasCached = false;
     let audioUrl, durationMs, provider, timings;
 
-    if (cached) {
-      audioUrl = cached.audioUrl;
-      durationMs = cached.durationMs;
-      provider = cached.provider;
-      timings = cached.timings || estimateTimings(text, durationMs);
+    // L1: isolate-scoped in-memory cache (fast, warm invocations only).
+    const memCached = cache.get(cacheKey);
+    if (memCached) {
+      wasCached = true;
+      audioUrl = memCached.audioUrl;
+      durationMs = memCached.durationMs;
+      provider = memCached.provider;
+      timings = memCached.timings || estimateTimings(text, durationMs);
     } else {
-      const tts = await base44.asServiceRole.integrations.Core.GenerateSpeech({
-        text,
-        voice: voiceName,
-        language_code: language,
-      });
-      durationMs = Math.round((text.length / 15) * 1000);
-      provider = 'generate_speech';
-      timings = estimateTimings(text, durationMs);
+      // L2: durable NarrationCache entity (survives cold starts, shared across
+      // all users — same text+voice = same audio, generated once forever).
+      let dbCached = null;
+      try {
+        const found = await base44.asServiceRole.entities.NarrationCache.filter({ cacheKey }, null, 1);
+        dbCached = found && found[0] ? found[0] : null;
+      } catch { /* entity read failure → generate fresh */ }
+
+      if (dbCached) {
+        wasCached = true;
+        audioUrl = dbCached.audioUrl;
+        durationMs = dbCached.durationMs || Math.round((text.length / 15) * 1000);
+        provider = dbCached.provider || 'generate_speech';
+        timings = estimateTimings(text, durationMs);
+      } else {
+        // Cache miss: generate fresh audio via TTS.
+        const tts = await base44.asServiceRole.integrations.Core.GenerateSpeech({
+          text,
+          voice: voiceName,
+          language_code: language,
+        });
+        audioUrl = tts.url;
+        durationMs = Math.round((text.length / 15) * 1000);
+        provider = 'generate_speech';
+        timings = estimateTimings(text, durationMs);
+
+        // Persist to L2 so future readers (and cold starts) reuse this audio.
+        try {
+          await base44.asServiceRole.entities.NarrationCache.create({
+            cacheKey,
+            audioUrl,
+            durationMs,
+            provider,
+            voiceName,
+            chars: text.length,
+          });
+        } catch { /* duplicate-key race or write failure — non-fatal */ }
+      }
+
+      // Promote to L1.
       if (cache.size >= CACHE_MAX) {
         const firstKey = cache.keys().next().value;
         if (firstKey) cache.delete(firstKey);
       }
-      cache.set(cacheKey, { audioUrl: tts.url, durationMs, provider, chars: text.length, timings });
-      audioUrl = tts.url;
+      cache.set(cacheKey, { audioUrl, durationMs, provider, chars: text.length, timings });
     }
 
     // (c) Persist estimated timings to BookPage so they accumulate per page.
@@ -129,7 +163,7 @@ export default async function (req) {
       provider,
       cacheKey,
       voice: voiceName,
-      cached: !!cached,
+      cached: wasCached,
       sentenceTimings: timings.sentenceTimings,
       wordTimings: timings.wordTimings,
     });

@@ -62,6 +62,7 @@ import ReadyBookReader from './pages/ReadyBookReader';
 import Storybooks from './pages/Storybooks';
 import AddStorybook from './pages/AddStorybook';
 import StorybookReader from './pages/StorybookReader';
+import ReadingSchedule from './pages/ReadingSchedule';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -126,6 +127,7 @@ const AuthenticatedApp = () => {
         <Route path="/Storybooks" element={<Storybooks />} />
         <Route path="/Storybooks/:id" element={<StorybookReader />} />
         <Route path="/AddStorybook" element={<AddStorybook />} />
+        <Route path="/ReadingSchedule" element={<ReadingSchedule />} />
         <Route element={<AdminLayout />}>
           <Route path="/Admin" element={<AdminDashboard />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />

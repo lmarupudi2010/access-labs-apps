@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ChevronRight, ArrowLeft, BookOpen } from "lucide-react";
+import { ChevronRight, ArrowLeft, BookOpen, CalendarPlus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -119,6 +119,11 @@ export default function BookDetail() {
                 </div>
                 <div className="mt-4">
                   <ContinueReading bookId={book.id} />
+                </div>
+                <div className="mt-3">
+                  <Link to={`/ReadingSchedule?bookId=${book.id}`} className="inline-flex items-center gap-1.5 text-primary font-semibold hover:underline">
+                    <CalendarPlus className="w-4 h-4" /> Schedule a reading session
+                  </Link>
                 </div>
               </div>
             </div>

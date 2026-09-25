@@ -1,14 +1,17 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { recomputeBookState } from '../../shared/intakeAutomations.ts';
+import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
 
 // Entity-triggered recompute (rules 3 + 4). Invoked by the "Intake QA Issue
-// Recompute" workflow on QA_Issues create/update/delete, and callable directly.
-// The platform authenticates the workflow→function call (no user context), so
-// all work runs as the service role. Idempotent: only updates the Books record.
+// Recompute" workflow on QA_Issues create/update/delete, and callable directly
+// by admins. Idempotent: only updates the Books record.
 
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
+    if (!(await isPlatformAuthorized(req, base44))) {
+      return Response.json({ error: 'unauthorized' }, { status: 403 });
+    }
     const body = await req.json().catch(() => ({})) || {};
     const { book_id } = body;
     if (!book_id) return Response.json({ error: 'book_id required' }, { status: 400 });

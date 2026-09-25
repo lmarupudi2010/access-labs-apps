@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { scanIntakePackages } from '../../shared/driveIntake.ts';
 import { ingestPackage } from '../../shared/bookIngest.ts';
 import { ARCHIVED_STATUS } from '../../shared/productionStages.ts';
+import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
 
 // Automated Drive intake watcher. Triggered by the Google Drive connector
 // (googledrive "changes" webhook) via a workflow. Drive webhooks only signal
@@ -22,6 +23,11 @@ export default async function (req) {
 
     // 'sync' is the initial webhook registration ack — nothing to import yet.
     if (state === 'sync') return Response.json({ status: 'sync_ack' });
+
+    // Reject anonymous direct callers; allow admin + platform workflow calls.
+    if (!(await isPlatformAuthorized(req, base44))) {
+      return Response.json({ error: 'unauthorized' }, { status: 403 });
+    }
 
     // Re-scan the intake folder for packages.
     const { groups, uploadRootFound } = await scanIntakePackages(base44);

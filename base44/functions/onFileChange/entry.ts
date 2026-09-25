@@ -3,17 +3,19 @@ import {
   syncVersionMismatchIssues,
   recomputeBookState,
 } from '../../shared/intakeAutomations.ts';
+import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
 
 // Entity-triggered handler for Files create/update/delete (rules 2 + 3 + 4).
 // Invoked by the "Intake File Change Sync" workflow. Reconciles
 // Version-mismatch QA_Issues against the Books version fields, then recomputes
-// the book's blocking_issues / approval_ready / missing_files. The platform
-// authenticates the workflow→function call (no user context); all work runs as
-// the service role. Idempotent.
+// the book's blocking_issues / approval_ready / missing_files. Idempotent.
 
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
+    if (!(await isPlatformAuthorized(req, base44))) {
+      return Response.json({ error: 'unauthorized' }, { status: 403 });
+    }
     const body = await req.json().catch(() => ({})) || {};
     const { book_id } = body;
     if (!book_id) return Response.json({ error: 'book_id required' }, { status: 400 });

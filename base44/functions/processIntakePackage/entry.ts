@@ -53,8 +53,10 @@ export default async function (req) {
     try {
       webhookSecret = secrets.get('INTAKE_WEBHOOK_SECRET') || '';
     } catch {}
-    if (!isAdmin && webhookSecret && body.secret !== webhookSecret) {
-      return Response.json({ error: 'invalid secret' }, { status: 401 });
+    if (!isAdmin) {
+      if (!webhookSecret || body.secret !== webhookSecret) {
+        return Response.json({ error: 'unauthorized' }, { status: 401 });
+      }
     }
 
     const folderId = body.folder_id || DEFAULT_INTAKE_FOLDER_ID;

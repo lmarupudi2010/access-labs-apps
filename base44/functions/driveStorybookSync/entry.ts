@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { norm } from '../../shared/driveIntake.ts';
+import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
 
 // Automated Drive storybook PDF watcher. Triggered by the Google Drive
 // connector "changes" webhook (via the Drive Intake Watcher workflow) or by an
@@ -56,11 +57,12 @@ export default async function (req) {
     // 'sync' is the initial webhook registration ack — nothing to import yet.
     if (state === 'sync') return Response.json({ status: 'sync_ack' });
 
-    // Auth: allow workflow calls (no user context) and admin manual calls.
-    const user = await base44.auth.me().catch(() => null);
-    if (user && user.role !== 'admin') {
-      return Response.json({ error: 'admin only' }, { status: 403 });
+    // Auth: allow platform workflow calls and admin manual calls; reject
+    // anonymous direct callers.
+    if (!(await isPlatformAuthorized(req, base44))) {
+      return Response.json({ error: 'unauthorized' }, { status: 403 });
     }
+    const user = await base44.auth.me().catch(() => null);
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };

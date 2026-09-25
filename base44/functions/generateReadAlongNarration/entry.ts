@@ -67,12 +67,22 @@ export default async function (req) {
       return Response.json({ error: 'text required' }, { status: 400 });
     }
 
-    // (a) Entitlement gate
-    if (body.bookId) {
-      const access = await checkBookAccess(base44, user, body.bookId);
-      if (!access.hasAccess) {
-        return Response.json({ hasAccess: false, reason: 'no_entitlement' }, { status: 403 });
-      }
+    // (a) Entitlement gate — always enforced. Resolve bookId from the
+    // BookPage record when only bookPageId is provided, so the gate cannot
+    // be bypassed by omitting bookId.
+    let bookId = body.bookId || null;
+    const bookPageId = body.bookPageId || null;
+    let bookPage = null;
+    if (bookPageId) {
+      bookPage = await base44.asServiceRole.entities.BookPage.get(bookPageId).catch(() => null);
+      if (bookPage && !bookId) bookId = bookPage.bookId;
+    }
+    if (!bookId) {
+      return Response.json({ error: 'bookId or bookPageId required' }, { status: 400 });
+    }
+    const access = await checkBookAccess(base44, user, bookId);
+    if (!access.hasAccess) {
+      return Response.json({ hasAccess: false, reason: access.reason || 'no_entitlement' }, { status: 403 });
     }
 
     const voiceName = ALLOWED_VOICES.has(body.voiceName) ? body.voiceName : DEFAULT_VOICE;
@@ -142,16 +152,14 @@ export default async function (req) {
 
     // (c) Persist estimated timings to BookPage so they accumulate per page.
     // Only write if the BookPage doesn't already have real timings (from intake).
-    if (body.bookPageId) {
+    // Access was already verified by the entitlement gate above.
+    if (bookPageId && bookPage && !bookPage.sentenceTimings) {
       try {
-        const bp = await base44.asServiceRole.entities.BookPage.get(body.bookPageId).catch(() => null);
-        if (bp && !bp.sentenceTimings) {
-          await base44.asServiceRole.entities.BookPage.update(body.bookPageId, {
-            sentenceTimings: JSON.stringify(timings.sentenceTimings),
-            wordTimings: JSON.stringify(timings.wordTimings),
-            durationMs,
-          });
-        }
+        await base44.asServiceRole.entities.BookPage.update(bookPageId, {
+          sentenceTimings: JSON.stringify(timings.sentenceTimings),
+          wordTimings: JSON.stringify(timings.wordTimings),
+          durationMs,
+        });
       } catch {
         // best-effort — don't fail the narration if BookPage update fails
       }

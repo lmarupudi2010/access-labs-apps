@@ -1,0 +1,47 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 9 * * 0",
+      "one_time_date": null,
+      "timezone": "America/Chicago",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Weekly Reading Digest",
+  "description": "Sends a weekly reading digest email to all users every Sunday at 9am",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "weekly_reading_digest",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_digest": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "sendWeeklyDigest",
+            "args": {
+              "userId": "all"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Send weekly digest",
+            "description": "Email all users their reading summary"
+          }
+        }
+      }
+    ]
+  }
+}

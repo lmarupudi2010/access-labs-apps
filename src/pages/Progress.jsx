@@ -1,18 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Award, BookOpen } from "lucide-react";
+import { Award, BookOpen, Flame } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BadgeCard from "@/components/progress/BadgeCard";
 import MilestoneBadge from "@/components/progress/MilestoneBadge";
-import { getBadgeStats } from "@/lib/badges";
+import { getBadgeStats, computeReadingStreak } from "@/lib/badges";
 
 export default function Progress() {
   const { setting, loading } = useSiteSetting();
   const [stats, setStats] = useState(null);
   const [books, setBooks] = useState([]);
+  const [streak, setStreak] = useState({ current: 0, longest: 0 });
   const [dataLoading, setDataLoading] = useState(true);
 
   useEffect(() => {
@@ -26,6 +27,7 @@ export default function Progress() {
         if (cancelled) return;
         setStats(s);
         setBooks(allBooks.filter((b) => b.isPublished));
+        setStreak(computeReadingStreak(s.finished));
       } catch {
         /* ignore */
       } finally {
@@ -67,6 +69,18 @@ export default function Progress() {
             Finish stories to earn digital badges automatically. Watch your collection grow!
           </p>
         </header>
+
+        {streak.current > 0 && (
+          <div className="max-w-2xl mx-auto mb-8 flex items-center justify-center gap-3">
+            <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-accent/15 text-accent-foreground">
+              <Flame className="w-5 h-5" />
+              <span className="font-bold text-lg">{streak.current}-day reading streak</span>
+            </div>
+            {streak.longest > streak.current && (
+              <span className="text-sm text-muted-foreground">Best: {streak.longest} days</span>
+            )}
+          </div>
+        )}
 
         <div className="max-w-2xl mx-auto mb-12">
           <div className="flex items-center justify-between mb-2 text-sm font-semibold text-foreground">

@@ -63,6 +63,7 @@ import Storybooks from './pages/Storybooks';
 import AddStorybook from './pages/AddStorybook';
 import StorybookReader from './pages/StorybookReader';
 import ReadingSchedule from './pages/ReadingSchedule';
+import ParentDashboard from './pages/ParentDashboard';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -128,6 +129,7 @@ const AuthenticatedApp = () => {
         <Route path="/Storybooks/:id" element={<StorybookReader />} />
         <Route path="/AddStorybook" element={<AddStorybook />} />
         <Route path="/ReadingSchedule" element={<ReadingSchedule />} />
+        <Route path="/Dashboard" element={<ParentDashboard />} />
         <Route element={<AdminLayout />}>
           <Route path="/Admin" element={<AdminDashboard />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />

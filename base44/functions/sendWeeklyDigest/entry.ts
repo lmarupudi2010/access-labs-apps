@@ -104,6 +104,31 @@ async function sendDigestToUser(base44, user) {
     })
     .filter(Boolean);
 
+  // Generate personalized "New Picks for You" recommendations based on the
+  // user's reading history (themes/age ranges from finished books). Picks
+  // recently published books the user hasn't read yet.
+  const finishedBookIds = new Set((finished || []).map((f) => f.bookId));
+  const readThemes = [];
+  const readAges = [];
+  for (const f of finished || []) {
+    const b = bookMap.get(f.bookId);
+    if (!b) continue;
+    if (b.themes) for (const t of String(b.themes).split(',')) { const s = t.trim(); if (s) readThemes.push(s); }
+    if (b.ageRange) readAges.push(b.ageRange);
+  }
+  const candidates = (books || [])
+    .filter((b) => b.isPublished && b.readAlongEnabled && !finishedBookIds.has(b.id))
+    .slice(0, 20);
+
+  let recommendations = [];
+  if (candidates.length > 0) {
+    try {
+      recommendations = await generateRecommendations(base44, candidates, readThemes, readAges);
+    } catch {
+      recommendations = [];
+    }
+  }
+
   const firstName = (user.full_name || 'there').split(' ')[0];
   const html = buildDigestHtml({
     firstName,
@@ -113,6 +138,7 @@ async function sendDigestToUser(base44, user) {
     badgeCount,
     recentlyFinished,
     upcoming,
+    recommendations,
   });
 
   await base44.asServiceRole.integrations.Core.SendEmail({
@@ -122,11 +148,69 @@ async function sendDigestToUser(base44, user) {
   });
 
   return {
-    stats: { finishedCount, streak, totalMinutes, badgeCount, upcomingCount: upcoming.length },
+    stats: { finishedCount, streak, totalMinutes, badgeCount, upcomingCount: upcoming.length, recommendationCount: recommendations.length },
   };
 }
 
-function buildDigestHtml({ firstName, finishedCount, streak, totalMinutes, badgeCount, recentlyFinished, upcoming }) {
+// Asks the LLM to pick up to 3 book recommendations from the candidate list,
+// using the user's reading history (themes, age ranges) as preference signal.
+async function generateRecommendations(base44, candidates, readThemes, readAges) {
+  const trimmed = candidates.slice(0, 20).map((b) => ({
+    id: String(b.id || ''),
+    title: String(b.title || 'Untitled'),
+    themes: String(b.themes || ''),
+    ageRange: String(b.ageRange || ''),
+    description: String(b.description || '').slice(0, 180),
+  }));
+
+  const prefParts = [];
+  const uniqueThemes = Array.from(new Set(readThemes)).slice(0, 6);
+  const uniqueAges = Array.from(new Set(readAges)).slice(0, 4);
+  if (uniqueThemes.length) prefParts.push(`enjoys themes: ${uniqueThemes.join(', ')}`);
+  if (uniqueAges.length) prefParts.push(`age range: ${uniqueAges.join(', ')}`);
+  const prefDesc = prefParts.length ? `The child ${prefParts.join('; ')}.` : 'No specific reading history available.';
+
+  const bookList = trimmed
+    .map((b, i) => `${i + 1}. id=${b.id} | "${b.title}" | Themes: ${b.themes || 'n/a'} | Ages: ${b.ageRange || 'n/a'} | ${b.description}`)
+    .join('\n');
+
+  const prompt = `You are a warm children's book curator. ${prefDesc}
+
+Here are ${trimmed.length} available books:
+${bookList}
+
+Pick up to 3 books the child would love next. For each, write a short (1-2 sentence) parent-facing reason. Return ONLY books from the list using their exact id values.`;
+
+  const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
+    prompt,
+    response_json_schema: {
+      type: 'object',
+      properties: {
+        recommendations: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              bookId: { type: 'string' },
+              reason: { type: 'string' },
+            },
+            required: ['bookId', 'reason'],
+          },
+        },
+      },
+      required: ['recommendations'],
+    },
+  });
+
+  const validIds = new Set(trimmed.map((b) => b.id));
+  const idToTitle = new Map(trimmed.map((b) => [b.id, b.title]));
+  return (result.recommendations || [])
+    .filter((r) => r && r.bookId && validIds.has(String(r.bookId)))
+    .slice(0, 3)
+    .map((r) => ({ bookId: String(r.bookId), title: idToTitle.get(String(r.bookId)) || '', reason: String(r.reason || '') }));
+}
+
+function buildDigestHtml({ firstName, finishedCount, streak, totalMinutes, badgeCount, recentlyFinished, upcoming, recommendations }) {
   const mins = Math.round(totalMinutes || 0);
   const timeStr = mins < 60 ? `${mins}m` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
   const sections = [];
@@ -170,6 +254,18 @@ function buildDigestHtml({ firstName, finishedCount, streak, totalMinutes, badge
 
   if (recentlyFinished.length === 0 && upcoming.length === 0) {
     sections.push(`<p style="color:#5C6B6A;font-style:italic">No new activity this week. Pick a story and keep the streak going!</p>`);
+  }
+
+  if (recommendations && recommendations.length > 0) {
+    sections.push(`<h3 style="color:#1C2B2A;font-size:16px;margin:0 0 8px">New Picks for You</h3>`);
+    sections.push(`<table style="width:100%;border-collapse:collapse;margin:0 0 20px">`);
+    for (const r of recommendations) {
+      sections.push(`<tr><td style="padding:10px 0;border-bottom:1px solid #F0EFE9;vertical-align:top">
+        <div style="font-weight:700;color:#1C2B2A;font-size:15px">${r.title}</div>
+        <div style="color:#5C6B6A;font-size:13px;margin-top:2px;line-height:1.5">${r.reason}</div>
+      </td></tr>`);
+    }
+    sections.push(`</table>`);
   }
 
   sections.push(`<hr style="border:none;border-top:1px solid #E5E3DC;margin:24px 0">`);

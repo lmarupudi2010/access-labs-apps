@@ -64,6 +64,7 @@ import AddStorybook from './pages/AddStorybook';
 import StorybookReader from './pages/StorybookReader';
 import ReadingSchedule from './pages/ReadingSchedule';
 import ParentDashboard from './pages/ParentDashboard';
+import ReadAlongLibrary from './pages/ReadAlongLibrary';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -103,6 +104,7 @@ const AuthenticatedApp = () => {
       <Route path="/ReadyBooks" element={<ReadyBooks />} />
       <Route path="/ReadyBooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />
+      <Route path="/read-along-library" element={<ReadAlongLibrary />} />
       <Route path="/Catalog/Digital" element={<DigitalCatalog />} />
       <Route path="/Catalog/Printables" element={<PrintablesCatalog />} />
       <Route path="/Catalog/Printables/:id" element={<PrintableDetail />} />

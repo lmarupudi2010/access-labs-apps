@@ -1,0 +1,47 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "one_time",
+      "cron_expression": null,
+      "one_time_date": "2026-09-28T11:21:00Z",
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Revert Temp Unlock",
+  "description": "One-time cleanup that deletes the temporary book unlock entitlements 24 hours after they were created.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "revert_temp_unlock",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "revert": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "revertTempUnlock",
+            "args": {
+              "tag": "temp_unlock_20260927"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Revert temp unlock",
+            "description": "Delete temp entitlements"
+          }
+        }
+      }
+    ]
+  }
+}

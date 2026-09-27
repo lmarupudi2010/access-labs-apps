@@ -35,7 +35,7 @@ import RecordingPicker from "@/components/reader/RecordingPicker";
 import RecordingStudio from "@/components/reader/RecordingStudio";
 import ReaderSettingsPanel from "@/components/reader/ReaderSettingsPanel";
 import QuizPanel from "@/components/reader/QuizPanel";
-import { getReaderTextStyles } from "@/lib/readerStyles";
+import { getReaderTextStyles, isReducedMotion } from "@/lib/readerStyles";
 import { pageThemeName, getSceneTheme } from "@/lib/readerThemes";
 
 const SPEEDS = [
@@ -83,6 +83,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const [fontSize, setFontSize] = useState("medium");
   const [lineSpacing, setLineSpacing] = useState("normal");
   const [backgroundTint, setBackgroundTint] = useState("none");
+  const [reducedMotionPref, setReducedMotionPref] = useState(false);
   const [pdfDoc, setPdfDoc] = useState(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState(false);
@@ -118,6 +119,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const fontSizeRef = useRef("medium");
   const lineSpacingRef = useRef("normal");
   const backgroundTintRef = useRef("none");
+  const reducedMotionRef = useRef(false);
   const wordOffsetsRef = useRef([]);
   const fullTextRef = useRef("");
   const selectedVoiceURIRef = useRef("");
@@ -217,6 +219,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   useEffect(() => { fontSizeRef.current = fontSize; }, [fontSize]);
   useEffect(() => { lineSpacingRef.current = lineSpacing; }, [lineSpacing]);
   useEffect(() => { backgroundTintRef.current = backgroundTint; }, [backgroundTint]);
+  useEffect(() => { reducedMotionRef.current = reducedMotionPref; }, [reducedMotionPref]);
 
   // Persist reader preferences (voice, auto-read, rate) for logged-in users.
   const persistPreference = useCallback((overrides = {}) => {
@@ -232,6 +235,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       lineSpacing: lineSpacingRef.current,
       backgroundTint: backgroundTintRef.current,
       ...overrides,
+      reducedMotion: reducedMotionRef.current,
     }).catch(() => {});
   }, []);
 
@@ -277,6 +281,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         if (pref.fontSize) { setFontSize(pref.fontSize); fontSizeRef.current = pref.fontSize; }
         if (pref.lineSpacing) { setLineSpacing(pref.lineSpacing); lineSpacingRef.current = pref.lineSpacing; }
         if (pref.backgroundTint) { setBackgroundTint(pref.backgroundTint); backgroundTintRef.current = pref.backgroundTint; }
+        if (typeof pref.reducedMotion === "boolean") { setReducedMotionPref(pref.reducedMotion); reducedMotionRef.current = pref.reducedMotion; }
       }
       prefLoadedRef.current = true;
     })();
@@ -632,6 +637,19 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     };
   }, [ttsSupported]);
 
+  // Apply body classes for night mode and reduced motion so existing reader
+  // HTML needs no changes — the classes control animations and colors via CSS.
+  useEffect(() => {
+    const body = document.body;
+    const isNight = backgroundTint === "night";
+    const reduced = isReducedMotion(reducedMotionPref);
+    body.classList.toggle("reader-night", isNight);
+    body.classList.toggle("reader-reduced-motion", reduced);
+    return () => {
+      body.classList.remove("reader-night", "reader-reduced-motion");
+    };
+  }, [backgroundTint, reducedMotionPref]);
+
   // Keyboard navigation.
   useEffect(() => {
     const onKey = (e) => {
@@ -752,6 +770,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     if (newPrefs.fontSize !== undefined) { setFontSize(newPrefs.fontSize); fontSizeRef.current = newPrefs.fontSize; changed.fontSize = newPrefs.fontSize; }
     if (newPrefs.lineSpacing !== undefined) { setLineSpacing(newPrefs.lineSpacing); lineSpacingRef.current = newPrefs.lineSpacing; changed.lineSpacing = newPrefs.lineSpacing; }
     if (newPrefs.backgroundTint !== undefined) { setBackgroundTint(newPrefs.backgroundTint); backgroundTintRef.current = newPrefs.backgroundTint; changed.backgroundTint = newPrefs.backgroundTint; }
+    if (newPrefs.reducedMotion !== undefined) { setReducedMotionPref(newPrefs.reducedMotion); reducedMotionRef.current = newPrefs.reducedMotion; changed.reducedMotion = newPrefs.reducedMotion; }
     if (Object.keys(changed).length > 0) persistPreference(changed);
     if (changed.voiceName && (isPlaying || isPaused)) {
       setIsPaused(false);
@@ -1273,7 +1292,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       <ReaderSettingsPanel
         open={showSettings}
         onClose={() => setShowSettings(false)}
-        prefs={{ voiceName: narrationVoice, speed, pitch, autoNext: autoRead, dyslexiaFont, fontSize, lineSpacing, backgroundTint }}
+        prefs={{ voiceName: narrationVoice, speed, pitch, autoNext: autoRead, dyslexiaFont, fontSize, lineSpacing, backgroundTint, reducedMotion: reducedMotionPref }}
         onChange={handleSettingsChange}
       />
     </div>

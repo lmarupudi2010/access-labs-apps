@@ -122,3 +122,25 @@
     .rs-sentence, .rs-word { transition: none; }
   }
 }
+
+@layer utilities {
+  /* Night mode — dark reader background, applied via body class so existing
+     reader HTML needs no changes. */
+  body.reader-night {
+    background-color: #0f0f1a !important;
+  }
+  body.reader-night .rs-text {
+    color: #e2e8f0 !important;
+  }
+  body.reader-night .bg-card,
+  body.reader-night .bg-background {
+    background-color: #0f0f1a !important;
+  }
+  /* Reduced motion — disables 3D page-flip and other heavy animations. */
+  body.reader-reduced-motion .rs-page-enter {
+    animation: none !important;
+  }
+  body.reader-reduced-motion * {
+    scroll-behavior: auto !important;
+  }
+}

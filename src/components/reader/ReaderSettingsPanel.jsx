@@ -1,5 +1,5 @@
 import React from "react";
-import { X, Type, Eye, Gauge } from "lucide-react";
+import { X, Type, Eye, Gauge, Moon, Wind } from "lucide-react";
 import { VOICES } from "@/lib/voices";
 import { FONT_SIZES, LINE_SPACINGS, BACKGROUND_TINTS } from "@/lib/readerStyles";
 
@@ -105,6 +105,12 @@ export default function ReaderSettingsPanel({ open, onClose, prefs, onChange }) 
                 ))}
               </div>
             </Field>
+            <Toggle
+              label="Reduced motion"
+              description="Disable page-flip animations"
+              checked={!!prefs.reducedMotion}
+              onChange={(v) => set("reducedMotion", v)}
+            />
           </Section>
         </div>
       </div>

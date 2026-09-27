@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { BookOpen, Smartphone, FileText, Newspaper, Mail, Settings, Star, Printer, ChevronRight } from "lucide-react";
 import StatTile from "@/components/admin/StatTile";
+import PaymentStatusCard from "@/components/admin/PaymentStatusCard";
 
 const LINKS = [
   { to: "/Admin/Books", label: "Books", Icon: BookOpen },
@@ -62,7 +63,12 @@ export default function AdminDashboard() {
         ))}
       </div>
 
-      <h2 className="text-lg font-bold text-foreground mt-12 mb-4">Quick Links</h2>
+      <h2 className="text-lg font-bold text-foreground mt-12 mb-4">System Status</h2>
+      <div className="max-w-4xl mb-8">
+        <PaymentStatusCard />
+      </div>
+
+      <h2 className="text-lg font-bold text-foreground mb-4">Quick Links</h2>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl">
         {LINKS.map((l) => (
           <Link

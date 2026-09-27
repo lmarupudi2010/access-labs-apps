@@ -28,7 +28,7 @@ function Stat({ value, label }) {
   );
 }
 
-export default function Hero({ setting, apps }) {
+export default function Hero({ setting, apps, publishedBookCount = 0, hasRealRatings = false }) {
   const s = setting || {};
 
   return (
@@ -71,10 +71,13 @@ export default function Hero({ setting, apps }) {
 
           {(() => {
             const stats = [
-              { value: s.statProducts, label: "Digital Products" },
-              { value: s.statFamilies, label: "Families Served" },
-              { value: s.statRating, label: "Avg. Rating" },
-            ].filter((st) => hasText(st.value));
+              publishedBookCount > 0
+                ? { value: String(publishedBookCount), label: "Stories to Read" }
+                : null,
+              hasText(s.statProducts) ? { value: s.statProducts, label: "Digital Products" } : null,
+              hasText(s.statFamilies) ? { value: s.statFamilies, label: "Families Served" } : null,
+              hasRealRatings && hasText(s.statRating) ? { value: s.statRating, label: "Avg. Rating" } : null,
+            ].filter(Boolean);
             if (stats.length === 0) return null;
             return (
               <div className="mt-10 flex items-center gap-8">
@@ -91,8 +94,8 @@ export default function Hero({ setting, apps }) {
         <div className="relative animate-fade-up" style={{ animationDelay: "0.1s" }}>
           <HeroSlideshow />
 
-          {/* Floating: rating */}
-          {hasText(s.statRating) && (
+          {/* Floating: rating — only when genuine rating data exists */}
+          {hasRealRatings && hasText(s.statRating) && (
             <div className="absolute -right-3 md:-right-6 top-8 glass rounded-2xl border border-border/60 soft-shadow p-4 w-48">
               <div className="flex items-center gap-1 text-accent mb-1">
                 {Array.from({ length: 5 }).map((_, i) => (

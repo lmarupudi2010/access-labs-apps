@@ -75,3 +75,51 @@ export async function getBadgeStats() {
     allMilestones: MILESTONES,
   };
 }
+
+// Computes the current reading streak (consecutive days with at least one
+// finished story, counting back from today). Uses FinishedBook.finishedDate
+// or created_date as the completion date.
+export function computeReadingStreak(finishedBooks = []) {
+  if (!finishedBooks || finishedBooks.length === 0) return { current: 0, longest: 0 };
+  const dates = new Set();
+  for (const f of finishedBooks) {
+    const d = (f.finishedDate || f.created_date || "").slice(0, 10);
+    if (d) dates.add(d);
+  }
+  if (dates.size === 0) return { current: 0, longest: 0 };
+  const sorted = [...dates].sort();
+  // Current streak: count back from today
+  let current = 0;
+  const today = new Date();
+  const fmt = (dt) => dt.toISOString().slice(0, 10);
+  let cursor = new Date(today);
+  // Allow today OR yesterday to start the streak (so a streak isn't broken
+  // if the child hasn't read yet today).
+  if (!dates.has(fmt(cursor))) {
+    cursor.setDate(cursor.getDate() - 1);
+    if (!dates.has(fmt(cursor))) return { current: 0, longest: computeLongestStreak(sorted) };
+  }
+  while (dates.has(fmt(cursor))) {
+    current++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return { current, longest: computeLongestStreak(sorted) };
+}
+
+function computeLongestStreak(sortedDates) {
+  let longest = 0;
+  let run = 0;
+  let prev = null;
+  for (const d of sortedDates) {
+    if (prev) {
+      const diff = Math.round((new Date(d) - new Date(prev)) / 86400000);
+      if (diff === 1) run++;
+      else run = 1;
+    } else {
+      run = 1;
+    }
+    if (run > longest) longest = run;
+    prev = d;
+  }
+  return longest;
+}

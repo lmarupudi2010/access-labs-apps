@@ -3,7 +3,7 @@ import BookCard from "@/components/shared/BookCard";
 import SectionHeading from "@/components/home/SectionHeading";
 
 export default function BooksSection({ setting, books }) {
-  const list = (books || []).slice(0, 4);
+  const list = (books || []).slice(0, 8);
   return (
     <section id="books" className="bg-secondary/40 border-y border-border scroll-mt-24">
       <div className="container-pad mx-auto max-w-pad py-20">

@@ -20,13 +20,17 @@ export const BACKGROUND_TINTS = {
   sepia: { color: "#F4ECD8", label: "Sepia" },
   mint: { color: "#E8F5E9", label: "Mint" },
   sky: { color: "#E3F2FD", label: "Sky" },
+  night: { color: "#1a1a2e", label: "Night", dark: true },
 };
 
 export function getReaderTextStyles(prefs = {}) {
   const fontSize = FONT_SIZES[prefs.fontSize] || FONT_SIZES.medium;
   const lineSpacing = LINE_SPACINGS[prefs.lineSpacing] || LINE_SPACINGS.normal;
   const tint = BACKGROUND_TINTS[prefs.backgroundTint] || BACKGROUND_TINTS.none;
-  const className = `rs-text ${fontSize.className} ${lineSpacing.className} text-foreground`;
+  const isNight = tint.dark;
+  const className = `rs-text ${fontSize.className} ${lineSpacing.className} ${
+    isNight ? "text-slate-100" : "text-foreground"
+  }`;
   const style = {};
   if (tint.color) {
     style.backgroundColor = tint.color;
@@ -36,6 +40,18 @@ export function getReaderTextStyles(prefs = {}) {
   if (prefs.dyslexiaFont) {
     style.letterSpacing = "0.08em";
     style.wordSpacing = "0.12em";
+    style.fontFamily = "'Lexend', 'Inter', sans-serif";
   }
   return { className, style };
+}
+
+// Whether reduced-motion mode should be active. True when the user explicitly
+// enabled it OR the OS prefers reduced motion (respected by default).
+export function isReducedMotion(pref = false) {
+  if (pref) return true;
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }

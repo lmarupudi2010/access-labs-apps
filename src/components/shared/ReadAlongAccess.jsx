@@ -58,7 +58,15 @@ export default function ReadAlongAccess({ book, pending = false }) {
         toast({ title: "Couldn't start checkout", variant: "destructive" });
       }
     } catch (e) {
-      toast({ title: (e && e.response && e.response.data && e.response.data.error) || "Checkout failed", variant: "destructive" });
+      const errMsg = (e && e.response && e.response.data && e.response.data.error) || "Checkout failed";
+      const stripeMissing = /not configured/i.test(errMsg);
+      toast({
+        title: stripeMissing ? "Payments not set up yet" : "Checkout failed",
+        description: stripeMissing
+          ? "The site owner needs to connect Stripe before purchases can be processed."
+          : errMsg,
+        variant: "destructive",
+      });
     } finally {
       setCheckoutLoading(null);
     }

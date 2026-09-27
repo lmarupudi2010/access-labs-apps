@@ -43,7 +43,12 @@
     "backgroundTint": {
       "type": "string",
       "default": "none",
-      "description": "Reader text background tint: none, cream, sepia, mint, sky"
+      "description": "Reader text background tint: none, cream, sepia, mint, sky, night"
+    },
+    "reducedMotion": {
+      "type": "boolean",
+      "default": "false",
+      "description": "Disable page-flip animations and heavy transitions in the reader"
     }
   },
   "required": [

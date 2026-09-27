@@ -16,7 +16,7 @@ import ContactSection from "@/components/home/ContactSection";
 import SiteFooter from "@/components/home/SiteFooter";
 
 export default function Home() {
-  const { setting, apps, books, digital, printables, posts, loading } = useHomeData();
+  const { setting, apps, books, digital, printables, posts, publishedBookCount, hasRealRatings, loading } = useHomeData();
 
   if (loading) {
     return (
@@ -30,7 +30,7 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
       <main>
-        <Hero setting={setting} apps={apps} />
+        <Hero setting={setting} apps={apps} publishedBookCount={publishedBookCount} hasRealRatings={hasRealRatings} />
         <TrustBar setting={setting} />
         <AppsSection setting={setting} apps={apps} />
         <BooksSection setting={setting} books={books} />

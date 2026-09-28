@@ -2,6 +2,7 @@ import React from "react";
 import { X, Type, Eye, Gauge, Moon, Wind } from "lucide-react";
 import { VOICES } from "@/lib/voices";
 import { FONT_SIZES, LINE_SPACINGS, BACKGROUND_TINTS } from "@/lib/readerStyles";
+import { LANGUAGE_NAMES } from "@/lib/languages";
 
 const SPEEDS = [
   { key: "slow", label: "Slow" },
@@ -11,7 +12,7 @@ const SPEEDS = [
 
 // Slide-over settings panel for the reader. Receives current prefs and fires
 // onChange for each setting change so the parent can persist + apply them.
-export default function ReaderSettingsPanel({ open, onClose, prefs, onChange }) {
+export default function ReaderSettingsPanel({ open, onClose, prefs, onChange, availableLanguages }) {
   if (!open) return null;
   const set = (key, value) => onChange({ ...prefs, [key]: value });
 
@@ -43,14 +44,32 @@ export default function ReaderSettingsPanel({ open, onClose, prefs, onChange }) 
               </select>
             </Field>
             <Field label="Narration language">
-              <Segmented
-                value={prefs.language || "en"}
-                options={[
-                  { key: "en", label: "English" },
-                  { key: "hi", label: "हिन्दी" },
-                ]}
-                onChange={(v) => set("language", v)}
-              />
+              <div className="max-h-52 overflow-y-auto rounded-lg border border-border bg-background p-1">
+                <button
+                  onClick={() => set("language", "en")}
+                  className={`w-full text-left px-3 py-2 rounded-md text-sm font-semibold transition-colors ${
+                    (prefs.language || "en") === "en" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                  }`}
+                >
+                  English
+                </button>
+                {(availableLanguages || []).map((l) => (
+                  <button
+                    key={l.code}
+                    onClick={() => set("language", l.code)}
+                    className={`w-full text-left px-3 py-2 rounded-md text-sm font-semibold transition-colors ${
+                      prefs.language === l.code ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                    }`}
+                  >
+                    {l.nativeName}
+                  </button>
+                ))}
+              </div>
+              {(availableLanguages || []).length > 0 && (
+                <p className="mt-1.5 text-xs text-muted-foreground italic">
+                  AI pilot translation — replace with professional translation
+                </p>
+              )}
             </Field>
             <Field label="Playback speed">
               <Segmented

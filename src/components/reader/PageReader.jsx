@@ -39,6 +39,7 @@ import { getReaderTextStyles, isReducedMotion } from "@/lib/readerStyles";
 import { pageThemeName, getSceneTheme } from "@/lib/readerThemes";
 import { computeEffectiveTimings } from "@/lib/readerPages";
 import { getReadAlongTiming } from "@/lib/readAlongTiming";
+import { LANGUAGE_NAMES } from "@/lib/languages";
 
 const SPEEDS = [
   { key: "slow", label: "Slow", rate: 0.75 },
@@ -163,10 +164,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       let built = [];
       const rawPages = content.pages || [];
       const cover = (content.book && content.book.coverImageUrl) || book?.coverImageUrl || null;
-      const hindiText = (content.book && (content.book.translations?.hi?.text || content.book.hindiStoryText)) || "";
-      const useHindi = languageRef.current === "hi" && !!hindiText;
-      if (useHindi) {
-        let html = hindiText;
+      const translations = (content.book && content.book.translations) || {};
+      const translationText = translations[languageRef.current]?.text || "";
+      const useTranslation = languageRef.current !== "en" && !!translationText;
+      if (useTranslation) {
+        let html = translationText;
         if (isUrl(html)) {
           try {
             const res = await fetch(html);
@@ -1034,6 +1036,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const page = pages[pageIndex];
   const totalPages = pages.length;
   const progressPct = Math.round(((pageIndex + 1) / totalPages) * 100);
+  const availableLanguages = Object.keys((content.book && content.book.translations) || {})
+    .filter((code) => code !== "en" && content.book.translations?.[code]?.text)
+    .map((code) => ({ code, nativeName: LANGUAGE_NAMES[code] || code }));
   const hasAudio = !!(recordingTracks[page?.pageNumber] || page?.audioUrl || narrationAudioUrl);
   const hasWordTimings = timingsReady || !!(page?.wordTimings && page.wordTimings.length);
   const sceneThemeName = pageThemeName(page);
@@ -1354,7 +1359,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       <ReaderSettingsPanel
         open={showSettings}
         onClose={() => setShowSettings(false)}
-        prefs={{ voiceName: narrationVoice, speed, pitch, autoNext: autoRead, dyslexiaFont, fontSize, lineSpacing, backgroundTint, reducedMotion: reducedMotionPref }}
+        prefs={{ voiceName: narrationVoice, speed, pitch, autoNext: autoRead, dyslexiaFont, fontSize, lineSpacing, backgroundTint, reducedMotion: reducedMotionPref, language }}
+        availableLanguages={availableLanguages}
         onChange={handleSettingsChange}
       />
     </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ShieldCheck, Menu, X, Search } from "lucide-react";
+import { ShieldCheck, Menu, X, Search, Lock } from "lucide-react";
+import PinGateModal from "@/components/parentzone/PinGateModal";
 import { useAuth } from "@/lib/AuthContext";
 import { hasText } from "@/lib/homeUtils";
 
@@ -29,6 +30,7 @@ export default function SiteHeader() {
   const [query, setQuery] = useState("");
   const { isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const [pinOpen, setPinOpen] = useState(false);
   const items = isAuthenticated
     ? [...nav.slice(0, 8), { label: "Library", to: "/Library" }, ...nav.slice(8), { label: "My Profile", to: "/settings" }, { label: "Admin", to: "/Admin" }, { label: "Sign out", action: "logout" }]
     : [...nav, { label: "Sign In", to: "/login" }, { label: "Create Account", to: "/register" }];
@@ -89,6 +91,17 @@ export default function SiteHeader() {
           />
         </form>
 
+        {isAuthenticated && (
+          <button
+            type="button"
+            onClick={() => setPinOpen(true)}
+            aria-label="Parent Zone"
+            className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors"
+          >
+            <Lock className="w-5 h-5" />
+          </button>
+        )}
+
         <button
           className="lg:hidden w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground"
           onClick={() => setOpen((v) => !v)}
@@ -128,6 +141,7 @@ export default function SiteHeader() {
           </div>
         </div>
       )}
+      <PinGateModal open={pinOpen} onClose={() => setPinOpen(false)} onSuccess={() => { setPinOpen(false); navigate("/ParentZone"); }} />
     </header>
   );
 }

@@ -76,6 +76,8 @@ export async function fetchReaderContent(base44, book) {
       category: book.category,
       coverImageUrl: book.coverImageUrl,
       pageCount: book.pageCount,
+      hindiStoryText: book.hindiStoryText || "",
+      hindiPilot: !!book.hindiPilot,
     },
     pages: pages.map((p) => ({
       id: p.id,

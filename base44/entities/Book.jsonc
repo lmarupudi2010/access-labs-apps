@@ -120,6 +120,16 @@
       "type": "string",
       "format": "date",
       "description": "Date the book was published (ISO YYYY-MM-DD). Used on the copyright page and back cover."
+    },
+    "hindiStoryText": {
+      "type": "string",
+      "format": "rich",
+      "description": "Pilot Hindi translation of the story. Parallel to storyText \u2014 never overwrites English storyText or BookPage pageText. Swappable: may be replaced with a final translation."
+    },
+    "hindiPilot": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when a pilot Hindi translation is available for this book (swappable pilot text)"
     }
   },
   "required": [

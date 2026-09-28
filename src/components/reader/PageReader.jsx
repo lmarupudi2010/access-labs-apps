@@ -86,6 +86,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const [lineSpacing, setLineSpacing] = useState("normal");
   const [backgroundTint, setBackgroundTint] = useState("none");
   const [reducedMotionPref, setReducedMotionPref] = useState(false);
+  const [language, setLanguage] = useState("en");
   const [pdfDoc, setPdfDoc] = useState(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState(false);
@@ -123,6 +124,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const lineSpacingRef = useRef("normal");
   const backgroundTintRef = useRef("none");
   const reducedMotionRef = useRef(false);
+  const languageRef = useRef("en");
+  const firstBuildRef = useRef(true);
   const wordOffsetsRef = useRef([]);
   const fullTextRef = useRef("");
   const selectedVoiceURIRef = useRef("");
@@ -151,7 +154,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
 
   useEffect(() => { selectedVoiceURIRef.current = selectedVoiceURI; }, [selectedVoiceURI]);
 
-  // Build the page list once content arrives.
+  // Build the page list once content arrives, and rebuild when the narration
+  // language changes (Hindi pilot uses a parallel story text).
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -159,7 +163,19 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       let built = [];
       const rawPages = content.pages || [];
       const cover = (content.book && content.book.coverImageUrl) || book?.coverImageUrl || null;
-      if (rawPages.length > 0) {
+      const useHindi = languageRef.current === "hi" && !!(content.book && content.book.hindiStoryText);
+      if (useHindi) {
+        let html = content.book.hindiStoryText;
+        if (isUrl(html)) {
+          try {
+            const res = await fetch(html);
+            html = await res.text();
+          } catch {
+            html = "";
+          }
+        }
+        built = buildPagesFromStory(html, cover);
+      } else if (rawPages.length > 0) {
         built = buildPagesFromBookPages(rawPages, cover);
       } else {
         const st = (content.book && content.book.storyText) || "";
@@ -179,11 +195,13 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       if (cancelled) return;
       pagesRef.current = built;
       setPages(built);
-      const start = Math.max(0, Math.min((initialPageRef.current || 1) - 1, (built.length || 1) - 1));
+      const start = firstBuildRef.current
+        ? Math.max(0, Math.min((initialPageRef.current || 1) - 1, (built.length || 1) - 1))
+        : Math.min(pageIndexRef.current, Math.max(0, (built.length || 1) - 1));
       pageIndexRef.current = start;
       setPageIndex(start);
       setPagesLoading(false);
-      if (userId && built.length > 0) {
+      if (firstBuildRef.current && userId && built.length > 0) {
         saveProgress({
           bookId: book.id,
           userId,
@@ -193,13 +211,14 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           completed: false,
         }).catch(() => {});
       }
+      firstBuildRef.current = false;
     })();
     return () => {
       cancelled = true;
       stopAll();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [language]);
 
   // Keep refs in sync with state.
   useEffect(() => { pageIndexRef.current = pageIndex; }, [pageIndex]);
@@ -223,6 +242,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   useEffect(() => { lineSpacingRef.current = lineSpacing; }, [lineSpacing]);
   useEffect(() => { backgroundTintRef.current = backgroundTint; }, [backgroundTint]);
   useEffect(() => { reducedMotionRef.current = reducedMotionPref; }, [reducedMotionPref]);
+  useEffect(() => { languageRef.current = language; }, [language]);
 
   // Persist reader preferences (voice, auto-read, rate) for logged-in users.
   const persistPreference = useCallback((overrides = {}) => {
@@ -285,6 +305,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         if (pref.lineSpacing) { setLineSpacing(pref.lineSpacing); lineSpacingRef.current = pref.lineSpacing; }
         if (pref.backgroundTint) { setBackgroundTint(pref.backgroundTint); backgroundTintRef.current = pref.backgroundTint; }
         if (typeof pref.reducedMotion === "boolean") { setReducedMotionPref(pref.reducedMotion); reducedMotionRef.current = pref.reducedMotion; }
+        if (pref.language) { setLanguage(pref.language); languageRef.current = pref.language; }
       }
       prefLoadedRef.current = true;
     })();
@@ -421,7 +442,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     if (!audioSrc) return;
     let cancelled = false;
     (async () => {
-      const cached = await getReadAlongTiming(book.id, page.pageNumber, narrationVoiceRef.current);
+      const cached = await getReadAlongTiming(book.id, page.pageNumber, narrationVoiceRef.current, languageRef.current);
       if (cancelled || !cached || !cached.wordTimings || !cached.wordTimings.length) return;
       const idx = pagesRef.current.findIndex((p) => p.pageNumber === page.pageNumber);
       if (idx < 0) return;
@@ -548,7 +569,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       try {
         const { getOfflineNarration } = await import("@/lib/offlineLibrary");
-        const cached = await getOfflineNarration(bookIdRef.current, page.pageNumber, narrationVoiceRef.current);
+        const cached = await getOfflineNarration(bookIdRef.current, page.pageNumber, narrationVoiceRef.current, languageRef.current);
         if (cached && cached.audioUrl) {
           return { audioUrl: cached.audioUrl, wordTimings: cached.wordTimings, sentenceTimings: cached.sentenceTimings };
         }
@@ -561,6 +582,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         bookId: bookIdRef.current,
         text,
         voiceName: narrationVoiceRef.current,
+        language: languageRef.current,
         bookPageId: page.bookPageId || null,
         pageIndex: page.pageNumber || null,
       });
@@ -826,6 +848,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     if (newPrefs.lineSpacing !== undefined) { setLineSpacing(newPrefs.lineSpacing); lineSpacingRef.current = newPrefs.lineSpacing; changed.lineSpacing = newPrefs.lineSpacing; }
     if (newPrefs.backgroundTint !== undefined) { setBackgroundTint(newPrefs.backgroundTint); backgroundTintRef.current = newPrefs.backgroundTint; changed.backgroundTint = newPrefs.backgroundTint; }
     if (newPrefs.reducedMotion !== undefined) { setReducedMotionPref(newPrefs.reducedMotion); reducedMotionRef.current = newPrefs.reducedMotion; changed.reducedMotion = newPrefs.reducedMotion; }
+    if (newPrefs.language !== undefined && newPrefs.language !== language) { setLanguage(newPrefs.language); languageRef.current = newPrefs.language; changed.language = newPrefs.language; }
     if (Object.keys(changed).length > 0) persistPreference(changed);
     if (changed.voiceName && (isPlaying || isPaused)) {
       setIsPaused(false);

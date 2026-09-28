@@ -5,13 +5,13 @@ import { base44 } from "@/api/base44Client";
 // exists (so the caller falls back to proportional pacing). Timings are
 // returned in seconds ({ word, start, end }) to match the reader's existing
 // wordTimings shape.
-export async function getReadAlongTiming(bookId, pageIndex, voice) {
+export async function getReadAlongTiming(bookId, pageIndex, voice, language = "en") {
   if (!bookId || pageIndex == null || !voice) return null;
   // Offline: read pre-cached timings from the offline library.
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     try {
       const { getOfflineTiming } = await import("@/lib/offlineLibrary");
-      const cached = await getOfflineTiming(bookId, pageIndex, voice);
+      const cached = await getOfflineTiming(bookId, pageIndex, voice, language);
       if (cached && Array.isArray(cached.wordTimings) && cached.wordTimings.length) {
         return { audioUrl: cached.audioUrl || null, wordTimings: cached.wordTimings };
       }
@@ -23,6 +23,7 @@ export async function getReadAlongTiming(bookId, pageIndex, voice) {
       bookId,
       pageIndex,
       voice,
+      language,
     });
     const data = res?.data;
     if (!data || !data.found) return null;

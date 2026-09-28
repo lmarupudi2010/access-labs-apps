@@ -139,7 +139,7 @@ export default async function (req) {
       if (pageIndex != null) {
         try {
           const found = await base44.asServiceRole.entities.ReadAlongTiming.filter(
-            { book_id: bookId, page_index: pageIndex, voice: voiceName },
+            { book_id: bookId, page_index: pageIndex, voice: voiceName, language: language || 'en' },
             null,
             1
           );
@@ -207,6 +207,7 @@ export default async function (req) {
               book_id: bookId,
               page_index: pageIndex,
               voice: voiceName,
+              language: language || 'en',
               audio_url: audioUrl,
               audio_duration_ms: durationMs,
               timing_data: JSON.stringify(toMsTimings(timings.wordTimings)),

@@ -21,6 +21,7 @@ export default async function (req) {
       return Response.json({ error: 'bookId and pageIndex required' }, { status: 400 });
     }
     const voice = ALLOWED_VOICES.has(body.voice) ? body.voice : DEFAULT_VOICE;
+    const language = body.language ? String(body.language) : 'en';
 
     const access = await checkBookAccess(base44, user, bookId);
     if (!access.hasAccess) {
@@ -30,7 +31,7 @@ export default async function (req) {
     let record = null;
     try {
       const found = await base44.asServiceRole.entities.ReadAlongTiming.filter(
-        { book_id: bookId, page_index: pageIndex, voice },
+        { book_id: bookId, page_index: pageIndex, voice, language },
         null,
         1
       );

@@ -1,0 +1,60 @@
+{
+  "name": "ParentZonePin",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string",
+      "unique": true,
+      "description": "The parent who owns this PIN (denormalized; mirrors created_by_id)"
+    },
+    "pinHash": {
+      "type": "string",
+      "description": "SHA-256 hash of the 4-digit Parent Zone PIN (never store the raw PIN)"
+    }
+  },
+  "required": [
+    "userId",
+    "pinHash"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.userId": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

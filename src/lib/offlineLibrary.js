@@ -99,7 +99,7 @@ export async function downloadBookForOffline(bookId, opts = {}) {
           voiceName: voice,
         });
         const nd = nar?.data || {};
-        narration[`${pageIndex}_${voice}`] = {
+        narration[`${pageIndex}_${voice}_en`] = {
           audioUrl: nd.audioUrl || null,
           wordTimings: nd.wordTimings || null,
           sentenceTimings: nd.sentenceTimings || null,
@@ -114,7 +114,7 @@ export async function downloadBookForOffline(bookId, opts = {}) {
     // Timing data.
     try {
       const tm = await base44.functions.invoke("getReadAlongTiming", { bookId, pageIndex, voice });
-      if (tm?.data?.found) timings[`${pageIndex}_${voice}`] = tm.data;
+      if (tm?.data?.found) timings[`${pageIndex}_${voice}_en`] = tm.data;
     } catch {}
 
     // Prime illustration media cache.
@@ -168,23 +168,25 @@ export async function getOfflineContent(bookId) {
   }
 }
 
-export async function getOfflineNarration(bookId, pageIndex, voice) {
+export async function getOfflineNarration(bookId, pageIndex, voice, language = "en") {
   if (!bookId || pageIndex == null || !voice) return null;
   try {
     const rec = await getRecord(bookId);
     if (!rec) return null;
-    return rec.narration[`${pageIndex}_${voice}`] || null;
+    // New language-suffixed key, with fallback to the pre-language key format
+    // so existing offline downloads still resolve after the Hindi pilot change.
+    return rec.narration[`${pageIndex}_${voice}_${language}`] || rec.narration[`${pageIndex}_${voice}`] || null;
   } catch {
     return null;
   }
 }
 
-export async function getOfflineTiming(bookId, pageIndex, voice) {
+export async function getOfflineTiming(bookId, pageIndex, voice, language = "en") {
   if (!bookId || pageIndex == null || !voice) return null;
   try {
     const rec = await getRecord(bookId);
     if (!rec) return null;
-    return rec.timings[`${pageIndex}_${voice}`] || null;
+    return rec.timings[`${pageIndex}_${voice}_${language}`] || rec.timings[`${pageIndex}_${voice}`] || null;
   } catch {
     return null;
   }

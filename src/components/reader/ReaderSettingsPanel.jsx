@@ -42,6 +42,16 @@ export default function ReaderSettingsPanel({ open, onClose, prefs, onChange }) 
                 ))}
               </select>
             </Field>
+            <Field label="Narration language">
+              <Segmented
+                value={prefs.language || "en"}
+                options={[
+                  { key: "en", label: "English" },
+                  { key: "hi", label: "हिन्दी" },
+                ]}
+                onChange={(v) => set("language", v)}
+              />
+            </Field>
             <Field label="Playback speed">
               <Segmented
                 value={prefs.speed || "normal"}

@@ -15,9 +15,14 @@
       "default": "honey",
       "description": "The narration voice this timing is keyed to (river/honey/sunny/storm/spark)"
     },
+    "language": {
+      "type": "string",
+      "default": "en",
+      "description": "Narration language this timing is keyed to (en/hi). Timings are cached per language+voice so English and Hindi never collide."
+    },
     "audio_url": {
       "type": "string",
-      "description": "The generated narration audio URL for this book+page+voice"
+      "description": "The generated narration audio URL for this book+page+voice+language"
     },
     "audio_duration_ms": {
       "type": "number",

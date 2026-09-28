@@ -15,6 +15,45 @@ const MAX_TEXT_CHARS = 3000;
 const cache = new Map();
 const CACHE_MAX = 200;
 
+// Per-caller rate limit (in-memory, warm invocations only). Caps scripted
+// credit drain: narration text is server-resolved and cached, so legitimate
+// reading stays well under the limit.
+const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
+const RATE_LIMIT_MAX = 30;
+const rateBuckets = new Map();
+
+function checkRateLimit(callerKey) {
+  const now = Date.now();
+  const bucket = rateBuckets.get(callerKey);
+  if (!bucket || now - bucket.windowStart > RATE_LIMIT_WINDOW_MS) {
+    rateBuckets.set(callerKey, { windowStart: now, count: 1 });
+    return true;
+  }
+  bucket.count += 1;
+  return bucket.count <= RATE_LIMIT_MAX;
+}
+
+// Derive plain narration text from a BookPage's rich (HTML) pageText.
+function stripHtml(html) {
+  if (!html) return '';
+  return html
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizeWs(s) {
+  return (s || '').replace(/\s+/g, ' ').trim();
+}
+
 async function sha256Hex(str) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
   return Array.from(new Uint8Array(buf))
@@ -91,14 +130,19 @@ export default async function (req) {
     const user = await base44.auth.me().catch(() => null);
     const body = await req.json().catch(() => ({}));
 
-    const text = (body.text || '').toString().slice(0, MAX_TEXT_CHARS);
-    if (!text.trim()) {
-      return Response.json({ error: 'text required' }, { status: 400 });
+    // Per-caller rate limit (defense against scripted credit drain). Text is
+    // server-resolved and cached, so legitimate reading stays under the cap.
+    const rawIp = (req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'anon').split(',')[0].trim();
+    const callerKey = user?.id || rawIp;
+    if (!checkRateLimit(callerKey)) {
+      return Response.json({ error: 'rate_limited' }, { status: 429 });
     }
 
-    // (a) Entitlement gate — always enforced. Resolve bookId from the
-    // BookPage record when only bookPageId is passed, so the gate cannot be
-    // bypassed by omitting bookId.
+    // Resolve book/page identity from the request. The narration text is
+    // derived server-side from the trusted BookPage record (or verified
+    // against the Book's storyText fallback) — client-supplied text is never
+    // trusted for cache writes, so the shared ReadAlongTiming cache cannot be
+    // poisoned with attacker-chosen content.
     let bookId = body.bookId || null;
     const bookPageId = body.bookPageId || null;
     let pageIndex = body.pageIndex != null ? Number(body.pageIndex) : null;
@@ -107,6 +151,14 @@ export default async function (req) {
       bookPage = await base44.asServiceRole.entities.BookPage.get(bookPageId).catch(() => null);
       if (bookPage && !bookId) bookId = bookPage.bookId;
       if (bookPage && pageIndex == null) pageIndex = bookPage.pageNumber || null;
+    } else if (bookId && pageIndex != null) {
+      // Resolve the BookPage by book + page number so the text is trusted.
+      const found = await base44.asServiceRole.entities.BookPage.filter(
+        { bookId, pageNumber: pageIndex },
+        null,
+        1
+      ).catch(() => null);
+      bookPage = found && found[0] ? found[0] : null;
     }
     if (!bookId) {
       return Response.json({ error: 'bookId or bookPageId required' }, { status: 400 });
@@ -118,6 +170,25 @@ export default async function (req) {
 
     const voiceName = ALLOWED_VOICES.has(body.voiceName) ? body.voiceName : DEFAULT_VOICE;
     const language = body.language ? String(body.language) : undefined;
+
+    // Derive the narration text server-side from the trusted BookPage record.
+    let text = bookPage ? stripHtml(bookPage.pageText) : '';
+    // Fallback for books without BookPage records: only accept the client-
+    // supplied text if it is a verbatim excerpt of the Book's storyText (or
+    // hindiStoryText), so cache writes can never carry unrelated content.
+    if (!text) {
+      const book = access.book || (await base44.asServiceRole.entities.Book.get(bookId).catch(() => null));
+      const story = language === 'hi' ? (book?.hindiStoryText || '') : (book?.storyText || '');
+      const plain = normalizeWs(stripHtml(story));
+      const clientText = normalizeWs((body.text || '').toString().slice(0, MAX_TEXT_CHARS));
+      if (plain && clientText && plain.includes(clientText)) {
+        text = clientText;
+      }
+    }
+    if (!text || !text.trim()) {
+      return Response.json({ error: 'no narration text for this page' }, { status: 404 });
+    }
+    text = text.slice(0, MAX_TEXT_CHARS);
 
     // (b) Cache key over text + voice + language (L1 in-memory).
     const cacheKey = await sha256Hex(`${text}|${voiceName}|${language || ''}`);

@@ -171,14 +171,24 @@ export default async function (req) {
     const voiceName = ALLOWED_VOICES.has(body.voiceName) ? body.voiceName : DEFAULT_VOICE;
     const language = body.language ? String(body.language) : undefined;
 
-    // Derive the narration text server-side from the trusted BookPage record.
-    let text = bookPage ? stripHtml(bookPage.pageText) : '';
-    // Fallback for books without BookPage records: only accept the client-
-    // supplied text if it is a verbatim excerpt of the Book's storyText (or
-    // hindiStoryText), so cache writes can never carry unrelated content.
+    // Derive the narration text server-side from a trusted source. English
+    // uses the BookPage record; translations (e.g. Hindi) use BookTranslation.
+    let text = (!language || language === 'en') && bookPage ? stripHtml(bookPage.pageText) : '';
+    // Fallback: only accept the client-supplied text if it is a verbatim
+    // excerpt of the trusted source (Book.storyText for English, or the
+    // BookTranslation record for other languages), so cache writes can never
+    // carry unrelated content.
     if (!text) {
       const book = access.book || (await base44.asServiceRole.entities.Book.get(bookId).catch(() => null));
-      const story = language === 'hi' ? (book?.hindiStoryText || '') : (book?.storyText || '');
+      let story = '';
+      if (language && language !== 'en') {
+        try {
+          const trs = await base44.asServiceRole.entities.BookTranslation.filter({ bookId, language }, null, 1);
+          story = (trs && trs[0] ? trs[0].text : '') || '';
+        } catch { /* no translation — non-fatal */ }
+      } else {
+        story = book?.storyText || '';
+      }
       const plain = normalizeWs(stripHtml(story));
       const clientText = normalizeWs((body.text || '').toString().slice(0, MAX_TEXT_CHARS));
       if (plain && clientText && plain.includes(clientText)) {

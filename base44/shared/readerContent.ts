@@ -66,6 +66,19 @@ export async function fetchReaderContent(base44, book) {
       pdfSignedUrl = null;
     }
   }
+  // Fetch available translations (e.g. Hindi pilot) for this book. The text
+  // lives in BookTranslation, parallel to Book.storyText — never overwrites
+  // the English storyText or BookPage.pageText.
+  let translations = {};
+  try {
+    const trs = await base44.asServiceRole.entities.BookTranslation.filter({ bookId: book.id });
+    for (const tr of (trs || [])) {
+      if (tr.language && tr.text) {
+        translations[tr.language] = { text: tr.text, isPilot: !!tr.isPilot, title: tr.title || "" };
+      }
+    }
+  } catch { /* no translations — non-fatal */ }
+
   return {
     readerHtml,
     pdfSignedUrl,
@@ -76,6 +89,7 @@ export async function fetchReaderContent(base44, book) {
       category: book.category,
       coverImageUrl: book.coverImageUrl,
       pageCount: book.pageCount,
+      translations,
       hindiStoryText: book.hindiStoryText || "",
       hindiPilot: !!book.hindiPilot,
     },

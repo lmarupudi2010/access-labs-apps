@@ -163,9 +163,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       let built = [];
       const rawPages = content.pages || [];
       const cover = (content.book && content.book.coverImageUrl) || book?.coverImageUrl || null;
-      const useHindi = languageRef.current === "hi" && !!(content.book && content.book.hindiStoryText);
+      const hindiText = (content.book && (content.book.translations?.hi?.text || content.book.hindiStoryText)) || "";
+      const useHindi = languageRef.current === "hi" && !!hindiText;
       if (useHindi) {
-        let html = content.book.hindiStoryText;
+        let html = hindiText;
         if (isUrl(html)) {
           try {
             const res = await fetch(html);

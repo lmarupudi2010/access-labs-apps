@@ -1,0 +1,55 @@
+{
+  "name": "BookTranslation",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "string",
+      "description": "The Book this translation belongs to"
+    },
+    "language": {
+      "type": "string",
+      "description": "ISO-639-1 language code, e.g. 'hi' for Hindi"
+    },
+    "title": {
+      "type": "string",
+      "description": "Translated book title (optional)"
+    },
+    "text": {
+      "type": "string",
+      "format": "rich",
+      "description": "Translated story text (HTML). Parallel to Book.storyText \u2014 never overwrites Book.storyText or BookPage.pageText."
+    },
+    "isPilot": {
+      "type": "boolean",
+      "default": false,
+      "description": "True for pilot/swappable translations that can be replaced by professional translations later"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional notes about this translation, e.g. 'pilot \u2014 replace with professional translation'"
+    }
+  },
+  "required": [
+    "bookId",
+    "language",
+    "text"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

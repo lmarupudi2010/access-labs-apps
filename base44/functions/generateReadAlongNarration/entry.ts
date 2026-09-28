@@ -1,10 +1,11 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { checkBookAccess } from '../../shared/entitlements.ts';
 
 // Full audio contract for the Read-Along Companion's narration.
 // Entitlement-gated, voice-honoring, clamped, capped, cached.
-// Now also estimates sentence/word timings and persists them to BookPage
-// so karaoke highlighting works on subsequent loads without re-generation.
+// Produces word-level timings (proportional, aligned to audio duration) and
+// persists audio + timings to the ReadAlongTiming entity keyed by book+page+
+// voice, so subsequent plays read from cache without regeneration.
 
 const ALLOWED_VOICES = new Set(['river', 'honey', 'sunny', 'storm', 'spark']);
 const DEFAULT_VOICE = 'honey';
@@ -56,6 +57,34 @@ function estimateTimings(text, durationMs) {
   return { sentenceTimings, wordTimings };
 }
 
+// Convert second-based word timings to the ms-based {word, startMs, endMs}
+// shape stored in the ReadAlongTiming entity.
+function toMsTimings(wordTimings) {
+  return (wordTimings || []).map((w) => ({
+    word: String(w.word || ''),
+    startMs: Math.round((Number(w.start) || 0) * 1000),
+    endMs: Math.round((Number(w.end) || 0) * 1000),
+  }));
+}
+
+// Parse the stored ms-based timing_data back into second-based word timings.
+function parseWordTimings(json) {
+  let arr = null;
+  try {
+    arr = typeof json === 'string' ? JSON.parse(json) : json;
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(arr)) return null;
+  return arr
+    .map((x) => ({
+      word: String(x.word || ''),
+      start: (Number(x.startMs) || 0) / 1000,
+      end: (Number(x.endMs) || 0) / 1000,
+    }))
+    .filter((x) => Number.isFinite(x.start) && Number.isFinite(x.end));
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -68,14 +97,16 @@ export default async function (req) {
     }
 
     // (a) Entitlement gate — always enforced. Resolve bookId from the
-    // BookPage record when only bookPageId is provided, so the gate cannot
-    // be bypassed by omitting bookId.
+    // BookPage record when only bookPageId is passed, so the gate cannot be
+    // bypassed by omitting bookId.
     let bookId = body.bookId || null;
     const bookPageId = body.bookPageId || null;
+    let pageIndex = body.pageIndex != null ? Number(body.pageIndex) : null;
     let bookPage = null;
     if (bookPageId) {
       bookPage = await base44.asServiceRole.entities.BookPage.get(bookPageId).catch(() => null);
       if (bookPage && !bookId) bookId = bookPage.bookId;
+      if (bookPage && pageIndex == null) pageIndex = bookPage.pageNumber || null;
     }
     if (!bookId) {
       return Response.json({ error: 'bookId or bookPageId required' }, { status: 400 });
@@ -88,7 +119,7 @@ export default async function (req) {
     const voiceName = ALLOWED_VOICES.has(body.voiceName) ? body.voiceName : DEFAULT_VOICE;
     const language = body.language ? String(body.language) : undefined;
 
-    // (b) Cache key over text + voice + language
+    // (b) Cache key over text + voice + language (L1 in-memory).
     const cacheKey = await sha256Hex(`${text}|${voiceName}|${language || ''}`);
 
     let wasCached = false;
@@ -103,43 +134,86 @@ export default async function (req) {
       provider = memCached.provider;
       timings = memCached.timings || estimateTimings(text, durationMs);
     } else {
-      // L2: durable NarrationCache entity (survives cold starts, shared across
-      // all users — same text+voice = same audio, generated once forever).
-      let dbCached = null;
-      try {
-        const found = await base44.asServiceRole.entities.NarrationCache.filter({ cacheKey }, null, 1);
-        dbCached = found && found[0] ? found[0] : null;
-      } catch { /* entity read failure → generate fresh */ }
-
-      if (dbCached) {
-        wasCached = true;
-        audioUrl = dbCached.audioUrl;
-        durationMs = dbCached.durationMs || Math.round((text.length / 15) * 1000);
-        provider = dbCached.provider || 'generate_speech';
-        timings = estimateTimings(text, durationMs);
-      } else {
-        // Cache miss: generate fresh audio via TTS.
-        const tts = await base44.asServiceRole.integrations.Core.GenerateSpeech({
-          text,
-          voice: voiceName,
-          language_code: language,
-        });
-        audioUrl = tts.url;
-        durationMs = Math.round((text.length / 15) * 1000);
-        provider = 'generate_speech';
-        timings = estimateTimings(text, durationMs);
-
-        // Persist to L2 so future readers (and cold starts) reuse this audio.
+      // L2: ReadAlongTiming cache keyed by book+page+voice (audio + timings).
+      let timingRecord = null;
+      if (pageIndex != null) {
         try {
-          await base44.asServiceRole.entities.NarrationCache.create({
-            cacheKey,
-            audioUrl,
-            durationMs,
-            provider,
-            voiceName,
-            chars: text.length,
+          const found = await base44.asServiceRole.entities.ReadAlongTiming.filter(
+            { book_id: bookId, page_index: pageIndex, voice: voiceName },
+            null,
+            1
+          );
+          timingRecord = found && found[0] ? found[0] : null;
+        } catch { /* entity read failure → generate fresh */ }
+      }
+
+      if (timingRecord && timingRecord.audio_url) {
+        wasCached = true;
+        audioUrl = timingRecord.audio_url;
+        durationMs = timingRecord.audio_duration_ms || Math.round((text.length / 15) * 1000);
+        provider = 'generate_speech';
+        const cachedWords = parseWordTimings(timingRecord.timing_data);
+        // Re-estimate sentence timings from the text (proportional to duration)
+        // since only word timings are stored durably.
+        const sentenceTimings = estimateTimings(text, durationMs).sentenceTimings;
+        timings = {
+          sentenceTimings,
+          wordTimings: cachedWords && cachedWords.length ? cachedWords : estimateTimings(text, durationMs).wordTimings,
+        };
+      } else {
+        // L3: NarrationCache (audio only, keyed by text+voice — shared across
+        // all users/books so the same text+voice is generated once forever).
+        let dbCached = null;
+        try {
+          const found = await base44.asServiceRole.entities.NarrationCache.filter({ cacheKey }, null, 1);
+          dbCached = found && found[0] ? found[0] : null;
+        } catch { /* entity read failure → generate fresh */ }
+
+        if (dbCached) {
+          audioUrl = dbCached.audioUrl;
+          durationMs = dbCached.durationMs || Math.round((text.length / 15) * 1000);
+          provider = dbCached.provider || 'generate_speech';
+        } else {
+          // Cache miss: generate fresh audio via TTS.
+          const tts = await base44.asServiceRole.integrations.Core.GenerateSpeech({
+            text,
+            voice: voiceName,
+            language_code: language,
           });
-        } catch { /* duplicate-key race or write failure — non-fatal */ }
+          audioUrl = tts.url;
+          durationMs = Math.round((text.length / 15) * 1000);
+          provider = 'generate_speech';
+
+          // Persist audio to NarrationCache so future readers reuse it.
+          try {
+            await base44.asServiceRole.entities.NarrationCache.create({
+              cacheKey,
+              audioUrl,
+              durationMs,
+              provider,
+              voiceName,
+              chars: text.length,
+            });
+          } catch { /* duplicate-key race or write failure — non-fatal */ }
+        }
+
+        timings = estimateTimings(text, durationMs);
+
+        // Persist audio + timings to ReadAlongTiming (keyed by book+page+voice)
+        // so subsequent plays of this page read from cache without regen.
+        if (pageIndex != null) {
+          try {
+            await base44.asServiceRole.entities.ReadAlongTiming.create({
+              book_id: bookId,
+              page_index: pageIndex,
+              voice: voiceName,
+              audio_url: audioUrl,
+              audio_duration_ms: durationMs,
+              timing_data: JSON.stringify(toMsTimings(timings.wordTimings)),
+              source: 'estimated_proportional',
+            });
+          } catch { /* duplicate or write failure — non-fatal */ }
+        }
       }
 
       // Promote to L1.
@@ -150,21 +224,6 @@ export default async function (req) {
       cache.set(cacheKey, { audioUrl, durationMs, provider, chars: text.length, timings });
     }
 
-    // (c) Persist estimated timings to BookPage so they accumulate per page.
-    // Only write if the BookPage doesn't already have real timings (from intake).
-    // Access was already verified by the entitlement gate above.
-    if (bookPageId && bookPage && !bookPage.sentenceTimings) {
-      try {
-        await base44.asServiceRole.entities.BookPage.update(bookPageId, {
-          sentenceTimings: JSON.stringify(timings.sentenceTimings),
-          wordTimings: JSON.stringify(timings.wordTimings),
-          durationMs,
-        });
-      } catch {
-        // best-effort — don't fail the narration if BookPage update fails
-      }
-    }
-
     return Response.json({
       audioUrl,
       durationMs,
@@ -172,6 +231,7 @@ export default async function (req) {
       cacheKey,
       voice: voiceName,
       cached: wasCached,
+      pageIndex,
       sentenceTimings: timings.sentenceTimings,
       wordTimings: timings.wordTimings,
     });

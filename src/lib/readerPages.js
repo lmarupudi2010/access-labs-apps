@@ -136,6 +136,81 @@ export function buildPagesFromBookPages(pages, coverUrl) {
     });
 }
 
+// Compute the effective sentence + word timings for a page given the REAL
+// audio duration. Uses cached timings (rescaled to the true duration when
+// they drift >5%) when present, otherwise falls back to proportional pacing
+// distributed across the audio duration weighted by word length. This is the
+// single source of truth for karaoke highlighting during audio playback.
+export function computeEffectiveTimings(page, duration) {
+  if (!page || !Number.isFinite(duration) || duration <= 0) {
+    return { sentenceTimings: null, wordTimings: null };
+  }
+  const sentences = flatSentences(page);
+  if (!sentences.length) return { sentenceTimings: null, wordTimings: null };
+
+  // Word timings: cached (rescaled) or proportional fallback.
+  let wordTimings = null;
+  if (page.wordTimings && page.wordTimings.length) {
+    const lastEnd = page.wordTimings[page.wordTimings.length - 1].end;
+    if (lastEnd > 0 && Math.abs(lastEnd - duration) / Math.max(1, duration) > 0.05) {
+      const scale = duration / lastEnd;
+      wordTimings = page.wordTimings.map((w) => ({
+        ...w,
+        start: w.start * scale,
+        end: Math.min(duration, w.end * scale),
+      }));
+    } else {
+      wordTimings = page.wordTimings.slice();
+    }
+  } else {
+    const words = [];
+    let totalChars = 0;
+    for (const s of sentences) {
+      for (const w of s.split(/\s+/).filter(Boolean)) {
+        words.push({ word: w });
+        totalChars += Math.max(1, w.length);
+      }
+    }
+    if (words.length && totalChars > 0) {
+      let acc = 0;
+      wordTimings = words.map((w) => {
+        const start = (acc / totalChars) * duration;
+        acc += Math.max(1, w.word.length);
+        const end = (acc / totalChars) * duration;
+        return { word: w.word, start, end };
+      });
+    }
+  }
+
+  // Sentence timings: cached (rescaled) or proportional fallback.
+  let sentenceTimings = null;
+  const realSent = page.sentenceTimings && page.sentenceTimings.length ? page.sentenceTimings : null;
+  if (realSent) {
+    const lastEnd = realSent[realSent.length - 1].end;
+    if (lastEnd > 0 && Math.abs(lastEnd - duration) / Math.max(1, duration) > 0.05) {
+      const scale = duration / lastEnd;
+      sentenceTimings = realSent.map((s) => ({
+        ...s,
+        start: s.start * scale,
+        end: Math.min(duration, s.end * scale),
+      }));
+    } else {
+      sentenceTimings = realSent.slice();
+    }
+  } else {
+    const totalChars = sentences.reduce((a, s) => a + Math.max(1, s.trim().length), 0) || 1;
+    let acc = 0;
+    sentenceTimings = sentences.map((s) => {
+      const start = (acc / totalChars) * duration;
+      acc += Math.max(1, s.trim().length);
+      const end = (acc / totalChars) * duration;
+      return { text: s, start, end };
+    });
+  }
+
+  return { sentenceTimings, wordTimings };
+}
+
 // Flatten a page's sentences into a single list (for TTS narration order).
 export function flatSentences(page) {
   if (!page) return [];

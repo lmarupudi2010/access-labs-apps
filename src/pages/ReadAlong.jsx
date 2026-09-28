@@ -44,6 +44,22 @@ export default function ReadAlong() {
     let cancelled = false;
     setStatus("loading");
     (async () => {
+      // Offline path: if a downloaded copy exists, load it directly without
+      // a server entitlement check (access was verified at download time).
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        try {
+          const { getOfflineContent } = await import("@/lib/offlineLibrary");
+          const offlineContent = await getOfflineContent(bookId);
+          if (cancelled) return;
+          if (offlineContent) {
+            setBook(offlineContent.book || { id: bookId, title: "Offline book" });
+            setContent(offlineContent);
+            setStatus("ready");
+            return;
+          }
+        } catch {}
+      }
+      // Online path: verify access server-side.
       try {
         const res = await base44.functions.invoke("verifyBookAccess", { bookId });
         if (cancelled) return;

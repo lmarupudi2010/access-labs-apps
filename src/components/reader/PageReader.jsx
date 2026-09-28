@@ -37,6 +37,8 @@ import ReaderSettingsPanel from "@/components/reader/ReaderSettingsPanel";
 import QuizPanel from "@/components/reader/QuizPanel";
 import { getReaderTextStyles, isReducedMotion } from "@/lib/readerStyles";
 import { pageThemeName, getSceneTheme } from "@/lib/readerThemes";
+import { computeEffectiveTimings } from "@/lib/readerPages";
+import { getReadAlongTiming } from "@/lib/readAlongTiming";
 
 const SPEEDS = [
   { key: "slow", label: "Slow", rate: 0.75 },
@@ -91,6 +93,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const [browserVoices, setBrowserVoices] = useState([]);
   const [selectedVoiceURI, setSelectedVoiceURI] = useState("");
   const [showEndCard, setShowEndCard] = useState(false);
+  const [timingsReady, setTimingsReady] = useState(false);
 
   const audioRef = useRef(null);
   const canvasRef = useRef(null);
@@ -372,6 +375,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     activeSentenceRef.current = -1;
     activeWordRef.current = -1;
     estimatedTimingsRef.current = null;
+    setTimingsReady(false);
   }, [ttsSupported]);
 
   const highlightSentence = useCallback((si) => {
@@ -391,6 +395,43 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       if (el) el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest", inline: "nearest" });
     }
   }, []);
+
+  // Compute the effective sentence/word timings for the current page from the
+  // real audio duration: use cached timings (rescaled to the true duration) when
+  // present, otherwise fall back to proportional pacing weighted by word length.
+  const refreshEffectiveTimings = useCallback(() => {
+    const audio = audioRef.current;
+    const page = pagesRef.current[pageIndexRef.current];
+    if (!audio || !page) return;
+    const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    if (!duration) return;
+    const { sentenceTimings, wordTimings } = computeEffectiveTimings(page, duration);
+    estimatedTimingsRef.current = { pageIndex: pageIndexRef.current, sentenceTimings, wordTimings };
+    setTimingsReady(!!(wordTimings && wordTimings.length));
+  }, []);
+
+  // Fetch cached word timings for the current page when it has an audio source
+  // but no timings yet (e.g. pre-recorded narration without intake timings).
+  // Falls back to proportional pacing in onAudioLoadedMetadata when absent.
+  useEffect(() => {
+    const page = pages[pageIndex];
+    if (!page || !book?.id) return;
+    if (page.wordTimings && page.wordTimings.length) return;
+    const audioSrc = recordingTracks[page.pageNumber] || page.audioUrl || narrationAudioUrl;
+    if (!audioSrc) return;
+    let cancelled = false;
+    (async () => {
+      const cached = await getReadAlongTiming(book.id, page.pageNumber, narrationVoiceRef.current);
+      if (cancelled || !cached || !cached.wordTimings || !cached.wordTimings.length) return;
+      const idx = pagesRef.current.findIndex((p) => p.pageNumber === page.pageNumber);
+      if (idx < 0) return;
+      pagesRef.current[idx] = { ...pagesRef.current[idx], wordTimings: cached.wordTimings };
+      setPages([...pagesRef.current]);
+      if (idx === pageIndexRef.current) refreshEffectiveTimings();
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageIndex, pages, book?.id, narrationVoice, narrationAudioUrl, recordingTracks]);
 
   const completeBook = useCallback(() => {
     stopAll();
@@ -502,6 +543,17 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const fetchBackendNarration = useCallback(async (page) => {
     const text = flatSentences(page).join(" ").trim();
     if (!text) return null;
+    // Offline: read pre-cached narration from the offline library so karaoke
+    // audio + timings play without a network call.
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      try {
+        const { getOfflineNarration } = await import("@/lib/offlineLibrary");
+        const cached = await getOfflineNarration(bookIdRef.current, page.pageNumber, narrationVoiceRef.current);
+        if (cached && cached.audioUrl) {
+          return { audioUrl: cached.audioUrl, wordTimings: cached.wordTimings, sentenceTimings: cached.sentenceTimings };
+        }
+      } catch {}
+    }
     const fetchId = ++narrationFetchIdRef.current;
     setNarrationLoading(true);
     try {
@@ -510,20 +562,22 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         text,
         voiceName: narrationVoiceRef.current,
         bookPageId: page.bookPageId || null,
+        pageIndex: page.pageNumber || null,
       });
       if (fetchId !== narrationFetchIdRef.current) return null; // stale
       const data = res?.data || {};
       // If the backend returned timings, update the local page so highlighting
       // works immediately without a reload.
-      if (Array.isArray(data.sentenceTimings) && page.bookPageId) {
+      if (page.bookPageId && (Array.isArray(data.wordTimings) || Array.isArray(data.sentenceTimings))) {
         const idx = pagesRef.current.findIndex((p) => p.bookPageId === page.bookPageId);
         if (idx >= 0) {
           pagesRef.current[idx] = {
             ...pagesRef.current[idx],
-            sentenceTimings: data.sentenceTimings,
-            wordTimings: data.wordTimings || pagesRef.current[idx].wordTimings,
+            sentenceTimings: data.sentenceTimings && data.sentenceTimings.length ? data.sentenceTimings : pagesRef.current[idx].sentenceTimings,
+            wordTimings: data.wordTimings && data.wordTimings.length ? data.wordTimings : pagesRef.current[idx].wordTimings,
           };
           setPages([...pagesRef.current]);
+          if (idx === pageIndexRef.current) refreshEffectiveTimings();
         }
       }
       return data.audioUrl || null;
@@ -533,7 +587,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     } finally {
       if (fetchId === narrationFetchIdRef.current) setNarrationLoading(false);
     }
-  }, []);
+  }, [refreshEffectiveTimings]);
 
   const playCurrentPage = useCallback(
     (fromSentence = 0) => {
@@ -610,6 +664,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       setActiveWord(-1);
       activeWordRef.current = -1;
       estimatedTimingsRef.current = null;
+      setTimingsReady(false);
       setAudioFailed(false);
       if (userIdRef.current && pagesRef.current.length > 0) {
         saveProgress({
@@ -845,14 +900,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     const audio = audioRef.current;
     if (!audio) return;
     const t = audio.currentTime;
-    const page = pagesRef.current[pageIndexRef.current];
-    if (!page) return;
-    // Sentence highlighting: real per-page timings, or estimated timings
-    // derived from narration duration when no ReadAlong_Timing data exists.
-    const realSent = page.sentenceTimings && page.sentenceTimings.length ? page.sentenceTimings : null;
-    const estSent = estimatedTimingsRef.current && estimatedTimingsRef.current.pageIndex === pageIndexRef.current
-      ? estimatedTimingsRef.current.sentenceTimings : null;
-    const sentTimings = realSent || estSent;
+    const est = estimatedTimingsRef.current && estimatedTimingsRef.current.pageIndex === pageIndexRef.current
+      ? estimatedTimingsRef.current : null;
+    if (!est) return;
+    const sentTimings = est.sentenceTimings;
     if (sentTimings && sentTimings.length) {
       let si = -1;
       for (let i = 0; i < sentTimings.length; i++) {
@@ -862,11 +913,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       }
       if (si !== activeSentenceRef.current) highlightSentence(si);
     }
-    // Word highlighting: only when real per-word timings exist.
-    if (page.wordTimings && page.wordTimings.length) {
+    const wordTimings = est.wordTimings;
+    if (wordTimings && wordTimings.length) {
       let wi = -1;
-      for (let i = 0; i < page.wordTimings.length; i++) {
-        const w = page.wordTimings[i];
+      for (let i = 0; i < wordTimings.length; i++) {
+        const w = wordTimings[i];
         if (t >= w.start && t < w.end) { wi = i; break; }
         if (t >= w.end) wi = i;
       }
@@ -875,29 +926,16 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   };
 
   const onAudioLoadedMetadata = () => {
-    const audio = audioRef.current;
-    if (!audio || !Number.isFinite(audio.duration) || audio.duration === 0) return;
-    const page = pagesRef.current[pageIndexRef.current];
-    if (!page) return;
-    if (page.sentenceTimings && page.sentenceTimings.length) return; // real timings exist
-    const sentences = flatSentences(page);
-    if (!sentences.length) return;
-    const totalChars = sentences.reduce((a, s) => a + Math.max(1, s.trim().length), 0) || 1;
-    let acc = 0;
-    const est = sentences.map((s) => {
-      const start = (acc / totalChars) * audio.duration;
-      acc += Math.max(1, s.trim().length);
-      const end = (acc / totalChars) * audio.duration;
-      return { text: s, start, end };
-    });
-    estimatedTimingsRef.current = { pageIndex: pageIndexRef.current, sentenceTimings: est };
+    refreshEffectiveTimings();
   };
 
   const handleWordClick = (wi) => {
-    const page = pagesRef.current[pageIndexRef.current];
-    const w = page?.wordTimings?.[wi];
     const audio = audioRef.current;
-    if (!w || !audio || !audio.src) return;
+    if (!audio || !audio.src) return;
+    const est = estimatedTimingsRef.current && estimatedTimingsRef.current.pageIndex === pageIndexRef.current
+      ? estimatedTimingsRef.current : null;
+    const w = (est && est.wordTimings && est.wordTimings[wi]) || pagesRef.current[pageIndexRef.current]?.wordTimings?.[wi];
+    if (!w) return;
     const start = Math.max(0, Number(w.start) || 0);
     if (!Number.isFinite(start)) return;
     try { audio.currentTime = start; } catch {}
@@ -973,7 +1011,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const totalPages = pages.length;
   const progressPct = Math.round(((pageIndex + 1) / totalPages) * 100);
   const hasAudio = !!(recordingTracks[page?.pageNumber] || page?.audioUrl || narrationAudioUrl);
-  const hasWordTimings = !!(page?.wordTimings && page.wordTimings.length);
+  const hasWordTimings = timingsReady || !!(page?.wordTimings && page.wordTimings.length);
   const sceneThemeName = pageThemeName(page);
   const sceneTheme = getSceneTheme(sceneThemeName);
 

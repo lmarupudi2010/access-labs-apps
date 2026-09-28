@@ -65,6 +65,7 @@ import StorybookReader from './pages/StorybookReader';
 import ReadingSchedule from './pages/ReadingSchedule';
 import ParentDashboard from './pages/ParentDashboard';
 import ReadAlongLibrary from './pages/ReadAlongLibrary';
+import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -165,6 +166,7 @@ function App() {
         <QueryClientProvider client={queryClientInstance}>
           <Router>
             <ScrollToTop />
+            <OfflineIndicator />
             <AuthenticatedApp />
           </Router>
           <Toaster />

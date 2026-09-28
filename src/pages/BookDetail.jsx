@@ -16,6 +16,7 @@ import ShareButtons from "@/components/shared/ShareButtons";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
 import BookFinishButton from "@/components/progress/BookFinishButton";
 import ContinueReading from "@/components/reader/ContinueReading";
+import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import TagChips from "@/components/shared/TagChips";
 import { recordView } from "@/lib/recommendations";
 import { formatBookPrice } from "@/lib/money";
@@ -119,6 +120,7 @@ export default function BookDetail() {
                 <div className="mt-4">
                   <ContinueReading bookId={book.id} />
                 </div>
+                <OfflineBookButton book={book} />
                 <div className="mt-3">
                   <Link to={`/ReadingSchedule?bookId=${book.id}`} className="inline-flex items-center gap-1.5 text-primary font-semibold hover:underline">
                     <CalendarPlus className="w-4 h-4" /> Schedule a reading session

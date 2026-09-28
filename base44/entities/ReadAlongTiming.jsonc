@@ -1,0 +1,63 @@
+{
+  "name": "ReadAlongTiming",
+  "type": "object",
+  "properties": {
+    "book_id": {
+      "type": "string",
+      "description": "The Book this timing record belongs to"
+    },
+    "page_index": {
+      "type": "number",
+      "description": "The page number (1-based) within the book this timing covers"
+    },
+    "voice": {
+      "type": "string",
+      "default": "honey",
+      "description": "The narration voice this timing is keyed to (river/honey/sunny/storm/spark)"
+    },
+    "audio_url": {
+      "type": "string",
+      "description": "The generated narration audio URL for this book+page+voice"
+    },
+    "audio_duration_ms": {
+      "type": "number",
+      "description": "Estimated duration of the narration audio in milliseconds"
+    },
+    "timing_data": {
+      "type": "string",
+      "format": "long",
+      "description": "JSON array of {word, startMs, endMs} word-level timestamps in milliseconds"
+    },
+    "source": {
+      "type": "string",
+      "description": "How the timings were produced, e.g. estimated_proportional"
+    }
+  },
+  "required": [
+    "book_id",
+    "page_index",
+    "voice"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

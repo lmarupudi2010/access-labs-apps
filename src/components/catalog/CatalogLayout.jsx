@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { SlidersHorizontal, ChevronRight, X, Search } from "lucide-react";
+import { SlidersHorizontal, ChevronRight, X, Search, WifiOff } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { hasText } from "@/lib/homeUtils";
 import FilterSidebar, { PRICE_BANDS } from "@/components/catalog/FilterSidebar";
 import SortDropdown from "@/components/catalog/SortDropdown";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 
 const PAGE_SIZE = 12;
 
@@ -65,10 +66,13 @@ export default function CatalogLayout({
   const [searchQuery, setSearchQuery] = useState(
     () => new URLSearchParams(window.location.search).get("q") || ""
   );
+  const { offline } = useOnlineStatus();
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadFailed(false);
     base44.entities[entityName]
       .filter({ isPublished: true }, "sortOrder", 200)
       .then((rows) => {
@@ -81,6 +85,7 @@ export default function CatalogLayout({
         if (!cancelled) {
           setRecords([]);
           setLoading(false);
+          setLoadFailed(true);
         }
       });
     return () => {
@@ -244,6 +249,22 @@ export default function CatalogLayout({
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="h-72 rounded-2xl bg-muted animate-pulse" />
               ))}
+            </div>
+          ) : loadFailed && offline ? (
+            <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-muted text-muted-foreground mb-4">
+                <WifiOff className="w-7 h-7" strokeWidth={1.5} />
+              </div>
+              <p className="text-foreground font-bold text-lg">You&rsquo;re offline</p>
+              <p className="mt-1 text-muted-foreground max-w-sm mx-auto">
+                We can&rsquo;t reach the {sectionLabel.toLowerCase()} right now. Downloaded books still work — find them in your Library.
+              </p>
+              <Link
+                to="/Library"
+                className="mt-5 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+              >
+                Go to Library
+              </Link>
             </div>
           ) : shown.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">

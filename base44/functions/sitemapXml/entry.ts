@@ -36,7 +36,11 @@ function urlEntry(origin: string, path: string, lastmod?: string): string {
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const origin = new URL(req.url).origin;
+    // Absolute URLs are required in a sitemap. Prefer the host the request
+    // actually arrived on (works on a connected custom domain), ignoring the
+    // internal dispatcher host, and fall back to the published app domain.
+    const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
+    const origin = host && !host.includes("workers.dev") ? `https://${host}` : "https://safe-haven-labs.base44.app";
 
     const [books, series, printables, guides] = await Promise.all([
       base44.asServiceRole.entities.Book.filter({ isPublished: true }, "-updated_date", 1000).catch(() => []),

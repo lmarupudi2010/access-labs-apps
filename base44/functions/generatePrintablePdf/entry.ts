@@ -24,8 +24,9 @@ export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
     const url = new URL(req.url);
-    const id = cleanLine(url.searchParams.get("id"), 64);
-    const grantKey = cleanLine(url.searchParams.get("k"), 64);
+    const body = await req.json().catch(() => ({} as any));
+    const id = cleanLine(url.searchParams.get("id") || (body && body.id), 64);
+    const grantKey = cleanLine(url.searchParams.get("k") || (body && body.k), 64);
 
     if (!(await allowRequest(base44, req, { prefix: "printable_pdf", windowMs: 10 * 60 * 1000, max: 30 }))) {
       return Response.json({ error: "Too many requests. Please try again shortly." }, { status: 429 });

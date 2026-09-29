@@ -62,14 +62,15 @@ export default async function (req: Request): Promise<Response> {
       const printable = rows && rows[0];
       if (printable) {
         const uploaded = cleanLine(printable.pdf_file, 500);
-        const origin = new URL(req.url).origin;
         let fileUrl = uploaded;
         if (!uploaded) {
+          // Relative link: resolved against the site the visitor is already on,
+          // so it works on the base44 domain and on any custom domain.
           const hash = await emailHash(email);
           await createGrant(base44, printable.id, hash);
-          fileUrl = `${origin}/functions/generatePrintablePdf?id=${encodeURIComponent(
-            printable.id
-          )}&k=${encodeURIComponent(hash)}`;
+          fileUrl = `/functions/generatePrintablePdf?id=${encodeURIComponent(printable.id)}&k=${encodeURIComponent(
+            hash
+          )}`;
         }
         weekly = {
           id: printable.id,

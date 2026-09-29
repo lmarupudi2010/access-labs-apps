@@ -3,22 +3,19 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
-  Play,
-  Pause,
   RotateCcw,
   Repeat,
   Volume2,
   VolumeX,
   X,
   BookOpen,
-  Sparkles,
   Settings,
 } from "lucide-react";
-import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import {
   buildPagesFromStory,
   buildPagesFromBookPages,
+  buildTranslationPages,
   flatSentences,
   isUrl,
 } from "@/lib/readerPages";
@@ -34,6 +31,8 @@ import { listRecordings, getRecordingPlayback } from "@/lib/userRecordings";
 import RecordingPicker from "@/components/reader/RecordingPicker";
 import RecordingStudio from "@/components/reader/RecordingStudio";
 import ReaderSettingsPanel from "@/components/reader/ReaderSettingsPanel";
+import SpreadPage from "@/components/reader/SpreadPage";
+import ReadToMeButton from "@/components/reader/ReadToMeButton";
 import QuizPanel from "@/components/reader/QuizPanel";
 import { getReaderTextStyles, isReducedMotion } from "@/lib/readerStyles";
 import { pageThemeName, getSceneTheme } from "@/lib/readerThemes";
@@ -97,6 +96,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const [selectedVoiceURI, setSelectedVoiceURI] = useState("");
   const [showEndCard, setShowEndCard] = useState(false);
   const [timingsReady, setTimingsReady] = useState(false);
+  // Active CSS 3D page-turn: { from, dir } while a spread is flipping.
+  const [flip, setFlip] = useState(null);
 
   const audioRef = useRef(null);
   const canvasRef = useRef(null);
@@ -131,6 +132,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const wordOffsetsRef = useRef([]);
   const fullTextRef = useRef("");
   const selectedVoiceURIRef = useRef("");
+  const flipTimerRef = useRef(null);
+  const touchStartRef = useRef(null);
+  const pdfSignedUrlRef = useRef(pdfSignedUrl);
+  const navRef = useRef({ next: () => {}, prev: () => {}, play: () => {} });
 
   const ttsSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
@@ -178,7 +183,12 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
             html = "";
           }
         }
-        built = buildPagesFromStory(html, cover);
+        // Spread the translation over the source book's spreads so the flip
+        // navigation and per-spread art stay in step in any language.
+        const sourcePages = rawPages.length > 0 ? buildPagesFromBookPages(rawPages, cover) : [];
+        built = sourcePages.length > 0
+          ? buildTranslationPages(html, sourcePages)
+          : buildPagesFromStory(html, cover);
       } else if (rawPages.length > 0) {
         built = buildPagesFromBookPages(rawPages, cover);
       } else {
@@ -247,6 +257,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   useEffect(() => { backgroundTintRef.current = backgroundTint; }, [backgroundTint]);
   useEffect(() => { reducedMotionRef.current = reducedMotionPref; }, [reducedMotionPref]);
   useEffect(() => { languageRef.current = language; }, [language]);
+  useEffect(() => { pdfSignedUrlRef.current = pdfSignedUrl; }, [pdfSignedUrl]);
 
   // Persist reader preferences (voice, auto-read, rate) for logged-in users.
   const persistPreference = useCallback((overrides = {}) => {
@@ -684,6 +695,23 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     (next, { keepPlaying = false } = {}) => {
       stopAll();
       const clamped = Math.max(0, Math.min(next, (pagesRef.current.length || 1) - 1));
+      const from = pageIndexRef.current;
+      // One spread at a time, using the art-book flip engine's CSS 3D
+      // page-turn: the outgoing spread rotates away (rotateY) over the
+      // incoming one. Skipped for reduced motion, and for PDF books whose live
+      // canvas cannot be duplicated into the outgoing layer (those cut).
+      if (
+        clamped !== from &&
+        !isReducedMotion(reducedMotionRef.current) &&
+        !pdfSignedUrlRef.current
+      ) {
+        setFlip({ from, dir: clamped > from ? "fwd" : "bwd" });
+        if (flipTimerRef.current) clearTimeout(flipTimerRef.current);
+        flipTimerRef.current = setTimeout(() => {
+          setFlip(null);
+          flipTimerRef.current = null;
+        }, 620);
+      }
       pageIndexRef.current = clamped;
       setPageIndex(clamped);
       setActiveSentence(-1);
@@ -713,6 +741,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   useEffect(() => {
     return () => {
       if (ttsSupported) window.speechSynthesis.cancel();
+      if (flipTimerRef.current) clearTimeout(flipTimerRef.current);
       if (pdfRenderTaskRef.current) { try { pdfRenderTaskRef.current.cancel(); } catch {} }
       if (pdfDocRef.current) { try { pdfDocRef.current.destroy(); } catch {} }
     };
@@ -731,20 +760,25 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     };
   }, [backgroundTint, reducedMotionPref]);
 
-  // Keyboard navigation.
+  // Keep the latest navigation handlers in a ref so the key listener below
+  // always turns the spread that is actually on screen (never a stale page).
+  useEffect(() => {
+    navRef.current = { next: handleNext, prev: handlePrev, play: handlePlayPause };
+  });
+
+  // Keyboard navigation — ArrowLeft / ArrowRight turn one spread at a time.
   useEffect(() => {
     const onKey = (e) => {
       if (completed) return;
       const tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA") return;
-      if (e.key === "ArrowRight") { e.preventDefault(); handleNext(); }
-      else if (e.key === "ArrowLeft") { e.preventDefault(); handlePrev(); }
-      else if (e.key === " " && mode === "readToMe") { e.preventDefault(); handlePlayPause(); }
+      if (e.key === "ArrowRight") { e.preventDefault(); navRef.current.next(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); navRef.current.prev(); }
+      else if (e.key === " " && mode === "readToMe") { e.preventDefault(); navRef.current.play(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [completed, isPlaying, isPaused, mode]);
+  }, [completed, mode]);
 
   const handlePlayPause = () => {
     const usingAudio = !!(audioRef.current && (pagesRef.current[pageIndex]?.audioUrl || narrationAudioUrlRef.current));
@@ -1044,6 +1078,51 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const hasWordTimings = timingsReady || !!(page?.wordTimings && page.wordTimings.length);
   const sceneThemeName = pageThemeName(page);
   const sceneTheme = getSceneTheme(sceneThemeName);
+  const textStyles = getReaderTextStyles({ dyslexiaFont, fontSize, lineSpacing, backgroundTint });
+  const outgoingPage = flip ? pages[flip.from] : null;
+  const showNarrationControls = mode === "readToMe" || isPlaying || isPaused;
+  // Left page of a PDF-imported book: the live source page rendered by pdf.js.
+  const pdfMedia = pdfSignedUrl ? (
+    <div className="w-full h-full flex items-center justify-center">
+      {pdfLoading ? (
+        <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
+      ) : pdfError ? (
+        <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
+      ) : (
+        <canvas ref={canvasRef} className="w-full h-auto" />
+      )}
+    </div>
+  ) : null;
+  const pageNotice = (
+    <>
+      {audioFailed && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Audio for this page isn't available right now, but you can still read along.
+        </p>
+      )}
+      {!ttsSupported && !hasAudio && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Audio read-aloud isn't supported in this browser, but you can read the page yourself.
+        </p>
+      )}
+    </>
+  );
+  // Swipe left/right to turn one spread at a time (touch devices).
+  const onTouchStart = (e) => {
+    const t = e.touches && e.touches[0];
+    if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+  const onTouchEnd = (e) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+    if (dx < 0) handleNext();
+    else handlePrev();
+  };
 
   // Pre-compute flat sentence + word spans for the current page.
   let flatSi = 0;
@@ -1129,64 +1208,54 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               <CompletionScreen book={book} earnedBadges={earnedBadges} onReadAgain={readAgain} onTryQuiz={() => setShowQuiz(true)} />
             )
           ) : (
-            <div key={pageIndex} className="rs-page-enter">
-              <div className="grid md:grid-cols-2 gap-6 md:gap-10 items-center">
-                {pdfSignedUrl ? (
-                  <div className="rounded-2xl overflow-hidden bg-white/50 soft-shadow flex items-center justify-center min-h-[280px]">
-                    {pdfLoading ? (
-                      <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-                    ) : pdfError ? (
-                      <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
-                    ) : (
-                      <canvas ref={canvasRef} className="w-full h-auto" />
-                    )}
-                  </div>
-                ) : (
-                  <div className="rounded-2xl overflow-hidden bg-white/50 soft-shadow aspect-[4/3] flex items-center justify-center">
-                    {page.illustrationUrl ? (
-                      <Image
-                        src={page.illustrationUrl}
-                        alt={`${book?.title || "Story"} — page ${pageIndex + 1}`}
-                        className="w-full h-full"
-                        fittingType="fit"
-                      />
-                    ) : (
-                      <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
-                    )}
-                  </div>
-                )}
+            <div className="rs-page-enter">
+              <div
+                className="spread-stage"
+                onTouchStart={onTouchStart}
+                onTouchEnd={onTouchEnd}
+              >
+                {/* Incoming spread — rendered first so karaoke queries always
+                    find the visible page's spans during a turn. */}
                 <div
-                  className="rounded-2xl"
-                  style={{
-                    border: `4px solid ${sceneTheme.border}`,
-                    outline: `1px solid ${sceneTheme.border}`,
-                    outlineOffset: "6px",
-                    background: "rgba(255, 255, 255, 0.6)",
-                    backdropFilter: "blur(6px)",
-                    padding: "1.5rem",
-                  }}
+                  key={`cur-${pageIndex}`}
+                  className={`spread-layer ${flip && flip.dir === "bwd" ? "flip-in" : ""}`}
                 >
-                  <div {...getReaderTextStyles({ dyslexiaFont, fontSize, lineSpacing, backgroundTint })}>
-                    {renderedParagraphs}
-                    {renderedParagraphs.length === 0 && (
-                      <div className="flex items-center justify-center py-10 text-muted-foreground/40">
-                        <Sparkles className="w-6 h-6" />
-                      </div>
-                    )}
-                    {audioFailed && (
-                      <p className="mt-4 text-sm text-muted-foreground">
-                        Audio for this page isn't available right now, but you can
-                        still read along.
-                      </p>
-                    )}
-                    {!ttsSupported && !hasAudio && (
-                      <p className="mt-4 text-sm text-muted-foreground">
-                        Audio read-aloud isn't supported in this browser, but you
-                        can read the page yourself.
-                      </p>
-                    )}
+                  <SpreadPage
+                    page={page}
+                    pageIndex={pageIndex}
+                    media={pdfMedia}
+                    theme={sceneTheme}
+                    textStyles={textStyles}
+                    activeSentence={activeSentence}
+                    activeWord={activeWord}
+                    onWordClick={handleWordClick}
+                    hasWordTimings={hasWordTimings}
+                    notice={pageNotice}
+                  />
+                  <div className="mt-6 flex justify-center">
+                    <ReadToMeButton
+                      onClick={handlePlayPause}
+                      isPlaying={isPlaying}
+                      isPaused={isPaused}
+                      loading={narrationLoading}
+                    />
                   </div>
                 </div>
+                {/* Outgoing spread, rotating away above the incoming one. */}
+                {outgoingPage && flip && (
+                  <div
+                    key={`out-${flip.from}`}
+                    className={`spread-layer ${flip.dir === "fwd" ? "flip-out" : ""}`}
+                    aria-hidden="true"
+                  >
+                    <SpreadPage
+                      page={outgoingPage}
+                      pageIndex={flip.from}
+                      theme={getSceneTheme(pageThemeName(outgoingPage))}
+                      textStyles={textStyles}
+                    />
+                  </div>
+                )}
               </div>
               {/* Circled page number */}
               <div className="flex justify-center pt-8">
@@ -1224,16 +1293,6 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
-            {mode === "readToMe" && (
-              <button
-                type="button"
-                onClick={handlePlayPause}
-                aria-label={isPlaying ? "Pause narration" : isPaused ? "Resume narration" : "Play narration"}
-                className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-              >
-                {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
-              </button>
-            )}
             <button
               type="button"
               onClick={handleNext}
@@ -1242,7 +1301,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
             >
               <ChevronRight className="w-6 h-6" />
             </button>
-            {mode === "readToMe" && (
+            {showNarrationControls && (
               <>
                 <button
                   type="button"

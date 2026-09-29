@@ -2,9 +2,9 @@ import React from "react";
 import { BookOpen, Headphones, Eye } from "lucide-react";
 import { Image } from "@/components/ui/image";
 
-// Start/cover screen shown before reading begins. Offers two mode buttons
-// matching the read-along sample: "Read to Me" (narrated with Web Speech API)
-// and "Read by Myself" (self-read, no narration).
+// Start/cover screen shown before reading begins. Offers two mode buttons:
+// "READ TO ME" (narrated page by page) and "Read by Myself" (self-read,
+// narration off until the reader asks for it).
 export default function ReaderStartScreen({ book, pageCount, onModeSelect }) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-8">
@@ -30,7 +30,7 @@ export default function ReaderStartScreen({ book, pageCount, onModeSelect }) {
             onClick={() => onModeSelect("readToMe")}
             className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-primary text-primary-foreground font-bold text-lg hover:bg-primary/90 transition-colors soft-shadow"
           >
-            <Headphones className="w-6 h-6" /> Read to Me
+            <Headphones className="w-6 h-6" /> READ TO ME
           </button>
           <button
             type="button"

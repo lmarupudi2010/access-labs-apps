@@ -27,9 +27,14 @@ export function extractParagraphs(html) {
 }
 
 // Split a paragraph's text into sentences, keeping punctuation.
+// Trailing closing marks + whitespace are consumed after a terminator.
+// Leaving closing guillemets out of that set meant any sentence closed with
+// e.g. Spanish "…?»" failed to match and vanished silently, losing text from
+// the page and from the narration. Opening marks («, ¿, ¡, ") are left
+// untouched so the next sentence still opens with them.
 export function splitSentences(text) {
   if (!text) return [];
-  const parts = text.match(/[^.!?…]+[.!?…]+(?:["'”’)\s]+|$)|[^.!?…]+$/g) || [];
+  const parts = text.match(/[^.!?…]+[.!?…]+(?:["'”’»›)\]}\s]+|$)|[^.!?…]+$/g) || [];
   return parts.map((s) => s.trim()).filter(Boolean);
 }
 
@@ -57,6 +62,9 @@ export function buildPagesFromStory(storyHtml, coverUrl, perPage = 5) {
   return groupPages(paragraphs, perPage).map((pg, i) => ({
     pageNumber: i + 1,
     illustrationUrl: coverUrl || null,
+    // Pages built from a plain story blob have no per-page art of their own —
+    // the spread reader must not pair them with the cover (mismatched image).
+    ownIllustrationUrl: null,
     audioUrl: null,
     paragraphs: pg,
     sentenceTimings: null,
@@ -128,12 +136,63 @@ export function buildPagesFromBookPages(pages, coverUrl) {
         bookPageId: p.id || null,
         pageNumber: p.pageNumber || i + 1,
         illustrationUrl: p.illustrationUrl || coverUrl || null,
+        // The page's own art (never the cover fallback) — the spread reader
+        // pairs this with the page's text so image and text always match.
+        ownIllustrationUrl: p.illustrationUrl || null,
         audioUrl: p.narrationUrl || null,
         paragraphs,
         sentenceTimings: timings.sentenceTimings,
         wordTimings: timings.wordTimings,
       };
     });
+}
+
+// Translation path: spread a translated story across the same spreads as the
+// source book, so flip navigation (and per-spread illustration pairing) stays
+// in step in any language. Every translated sentence appears exactly once and
+// in order — only the page boundaries are decided here, weighted by how much
+// text each source spread carries. Audio is intentionally left empty so the
+// locale's own voice narrates it.
+export function buildTranslationPages(translationHtml, sourcePages) {
+  const sentences = [];
+  paragraphsToSentences(extractParagraphs(translationHtml)).forEach((p) => {
+    (p.sentences || []).forEach((s) => sentences.push(s));
+  });
+  if (sentences.length === 0) return [];
+  const source = (sourcePages || []).filter(Boolean);
+  if (source.length === 0) return [];
+
+  const weights = source.map((p) => {
+    const text = (p.paragraphs || [])
+      .map((pp) => (pp.sentences || []).join(" "))
+      .join(" ")
+      .trim();
+    return Math.max(1, text.length);
+  });
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+
+  let cursor = 0;
+  let accumulated = 0;
+  return source.map((src, k) => {
+    accumulated += weights[k];
+    const end =
+      k === source.length - 1
+        ? sentences.length
+        : Math.round((accumulated / totalWeight) * sentences.length);
+    const take = sentences.slice(cursor, Math.max(cursor, end));
+    cursor = Math.max(cursor, end);
+    const text = take.join(" ").trim();
+    return {
+      bookPageId: src.bookPageId || null,
+      pageNumber: src.pageNumber || k + 1,
+      illustrationUrl: src.ownIllustrationUrl || null,
+      ownIllustrationUrl: src.ownIllustrationUrl || null,
+      audioUrl: null,
+      paragraphs: text ? [{ html: `<p>${text}</p>`, text, sentences: take }] : [],
+      sentenceTimings: null,
+      wordTimings: null,
+    };
+  });
 }
 
 // Compute the effective sentence + word timings for a page given the REAL

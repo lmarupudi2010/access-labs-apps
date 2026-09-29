@@ -4,7 +4,8 @@ import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
 
 // Automated Drive storybook PDF watcher. Triggered by the Google Drive
 // connector "changes" webhook (via the Drive Intake Watcher workflow) or by an
-// admin manual button. Scans the Storybook_PDFs_Upload folder for new PDF
+// admin manual button. Authorization: an authenticated admin identity is
+// required (shared/functionAuth.ts) — request headers cannot authorize this. Scans the Storybook_PDFs_Upload folder for new PDF
 // files and imports each one into the shared storybook catalog:
 //   - Exports the PDF text via the Drive API (text/plain export, split on \f
 //     form-feed to get per-page text — no server-side canvas needed).

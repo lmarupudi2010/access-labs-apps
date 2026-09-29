@@ -6,9 +6,22 @@
 // so re-running never duplicates records. Flip-reader chunks (0/-1/-2) untouched.
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.49";
+import { isSafeExternalUrl } from "../../shared/ssrfGuard.ts";
 
 export default async function (req: Request): Promise<Response> {
   const base44 = createClientFromRequest(req);
+
+  // Admin-only maintenance import. This function fetches a caller-supplied URL
+  // from inside the runtime, so an anonymous or non-admin caller must never
+  // reach the fetch below.
+  const user = await base44.auth.me().catch(() => null);
+  if (!user || user.role !== "admin") {
+    return new Response(
+      JSON.stringify({ error: "Forbidden — admin only" }),
+      { status: 403, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
   let body: { bookId?: string; pagesUrl?: string } = {};
   try { body = await req.json(); } catch { /* ignore */ }
 
@@ -17,6 +30,14 @@ export default async function (req: Request): Promise<Response> {
   if (!bookId || !pagesUrl) {
     return new Response(
       JSON.stringify({ error: "bookId and pagesUrl are required" }),
+      { status: 400, headers: { "Content-Type": "application/json" } }
+    );
+  }
+
+  // Reject private/loopback/link-local/cloud-metadata targets before fetching.
+  if (!isSafeExternalUrl(pagesUrl)) {
+    return new Response(
+      JSON.stringify({ error: "pagesUrl must be a public http(s) URL" }),
       { status: 400, headers: { "Content-Type": "application/json" } }
     );
   }

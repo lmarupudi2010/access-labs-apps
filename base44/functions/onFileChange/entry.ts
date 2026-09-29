@@ -9,6 +9,7 @@ import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
 // Invoked by the "Intake File Change Sync" workflow. Reconciles
 // Version-mismatch QA_Issues against the Books version fields, then recomputes
 // the book's blocking_issues / approval_ready / missing_files. Idempotent.
+// Authorization: an authenticated admin identity is required (shared/functionAuth.ts).
 
 export default async function (req) {
   try {

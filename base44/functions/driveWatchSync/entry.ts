@@ -10,8 +10,8 @@ import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
 // Books_Upload_Ready root and ingest any NEW complete, valid package (all six
 // subfolders present, all required files present, versions match) that has
 // not already been ingested for its version. Partial / already-ingested
-// packages are skipped. The platform authenticates the workflow→function call,
-// so there is no user context; all work runs as the service role.
+// packages are skipped. Authorization: the platform's workflow call resolves an
+// admin identity, which the handler verifies; all work runs as the service role.
 
 export default async function (req) {
   try {

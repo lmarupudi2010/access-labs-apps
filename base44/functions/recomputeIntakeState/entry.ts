@@ -5,6 +5,7 @@ import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
 // Entity-triggered recompute (rules 3 + 4). Invoked by the "Intake QA Issue
 // Recompute" workflow on QA_Issues create/update/delete, and callable directly
 // by admins. Idempotent: only updates the Books record.
+// Authorization: an authenticated admin identity is required (shared/functionAuth.ts).
 
 export default async function (req) {
   try {

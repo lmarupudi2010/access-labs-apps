@@ -7,11 +7,17 @@ import { Image } from "@/components/ui/image";
 // fetched via the getBookSpreads backend function with manually curated
 // galleryImages from the Book entity. Click any spread to view it full size
 // alongside its page text.
+// Extracts plain text from a page's rich HTML. Parsing happens in an inert
+// DOMParser document, never via innerHTML on the live document, so markup such
+// as <img src=x onerror=...> cannot load resources or run scripts here.
 const plainText = (html) => {
   if (!html) return "";
-  const el = document.createElement("div");
-  el.innerHTML = String(html);
-  return (el.textContent || "").replace(/\s+/g, " ").trim();
+  try {
+    const doc = new DOMParser().parseFromString(String(html), "text/html");
+    return (doc.body?.textContent || "").replace(/\s+/g, " ").trim();
+  } catch {
+    return String(html).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  }
 };
 
 export default function BookSpreadGallery({ bookId, bookTitle, galleryImages }) {

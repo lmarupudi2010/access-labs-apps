@@ -1,8 +1,10 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { checkBookAccess } from '../../shared/entitlements.ts';
+import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
 // Full audio contract for the Read-Along Companion's narration.
-// Entitlement-gated, voice-honoring, clamped, capped, cached.
+// Requires a signed-in caller (TTS is a paid integration), rate-limited per
+// identity, entitlement-gated, voice-honoring, clamped, capped, cached.
 // Produces word-level timings (proportional, aligned to audio duration) and
 // persists audio + timings to the ReadAlongTiming entity keyed by book+page+
 // voice, so subsequent plays read from cache without regeneration.
@@ -15,23 +17,11 @@ const MAX_TEXT_CHARS = 3000;
 const cache = new Map();
 const CACHE_MAX = 200;
 
-// Per-caller rate limit (in-memory, warm invocations only). Caps scripted
-// credit drain: narration text is server-resolved and cached, so legitimate
-// reading stays well under the limit.
+// Per-identity rate limit window/cap (enforced by the shared
+// checkCallerRateLimit helper). Caps scripted credit drain: narration text is
+// server-resolved and cached, so legitimate reading stays well under the limit.
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
 const RATE_LIMIT_MAX = 30;
-const rateBuckets = new Map();
-
-function checkRateLimit(callerKey) {
-  const now = Date.now();
-  const bucket = rateBuckets.get(callerKey);
-  if (!bucket || now - bucket.windowStart > RATE_LIMIT_WINDOW_MS) {
-    rateBuckets.set(callerKey, { windowStart: now, count: 1 });
-    return true;
-  }
-  bucket.count += 1;
-  return bucket.count <= RATE_LIMIT_MAX;
-}
 
 // Derive plain narration text from a BookPage's rich (HTML) pageText.
 function stripHtml(html) {
@@ -130,11 +120,13 @@ export default async function (req) {
     const user = await base44.auth.me().catch(() => null);
     const body = await req.json().catch(() => ({}));
 
-    // Per-caller rate limit (defense against scripted credit drain). Text is
-    // server-resolved and cached, so legitimate reading stays under the cap.
-    const rawIp = (req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'anon').split(',')[0].trim();
-    const callerKey = user?.id || rawIp;
-    if (!checkRateLimit(callerKey)) {
+    // AI narration is a paid integration: require a signed-in caller, then cap
+    // each identity. The bucket key is the authenticated user id — never a
+    // forwarding header, which a script can rotate to reset its own bucket.
+    if (!user) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (!checkCallerRateLimit(user.id, { prefix: 'narration', windowMs: RATE_LIMIT_WINDOW_MS, max: RATE_LIMIT_MAX })) {
       return Response.json({ error: 'rate_limited' }, { status: 429 });
     }
 

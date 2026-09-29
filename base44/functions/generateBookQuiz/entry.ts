@@ -1,9 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { checkBookAccess } from '../../shared/entitlements.ts';
+import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
 // Generates 3-5 multiple-choice comprehension questions from a book's story
-// text using InvokeLLM. Entitlement-gated: the caller must have access to the
-// book. Returns structured JSON (questions array) ready for the reader quiz UI.
+// text using InvokeLLM. Requires a signed-in caller (AI generation is a paid
+// integration, so anonymous callers must not be able to script it) and is
+// entitlement-gated: the caller must have access to the book. Returns
+// structured JSON (questions array) ready for the reader quiz UI.
 
 const MAX_PAGES = 200;
 const MAX_TEXT_CHARS = 12000;
@@ -12,6 +15,15 @@ export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch(() => null);
+    if (!user) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    // Absolute per-identity quota, keyed on the authenticated user id (never a
+    // client-supplied header) so anonymous callers cannot drain LLM credits.
+    if (!checkCallerRateLimit(user.id, { prefix: 'quiz', windowMs: 5 * 60 * 1000, max: 20 })) {
+      return Response.json({ error: 'rate_limited' }, { status: 429 });
+    }
+
     const body = await req.json().catch(() => ({}));
     const bookId = body.bookId;
 

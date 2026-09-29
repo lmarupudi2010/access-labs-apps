@@ -3,7 +3,8 @@ import { isPlatformAuthorized } from "../../shared/functionAuth.ts";
 
 // Reverts a temporary book unlock by deleting all BookEntitlement records
 // tagged with the given purchaseId. Called by a one-time scheduled workflow
-// (platform-authenticated) or manually by an admin.
+// or manually by an admin. Authorization: an authenticated admin identity is
+// required (shared/functionAuth.ts) — request headers cannot authorize this.
 // - { tag: "temp_unlock_20260927" } → deletes all entitlements with that purchaseId.
 
 export default async function (req) {

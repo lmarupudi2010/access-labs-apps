@@ -1,8 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { isPlatformAuthorized } from "../../shared/functionAuth.ts";
 
-// Sends a weekly reading digest email. Called by a scheduled workflow
-// (platform-authenticated) or manually by an admin.
+// Sends a weekly reading digest email. Called by a scheduled workflow or
+// manually by an admin. Authorization: an authenticated admin identity is
+// required (shared/functionAuth.ts) — request headers cannot authorize this.
 // - { userId: "all" } or {} → sends to every user with an email.
 // - { userId: "<id>" } → sends to a single user.
 

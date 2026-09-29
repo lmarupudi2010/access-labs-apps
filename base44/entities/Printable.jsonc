@@ -63,25 +63,7 @@
     },
     "pdf_file": {
       "type": "string",
-      "description": "Uploaded PDF file URL. When empty, the printable is generated as a PDF on demand from its title, description and layout."
-    },
-    "pdf_layout": {
-      "type": "string",
-      "enum": [
-        "lines",
-        "boxes",
-        "contacts",
-        "cards"
-      ],
-      "default": "lines",
-      "description": "Blank layout used when generating the printable PDF: ruled lines, prompt boxes, a contacts table, or note cards"
-    },
-    "pdf_prompts": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "Short prompts printed inside each box of the 'boxes' layout (up to five)"
+      "description": "Uploaded PDF file URL for the printable"
     },
     "related_book": {
       "type": "string",
@@ -90,7 +72,7 @@
     "is_weekly_free": {
       "type": "boolean",
       "default": false,
-      "description": "True for the printable currently offered free this week to email subscribers (the one email-gated download)"
+      "description": "True for the printable currently offered free this week to email subscribers"
     },
     "download_count": {
       "type": "number",

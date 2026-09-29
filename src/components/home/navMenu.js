@@ -32,10 +32,8 @@ export const navGroups = [
   {
     label: "Learn",
     links: [
-      { label: "Guides", to: "/guides" },
-      { label: "Family Safety Corner", to: "/safety" },
       { label: "Blogs", to: "/Blogs" },
-      { label: "About & Trust", to: "/About" },
+      { label: "About Author", to: "/About" },
       { label: "Contact", to: "/Contact" },
     ],
   },

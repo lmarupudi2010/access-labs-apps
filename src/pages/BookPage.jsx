@@ -12,7 +12,6 @@ import RelatedPrintables from "@/components/books/RelatedPrintables";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks, themeTags } from "@/lib/bookFilters";
-import { bookJsonLd, usePageMeta } from "@/lib/seo";
 
 // Public book page at /books/{slug} (falls back to the record id). Read-along
 // access itself stays gated server-side by the existing reader flow.
@@ -61,17 +60,6 @@ export default function BookPage() {
   const tags = book ? themeTags(book) : [];
   const description = book ? book.long_description || book.description || "" : "";
 
-  // Unique title/description, Open Graph image from the cover and a schema.org
-  // Book record (author, age range, Amazon offer).
-  usePageMeta({
-    title: book?.title,
-    description: book?.short_description || book?.description,
-    image: book?.coverImageUrl,
-    type: "book",
-    path: book ? `/books/${book.slug || book.id}` : undefined,
-    jsonLd: book ? bookJsonLd(book, `${window.location.origin}/books/${book.slug || book.id}`) : null,
-  });
-
   return (
     <PageShell setting={setting}>
       <article className="container-pad mx-auto max-w-pad py-10">
@@ -109,19 +97,10 @@ export default function BookPage() {
 
             <RelatedPrintables bookId={book.id} />
 
-            {hasText(book.series) && (
-              <Link
-                to={`/series/${book.series}`}
-                className="mt-12 inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-card border border-border font-semibold hover:border-primary/40 transition-colors"
-              >
-                View the whole series
-              </Link>
-            )}
-
             <BookRail
               title="More from this series"
               books={seriesBooks}
-              viewAllTo={book.series ? `/series/${book.series}` : null}
+              viewAllTo={book.series ? `/books?series=${encodeURIComponent(book.series)}` : null}
             />
 
             <BookRail

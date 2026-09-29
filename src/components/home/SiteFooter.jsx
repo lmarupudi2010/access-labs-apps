@@ -16,9 +16,7 @@ const columns = [
   {
     title: "Company",
     links: [
-      { label: "About & Trust", to: "/About" },
-      { label: "Guides", to: "/guides" },
-      { label: "Family Safety Corner", to: "/safety" },
+      { label: "About", to: "/About" },
       { label: "Blogs", to: "/Blogs" },
       { label: "Contact", to: "/Contact" },
     ],
@@ -105,7 +103,7 @@ export default function SiteFooter({ setting }) {
 
         <div className="mt-12 pt-6 border-t border-background/15 flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-background/60">
           <p>© {new Date().getFullYear()} Access Labs Apps. All rights reserved.</p>
-          <p>Published by Access Labs Apps · United States and globally</p>
+          <p>Made for everyday family life.</p>
         </div>
       </div>
     </footer>

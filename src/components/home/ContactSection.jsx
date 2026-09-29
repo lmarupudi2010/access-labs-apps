@@ -39,8 +39,6 @@ export default function ContactSection({ setting }) {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
-  const [website, setWebsite] = useState("");
-  const [serverError, setServerError] = useState("");
 
   const validate = () => {
     const e = {};
@@ -56,30 +54,16 @@ export default function ContactSection({ setting }) {
     ev.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
-    setServerError("");
     try {
-      // Validated again on the server: email format, length limits, honeypot
-      // and a per-IP rate limit.
-      const res = await base44.functions.invoke("submitContactMessage", {
+      await base44.entities.ContactMessage.create({
         name: form.name.trim(),
         email: form.email.trim(),
         subject: form.subject.trim(),
         message: form.message.trim(),
-        website,
       });
-      const data = res?.data || {};
-      if (data.error) {
-        setServerError(data.error);
-        return;
-      }
       try { base44.analytics.track({ eventName: "contact_form_submit" }); } catch {}
       setSent(true);
       setForm({ name: "", email: "", subject: "", message: "" });
-    } catch (err) {
-      setServerError(
-        (err && err.response && err.response.data && err.response.data.error) ||
-          "We couldn't send that just now. Please try again in a moment."
-      );
     } finally {
       setSubmitting(false);
     }
@@ -162,17 +146,6 @@ export default function ContactSection({ setting }) {
                   {field("email", "Email", "email")}
                 </div>
                 {field("subject", "Subject")}
-                {/* Honeypot: hidden from people, irresistible to bots. */}
-                <input
-                  type="text"
-                  name="website"
-                  value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
-                  tabIndex={-1}
-                  autoComplete="off"
-                  aria-hidden="true"
-                  className="hidden"
-                />
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-1.5">Message</label>
                   <textarea
@@ -188,12 +161,11 @@ export default function ContactSection({ setting }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-accent text-accent-foreground font-bold soft-shadow hover:bg-accent/90 transition-colors disabled:opacity-60"
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors disabled:opacity-60"
                 >
                   <Send className="w-4 h-4" />
                   {submitting ? "Sending…" : "Send Message"}
                 </button>
-                {serverError && <p className="text-sm text-destructive font-medium">{serverError}</p>}
               </form>
             )}
           </div>

@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, NavLink, Navigate, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import {
   LayoutDashboard,
   BookOpen,
@@ -19,9 +19,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   Wand2,
-  Compass,
-  Layers3,
-  Users,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -37,9 +34,6 @@ const NAV = [
   { to: "/Admin/Apps", label: "Apps", Icon: Smartphone },
   { to: "/Admin/DigitalProducts", label: "Digital Products", Icon: FileText },
   { to: "/Admin/Printables", label: "Printables", Icon: Printer },
-  { to: "/Admin/Series", label: "Series", Icon: Layers3 },
-  { to: "/Admin/Guides", label: "Guides", Icon: Compass },
-  { to: "/Admin/Subscribers", label: "Subscribers", Icon: Users },
   { to: "/Admin/BlogPosts", label: "Blog Posts", Icon: Newspaper },
   { to: "/Admin/Messages", label: "Messages", Icon: Mail },
   { to: "/Admin/Reviews", label: "Reviews", Icon: Star },
@@ -48,9 +42,6 @@ const NAV = [
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
-  // The admin panel is for admins. Entity reads and writes are additionally
-  // restricted to the admin role server-side, so a non-admin sees no data.
-  if (user && user.role !== "admin") return <Navigate to="/" replace />;
   return (
     <div className="min-h-screen bg-muted/30 flex">
       <aside className="w-64 shrink-0 bg-card border-r border-border flex flex-col sticky top-0 h-screen">

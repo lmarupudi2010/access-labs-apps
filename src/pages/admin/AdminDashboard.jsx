@@ -1,19 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { BookOpen, Smartphone, FileText, Newspaper, Mail, Settings, Star, Printer, ChevronRight, Users, Compass, Layers3, Download } from "lucide-react";
+import { BookOpen, Smartphone, FileText, Newspaper, Mail, Settings, Star, Printer, ChevronRight } from "lucide-react";
 import StatTile from "@/components/admin/StatTile";
 import PaymentStatusCard from "@/components/admin/PaymentStatusCard";
-import TopDownloads from "@/components/admin/TopDownloads";
 
 const LINKS = [
   { to: "/Admin/Books", label: "Books", Icon: BookOpen },
   { to: "/Admin/Apps", label: "Apps", Icon: Smartphone },
   { to: "/Admin/DigitalProducts", label: "Digital Products", Icon: FileText },
   { to: "/Admin/Printables", label: "Printables", Icon: Printer },
-  { to: "/Admin/Series", label: "Series", Icon: Layers3 },
-  { to: "/Admin/Guides", label: "Guides", Icon: Compass },
-  { to: "/Admin/Subscribers", label: "Subscribers", Icon: Users },
   { to: "/Admin/BlogPosts", label: "Blog Posts", Icon: Newspaper },
   { to: "/Admin/Messages", label: "Messages", Icon: Mail },
   { to: "/Admin/Reviews", label: "Reviews", Icon: Star },
@@ -65,11 +61,6 @@ export default function AdminDashboard() {
         {tiles.map((t) => (
           <StatTile key={t.to} {...t} />
         ))}
-      </div>
-
-      <h2 className="text-lg font-bold text-foreground mt-12 mb-4">Top downloads</h2>
-      <div className="mb-8">
-        <TopDownloads />
       </div>
 
       <h2 className="text-lg font-bold text-foreground mt-12 mb-4">System Status</h2>

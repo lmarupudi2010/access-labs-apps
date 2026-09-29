@@ -6,7 +6,6 @@ import { useToast } from "@/components/ui/use-toast";
 export default function NewsletterSignup() {
   const { toast } = useToast();
   const [email, setEmail] = useState("");
-  const [website, setWebsite] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const submit = async (e) => {
@@ -18,32 +17,25 @@ export default function NewsletterSignup() {
     }
     setSubmitting(true);
     try {
-      // Validation, honeypot and per-IP rate limiting all happen server-side.
-      const res = await base44.functions.invoke("submitSubscriber", {
-        email: trimmed,
-        consent: true,
-        website,
-      });
-      const data = res?.data || {};
-      if (data.error) {
-        toast({ title: data.error, variant: "destructive" });
-        return;
-      }
+      await base44.entities.NewsletterSubscriber.create({ email: trimmed });
       try { base44.analytics.track({ eventName: "newsletter_signup" }); } catch {}
-      toast(
-        data.alreadySubscribed
-          ? { title: "You're already subscribed", description: "Thanks for being part of the family!" }
-          : {
-              title: "You're subscribed!",
-              description: "We'll let you know when new books, apps, and printables arrive.",
-            }
-      );
+      toast({
+        title: "You're subscribed!",
+        description: "We'll let you know when new books, apps, and printables arrive.",
+      });
       setEmail("");
     } catch (err) {
-      const msg =
-        (err && err.response && err.response.data && err.response.data.error) ||
-        "Please try again in a moment.";
-      toast({ title: msg, variant: "destructive" });
+      const msg = (err && (err.message || err.error)) || "";
+      if (/duplicate|already|exists|unique/i.test(msg)) {
+        toast({ title: "You're already subscribed", description: "Thanks for being part of the family!" });
+        setEmail("");
+      } else {
+        toast({
+          title: "Something went wrong",
+          description: "Please try again in a moment.",
+          variant: "destructive",
+        });
+      }
     } finally {
       setSubmitting(false);
     }
@@ -56,20 +48,9 @@ export default function NewsletterSignup() {
         <span>Family Newsletter</span>
       </div>
       <p className="mt-1.5 text-sm text-background/60 max-w-sm">
-        Get notified when we publish new books, apps, and free printables. No ads — and we store nothing but
-        your email.
+        Get notified when we publish new books, apps, and free printables.
       </p>
       <form onSubmit={submit} className="mt-3 flex gap-2 max-w-sm">
-        <input
-          type="text"
-          name="website"
-          value={website}
-          onChange={(e) => setWebsite(e.target.value)}
-          tabIndex={-1}
-          autoComplete="off"
-          aria-hidden="true"
-          className="hidden"
-        />
         <input
           type="email"
           value={email}

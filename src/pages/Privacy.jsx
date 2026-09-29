@@ -15,8 +15,9 @@ const sections = [
   {
     heading: "2. Information We Collect",
     paragraphs: [
-      "The only personal information we collect is a newsletter email address, and only when you have ticked the consent box to receive the free weekly printable. You may also send us your name and email through the contact form.",
-      "We collect no data about children. We never ask for a child's name, age, photograph, school or location, and nothing on this site tracks where a child goes. Any age range you choose to share is optional and is used only to show you suitable printables.",
+      "Account information you provide directly, such as your name and email address when you subscribe or contact us.",
+      "Information submitted through forms, including contact messages and any content you choose to share.",
+      "Limited usage data, such as which pages you visit, used only to improve our products.",
     ],
   },
   {
@@ -30,8 +31,7 @@ const sections = [
   {
     heading: "4. Cookies & Tracking",
     paragraphs: [
-      "We do not run advertising networks and we do not use third-party trackers, profiling pixels or behavioural advertising cookies.",
-      "Only the cookies and local storage needed to keep the site working (for example remembering your reading preferences) are used.",
+      "We use only essential cookies required for the site to function. We do not use third-party advertising or behavioral tracking cookies.",
     ],
   },
   {
@@ -49,8 +49,8 @@ const sections = [
   {
     heading: "7. Children's Privacy",
     paragraphs: [
-      "Our products are designed for families to use together. We align our practices with COPPA and collect no personal information from children at all — no names, ages, photographs, locations or reading history tied to a child.",
-      "Our family safety resources are stories, printables and guides. They are not a monitoring or location-tracking service, and we do not offer SOS or tracking features.",
+      "Our products are designed for families. We align our practices with COPPA and do not knowingly collect personal information from children under 13 without verifiable parental consent.",
+      "If you believe a child has provided us with personal information, please contact us so we can delete it.",
     ],
   },
   {
@@ -74,8 +74,7 @@ const sections = [
   {
     heading: "11. Contact Us",
     paragraphs: [
-      "If you have questions about this Privacy Policy, or you would like your subscriber email removed, please reach out through our Contact page and we will action it promptly.",
-      "Published by Access Labs Apps · United States and globally.",
+      "If you have questions about this Privacy Policy, please reach out through our Contact page. [Insert contact email here.]",
     ],
   },
 ];

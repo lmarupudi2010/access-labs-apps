@@ -25,9 +25,9 @@ module.exports = {
         ring: "hsl(var(--ring))",
       },
       fontFamily: {
-        heading: ['"Baloo 2"', '"Nunito"', "ui-rounded", "system-ui", "sans-serif"],
-        body: ['"Nunito"', "ui-sans-serif", "system-ui", "sans-serif"],
-        display: ['"Baloo 2"', '"Nunito"', "ui-rounded", "system-ui", "sans-serif"],
+        heading: ['"Inter"', "ui-sans-serif", "system-ui", "sans-serif"],
+        body: ['"Inter"', "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ['"Inter"', "ui-sans-serif", "system-ui", "sans-serif"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
       },
       maxWidth: { pad: "1200px" },

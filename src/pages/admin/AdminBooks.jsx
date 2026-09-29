@@ -1,6 +1,5 @@
-import React, { useState } from "react";
+import React from "react";
 import EntityManager from "@/components/admin/EntityManager";
-import BookCsvImport from "@/components/admin/BookCsvImport";
 
 const columns = [
   { key: "coverImageUrl", label: "Cover", type: "image" },
@@ -33,12 +32,9 @@ const fields = [
 ];
 
 export default function AdminBooks() {
-  const [imported, setImported] = useState(0);
   return (
-    <div className="p-8 space-y-8">
-      <BookCsvImport onImported={() => setImported((n) => n + 1)} />
+    <div className="p-8">
       <EntityManager
-        key={imported}
         entityName="Book"
         title="Books"
         columns={columns}

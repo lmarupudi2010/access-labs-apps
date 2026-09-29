@@ -55,6 +55,8 @@ export default function SeriesPage() {
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
+  const linkedCount = series && series.books ? series.books.length : 0;
+
   return (
     <PageShell setting={setting}>
       <div className="container-pad mx-auto max-w-pad py-10">
@@ -102,14 +104,20 @@ export default function SeriesPage() {
                   <p className="mt-4 text-foreground/80 leading-relaxed max-w-2xl">{series.description}</p>
                 )}
                 <p className="mt-4 text-sm font-semibold text-muted-foreground">
-                  {books.length} {books.length === 1 ? "book" : "books"} in this series · in reading order
+                  {books.length > 0
+                    ? `${books.length} ${books.length === 1 ? "book" : "books"} in this series · in reading order`
+                    : linkedCount > 0
+                      ? `${linkedCount} ${linkedCount === 1 ? "book" : "books"} in this series · publishing soon`
+                      : "Series"}
                 </p>
               </div>
             </header>
 
             {books.length === 0 ? (
               <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-muted-foreground">
-                No books are linked to this series yet.
+                {linkedCount > 0
+                  ? "The books in this series are being prepared. They'll appear here in reading order as soon as they're published."
+                  : "No books are linked to this series yet."}
               </div>
             ) : (
               <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

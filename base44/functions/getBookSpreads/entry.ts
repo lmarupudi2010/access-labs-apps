@@ -1,11 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { checkBookAccess } from '../../shared/entitlements.ts';
 
-// Returns illustrated spread image URLs for a book's BookPage records.
-// BookPage is admin-only, so we use the service role — but we only expose
-// image URLs (pageNumber + illustrationUrl), never the protected pageText.
-// Access is gated by checkBookAccess (published + entitlement), matching
-// getBookReaderContent.
+// Returns each illustrated spread as an image + text pair (pageNumber,
+// illustrationUrl, pageText) for a book's BookPage records. BookPage is
+// admin-only, so we use the service role — access is gated by
+// checkBookAccess (published + entitlement), the same gate as
+// getBookReaderContent, so a page's text reaches only callers entitled to
+// read that book.
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
@@ -30,6 +31,7 @@ export default async function(req: Request): Promise<Response> {
       .map((p) => ({
         pageNumber: p.pageNumber,
         illustrationUrl: p.illustrationUrl,
+        pageText: p.pageText || "",
       }));
 
     return Response.json({ spreads });

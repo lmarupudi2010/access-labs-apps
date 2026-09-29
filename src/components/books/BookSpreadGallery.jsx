@@ -3,9 +3,17 @@ import { X, Images } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 
-// Gallery of illustrated spreads for a book. Merges BookPage illustration URLs
-// (fetched via the getBookSpreads backend function) with manually curated
-// galleryImages from the Book entity. Click any spread to view full size.
+// Gallery of illustrated spreads for a book. Merges the image + text pairs
+// fetched via the getBookSpreads backend function with manually curated
+// galleryImages from the Book entity. Click any spread to view it full size
+// alongside its page text.
+const plainText = (html) => {
+  if (!html) return "";
+  const el = document.createElement("div");
+  el.innerHTML = String(html);
+  return (el.textContent || "").replace(/\s+/g, " ").trim();
+};
+
 export default function BookSpreadGallery({ bookId, bookTitle, galleryImages }) {
   const [spreads, setSpreads] = useState(null);
   const [active, setActive] = useState(null);
@@ -15,13 +23,15 @@ export default function BookSpreadGallery({ bookId, bookTitle, galleryImages }) 
     (async () => {
       const manual = (Array.isArray(galleryImages) ? galleryImages : [])
         .filter(Boolean)
-        .map((url, i) => ({ pageNumber: -(i + 1), illustrationUrl: url }));
+        .map((url, i) => ({ pageNumber: -(i + 1), illustrationUrl: url, text: "" }));
       try {
         const res = await base44.functions.invoke("getBookSpreads", { bookId });
         if (cancelled) return;
+        // Each spread arrives as an image + text pair.
         const pageSpreads = (res?.data?.spreads || []).map((s) => ({
           pageNumber: s.pageNumber,
           illustrationUrl: s.illustrationUrl,
+          text: plainText(s.pageText),
         }));
         setSpreads([...pageSpreads, ...manual]);
       } catch {
@@ -59,23 +69,43 @@ export default function BookSpreadGallery({ bookId, bookTitle, galleryImages }) 
         </span>
         <h2 className="text-2xl font-extrabold text-foreground">Illustrated Spreads</h2>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {spreads.map((s, i) => (
           <button
             key={i}
             type="button"
-            onClick={() => setActive(s.illustrationUrl)}
-            className="group rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[4/3] relative"
+            onClick={() => setActive(s)}
+            className="group text-left rounded-2xl overflow-hidden bg-card border border-border soft-shadow flex flex-col hover:border-primary/40 transition-colors"
           >
-            <Image
-              src={s.illustrationUrl}
-              alt={`${bookTitle || "Story"} — spread ${s.pageNumber > 0 ? s.pageNumber : i + 1}`}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              fittingType="fill"
-            />
-            {s.pageNumber > 0 && (
-              <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-xs font-bold bg-black/50 text-white">
-                {s.pageNumber}
+            <span className="relative block aspect-[4/3] bg-muted overflow-hidden">
+              <Image
+                src={s.illustrationUrl}
+                alt={`${bookTitle || "Story"} — spread ${s.pageNumber > 0 ? s.pageNumber : i + 1}`}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                fittingType="fill"
+              />
+              {s.pageNumber > 0 && (
+                <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full text-xs font-bold bg-black/50 text-white">
+                  {s.pageNumber}
+                </span>
+              )}
+            </span>
+            {s.text && (
+              <span className="block px-4 py-3">
+                <span className="block text-xs font-bold uppercase tracking-wide text-muted-foreground mb-1">
+                  Page {s.pageNumber > 0 ? s.pageNumber : i + 1}
+                </span>
+                <span
+                  className="block text-sm text-foreground/85 leading-relaxed"
+                  style={{
+                    display: "-webkit-box",
+                    WebkitLineClamp: 3,
+                    WebkitBoxOrient: "vertical",
+                    overflow: "hidden",
+                  }}
+                >
+                  {s.text}
+                </span>
               </span>
             )}
           </button>
@@ -95,12 +125,26 @@ export default function BookSpreadGallery({ bookId, bookTitle, galleryImages }) 
           >
             <X className="w-7 h-7" />
           </button>
-          <img
-            src={active}
-            alt="Illustrated spread"
-            className="max-h-[85vh] max-w-full rounded-xl object-contain"
+          <div
+            className="w-full max-w-5xl grid md:grid-cols-2 gap-4 items-center"
             onClick={(e) => e.stopPropagation()}
-          />
+          >
+            <img
+              src={active.illustrationUrl}
+              alt="Illustrated spread"
+              className="max-h-[70vh] w-full rounded-xl object-contain"
+            />
+            {active.text && (
+              <div className="rounded-xl bg-card text-foreground p-5 max-h-[70vh] overflow-y-auto">
+                {active.pageNumber > 0 && (
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
+                    Page {active.pageNumber}
+                  </p>
+                )}
+                <p className="text-base leading-relaxed">{active.text}</p>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </section>

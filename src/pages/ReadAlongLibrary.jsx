@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Search, Headphones } from "lucide-react";
+import { ChevronRight, Headphones } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import ReadAlongLibraryCard from "@/components/readalong/ReadAlongLibraryCard";
+import ReadAlongFilters from "@/components/readalong/ReadAlongFilters";
 import { hasText } from "@/lib/homeUtils";
 
 const PAGE_SIZE = 12;
@@ -20,12 +21,46 @@ function buildAgeBands(books) {
   return Array.from(bands).sort();
 }
 
+// Topic options come from the themes each book carries (comma/semicolon
+// separated), so the list always reflects the real catalog.
+function buildTopics(books) {
+  const topics = new Set();
+  for (const b of books) {
+    if (!hasText(b.themes)) continue;
+    for (const part of b.themes.split(/[,;]/)) {
+      const topic = part.trim();
+      if (topic) topics.add(topic);
+    }
+  }
+  return Array.from(topics).sort((a, b) => a.localeCompare(b));
+}
+
+function bookTopics(book) {
+  return String(book.themes || "")
+    .split(/[,;]/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+}
+
+function matchesTopic(book, topic) {
+  const wanted = topic.toLowerCase();
+  return bookTopics(book).some((t) => t.toLowerCase() === wanted);
+}
+
+function matchesQuery(book, q) {
+  return [book.title, book.themes, book.description, book.ageRange]
+    .join(" ")
+    .toLowerCase()
+    .includes(q);
+}
+
 export default function ReadAlongLibrary() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeBand, setActiveBand] = useState("all"); // all | free | <ageRange>
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeTopic, setActiveTopic] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
 
   useEffect(() => {
@@ -49,16 +84,18 @@ export default function ReadAlongLibrary() {
   }, []);
 
   const ageBands = useMemo(() => buildAgeBands(books), [books]);
+  const topics = useMemo(() => buildTopics(books), [books]);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return books.filter((b) => {
       if (activeBand === "free" && !(b.isFree || b.price === 0)) return false;
       if (activeBand !== "all" && activeBand !== "free" && b.ageRange !== activeBand) return false;
-      if (q && !String(b.title || "").toLowerCase().includes(q)) return false;
+      if (activeTopic && !matchesTopic(b, activeTopic)) return false;
+      if (q && !matchesQuery(b, q)) return false;
       return true;
     });
-  }, [books, activeBand, searchQuery]);
+  }, [books, activeBand, activeTopic, searchQuery]);
 
   const shown = filtered.slice(0, visible);
 
@@ -92,39 +129,23 @@ export default function ReadAlongLibrary() {
           {loading ? "Loading…" : `${books.length} read-along book${books.length === 1 ? "" : "s"}`}
         </p>
 
-        {/* Filter row */}
-        <div className="mt-8 flex flex-wrap items-center gap-2">
-          {filterChips.map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              onClick={() => selectBand(chip.key)}
-              className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors border ${
-                activeBand === chip.key
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-card text-foreground border-border hover:border-primary hover:text-primary"
-              }`}
-            >
-              {chip.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Search */}
-        <div className="relative mt-5 mb-8">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setVisible(PAGE_SIZE);
-            }}
-            placeholder="Search by title…"
-            aria-label="Search read-along books by title"
-            className="w-full sm:max-w-md pl-11 pr-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-          />
-        </div>
+        {/* Age chips, topic filter, search */}
+        <ReadAlongFilters
+          chips={filterChips}
+          activeBand={activeBand}
+          onSelectBand={selectBand}
+          query={searchQuery}
+          onQueryChange={(value) => {
+            setSearchQuery(value);
+            setVisible(PAGE_SIZE);
+          }}
+          topics={topics}
+          activeTopic={activeTopic}
+          onTopicChange={(topic) => {
+            setActiveTopic(topic);
+            setVisible(PAGE_SIZE);
+          }}
+        />
 
         {/* Grid */}
         {loading ? (
@@ -138,7 +159,7 @@ export default function ReadAlongLibrary() {
             <p className="text-muted-foreground mb-4">No read-along books match your filters.</p>
             <button
               type="button"
-              onClick={() => { setActiveBand("all"); setSearchQuery(""); setVisible(PAGE_SIZE); }}
+              onClick={() => { setActiveBand("all"); setActiveTopic(""); setSearchQuery(""); setVisible(PAGE_SIZE); }}
               className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
             >
               Clear Filters

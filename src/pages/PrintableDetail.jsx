@@ -6,20 +6,31 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
-import { hasText } from "@/lib/homeUtils";
+import BookTile from "@/components/books/BookTile";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import TagChips from "@/components/shared/TagChips";
 import DetailSections from "@/components/shared/DetailSections";
+import WeeklyPrintableGate from "@/components/printables/WeeklyPrintableGate";
+import { printableAgeLabel, skillLabel } from "@/lib/printableFilters";
+import { applySeo } from "@/lib/seo";
+import { hasText } from "@/lib/homeUtils";
 import { recordView } from "@/lib/recommendations";
 
+// Printable detail page. Downloads are counted server-side by
+// recordPrintableDownload; every item downloads without an email address
+// except the one flagged is_weekly_free, which shows its PDF link immediately
+// after the newsletter signup.
 export default function PrintableDetail() {
   const { id } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [printable, setPrintable] = useState(null);
   const [status, setStatus] = useState("loading");
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState("");
+  const [unlockedEmail, setUnlockedEmail] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -35,12 +46,22 @@ export default function PrintableDetail() {
         setPrintable(p);
         setStatus("found");
         recordView("Printable", p.id, p.themes);
-        try {
-          base44.analytics?.track({
-            eventName: "printable_view",
-            properties: { printable_id: p.id, title: p.title, category: p.category || "" },
-          });
-        } catch {}
+        applySeo({
+          title: p.title,
+          description: p.description,
+          image: p.imageUrl,
+          path: `/Catalog/Printables/${p.id}`,
+          type: "article",
+          jsonLd: {
+            "@context": "https://schema.org",
+            "@type": "CreativeWork",
+            name: p.title,
+            description: p.description || undefined,
+            image: p.imageUrl || undefined,
+            isAccessibleForFree: true,
+            publisher: { "@type": "Organization", name: "Access Labs Apps" },
+          },
+        });
       } catch {
         if (!cancelled) setStatus("notfound");
       }
@@ -50,7 +71,47 @@ export default function PrintableDetail() {
     };
   }, [id]);
 
+  const handleDownload = async () => {
+    setDownloading(true);
+    setDownloadError("");
+    try {
+      const res = await base44.functions.invoke("recordPrintableDownload", {
+        printableId: printable.id,
+        email: unlockedEmail || undefined,
+      });
+      const data = res.data || {};
+      if (data.error === "email_required") {
+        setDownloadError("email_required");
+        return;
+      }
+      if (data.error === "rate_limited") {
+        setDownloadError("Too many downloads from here just now — please try again a little later.");
+        return;
+      }
+      if (!data.url) {
+        setDownloadError("We couldn't prepare that file. Please try again in a moment.");
+        return;
+      }
+      setPrintable((prev) => (prev ? { ...prev, download_count: data.download_count } : prev));
+      try {
+        base44.analytics?.track({
+          eventName: "printable_download",
+          properties: { printable_id: printable.id, title: printable.title, category: printable.category || "" },
+        });
+      } catch {}
+      window.open(data.url, "_blank", "noopener");
+    } catch {
+      setDownloadError("We couldn't prepare that file. Please try again in a moment.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   if (settingLoading || status === "loading") return <PageLoader />;
+
+  const hasFile = hasText(printable?.downloadUrl) || hasText(printable?.pdf_file);
+  const needsSignup = !!printable?.is_weekly_free && !unlockedEmail;
+  const downloadCount = Number(printable?.download_count || 0);
 
   return (
     <PageShell setting={setting}>
@@ -75,7 +136,12 @@ export default function PrintableDetail() {
             <div className="grid md:grid-cols-[280px_1fr] gap-8">
               <div className="rounded-2xl overflow-hidden bg-muted soft-shadow h-80 md:h-96">
                 {printable.imageUrl ? (
-                  <Image src={printable.imageUrl} alt={printable.title} className="w-full h-full object-cover" fittingType="fill" />
+                  <Image
+                    src={printable.imageUrl}
+                    alt={printable.title}
+                    className="w-full h-full object-cover"
+                    fittingType="fill"
+                  />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
                     <FileText className="w-12 h-12" strokeWidth={1.5} />
@@ -88,37 +154,63 @@ export default function PrintableDetail() {
                     {printable.category}
                   </span>
                 )}
-                <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight">{printable.title}</h1>
+                {printable.is_weekly_free && (
+                  <span className="ml-2 inline-block px-3 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">
+                    This week's free printable
+                  </span>
+                )}
+                <h1 className="mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
+                  {printable.title}
+                </h1>
                 <div className="mt-2"><RatingBadge targetType="Printable" targetId={printable.id} /></div>
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-                  {hasText(printable.ageRange) && <span>Recommended ages: {printable.ageRange}</span>}
+                  {hasText(printableAgeLabel(printable)) && (
+                    <span>Recommended {printableAgeLabel(printable)}</span>
+                  )}
+                  {hasText(printable.skill) && <span>Practises: {skillLabel(printable.skill)}</span>}
                   <span>Price: Free</span>
                 </div>
+
                 <div className="mt-6 flex items-center gap-4">
                   <span className="text-2xl font-extrabold text-primary">Free</span>
-                  {hasText(printable.downloadUrl) ? (
-                    <a
-                      href={printable.downloadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => {
-                        try {
-                          base44.analytics?.track({
-                            eventName: "printable_download",
-                            properties: { printable_id: printable.id, title: printable.title, category: printable.category || "" },
-                          });
-                        } catch {}
-                      }}
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                  {!needsSignup && hasFile && (
+                    <button
+                      type="button"
+                      onClick={handleDownload}
+                      disabled={downloading}
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 disabled:opacity-60 transition-colors"
                     >
-                      <Download className="w-4 h-4" /> Download
-                    </a>
-                  ) : (
+                      <Download className="w-4 h-4" /> {downloading ? "Preparing…" : "Download"}
+                    </button>
+                  )}
+                  {!needsSignup && !hasFile && (
                     <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
                       Coming soon
                     </span>
                   )}
                 </div>
+
+                {downloadError === "email_required" && (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    This one is for newsletter families — add your email below and it's yours straight away.
+                  </p>
+                )}
+                {downloadError && downloadError !== "email_required" && (
+                  <p className="mt-3 text-sm text-destructive">{downloadError}</p>
+                )}
+
+                {!printable.is_weekly_free && downloadCount > 0 && (
+                  <p className="mt-3 text-xs font-semibold text-muted-foreground">
+                    Downloaded {downloadCount} {downloadCount === 1 ? "time" : "times"}
+                  </p>
+                )}
+
+                {printable.is_weekly_free && (
+                  <div className="mt-6">
+                    <WeeklyPrintableGate onUnlocked={(email) => setUnlockedEmail(email)} />
+                  </div>
+                )}
+
                 {hasText(printable.description) && (
                   <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">{printable.description}</p>
                 )}
@@ -133,6 +225,8 @@ export default function PrintableDetail() {
             <div className="mt-8">
               <ShareButtons title={printable.title} />
             </div>
+
+            {hasText(printable.related_book) && <RelatedPrintableBook bookId={printable.related_book} />}
 
             <DetailSections galleryImages={printable.galleryImages} />
 
@@ -149,5 +243,30 @@ export default function PrintableDetail() {
         )}
       </article>
     </PageShell>
+  );
+}
+
+// The book this printable pairs with, when one is linked.
+function RelatedPrintableBook({ bookId }) {
+  const [book, setBook] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    base44.entities.Book.get(bookId)
+      .then((b) => {
+        if (!cancelled && b && b.isPublished) setBook(b);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [bookId]);
+  if (!book) return null;
+  return (
+    <section className="mt-12">
+      <h2 className="font-display text-2xl font-extrabold text-foreground mb-5">Goes with this story</h2>
+      <div className="max-w-sm">
+        <BookTile book={book} />
+      </div>
+    </section>
   );
 }

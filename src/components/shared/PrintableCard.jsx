@@ -17,6 +17,8 @@ export default function PrintableCard({ item }) {
             alt={item.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             fittingType="fill"
+            loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-accent/15 via-primary/10 to-accent/10 text-primary">
@@ -36,6 +38,11 @@ export default function PrintableCard({ item }) {
         )}
         {hasText(item.ageRange) && (
           <p className="mt-2 text-xs text-muted-foreground">Ages: {item.ageRange}</p>
+        )}
+        {item.is_weekly_free && (
+          <span className="mt-3 inline-block self-start px-2.5 py-1 rounded-full text-[11px] font-bold bg-coral/10 text-coral">
+            This week's free printable
+          </span>
         )}
         <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary group-hover:text-accent transition-colors">
           View Details <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

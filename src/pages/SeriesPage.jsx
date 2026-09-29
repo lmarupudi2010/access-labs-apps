@@ -1,0 +1,137 @@
+import React, { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { ArrowLeft, ChevronRight, Layers } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useSiteSetting } from "@/hooks/useSiteSetting";
+import PageShell from "@/components/layout/PageShell";
+import PageLoader from "@/components/layout/PageLoader";
+import { Image } from "@/components/ui/image";
+import BookTile from "@/components/books/BookTile";
+import { hasText } from "@/lib/homeUtils";
+import { sortSeriesBooks } from "@/lib/bookFilters";
+import { applySeo } from "@/lib/seo";
+
+// Public series page at /series/{slug}: series intro plus its books in reading
+// order (series_number, falling back to sortOrder).
+export default function SeriesPage() {
+  const { slug } = useParams();
+  const { setting, loading: settingLoading } = useSiteSetting();
+  const [status, setStatus] = useState("loading");
+  const [series, setSeries] = useState(null);
+  const [books, setBooks] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setStatus("loading");
+      const bySlug = await base44.entities.Series.filter({ slug }, null, 1).catch(() => []);
+      let found = bySlug && bySlug[0] ? bySlug[0] : null;
+      if (!found) found = await base44.entities.Series.get(slug).catch(() => null);
+      if (cancelled) return;
+      if (!found) {
+        setStatus("notfound");
+        return;
+      }
+      setSeries(found);
+      const all = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
+      if (cancelled) return;
+      const inSeries = (all || []).filter(
+        (b) => b.series === found.id || (found.slug && b.series === found.slug)
+      );
+      setBooks(sortSeriesBooks(inSeries));
+      setStatus("found");
+      applySeo({
+        title: found.name,
+        description: found.description || `The ${found.name} series — read-along picture books in reading order.`,
+        image: found.cover_image,
+        path: `/series/${found.slug || found.id}`,
+        type: "website",
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  if (settingLoading || status === "loading") return <PageLoader />;
+
+  return (
+    <PageShell setting={setting}>
+      <div className="container-pad mx-auto max-w-pad py-10">
+        <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
+          <Link to="/" className="hover:text-primary">Home</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <Link to="/books" className="hover:text-primary">Library</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <span className="text-foreground font-medium truncate max-w-[200px]">{series?.name}</span>
+        </nav>
+
+        {status === "notfound" || !series ? (
+          <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+            <h1 className="text-2xl font-extrabold text-foreground">Series not found</h1>
+            <Link to="/books" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+              <ArrowLeft className="w-4 h-4" /> Back to the library
+            </Link>
+          </div>
+        ) : (
+          <>
+            <header className="rounded-3xl bg-secondary/50 border border-border p-6 md:p-10 grid md:grid-cols-[220px_1fr] gap-8 items-center">
+              <div className="rounded-2xl overflow-hidden bg-card soft-shadow h-56 md:h-64">
+                {series.cover_image ? (
+                  <Image
+                    src={series.cover_image}
+                    alt={`${series.name} series`}
+                    className="w-full h-full object-cover"
+                    fittingType="fill"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-primary/40">
+                    <Layers className="w-12 h-12" strokeWidth={1.5} />
+                  </div>
+                )}
+              </div>
+              <div>
+                <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">
+                  Series
+                </span>
+                <h1 className="mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
+                  {series.name}
+                </h1>
+                {hasText(series.description) && (
+                  <p className="mt-4 text-foreground/80 leading-relaxed max-w-2xl">{series.description}</p>
+                )}
+                <p className="mt-4 text-sm font-semibold text-muted-foreground">
+                  {books.length} {books.length === 1 ? "book" : "books"} in this series · in reading order
+                </p>
+              </div>
+            </header>
+
+            {books.length === 0 ? (
+              <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-muted-foreground">
+                No books are linked to this series yet.
+              </div>
+            ) : (
+              <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {books.map((book, index) => (
+                  <div key={book.id} className="relative">
+                    <span className="absolute -top-2 -left-2 z-10 w-8 h-8 rounded-full bg-coral text-coral-foreground text-sm font-bold flex items-center justify-center shadow">
+                      {book.series_number || index + 1}
+                    </span>
+                    <BookTile book={book} />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-12">
+              <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+                <ArrowLeft className="w-4 h-4" /> Back to the library
+              </Link>
+            </div>
+          </>
+        )}
+      </div>
+    </PageShell>
+  );
+}

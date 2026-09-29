@@ -23,15 +23,19 @@
     "consent": {
       "type": "boolean",
       "default": false,
-      "description": "True when the visitor explicitly agreed to receive the free weekly printable by email"
+      "description": "True when the visitor explicitly agreed to receive the free weekly printable by email. Required by the submitNewsletter function \u2014 no record is written without it."
     }
   },
   "required": [
     "email"
   ],
   "rls": {
-    "create": null,
     "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
       "user_condition": {
         "role": "admin"
       }

@@ -19,12 +19,16 @@ import {
   ClipboardCheck,
   ClipboardList,
   Wand2,
+  Users,
+  Download,
+  Upload,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
 const NAV = [
   { to: "/Admin", label: "Dashboard", Icon: LayoutDashboard, end: true },
   { to: "/Admin/Books", label: "Books", Icon: BookOpen },
+  { to: "/Admin/BookImport", label: "Book Import (CSV)", Icon: Upload },
   { to: "/Admin/BookPages", label: "Book Pages", Icon: Layers },
   { to: "/Admin/PdfImport", label: "PDF Import", Icon: FileUp },
   { to: "/Admin/DriveSync", label: "Drive Sync", Icon: Cloud },
@@ -37,6 +41,8 @@ const NAV = [
   { to: "/Admin/BlogPosts", label: "Blog Posts", Icon: Newspaper },
   { to: "/Admin/Messages", label: "Messages", Icon: Mail },
   { to: "/Admin/Reviews", label: "Reviews", Icon: Star },
+  { to: "/Admin/Subscribers", label: "Subscribers", Icon: Users },
+  { to: "/Admin/Downloads", label: "Top Downloads", Icon: Download },
   { to: "/Admin/Site", label: "Site Settings", Icon: Settings },
 ];
 

@@ -12,6 +12,7 @@ import RelatedPrintables from "@/components/books/RelatedPrintables";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks, themeTags } from "@/lib/bookFilters";
+import { applySeo, bookJsonLd } from "@/lib/seo";
 
 // Public book page at /books/{slug} (falls back to the record id). Read-along
 // access itself stays gated server-side by the existing reader flow.
@@ -38,6 +39,14 @@ export default function BookPage() {
       }
       setBook(found);
       setStatus("found");
+      applySeo({
+        title: found.title,
+        description: found.short_description || found.description,
+        image: found.coverImageUrl,
+        path: `/books/${found.slug || found.id}`,
+        type: "book",
+        jsonLd: bookJsonLd(found),
+      });
 
       const all = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
       if (cancelled) return;

@@ -15,7 +15,24 @@ function escapeXml(value: unknown): string {
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const origin = new URL(req.url).origin;
+    // The function is reached through an internal dispatcher host, so the
+    // public site origin comes from the calling page (Origin/Referer) and only
+    // falls back to the published app domain.
+    const PUBLISHED_ORIGIN = "https://safe-haven-labs.base44.app";
+    let origin = "";
+    for (const candidate of [req.headers.get("origin"), req.headers.get("referer")]) {
+      if (!candidate) continue;
+      try {
+        origin = new URL(candidate).origin;
+        break;
+      } catch {
+        /* ignore unparseable header */
+      }
+    }
+    if (!origin) {
+      const host = req.headers.get("host") || "";
+      origin = host && !/dispatcher|workers\.dev/i.test(host) ? `https://${host}` : PUBLISHED_ORIGIN;
+    }
     const today = new Date().toISOString().slice(0, 10);
 
     const [books, printables, guides, series] = await Promise.all([

@@ -12,6 +12,10 @@ import AppsCatalog from './pages/catalog/AppsCatalog';
 import BooksCatalog from './pages/catalog/BooksCatalog';
 import BooksLibrary from './pages/BooksLibrary';
 import BookPage from './pages/BookPage';
+import SeriesPage from './pages/SeriesPage';
+import GuidesList from './pages/GuidesList';
+import GuidePage from './pages/GuidePage';
+import SafetyCorner from './pages/SafetyCorner';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
 import PrintablesCatalog from './pages/catalog/PrintablesCatalog';
 import PrintableDetail from './pages/PrintableDetail';
@@ -45,6 +49,9 @@ import ResetPassword from './pages/ResetPassword';
 import AdminLayout from '@/components/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminBooks from './pages/admin/AdminBooks';
+import AdminBookImport from './pages/admin/AdminBookImport';
+import AdminSubscribers from './pages/admin/AdminSubscribers';
+import AdminDownloads from './pages/admin/AdminDownloads';
 import AdminBookPages from './pages/admin/AdminBookPages';
 import AdminApps from './pages/admin/AdminApps';
 import AdminDigitalProducts from './pages/admin/AdminDigitalProducts';
@@ -107,6 +114,10 @@ const AuthenticatedApp = () => {
       <Route path="/Catalog/Books/:id" element={<BookDetail />} />
       <Route path="/books" element={<BooksLibrary />} />
       <Route path="/books/:slug" element={<BookPage />} />
+      <Route path="/series/:slug" element={<SeriesPage />} />
+      <Route path="/guides" element={<GuidesList />} />
+      <Route path="/guides/:slug" element={<GuidePage />} />
+      <Route path="/safety" element={<SafetyCorner />} />
       <Route path="/ReadyBooks" element={<ReadyBooks />} />
       <Route path="/ReadyBooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />
@@ -142,6 +153,9 @@ const AuthenticatedApp = () => {
         <Route element={<AdminLayout />}>
           <Route path="/Admin" element={<AdminDashboard />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />
+          <Route path="/Admin/BookImport" element={<AdminBookImport />} />
+          <Route path="/Admin/Subscribers" element={<AdminSubscribers />} />
+          <Route path="/Admin/Downloads" element={<AdminDownloads />} />
           <Route path="/Admin/BookPages" element={<AdminBookPages />} />
           <Route path="/Admin/Apps" element={<AdminApps />} />
           <Route path="/Admin/DigitalProducts" element={<AdminDigitalProducts />} />

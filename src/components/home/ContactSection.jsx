@@ -39,6 +39,8 @@ export default function ContactSection({ setting }) {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  const [website, setWebsite] = useState(""); // honeypot — validated server-side
+  const [formError, setFormError] = useState("");
 
   const validate = () => {
     const e = {};
@@ -54,16 +56,31 @@ export default function ContactSection({ setting }) {
     ev.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
+    setFormError("");
     try {
-      await base44.entities.ContactMessage.create({
+      // Server-side validation, honeypot check and per-IP rate limiting all
+      // happen in submitContactMessage; the entity only accepts admin writes.
+      const res = await base44.functions.invoke("submitContactMessage", {
         name: form.name.trim(),
         email: form.email.trim(),
         subject: form.subject.trim(),
         message: form.message.trim(),
+        website,
       });
+      const data = res.data || {};
+      if (data.error === "rate_limited") {
+        setFormError("We've had a lot of messages from here just now. Please try again a little later.");
+        return;
+      }
+      if (data.error) {
+        setFormError("That didn't send. Please check your details and try again.");
+        return;
+      }
       try { base44.analytics.track({ eventName: "contact_form_submit" }); } catch {}
       setSent(true);
       setForm({ name: "", email: "", subject: "", message: "" });
+    } catch {
+      setFormError("That didn't send. Please try again in a moment.");
     } finally {
       setSubmitting(false);
     }
@@ -161,11 +178,27 @@ export default function ContactSection({ setting }) {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors disabled:opacity-60"
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-coral text-coral-foreground font-semibold soft-shadow hover:bg-coral/90 transition-colors disabled:opacity-60"
                 >
                   <Send className="w-4 h-4" />
                   {submitting ? "Sending…" : "Send Message"}
                 </button>
+                {/* Hidden from people; bots fill it in and the server drops the submission. */}
+                <input
+                  type="text"
+                  name="website"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
+                {formError && <p className="text-sm text-destructive">{formError}</p>}
+                <p className="text-xs text-muted-foreground">
+                  We only use your message to reply to you. Please don't include information about
+                  your child.
+                </p>
               </form>
             )}
           </div>

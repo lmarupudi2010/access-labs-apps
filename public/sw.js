@@ -1,16 +1,29 @@
 // Access Labs Apps — service worker
-// App-shell precache + runtime stale-while-revalidate for static assets and
-// media (illustrations + narration audio). Entitlement checks (verifyBookAccess)
-// and other backend functions are POSTs that the SW does not intercept — they
-// are always network when online, and the app's offlineLibrary (IndexedDB)
-// serves cached content/narration/timings when offline.
+// App-shell precache + runtime caching so the home page, the library and any
+// book page a visitor has already opened keep working offline. Navigation
+// responses are stored per URL, so a page someone read this morning is still
+// there on the train home. Entitlement checks (verifyBookAccess) and other
+// backend functions are POSTs that the SW does not intercept — they are always
+// network when online, and the app's offlineLibrary (IndexedDB) serves cached
+// content/narration/timings when offline.
 
-const CACHE_VERSION = "ala-v1";
+const CACHE_VERSION = "ala-v2";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;
+const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 
-const SHELL_URLS = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg"];
+// Routes worth having ready before the first visit.
+const SHELL_URLS = [
+  "/",
+  "/index.html",
+  "/manifest.webmanifest",
+  "/icon.svg",
+  "/books",
+  "/guides",
+  "/safety",
+  "/Catalog/Printables",
+];
 
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 const MEDIA_HOSTS = ["media.base44.com", "static.wixstatic.com"];
@@ -49,20 +62,23 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
-  // Navigation requests: network-first, fall back to cached app shell offline.
+  // Navigation: network-first, then this exact page from cache (recently read
+  // book pages), then the app shell.
   if (req.mode === "navigate") {
     event.respondWith(
       (async () => {
+        const pageCache = await caches.open(PAGE_CACHE);
         try {
           const fresh = await fetch(req);
-          const cache = await caches.open(SHELL_CACHE);
-          cache.put("/index.html", fresh.clone()).catch(() => {});
+          if (fresh && fresh.ok) pageCache.put(req, fresh.clone()).catch(() => {});
           return fresh;
         } catch {
-          const cache = await caches.open(SHELL_CACHE);
+          const cachedPage = await pageCache.match(req);
+          if (cachedPage) return cachedPage;
+          const shell = await caches.open(SHELL_CACHE);
           return (
-            (await cache.match("/index.html")) ||
-            (await cache.match("/")) ||
+            (await shell.match("/index.html")) ||
+            (await shell.match("/")) ||
             Response.error()
           );
         }

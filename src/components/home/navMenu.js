@@ -11,6 +11,7 @@ export const navGroups = [
       { label: "Books", to: "/Catalog/Books" },
       { label: "Read-Along Library", to: "/read-along-library" },
       { label: "Previews", to: "/ReadyBooks" },
+      { label: "Series", to: "/series/the-amazing-animal-adventure" },
     ],
   },
   {
@@ -32,8 +33,10 @@ export const navGroups = [
   {
     label: "Learn",
     links: [
+      { label: "Parent & Teacher Guides", to: "/guides" },
+      { label: "Family Safety Corner", to: "/safety" },
       { label: "Blogs", to: "/Blogs" },
-      { label: "About Author", to: "/About" },
+      { label: "About & Trust", to: "/About" },
       { label: "Contact", to: "/Contact" },
     ],
   },

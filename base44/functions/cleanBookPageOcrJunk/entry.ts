@@ -59,7 +59,7 @@ function cleanText(t: string): string {
   out = out.replace(/\s*F F F(?=\s*<\/p>)/g, "");
 
   // 5. trailing print page numbers before </p>, only after end punctuation
-  out = out.replace(/([.!?"\u2019\u201d'])\s*\d{1,3}(?:\s+\d{1,3})*(?:\s*ie)?(?=\s*<\/p>)/g, "$1");
+  out = out.replace(/((?:[.!?"'’”]|&quot;|&#x27;|&#39;))\s*\d{1,3}(?:\s+\d{1,3})*(?:\s*ie)?(?=\s*<\/p>)/g, "$1");
 
   // 6. pipes misread as capital I
   out = out.replace(/([\s\u201c"(\u2019'])\|(?=\s|&#x27;|&#39;|')/g, "$1I");

@@ -97,7 +97,10 @@ export default async function (req: Request): Promise<Response> {
   const apply = body.apply === true && body.key === APPLY_KEY;
 
   try {
-    const books: any[] = await base44.entities.Book.list({ get_all_data: true });
+    // This app's SDK returns a paginated envelope ({ items, next_cursor,
+    // has_more }) for list() with options, which has no .length / .slice —
+    // the plain call returns the book array the loop below expects.
+    const books: any[] = await base44.entities.Book.list();
 
     const report: any[] = [];
     let totalPagesChanged = 0;

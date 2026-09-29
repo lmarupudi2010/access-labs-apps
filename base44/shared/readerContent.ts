@@ -92,6 +92,7 @@ export async function fetchReaderContent(base44, book) {
       translations,
       hindiStoryText: book.hindiStoryText || "",
       hindiPilot: !!book.hindiPilot,
+      discussionQuestions: Array.isArray(book.discussionQuestions) ? book.discussionQuestions : [],
     },
     pages: pages.map((p) => ({
       id: p.id,

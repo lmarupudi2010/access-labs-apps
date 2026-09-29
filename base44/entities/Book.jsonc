@@ -130,6 +130,13 @@
       "type": "boolean",
       "default": false,
       "description": "True when a pilot Hindi translation is available for this book (swappable pilot text)"
+    },
+    "discussionQuestions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Optional parent-facing discussion prompts (typically 3-5) shown as 'Talk about this story' after the story ends in the READ TO ME reader. Leave unset or empty when a book has none."
     }
   },
   "required": [

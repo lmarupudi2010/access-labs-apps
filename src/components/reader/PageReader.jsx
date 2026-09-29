@@ -1205,7 +1205,13 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
             ) : showQuiz ? (
               <QuizPanel book={book} userId={userId} onBack={() => setShowQuiz(false)} />
             ) : (
-              <CompletionScreen book={book} earnedBadges={earnedBadges} onReadAgain={readAgain} onTryQuiz={() => setShowQuiz(true)} />
+              <CompletionScreen
+                book={book}
+                earnedBadges={earnedBadges}
+                discussionQuestions={content?.book?.discussionQuestions || []}
+                onReadAgain={readAgain}
+                onTryQuiz={() => setShowQuiz(true)}
+              />
             )
           ) : (
             <div className="rs-page-enter">

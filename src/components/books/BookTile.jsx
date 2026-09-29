@@ -21,6 +21,8 @@ export default function BookTile({ book }) {
               alt={book.title}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               fittingType="fill"
+              loading="lazy"
+              decoding="async"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
@@ -68,7 +70,7 @@ export default function BookTile({ book }) {
         <div className="mt-auto pt-4">
           <Link
             to={bookPath(book)}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline transition-colors"
           >
             <Headphones className="w-4 h-4" /> Read for Me
           </Link>

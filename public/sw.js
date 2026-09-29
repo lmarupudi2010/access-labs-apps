@@ -1,16 +1,18 @@
 // Access Labs Apps — service worker
-// App-shell precache + runtime stale-while-revalidate for static assets and
-// media (illustrations + narration audio). Entitlement checks (verifyBookAccess)
-// and other backend functions are POSTs that the SW does not intercept — they
-// are always network when online, and the app's offlineLibrary (IndexedDB)
-// serves cached content/narration/timings when offline.
+// App-shell precache + runtime caching for the pages families use most (home,
+// library, printables, safety corner and any book page they open), static
+// assets, fonts and media (illustrations + narration audio). Entitlement checks
+// (verifyBookAccess) and other backend functions are POSTs the SW does not
+// intercept — when offline, the app's offlineLibrary (IndexedDB) serves
+// downloaded content/narration/timings.
 
-const CACHE_VERSION = "ala-v1";
+const CACHE_VERSION = "ala-v2";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;
+const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 
-const SHELL_URLS = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg"];
+const OFFLINE_ROUTES = ["/", "/books", "/Catalog/Printables", "/safety", "/manifest.webmanifest", "/icon.svg"];
 
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 const MEDIA_HOSTS = ["media.base44.com", "static.wixstatic.com"];
@@ -20,9 +22,7 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(SHELL_CACHE);
       await Promise.all(
-        SHELL_URLS.map((u) =>
-          cache.add(new Request(u, { cache: "reload" })).catch(() => {})
-        )
+        OFFLINE_ROUTES.map((u) => cache.add(new Request(u, { cache: "reload" })).catch(() => {}))
       );
       self.skipWaiting();
     })()
@@ -34,9 +34,7 @@ self.addEventListener("activate", (event) => {
     (async () => {
       const keys = await caches.keys();
       await Promise.all(
-        keys
-          .filter((k) => !k.startsWith(CACHE_VERSION))
-          .map((k) => caches.delete(k))
+        keys.filter((k) => !k.startsWith(CACHE_VERSION)).map((k) => caches.delete(k))
       );
       await self.clients.claim();
     })()
@@ -49,22 +47,26 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
-  // Navigation requests: network-first, fall back to cached app shell offline.
+  // Navigations: network-first, then the exact page that was visited, then the
+  // cached app shell — so recently opened book, guide and series pages work
+  // offline.
   if (req.mode === "navigate") {
     event.respondWith(
       (async () => {
+        const cache = await caches.open(PAGE_CACHE);
         try {
           const fresh = await fetch(req);
-          const cache = await caches.open(SHELL_CACHE);
-          cache.put("/index.html", fresh.clone()).catch(() => {});
+          if (fresh && fresh.ok) {
+            cache.put(req, fresh.clone()).catch(() => {});
+            const shell = await caches.open(SHELL_CACHE);
+            shell.put("/", fresh.clone()).catch(() => {});
+          }
           return fresh;
         } catch {
-          const cache = await caches.open(SHELL_CACHE);
-          return (
-            (await cache.match("/index.html")) ||
-            (await cache.match("/")) ||
-            Response.error()
-          );
+          const cachedPage = await cache.match(req);
+          if (cachedPage) return cachedPage;
+          const shell = await caches.open(SHELL_CACHE);
+          return (await shell.match(req)) || (await shell.match("/")) || (await shell.match("/books")) || Response.error();
         }
       })()
     );

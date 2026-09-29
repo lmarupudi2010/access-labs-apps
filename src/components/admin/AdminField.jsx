@@ -80,6 +80,30 @@ export default function AdminField({ field, value, onChange, error }) {
           {errorEl}
         </div>
       );
+    case "list": {
+      const arr = Array.isArray(value) ? value : [];
+      return (
+        <div>
+          {labelEl}
+          <Textarea
+            id={id}
+            value={arr.join("\n")}
+            onChange={(e) =>
+              onChange(
+                e.target.value
+                  .split(/[\n,]+/)
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+              )
+            }
+            rows={4}
+            className="mt-1.5 font-mono text-sm"
+          />
+          {helperEl}
+          {errorEl}
+        </div>
+      );
+    }
     case "boolean":
       return (
         <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3.5">

@@ -12,6 +12,10 @@ import AppsCatalog from './pages/catalog/AppsCatalog';
 import BooksCatalog from './pages/catalog/BooksCatalog';
 import BooksLibrary from './pages/BooksLibrary';
 import BookPage from './pages/BookPage';
+import SeriesPage from './pages/SeriesPage';
+import Guides from './pages/Guides';
+import GuideArticle from './pages/GuideArticle';
+import FamilySafety from './pages/FamilySafety';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
 import PrintablesCatalog from './pages/catalog/PrintablesCatalog';
 import PrintableDetail from './pages/PrintableDetail';
@@ -59,6 +63,9 @@ import AdminDriveSync from './pages/admin/AdminDriveSync';
 import AdminProduction from './pages/admin/AdminProduction';
 import AdminProductionDetail from './pages/admin/AdminProductionDetail';
 import AdminIntake from './pages/admin/AdminIntake';
+import AdminSeries from './pages/admin/AdminSeries';
+import AdminGuides from './pages/admin/AdminGuides';
+import AdminSubscribers from './pages/admin/AdminSubscribers';
 import ReadyBooks from './pages/ReadyBooks';
 import ReadyBookReader from './pages/ReadyBookReader';
 import Storybooks from './pages/Storybooks';
@@ -107,6 +114,11 @@ const AuthenticatedApp = () => {
       <Route path="/Catalog/Books/:id" element={<BookDetail />} />
       <Route path="/books" element={<BooksLibrary />} />
       <Route path="/books/:slug" element={<BookPage />} />
+      <Route path="/printables/:slug" element={<PrintableDetail />} />
+      <Route path="/series/:slug" element={<SeriesPage />} />
+      <Route path="/guides" element={<Guides />} />
+      <Route path="/guides/:slug" element={<GuideArticle />} />
+      <Route path="/safety" element={<FamilySafety />} />
       <Route path="/ReadyBooks" element={<ReadyBooks />} />
       <Route path="/ReadyBooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />
@@ -156,6 +168,9 @@ const AuthenticatedApp = () => {
           <Route path="/Admin/Production" element={<AdminProduction />} />
           <Route path="/Admin/Production/:bookId" element={<AdminProductionDetail />} />
           <Route path="/Admin/Intake" element={<AdminIntake />} />
+          <Route path="/Admin/Series" element={<AdminSeries />} />
+          <Route path="/Admin/Guides" element={<AdminGuides />} />
+          <Route path="/Admin/Subscribers" element={<AdminSubscribers />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

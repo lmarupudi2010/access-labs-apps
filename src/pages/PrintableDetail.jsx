@@ -14,9 +14,12 @@ import RatingBadge from "@/components/reviews/RatingBadge";
 import TagChips from "@/components/shared/TagChips";
 import DetailSections from "@/components/shared/DetailSections";
 import { recordView } from "@/lib/recommendations";
+import DownloadButton from "@/components/printables/DownloadButton";
+import { usePageMeta } from "@/lib/seo";
 
 export default function PrintableDetail() {
-  const { id } = useParams();
+  const { slug, id } = useParams();
+  const key = slug || id;
   const { setting, loading: settingLoading } = useSiteSetting();
   const [printable, setPrintable] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -26,7 +29,9 @@ export default function PrintableDetail() {
     (async () => {
       setStatus("loading");
       try {
-        const p = await base44.entities.Printable.get(id);
+        const bySlug = await base44.entities.Printable.filter({ slug: key }, null, 1).catch(() => []);
+        let p = bySlug && bySlug[0] ? bySlug[0] : null;
+        if (!p) p = await base44.entities.Printable.get(key);
         if (cancelled) return;
         if (!p || !p.isPublished) {
           setStatus("notfound");
@@ -48,7 +53,14 @@ export default function PrintableDetail() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [key]);
+
+  usePageMeta({
+    title: printable?.title,
+    description: printable?.description,
+    image: printable?.preview_image || printable?.imageUrl,
+    path: printable ? `/printables/${printable.slug || printable.id}` : undefined,
+  });
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
@@ -94,30 +106,16 @@ export default function PrintableDetail() {
                   {hasText(printable.ageRange) && <span>Recommended ages: {printable.ageRange}</span>}
                   <span>Price: Free</span>
                 </div>
-                <div className="mt-6 flex items-center gap-4">
-                  <span className="text-2xl font-extrabold text-primary">Free</span>
-                  {hasText(printable.downloadUrl) ? (
-                    <a
-                      href={printable.downloadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => {
-                        try {
-                          base44.analytics?.track({
-                            eventName: "printable_download",
-                            properties: { printable_id: printable.id, title: printable.title, category: printable.category || "" },
-                          });
-                        } catch {}
-                      }}
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-                    >
-                      <Download className="w-4 h-4" /> Download
-                    </a>
-                  ) : (
-                    <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
-                      Coming soon
-                    </span>
-                  )}
+                <div className="mt-6">
+                  <DownloadButton printable={printable} />
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    {printable.is_weekly_free
+                      ? "This week's free printable — join the free email list and the PDF opens straight away."
+                      : "Free to download, no email needed."}
+                    {!printable.is_weekly_free && Number(printable.download_count || 0) > 0
+                      ? ` Downloaded ${Number(printable.download_count)} times.`
+                      : ""}
+                  </p>
                 </div>
                 {hasText(printable.description) && (
                   <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">{printable.description}</p>

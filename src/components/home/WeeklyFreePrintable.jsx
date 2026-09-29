@@ -21,6 +21,8 @@ export default function WeeklyFreePrintable() {
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+  const [fileUrl, setFileUrl] = useState("");
+  const [website, setWebsite] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -50,40 +52,44 @@ export default function WeeklyFreePrintable() {
     }
     setSubmitting(true);
     try {
-      await base44.entities.NewsletterSubscriber.create({
+      // Server-side validation + the access grant for the gated PDF.
+      const res = await base44.functions.invoke("submitSubscriber", {
         email: trimmed,
-        first_name: firstName.trim() || undefined,
-        role: role || undefined,
-        child_age_range: ageRange || undefined,
+        firstName: firstName.trim(),
+        role,
+        childAgeRange: ageRange,
         consent: true,
+        claimWeekly: true,
+        website,
       });
+      const data = res?.data || {};
+      if (data.error) {
+        toast({ title: data.error, variant: "destructive" });
+        return;
+      }
       try {
         base44.analytics.track({ eventName: "weekly_printable_signup" });
       } catch {}
+      setFileUrl(data.weekly?.fileUrl || "");
       setDone(true);
       toast({
-        title: "You're on the list!",
-        description: "This week's free printable is on its way to your inbox.",
+        title: data.alreadySubscribed ? "You're already on the list" : "You're on the list!",
+        description: "This week's free printable is ready to download.",
       });
     } catch (err) {
-      const msg = (err && (err.message || err.error)) || "";
-      if (/duplicate|already|exists|unique/i.test(msg)) {
-        setDone(true);
-        toast({ title: "You're already on the list", description: "Thanks for reading with us!" });
-      } else {
-        toast({
-          title: "Something went wrong",
-          description: "Please try again in a moment.",
-          variant: "destructive",
-        });
-      }
+      toast({
+        title:
+          (err && err.response && err.response.data && err.response.data.error) ||
+          "Please try again in a moment.",
+        variant: "destructive",
+      });
     } finally {
       setSubmitting(false);
     }
   };
 
   const image = item ? item.preview_image || item.imageUrl : "";
-  const file = item ? String(item.pdf_file || item.downloadUrl || "").trim() : "";
+  const file = fileUrl || (item ? String(item.pdf_file || item.downloadUrl || "").trim() : "");
 
   return (
     <section className="container-pad mx-auto max-w-pad py-16">
@@ -107,7 +113,7 @@ export default function WeeklyFreePrintable() {
                 <Check className="w-5 h-5" /> You&rsquo;re on the list
               </p>
               <p className="mt-2 text-sm text-muted-foreground">
-                We&rsquo;ll email this week&rsquo;s printable shortly. You can unsubscribe at any time.
+                The PDF is ready below, and we&rsquo;ll email next week&rsquo;s sheet too. You can unsubscribe at any time.
               </p>
               {hasText(file) && (
                 <a
@@ -129,6 +135,17 @@ export default function WeeklyFreePrintable() {
                 placeholder="you@family.com"
                 aria-label="Email address"
                 className="w-full px-4 py-3 rounded-xl border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+              {/* Honeypot: hidden from people, irresistible to bots. */}
+              <input
+                type="text"
+                name="website"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
               />
               <div className="grid sm:grid-cols-2 gap-3">
                 <input

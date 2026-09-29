@@ -29,11 +29,11 @@ export default function SeriesStrip() {
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {series.map((s) => {
           const count = Array.isArray(s.books) ? s.books.length : 0;
-          const value = s.slug || s.name;
+          const value = s.slug || s.id;
           return (
             <Link
               key={s.id}
-              to={`/books?series=${encodeURIComponent(value)}`}
+              to={`/series/${value}`}
               className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col hover:-translate-y-1 transition-transform duration-300"
             >
               <div className="h-40 bg-muted overflow-hidden">

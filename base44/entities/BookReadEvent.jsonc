@@ -1,0 +1,54 @@
+{
+  "name": "BookReadEvent",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "string",
+      "description": "The Book record id this read event belongs to"
+    },
+    "userId": {
+      "type": "string",
+      "description": "The signed-in reader's id (denormalized; mirrors created_by_id). Unset for anonymous sessions, which are not logged."
+    },
+    "eventType": {
+      "type": "string",
+      "enum": [
+        "read_open",
+        "read_complete"
+      ],
+      "description": "read_open = the reader was opened; read_complete = the story was finished"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "readToMe",
+        "flipReader"
+      ],
+      "description": "Which reader produced the event"
+    },
+    "language": {
+      "type": "string",
+      "description": "Reader language in use at the time of the event, e.g. 'en' or 'hi'"
+    }
+  },
+  "required": [
+    "bookId",
+    "eventType"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "data.userId": "{{user.id}}"
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

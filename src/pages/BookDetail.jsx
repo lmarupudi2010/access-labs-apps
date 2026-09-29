@@ -11,6 +11,7 @@ import ReviewSection from "@/components/reviews/ReviewSection";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import DetailSections from "@/components/shared/DetailSections";
 import BookSpreadGallery from "@/components/books/BookSpreadGallery";
+import BookReadsCounter from "@/components/books/BookReadsCounter";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
@@ -98,7 +99,10 @@ export default function BookDetail() {
                 )}
                 <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight">{book.title}</h1>
                 {hasText(book.author) && <p className="mt-2 text-muted-foreground">by {book.author}</p>}
-                <div className="mt-2"><RatingBadge targetType="Book" targetId={book.id} /></div>
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <RatingBadge targetType="Book" targetId={book.id} />
+                  <BookReadsCounter bookId={book.id} />
+                </div>
                 {hasText(book.themes) && (
                   <div className="mt-4">
                     <TagChips themes={book.themes} catalogRoute="/Catalog/Books" />

@@ -1,5 +1,7 @@
 import React, { useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
+import { useAuth } from "@/lib/AuthContext";
+import { logBookReadEvent } from "@/lib/bookReadEvents";
 
 // Renders a self-contained per-story HTML reader in a sandboxed iframe.
 // The embedded document owns its own pagination, progress bar, and TTS —
@@ -7,6 +9,19 @@ import { ArrowLeft } from "lucide-react";
 // control to the book detail. sandbox="allow-scripts" lets the document's
 // JS run while keeping it in an opaque origin that cannot touch the parent.
 export default function HtmlReader({ book, readerHtml, onExit }) {
+  const { user } = useAuth();
+
+  // Popularity signal for the flip reader: one "read_open" per book per
+  // session. Signed-in readers only; a failed write never breaks the reader.
+  useEffect(() => {
+    logBookReadEvent({
+      bookId: book?.id,
+      userId: user?.id,
+      eventType: "read_open",
+      source: "flipReader",
+    });
+  }, [book?.id, user?.id]);
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") onExit();

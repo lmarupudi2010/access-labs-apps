@@ -40,6 +40,7 @@ import { computeEffectiveTimings } from "@/lib/readerPages";
 import { getReadAlongTiming } from "@/lib/readAlongTiming";
 import { LANGUAGE_NAMES } from "@/lib/languages";
 import { getLanguagePreference, hasLanguagePreference, setLanguagePreference } from "@/lib/languagePreference";
+import { logBookReadEvent } from "@/lib/bookReadEvents";
 
 const SPEEDS = [
   { key: "slow", label: "Slow", rate: 0.75 },
@@ -233,6 +234,19 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language]);
+
+  // Popularity signal: one "read_open" per book per session — never on a page
+  // turn. Signed-in readers only (anonymous sessions are skipped silently),
+  // and a failed write never blocks the reader.
+  useEffect(() => {
+    logBookReadEvent({
+      bookId: book?.id,
+      userId,
+      eventType: "read_open",
+      source: "readToMe",
+      language: languageRef.current,
+    });
+  }, [book?.id, userId]);
 
   // Keep refs in sync with state.
   useEffect(() => { pageIndexRef.current = pageIndex; }, [pageIndex]);
@@ -489,6 +503,15 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           if (res && res.newlyEarned && res.newlyEarned.length) setEarnedBadges(res.newlyEarned);
         })
         .catch(() => {});
+      // One "read_complete" per book per session, logged when the story is
+      // actually finished (the completion screen).
+      logBookReadEvent({
+        bookId: bookIdRef.current,
+        userId: userIdRef.current,
+        eventType: "read_complete",
+        source: "readToMe",
+        language: languageRef.current,
+      });
     }
   }, [stopAll]);
 

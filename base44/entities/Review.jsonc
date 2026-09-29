@@ -33,7 +33,8 @@
     },
     "isApproved": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "description": "Only an admin can set this true. The create rule refuses any submission that tries to arrive pre-approved."
     }
   },
   "required": [
@@ -43,7 +44,11 @@
     "reviewerName"
   ],
   "rls": {
-    "create": null,
+    "create": {
+      "data.isApproved": {
+        "$ne": true
+      }
+    },
     "read": null,
     "update": {
       "user_condition": {

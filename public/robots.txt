@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /Admin
+Disallow: /Admin/
+Disallow: /ParentZone
+Disallow: /Dashboard
+Disallow: /read-along/
+Disallow: /ReadyBooks/
+
+Sitemap: https://safe-haven-labs.base44.app/functions/sitemap

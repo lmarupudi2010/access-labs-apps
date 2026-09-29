@@ -1,0 +1,88 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+
+// Public XML sitemap: static pages plus every published book, series,
+// printable and guide. Served from /functions/sitemap and referenced by
+// robots.txt. Uses the requesting origin so it always matches the live domain.
+function escapeXml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+export default async function (req: Request): Promise<Response> {
+  try {
+    const base44 = createClientFromRequest(req);
+    const origin = new URL(req.url).origin;
+    const today = new Date().toISOString().slice(0, 10);
+
+    const [books, printables, guides, series] = await Promise.all([
+      base44.asServiceRole.entities.Book.filter({ isPublished: true }, "-updated_date", 500).catch(() => []),
+      base44.asServiceRole.entities.Printable.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
+      base44.asServiceRole.entities.Guide.filter({ status: "published" }, "-updated_date", 200).catch(() => []),
+      base44.asServiceRole.entities.Series.list("order", 100).catch(() => []),
+    ]);
+
+    const urls: { loc: string; lastmod: string; priority: string }[] = [
+      { loc: "/", lastmod: today, priority: "1.0" },
+      { loc: "/books", lastmod: today, priority: "0.9" },
+      { loc: "/Catalog/Printables", lastmod: today, priority: "0.8" },
+      { loc: "/guides", lastmod: today, priority: "0.8" },
+      { loc: "/safety", lastmod: today, priority: "0.8" },
+      { loc: "/About", lastmod: today, priority: "0.5" },
+      { loc: "/Contact", lastmod: today, priority: "0.5" },
+      { loc: "/Blods", lastmod: today, priority: "0.4" },
+    ];
+
+    for (const book of books || []) {
+      if (!book.slug) continue;
+      urls.push({
+        loc: `/books/${book.slug}`,
+        lastmod: String(book.updated_date || today).slice(0, 10),
+        priority: "0.9",
+      });
+    }
+    for (const item of printables || []) {
+      urls.push({
+        loc: `/Catalog/Printables/${item.id}`,
+        lastmod: String(item.updated_date || today).slice(0, 10),
+        priority: "0.6",
+      });
+    }
+    for (const guide of guides || []) {
+      if (!guide.slug) continue;
+      urls.push({
+        loc: `/guides/${guide.slug}`,
+        lastmod: String(guide.updated_date || today).slice(0, 10),
+        priority: "0.7",
+      });
+    }
+    for (const item of series || []) {
+      if (!item.slug) continue;
+      urls.push({
+        loc: `/series/${item.slug}`,
+        lastmod: String(item.updated_date || today).slice(0, 10),
+        priority: "0.7",
+      });
+    }
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls
+  .map(
+    (entry) =>
+      `  <url><loc>${escapeXml(origin + entry.loc)}</loc><lastmod>${entry.lastmod}</lastmod><priority>${entry.priority}</priority></url>`
+  )
+  .join("\n")}
+</urlset>`;
+
+    return new Response(xml, {
+      status: 200,
+      headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+    });
+  } catch (error) {
+    return Response.json({ error: (error as Error).message }, { status: 500 });
+  }
+}

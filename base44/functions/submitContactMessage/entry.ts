@@ -1,0 +1,44 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { LIMITS, cleanText, isHoneypotFilled, readJsonBody, validateEmail } from "../../shared/formValidation.ts";
+import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
+
+// Public contact form. Validated server-side (email format, required fields,
+// length caps, honeypot) and rate limited per IP before the message is stored
+// with the service role. The entity's own create rule is admin-only, so this
+// function is the only way a message can enter the inbox.
+export default async function (req: Request): Promise<Response> {
+  try {
+    const body = await readJsonBody(req);
+    if (!body) return Response.json({ error: "invalid_request" }, { status: 400 });
+    if (isHoneypotFilled(body)) return Response.json({ ok: true, stored: false });
+
+    const name = cleanText(body.name, LIMITS.name);
+    const email = validateEmail(body.email);
+    const subject = cleanText(body.subject, LIMITS.subject);
+    const message = cleanText(body.message, LIMITS.message);
+
+    if (!name) return Response.json({ error: "invalid_name" }, { status: 400 });
+    if (!email) return Response.json({ error: "invalid_email" }, { status: 400 });
+    if (message.length < LIMITS.messageMin) return Response.json({ error: "invalid_message" }, { status: 400 });
+
+    const base44 = createClientFromRequest(req);
+    const allowed = await checkIpRateLimit(base44, req, {
+      prefix: "contact",
+      windowMs: 60 * 60 * 1000,
+      max: 5,
+    });
+    if (!allowed) return Response.json({ error: "rate_limited" }, { status: 429 });
+
+    await base44.asServiceRole.entities.ContactMessage.create({
+      name,
+      email,
+      subject: subject || "Website enquiry",
+      message,
+      isRead: false,
+    });
+
+    return Response.json({ ok: true, stored: true });
+  } catch (error) {
+    return Response.json({ error: (error as Error).message }, { status: 500 });
+  }
+}

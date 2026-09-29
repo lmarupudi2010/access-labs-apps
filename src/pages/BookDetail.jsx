@@ -143,7 +143,7 @@ export default function BookDetail() {
             <BookSpreadGallery bookId={book.id} bookTitle={book.title} galleryImages={book.galleryImages} />
 
             <div className="mt-8">
-              <ShareButtons title={book.title} />
+              <ShareButtons title={book.title} slug={book.slug || book.title} />
             </div>
 
             <DetailSections specs={book.specs} />

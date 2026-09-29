@@ -1,11 +1,14 @@
 import React, { useState } from "react";
 import { Facebook, Twitter, Linkedin, Link2, Check, Share2 } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
+import { readShortUrl } from "@/lib/readSlug";
 
-export default function ShareButtons({ title, className = "" }) {
+export default function ShareButtons({ title, slug, className = "" }) {
   const [copied, setCopied] = useState(false);
 
-  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+  // Books share their permanent short QR link; everything else shares the page.
+  const shortUrl = slug ? readShortUrl(slug) : "";
+  const shareUrl = shortUrl || (typeof window !== "undefined" ? window.location.href : "");
   const shareText = hasText(title) ? `Check out "${title}"` : "Check this out";
   const encodedUrl = encodeURIComponent(shareUrl);
   const encodedText = encodeURIComponent(shareText);

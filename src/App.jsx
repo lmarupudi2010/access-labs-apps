@@ -75,6 +75,7 @@ import ReadingSchedule from './pages/ReadingSchedule';
 import ParentDashboard from './pages/ParentDashboard';
 import ParentZone from './pages/ParentZone';
 import ReadAlongLibrary from './pages/ReadAlongLibrary';
+import ReadShortLink from './pages/ReadShortLink';
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 
 const AuthenticatedApp = () => {
@@ -121,6 +122,7 @@ const AuthenticatedApp = () => {
       <Route path="/ReadyBooks" element={<ReadyBooks />} />
       <Route path="/ReadyBooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />
+      <Route path="/read/:slug" element={<ReadShortLink />} />
       <Route path="/read-along-library" element={<ReadAlongLibrary />} />
       <Route path="/Catalog/Digital" element={<DigitalCatalog />} />
       <Route path="/Catalog/Printables" element={<PrintablesCatalog />} />

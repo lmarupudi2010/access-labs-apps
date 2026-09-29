@@ -1,13 +1,10 @@
 import React, { useState, useEffect } from "react";
 import AdminField from "@/components/admin/AdminField";
+import { readSlug } from "@/lib/readSlug";
 
-function slugify(v) {
-  return String(v || "")
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
+// Slug must follow the printed QR rule (src/lib/readSlug.js) so /read/{slug}
+// always resolves for books saved from the admin screens.
+const slugify = readSlug;
 
 export default function EntityForm({ fields, initialValues, onSubmit, onCancel, submitting }) {
   const [values, setValues] = useState(initialValues);

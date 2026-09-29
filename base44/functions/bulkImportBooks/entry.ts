@@ -4,14 +4,15 @@ import { parseCsv } from "../../shared/csvParse.ts";
 const MAX_ROWS = 500;
 const CATEGORIES = ["Picture Book", "Chapter Book", "Guide", "Anthology"];
 
+// Frozen rule for the printed QR campaign (/read/{slug}): lowercase, drop
+// apostrophes, collapse non-alphanumeric runs to one hyphen, trim. Imports
+// must produce exactly the slug the printed QR code points at.
 function slugify(value: string): string {
   return String(value || "")
     .toLowerCase()
-    .replace(/&/g, " and ")
     .replace(/['’]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 70);
+    .replace(/^-+|-+$/g, "");
 }
 
 function toNumber(value: string): number | undefined {

@@ -53,6 +53,8 @@ export default function SeriesPage() {
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
+  const linkedCount = Array.isArray(series?.books) ? series.books.length : 0;
+
   return (
     <PageShell setting={setting}>
       <div className="container-pad mx-auto max-w-pad py-10">
@@ -96,7 +98,11 @@ export default function SeriesPage() {
                   </p>
                 )}
                 <p className="mt-4 text-sm font-semibold text-muted-foreground">
-                  {books.length} {books.length === 1 ? "book" : "books"} in this series, in reading order
+                  {books.length > 0
+                    ? `${books.length} ${books.length === 1 ? "book" : "books"} in this series, in reading order`
+                    : linkedCount > 0
+                      ? `${linkedCount} ${linkedCount === 1 ? "book" : "books"} in this series — not published yet`
+                      : "No books in this series yet"}
                 </p>
               </div>
             </header>
@@ -104,7 +110,9 @@ export default function SeriesPage() {
             <section className="mt-12">
               {books.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center text-muted-foreground">
-                  No published books in this series yet.
+                  {linkedCount > 0
+                    ? `These ${linkedCount} ${linkedCount === 1 ? "book is" : "books are"} part of the series but not published yet. They appear here the moment they go live.`
+                    : "No published books in this series yet."}
                 </div>
               ) : (
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">

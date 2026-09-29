@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
 // Import a narrated storybook. The client has already extracted pages (text +
 // illustration images uploaded to public storage) from the source PDF, with an
@@ -21,6 +22,12 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    // Absolute per-identity quota, keyed on the authenticated user id: each
+    // import runs a paid LLM call over up to 60k characters, so an import
+    // budget per user per day caps both pages and characters ingested.
+    if (!(await checkCallerRateLimit(base44, user.id, { prefix: 'storybook-import', windowMs: 24 * 60 * 60 * 1000, max: 10 }))) {
+      return Response.json({ error: 'rate_limited' }, { status: 429 });
+    }
 
     const body = await req.json().catch(() => ({})) || {};
     const title = (body.title || '').toString().trim();

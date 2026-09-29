@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
 // AI-driven children's book recommendations.
 // Receives the parent's selected filter values (themes, age groups, reading
@@ -14,6 +15,11 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    // Absolute per-identity quota, keyed on the authenticated user id, so the
+    // paid LLM call behind the advisor cannot be scripted in a loop.
+    if (!(await checkCallerRateLimit(base44, user.id, { prefix: 'recommend', windowMs: 5 * 60 * 1000, max: 30 }))) {
+      return Response.json({ error: 'rate_limited' }, { status: 429 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const books = Array.isArray(body.books) ? body.books : [];

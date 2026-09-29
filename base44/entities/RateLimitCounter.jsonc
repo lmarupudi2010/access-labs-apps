@@ -1,0 +1,44 @@
+{
+  "name": "RateLimitCounter",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "description": "Bucket key: `<prefix>:<authenticated user id>`"
+    },
+    "windowStart": {
+      "type": "number",
+      "description": "Epoch ms when the current window opened"
+    },
+    "count": {
+      "type": "number",
+      "default": 0,
+      "description": "Requests counted in the current window"
+    }
+  },
+  "required": [
+    "key"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

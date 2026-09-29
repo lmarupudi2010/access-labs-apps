@@ -20,7 +20,7 @@ export default async function (req) {
     }
     // Absolute per-identity quota, keyed on the authenticated user id (never a
     // client-supplied header) so anonymous callers cannot drain LLM credits.
-    if (!checkCallerRateLimit(user.id, { prefix: 'quiz', windowMs: 5 * 60 * 1000, max: 20 })) {
+    if (!(await checkCallerRateLimit(base44, user.id, { prefix: 'quiz', windowMs: 5 * 60 * 1000, max: 20 }))) {
       return Response.json({ error: 'rate_limited' }, { status: 429 });
     }
 

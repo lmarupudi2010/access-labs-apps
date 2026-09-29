@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
 // Generate (or return cached) narration for one storybook page, using the
 // built-in warm voices (river/honey/sunny/storm/spark). Access is verified via
@@ -24,6 +25,12 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me();
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    // Absolute per-identity quota, keyed on the authenticated user id. Speech
+    // generation is billed per character, so an unbounded caller could drain
+    // TTS credits; the ceiling still covers first-read narration of a long book.
+    if (!(await checkCallerRateLimit(base44, user.id, { prefix: 'storybook-tts', windowMs: 15 * 60 * 1000, max: 120 }))) {
+      return Response.json({ error: 'rate_limited' }, { status: 429 });
+    }
 
     const body = await req.json().catch(() => ({})) || {};
     const storybookId = (body.storybookId || '').toString();

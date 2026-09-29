@@ -126,7 +126,7 @@ export default async function (req) {
     if (!user) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (!checkCallerRateLimit(user.id, { prefix: 'narration', windowMs: RATE_LIMIT_WINDOW_MS, max: RATE_LIMIT_MAX })) {
+    if (!(await checkCallerRateLimit(base44, user.id, { prefix: 'narration', windowMs: RATE_LIMIT_WINDOW_MS, max: RATE_LIMIT_MAX }))) {
       return Response.json({ error: 'rate_limited' }, { status: 429 });
     }
 

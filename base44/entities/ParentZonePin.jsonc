@@ -9,7 +9,35 @@
     },
     "pinHash": {
       "type": "string",
-      "description": "SHA-256 hash of the 4-digit Parent Zone PIN (never store the raw PIN)"
+      "description": "SHA-256 hash of the PIN mixed with the per-record salt (never store the raw PIN)"
+    },
+    "salt": {
+      "type": "string",
+      "description": "Random per-record salt mixed into the PIN hash"
+    },
+    "failedAttempts": {
+      "type": "number",
+      "default": 0,
+      "description": "Consecutive failed verification attempts; resets on success or lockout"
+    },
+    "lockedUntil": {
+      "type": "number",
+      "default": 0,
+      "description": "Epoch ms until which verification is refused after too many failed attempts"
+    },
+    "resetCodeHash": {
+      "type": "string",
+      "description": "SHA-256 hash of the emailed one-time reset code bound to the owner's id"
+    },
+    "resetExpiresAt": {
+      "type": "number",
+      "default": 0,
+      "description": "Epoch ms when the emailed reset code stops being valid"
+    },
+    "resetAttempts": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of failed attempts against the current reset code"
     }
   },
   "required": [
@@ -18,43 +46,24 @@
   ],
   "rls": {
     "read": {
-      "$or": [
-        {
-          "data.userId": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "create": {
-      "data.userId": "{{user.id}}"
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "update": {
-      "$or": [
-        {
-          "data.userId": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "delete": {
-      "$or": [
-        {
-          "data.userId": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     }
   }
 }

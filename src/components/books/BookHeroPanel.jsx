@@ -91,7 +91,7 @@ export default function BookHeroPanel({ book }) {
           )}
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
-          Read for Me opens the full-screen reader with narration and word-by-word highlighting.
+          Read for Me opens the full-screen reader with narration; titles with read-along timing also highlight the words as they are read.
         </p>
       </div>
     </div>

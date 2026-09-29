@@ -1,4 +1,5 @@
 // auditBookSpreads: READ-ONLY catalog audit for READ TO ME spreads.
+// Admin-only: a signed-in admin identity is required (see the guard below).
 // For every Book it scans positive-numbered BookPage records and reports:
 //  - pages missing illustrationUrl (breaks image-left/text-right layout)
 //  - pages with empty/missing pageText (breaks text side)
@@ -37,6 +38,11 @@ function findResidue(text: string) {
 
 export default async function (req: Request): Promise<Response> {
   const base44 = createClientFromRequest(req);
+  // Admin-only maintenance: walks every book's reader pages and illustration URLs.
+  const user = await base44.auth.me().catch(() => null);
+  if (!user || user.role !== 'admin') {
+    return Response.json({ error: 'Forbidden — admin only' }, { status: 403 });
+  }
   try {
     // This app's SDK returns a paginated envelope ({ items, next_cursor,
     // has_more }) for list() with options, which has no .length / .slice —

@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 import { formatBookPrice } from "@/lib/money";
+import { COMMERCE_ENABLED } from "@/lib/commerce";
 
 // Read-Along access control for the book detail page. Checks entitlement
 // server-side via verifyBookAccess and shows the right state:
@@ -121,7 +122,11 @@ export default function ReadAlongAccess({ book, pending = false }) {
           : "Buy this book or subscribe to unlock the read-along experience."}
       </p>
       <div className="flex flex-wrap gap-2">
-        {expired ? (
+        {!COMMERCE_ENABLED ? (
+          <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
+            <Lock className="w-4 h-4" /> Purchases open soon
+          </span>
+        ) : expired ? (
           <button
             type="button"
             onClick={() => startCheckout("subscribe")}

@@ -1,10 +1,10 @@
 import { base44 } from "@/api/base44Client";
 
-// Fetches cached word-level timings for a book+page+voice from the
+// Fetches cached word-level timings for a book+page+voice+language from the
 // getReadAlongTiming backend function. Returns null when no cached timing
-// exists (so the caller falls back to proportional pacing). Timings are
-// returned in seconds ({ word, start, end }) to match the reader's existing
-// wordTimings shape.
+// record exists — the reader then plays narration with no word highlighting.
+// Timings are returned in seconds ({ word, start, end }) to match the
+// reader's existing wordTimings shape.
 export async function getReadAlongTiming(bookId, pageIndex, voice, language = "en") {
   if (!bookId || pageIndex == null || !voice) return null;
   // Offline: read pre-cached timings from the offline library.

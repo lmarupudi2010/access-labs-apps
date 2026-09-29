@@ -196,10 +196,10 @@ export function buildTranslationPages(translationHtml, sourcePages) {
 }
 
 // Compute the effective sentence + word timings for a page given the REAL
-// audio duration. Uses cached timings (rescaled to the true duration when
-// they drift >5%) when present, otherwise falls back to proportional pacing
-// distributed across the audio duration weighted by word length. This is the
-// single source of truth for karaoke highlighting during audio playback.
+// audio duration. Uses cached timings, rescaled to the true duration when they
+// drift more than 5%. Karaoke highlighting is gated at the reader on a loaded
+// ReadAlongTiming record, so the proportional branch below is never used to
+// invent pacing for a page that has no timing data.
 export function computeEffectiveTimings(page, duration) {
   if (!page || !Number.isFinite(duration) || duration <= 0) {
     return { sentenceTimings: null, wordTimings: null };

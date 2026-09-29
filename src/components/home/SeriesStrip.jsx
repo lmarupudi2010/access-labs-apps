@@ -13,8 +13,22 @@ export default function SeriesStrip() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const rows = await base44.entities.Series.list("order", 12).catch(() => []);
-      if (!cancelled) setSeries(rows || []);
+      // Only published titles count towards a series here: a series with no
+      // published book yet is left out entirely rather than advertised empty.
+      const [rows, published] = await Promise.all([
+        base44.entities.Series.list("order", 12).catch(() => []),
+        base44.entities.Book.filter({ isPublished: true }, null, 500).catch(() => []),
+      ]);
+      if (cancelled) return;
+      const publishedIds = new Set((published || []).map((b) => b.id));
+      setSeries(
+        (rows || [])
+          .map((s) => ({
+            ...s,
+            publishedCount: (Array.isArray(s.books) ? s.books : []).filter((id) => publishedIds.has(id)).length,
+          }))
+          .filter((s) => s.publishedCount > 0)
+      );
     })();
     return () => {
       cancelled = true;
@@ -28,7 +42,7 @@ export default function SeriesStrip() {
       <SectionHeading title="Series to grow with" viewAllLabel="All series" viewAllTo="/books" />
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {series.map((s) => {
-          const count = Array.isArray(s.books) ? s.books.length : 0;
+          const count = s.publishedCount;
           const value = s.slug || s.name;
           return (
             <Link

@@ -50,7 +50,7 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/safety", lastmod: today, priority: "0.8" },
       { loc: "/About", lastmod: today, priority: "0.5" },
       { loc: "/Contact", lastmod: today, priority: "0.5" },
-      { loc: "/Blods", lastmod: today, priority: "0.4" },
+      { loc: "/Blogs", lastmod: today, priority: "0.4" },
     ];
 
     for (const book of books || []) {

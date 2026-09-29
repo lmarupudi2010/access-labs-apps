@@ -6,11 +6,21 @@
 // - bookIds: list of Book ids to scan (required). Each book's BookPage records
 //   are fetched with filter({ bookId }), which is the known-good query shape.
 // Each target URL is HEAD-verified (must return ok) before any rewrite.
+// Admin-only: a signed-in admin identity is required (see the guard below).
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.31";
 
 Deno.serve(async (req) => {
   const base44 = createClientFromRequest(req);
+  // Admin-only maintenance: this rewrites BookPage illustration URLs, so the
+  // caller must be a signed-in admin (an anonymous HTTP call is refused).
+  const user = await base44.auth.me().catch(() => null);
+  if (!user || user.role !== 'admin') {
+    return new Response(JSON.stringify({ error: 'Forbidden — admin only' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
   let body: { apply?: boolean; bookIds?: string[] } = {};
   try { body = await req.json(); } catch { /* ignore */ }
   const apply = body.apply === true;

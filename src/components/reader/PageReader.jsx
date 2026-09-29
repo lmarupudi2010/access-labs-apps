@@ -453,6 +453,15 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     const audio = audioRef.current;
     const page = pagesRef.current[pageIndexRef.current];
     if (!audio || !page) return;
+    // Karaoke highlighting follows real read-along timing only. A ReadAlongTiming
+    // record for this book+page+voice+language must have been loaded onto the
+    // page; without one, narration plays with no highlighting — no proportional
+    // pacing is invented for pages that have no timing data.
+    if (!(page.wordTimings && page.wordTimings.length)) {
+      estimatedTimingsRef.current = null;
+      setTimingsReady(false);
+      return;
+    }
     const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
     if (!duration) return;
     const { sentenceTimings, wordTimings } = computeEffectiveTimings(page, duration);
@@ -576,6 +585,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       u.onboundary = (e) => {
         if (stoppedRef.current) return;
         if (e.name && e.name !== "word") return;
+        // Highlight only where a timing record exists for this page: browser
+        // narration on its own plays through without word highlighting.
+        const cur = pagesRef.current[pageIndexRef.current];
+        if (!(cur && cur.wordTimings && cur.wordTimings.length)) return;
         const entry = offsets.find((o) => e.charIndex >= o.start && e.charIndex < o.end);
         if (entry) {
           highlightWord(entry.wi);
@@ -626,20 +639,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       });
       if (fetchId !== narrationFetchIdRef.current) return null; // stale
       const data = res?.data || {};
-      // If the backend returned timings, update the local page so highlighting
-      // works immediately without a reload.
-      if (page.bookPageId && (Array.isArray(data.wordTimings) || Array.isArray(data.sentenceTimings))) {
-        const idx = pagesRef.current.findIndex((p) => p.bookPageId === page.bookPageId);
-        if (idx >= 0) {
-          pagesRef.current[idx] = {
-            ...pagesRef.current[idx],
-            sentenceTimings: data.sentenceTimings && data.sentenceTimings.length ? data.sentenceTimings : pagesRef.current[idx].sentenceTimings,
-            wordTimings: data.wordTimings && data.wordTimings.length ? data.wordTimings : pagesRef.current[idx].wordTimings,
-          };
-          setPages([...pagesRef.current]);
-          if (idx === pageIndexRef.current) refreshEffectiveTimings();
-        }
-      }
+      // Freshly generated narration carries estimated pacing, which is not
+      // read-along timing: highlighting stays off until a timing record for this
+      // page+language is loaded by the timing lookup.
       return data.audioUrl || null;
     } catch {
       if (fetchId !== narrationFetchIdRef.current) return null;

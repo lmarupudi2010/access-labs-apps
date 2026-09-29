@@ -1,5 +1,6 @@
 // cleanBookPageOcrJunk: removes residual OCR / print junk from READ TO ME
 // pageText records (positive-numbered BookPage records only).
+// Admin-only: a signed-in admin identity is required (see the guard below).
 // Body: { dryRun?: boolean (default true), apply?: boolean, key?: string }
 //  - dry run: returns per-book change counts + before/after samples
 //  - apply mode requires key "ALABS-CLEAN-2026" and performs the updates
@@ -95,6 +96,13 @@ export default async function (req: Request): Promise<Response> {
   let body: { dryRun?: boolean; apply?: boolean; key?: string } = {};
   try { body = await req.json(); } catch { /* default dry run */ }
   const apply = body.apply === true && body.key === APPLY_KEY;
+
+  // Admin-only maintenance: this rewrites BookPage story text. No caller other
+  // than the site owner may run it — in dry-run or apply mode.
+  const user = await base44.auth.me().catch(() => null);
+  if (!user || user.role !== 'admin') {
+    return Response.json({ error: 'Forbidden — admin only' }, { status: 403 });
+  }
 
   try {
     // This app's SDK returns a paginated envelope ({ items, next_cursor,

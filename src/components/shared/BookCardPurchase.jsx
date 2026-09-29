@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { CreditCard, Loader2, Check, Headphones } from "lucide-react";
+import { Check, CreditCard, Headphones, Loader2, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
+import { COMMERCE_ENABLED } from "@/lib/commerce";
 
 // Compact purchase / owned state for catalog book cards. Replaces the dead
 // buyUrl "Buy Now" link with a working Stripe checkout button.
@@ -77,7 +78,16 @@ export default function BookCardPurchase({ book }) {
     );
   }
 
-  // locked
+  // locked — while payments are not connected there is nothing to buy yet, so
+  // the card shows an unavailable state instead of a checkout that cannot run.
+  if (!COMMERCE_ENABLED) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed">
+        <Lock className="w-4 h-4" /> Coming soon
+      </span>
+    );
+  }
+
   return (
     <button
       type="button"

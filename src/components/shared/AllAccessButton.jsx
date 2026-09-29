@@ -3,6 +3,7 @@ import { Crown, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
+import { COMMERCE_ENABLED } from "@/lib/commerce";
 
 // Reusable "All Access" subscription checkout button. Calls
 // createSubscriptionCheckout and redirects to Stripe.
@@ -38,6 +39,19 @@ export default function AllAccessButton({
       setLoading(false);
     }
   };
+
+  if (!COMMERCE_ENABLED) {
+    return (
+      <button
+        type="button"
+        disabled
+        title="All Access subscriptions aren't available yet."
+        className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed"
+      >
+        <Crown className="w-5 h-5" /> All Access — coming soon
+      </button>
+    );
+  }
 
   return (
     <button

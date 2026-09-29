@@ -8,6 +8,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import LibraryBookCard from "@/components/library/LibraryBookCard";
 import { useToast } from "@/components/ui/use-toast";
+import { COMMERCE_ENABLED } from "@/lib/commerce";
 
 // Signed-in reader's library: Continue Reading, My Books (purchases),
 // Completed, and Available Through Subscription. Purchases stay visible
@@ -210,7 +211,7 @@ export default function Library() {
         >
           {subAvailable.length > 0 && (
             <>
-              {!hasActiveSub && (
+              {!hasActiveSub && COMMERCE_ENABLED && (
                 <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-bold text-foreground flex items-center gap-2">
@@ -233,9 +234,11 @@ export default function Library() {
                 {subAvailable.map((book) =>
                   cardFor(book, {
                     unavailable: !hasActiveSub,
-                    actionLabel: hasActiveSub ? "Read Along" : "Subscribe to Unlock",
-                    actionTo: hasActiveSub ? `/read-along/${book.id}` : null,
-                    onAction: hasActiveSub ? null : startSubscribe,
+                    // Payments are not connected yet, so no card offers a
+                    // subscribe action that cannot complete.
+                    actionLabel: hasActiveSub ? "Read Along" : COMMERCE_ENABLED ? "Subscribe to Unlock" : "View Book",
+                    actionTo: hasActiveSub ? `/read-along/${book.id}` : COMMERCE_ENABLED ? null : `/Catalog/Books/${book.id}`,
+                    onAction: !hasActiveSub && COMMERCE_ENABLED ? startSubscribe : null,
                     actionIcon: hasActiveSub ? Headphones : Crown,
                     actionVariant: hasActiveSub ? "primary" : "muted",
                   })

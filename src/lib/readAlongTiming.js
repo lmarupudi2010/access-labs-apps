@@ -28,7 +28,9 @@ export async function getReadAlongTiming(bookId, pageIndex, voice, language = "e
     const data = res?.data;
     if (!data || !data.found) return null;
     if (!Array.isArray(data.wordTimings) || data.wordTimings.length === 0) return null;
-    return { audioUrl: data.audioUrl || null, wordTimings: data.wordTimings };
+    // `source` is passed through so the reader can tell real read-along timing
+    // from server-generated estimates ('estimated_proportional').
+    return { audioUrl: data.audioUrl || null, wordTimings: data.wordTimings, source: data.source || null };
   } catch {
     return null;
   }

@@ -12,28 +12,18 @@
 // for story text so the reader's extractParagraphs/splitSentences can
 // parse it for read-along word highlighting.
 
+import { getSceneTheme, pickSceneTheme, sceneThemeCss } from "./themeConfig.ts";
+
 export const WEBSITE_URL = "www.accesslabsapps.com";
 export const PUBLISHER = "Access Labs Apps";
 
-// Scene mood themes — each maps to a background gradient and border color.
-const THEMES: Record<string, { bg: string; border: string; accent: string }> = {
-  bedtime: { bg: "linear-gradient(135deg, #EDE7F6 0%, #E8EAF6 100%)", border: "#7E57C2", accent: "#5E35B1" },
-  adventure: { bg: "linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%)", border: "#E9A23B", accent: "#D4842A" },
-  nature: { bg: "linear-gradient(135deg, #E8F5E9 0%, #F1F8E9 100%)", border: "#4CAF50", accent: "#388E3C" },
-  learning: { bg: "linear-gradient(135deg, #E0F7FA 0%, #E1F5FE 100%)", border: "#2D6A6A", accent: "#1A4D4D" },
-  calm: { bg: "linear-gradient(135deg, #E8F0FE 0%, #F0E8FE 100%)", border: "#6B7FB3", accent: "#4A5F9F" },
-  default: { bg: "linear-gradient(135deg, #FAF9F5 0%, #F5F0E8 100%)", border: "#2D6A6A", accent: "#1C2B2A" },
-};
+// The scene mood themes (palette + keyword picking) live in the shared config
+// (base44/shared/themeConfig.ts) so the generated HTML and the live reader can
+// never drift apart. The embedded `.theme-*` CSS below is derived from it.
 
-// Pick a theme based on page text keywords.
+// Kept for existing callers — delegates to the shared keyword picker.
 export function pickTheme(text: string): string {
-  const t = (text || "").toLowerCase();
-  if (/sleep|dream|night|bed|calm|rest|quiet|peaceful|moon|star|lullaby|cozy/.test(t)) return "bedtime";
-  if (/adventure|explore|journey|discover|brave|quest|map|treasure|sail|climb/.test(t)) return "adventure";
-  if (/tree|forest|garden|flower|bird|animal|nature|leaf|river|mountain|bunny|rabbit|bear/.test(t)) return "nature";
-  if (/learn|school|count|alphabet|shape|color|puzzle|think|wonder|discover|mind/.test(t)) return "learning";
-  if (/happy|smile|laugh|play|fun|joy|friend|share|kind|love|heart/.test(t)) return "calm";
-  return "default";
+  return pickSceneTheme(text);
 }
 
 function esc(s: string): string {
@@ -140,12 +130,7 @@ const EMBEDDED_CSS = `
   .book-page .website-url {
     font-size: 0.875rem; font-weight: 600; color: #2D6A6A;
   }
-  .theme-bedtime { --theme-border: #7E57C2; --theme-accent: #5E35B1; background: linear-gradient(135deg, #EDE7F6 0%, #E8EAF6 100%); }
-  .theme-adventure { --theme-border: #E9A23B; --theme-accent: #D4842A; background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%); }
-  .theme-nature { --theme-border: #4CAF50; --theme-accent: #388E3C; background: linear-gradient(135deg, #E8F5E9 0%, #F1F8E9 100%); }
-  .theme-learning { --theme-border: #2D6A6A; --theme-accent: #1A4D4D; background: linear-gradient(135deg, #E0F7FA 0%, #E1F5FE 100%); }
-  .theme-calm { --theme-border: #6B7FB3; --theme-accent: #4A5F9F; background: linear-gradient(135deg, #E8F0FE 0%, #F0E8FE 100%); }
-  .theme-default { --theme-border: #2D6A6A; --theme-accent: #1C2B2A; background: linear-gradient(135deg, #FAF9F5 0%, #F5F0E8 100%); }
+${sceneThemeCss()}
 </style>
 `;
 
@@ -208,7 +193,7 @@ export function authorStoryPageHtml(book: any): string {
 }
 
 export function textPageHtml(pageText: string, pageNumber: number, themeName: string): string {
-  const theme = THEMES[themeName] || THEMES.default;
+  const theme = getSceneTheme(themeName);
   // Wrap raw text in <p> tags if it isn't already HTML.
   const html = /<[a-z][\s\S]*>/i.test(pageText || "")
     ? pageText

@@ -53,6 +53,17 @@ const reducedMotion = () =>
   window.matchMedia &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Karaoke highlighting follows real read-along timing only. Server-generated
+// proportional estimates ('estimated_proportional') are not read-along timing,
+// so a page carrying them plays its narration with no word highlighting.
+function hasRealWordTimings(page) {
+  if (!page || !page.wordTimings || !page.wordTimings.length) return false;
+  return (
+    page.timingSource !== "estimated_proportional" &&
+    page.source !== "estimated_proportional"
+  );
+}
+
 // Focused, full-screen page-by-page reader. Receives already-entitled content
 // from the orchestrator (ReadAlong.jsx), so no protected text is mounted before
 // access is confirmed. Handles narration (audio file or browser TTS), sentence
@@ -453,11 +464,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     const audio = audioRef.current;
     const page = pagesRef.current[pageIndexRef.current];
     if (!audio || !page) return;
-    // Karaoke highlighting follows real read-along timing only. A ReadAlongTiming
-    // record for this book+page+voice+language must have been loaded onto the
-    // page; without one, narration plays with no highlighting — no proportional
-    // pacing is invented for pages that have no timing data.
-    if (!(page.wordTimings && page.wordTimings.length)) {
+    // Karaoke highlighting follows real read-along timing only. A page holding
+    // server-generated estimates (timingSource/source 'estimated_proportional')
+    // is not read-along timing: narration plays with no highlighting, and no
+    // proportional pacing is invented for it.
+    if (!hasRealWordTimings(page)) {
       estimatedTimingsRef.current = null;
       setTimingsReady(false);
       return;
@@ -475,7 +486,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   useEffect(() => {
     const page = pages[pageIndex];
     if (!page || !book?.id) return;
-    if (page.wordTimings && page.wordTimings.length) return;
+    // Only skip when the page already holds real (non-estimated) timings — a page
+    // carrying server estimates still gets a chance to load real cached read-along
+    // timing. A lookup that already ran is not repeated for the same page.
+    if (hasRealWordTimings(page) || page.timingLookupDone) return;
     const audioSrc = recordingTracks[page.pageNumber] || page.audioUrl || narrationAudioUrl;
     if (!audioSrc) return;
     let cancelled = false;
@@ -484,9 +498,18 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       if (cancelled || !cached || !cached.wordTimings || !cached.wordTimings.length) return;
       const idx = pagesRef.current.findIndex((p) => p.pageNumber === page.pageNumber);
       if (idx < 0) return;
-      pagesRef.current[idx] = { ...pagesRef.current[idx], wordTimings: cached.wordTimings };
+      const estimated = cached.source === "estimated_proportional";
+      pagesRef.current[idx] = {
+        ...pagesRef.current[idx],
+        timingLookupDone: true,
+        // An estimated cache entry is not read-along timing: the page keeps
+        // playing narration with no highlighting, and is never re-fetched.
+        ...(estimated
+          ? { timingSource: "estimated_proportional" }
+          : { wordTimings: cached.wordTimings, source: cached.source || "readalong_timing" }),
+      };
       setPages([...pagesRef.current]);
-      if (idx === pageIndexRef.current) refreshEffectiveTimings();
+      if (!estimated && idx === pageIndexRef.current) refreshEffectiveTimings();
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -585,10 +608,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       u.onboundary = (e) => {
         if (stoppedRef.current) return;
         if (e.name && e.name !== "word") return;
-        // Highlight only where a timing record exists for this page: browser
-        // narration on its own plays through without word highlighting.
-        const cur = pagesRef.current[pageIndexRef.current];
-        if (!(cur && cur.wordTimings && cur.wordTimings.length)) return;
+        // Highlight only where real (non-estimated) timing exists for this page:
+        // browser narration on its own plays through without word highlighting.
+        if (!hasRealWordTimings(pagesRef.current[pageIndexRef.current])) return;
         const entry = offsets.find((o) => e.charIndex >= o.start && e.charIndex < o.end);
         if (entry) {
           highlightWord(entry.wi);

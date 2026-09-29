@@ -4,7 +4,7 @@
 // getReadyBookContent (Ready-to-Publish preview). Runs as the service role:
 // BookPage is admin-only at the data layer, so it cannot be listed by guests.
 
-import { estimateTimings, hasWordTimings } from './timingEstimator.ts';
+import { estimateTimings, hasWordTimings, ESTIMATED_TIMING_SOURCE } from './timingEstimator.ts';
 
 export async function fetchReaderContent(base44, book) {
   let pages = [];
@@ -22,18 +22,30 @@ export async function fetchReaderContent(base44, book) {
   for (const p of pages) {
     // Skip chunk pages (readerHtml, pageNumber <= 0) — they have no story text.
     if (p.readerHtml && (p.pageNumber || 0) <= 0) continue;
-    // Skip pages that already have word timings (real or previously cached).
-    if (hasWordTimings(p)) continue;
+    // Already cached: keep the timings, but stamp (or backfill) their provenance.
+    // Rows written before the marker existed carry no timingSource, and this
+    // module is the only writer of BookPage.wordTimings (real ReadAlong_Timing
+    // data lives in its own entity) — so the marker is set once, and the reader
+    // knows not to karaoke-highlight an estimate.
+    if (hasWordTimings(p)) {
+      if (p.timingSource !== ESTIMATED_TIMING_SOURCE) {
+        p.timingSource = ESTIMATED_TIMING_SOURCE;
+        timingUpdates.push({ id: p.id, timingSource: ESTIMATED_TIMING_SOURCE });
+      }
+      continue;
+    }
     // Skip pages with no extractable text.
     const plain = String(p.pageText || '').replace(/<[^>]+>/g, ' ').trim();
     if (!plain) continue;
     const estimated = estimateTimings(p.pageText, p.durationMs || null);
     p.wordTimings = estimated.wordTimings;
     p.sentenceTimings = estimated.sentenceTimings;
+    p.timingSource = ESTIMATED_TIMING_SOURCE;
     timingUpdates.push({
       id: p.id,
       wordTimings: estimated.wordTimings,
       sentenceTimings: estimated.sentenceTimings,
+      timingSource: ESTIMATED_TIMING_SOURCE,
     });
   }
   if (timingUpdates.length > 0) {
@@ -102,6 +114,8 @@ export async function fetchReaderContent(base44, book) {
       narrationUrl: p.narrationUrl,
       sentenceTimings: p.sentenceTimings,
       wordTimings: p.wordTimings,
+      // Provenance: the reader refuses to karaoke-highlight estimated timings.
+      timingSource: p.timingSource || null,
     })),
   };
 }

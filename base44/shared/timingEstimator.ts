@@ -18,6 +18,11 @@ const CHAR_MS = 80; // ~80ms per character (avg 5-char word = 400ms ≈ 150 wpm)
 const FLOOR_MS = 120; // minimum duration per word
 const PAUSE_MS = 300; // pause after sentence-ending punctuation
 
+// Provenance marker stored alongside estimated timings (BookPage.timingSource).
+// The reader only karaoke-highlights real read-along timing, so estimates must
+// always be identifiable as such.
+export const ESTIMATED_TIMING_SOURCE = 'estimated_proportional';
+
 function extractText(html: string): string {
   return String(html || '')
     .replace(/<[^>]+>/g, ' ')

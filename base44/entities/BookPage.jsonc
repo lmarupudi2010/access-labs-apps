@@ -24,6 +24,10 @@
     "wordTimings": {
       "type": "string"
     },
+    "timingSource": {
+      "type": "string",
+      "description": "Provenance of wordTimings/sentenceTimings. 'estimated_proportional' marks server-generated estimates (base44/shared/timingEstimator.ts, written by getBookReaderContent) \u2014 the reader never karaoke-highlights those. Real ReadAlong_Timing ingest must set its own value."
+    },
     "readerHtml": {
       "type": "string",
       "format": "long"

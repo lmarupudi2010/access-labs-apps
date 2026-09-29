@@ -63,6 +63,9 @@ export default async function (req) {
       audioUrl: record.audio_url || null,
       audioDurationMs: record.audio_duration_ms || null,
       wordTimings,
+      // Provenance of the stored timings ('estimated_proportional' for
+      // server-generated estimates) so the reader never karaokes on them.
+      source: record.source || null,
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

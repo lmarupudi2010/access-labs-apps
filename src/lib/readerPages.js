@@ -140,6 +140,9 @@ export function buildPagesFromBookPages(pages, coverUrl) {
         // pairs this with the page's text so image and text always match.
         ownIllustrationUrl: p.illustrationUrl || null,
         audioUrl: p.narrationUrl || null,
+        // Provenance of the timings above ('estimated_proportional' = server
+        // estimate). The reader only karaokes on real read-along timing.
+        timingSource: p.timingSource || null,
         paragraphs,
         sentenceTimings: timings.sentenceTimings,
         wordTimings: timings.wordTimings,

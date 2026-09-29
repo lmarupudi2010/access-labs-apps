@@ -10,9 +10,9 @@ import {
 
 const ALL_TOPICS = "__all__";
 
-// Filter bar for the Read-Along Library: age-range chips, a topic dropdown
-// built from the books' own themes, and a free-text search across title,
-// topics, summary and age range.
+// Filter bar for the Read-Along Library: age-band chips, dropdowns for topic
+// (built from the books' own themes) and book type, and a free-text search
+// across title, topics, summary and age range.
 export default function ReadAlongFilters({
   chips,
   activeBand,
@@ -22,6 +22,9 @@ export default function ReadAlongFilters({
   topics,
   activeTopic,
   onTopicChange,
+  categories,
+  activeCategory,
+  onCategoryChange,
 }) {
   return (
     <>
@@ -49,8 +52,8 @@ export default function ReadAlongFilters({
             type="text"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Search by title or topic…"
-            aria-label="Search read-along books by title or topic"
+            placeholder="Search title, topic or age…"
+            aria-label="Search read-along books by title, topic or age"
             className="w-full pl-11 pr-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
@@ -74,6 +77,28 @@ export default function ReadAlongFilters({
             ))}
           </SelectContent>
         </Select>
+
+        {categories.length > 0 && (
+          <Select
+            value={activeCategory || ALL_TOPICS}
+            onValueChange={(value) => onCategoryChange(value === ALL_TOPICS ? "" : value)}
+          >
+            <SelectTrigger
+              aria-label="Filter read-along books by book type"
+              className="w-full sm:w-48 h-auto py-3 rounded-xl"
+            >
+              <SelectValue placeholder="All types" />
+            </SelectTrigger>
+            <SelectContent className="max-h-72">
+              <SelectItem value={ALL_TOPICS}>All types</SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category} value={category}>
+                  {category}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
     </>
   );

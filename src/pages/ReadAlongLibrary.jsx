@@ -7,18 +7,37 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import ReadAlongLibraryCard from "@/components/readalong/ReadAlongLibraryCard";
 import ReadAlongFilters from "@/components/readalong/ReadAlongFilters";
+import { ageMatches, parseAgeRange } from "@/lib/ageMatch";
 import { hasText } from "@/lib/homeUtils";
 
 const PAGE_SIZE = 12;
 
-// Derives age-band filter chips from the actual ageRange values present in
-// the queried books, then adds "All" and "Free" as special filters.
+const BAND_WIDTH = 3;
+
+// Groups the catalog's free-text age ranges ("Ages 3-7", "Ages 4-8"…) into
+// readable three-year bands, so a parent picks their child's age instead of
+// choosing between overlapping labels. A book shows in every band its range
+// overlaps, and bands with no books are dropped.
 function buildAgeBands(books) {
-  const bands = new Set();
-  for (const b of books) {
-    if (hasText(b.ageRange)) bands.add(b.ageRange.trim());
+  const ranges = books.map((b) => parseAgeRange(b.ageRange)).filter(Boolean);
+  if (ranges.length === 0) return [];
+  const min = Math.floor(Math.min(...ranges.map((r) => r[0])) / BAND_WIDTH) * BAND_WIDTH;
+  const max = Math.max(...ranges.map((r) => r[1]));
+  const bands = [];
+  for (let start = min; start <= max; start += BAND_WIDTH) {
+    const range = `${start}-${start + BAND_WIDTH - 1}`;
+    bands.push({ key: `band:${range}`, range, label: `Ages ${range}` });
   }
-  return Array.from(bands).sort();
+  return bands.filter((band) => books.some((b) => ageMatches(b.ageRange, band.range)));
+}
+
+// Book types (Picture Book, Chapter Book, Anthology) present in the library.
+function buildCategories(books) {
+  const categories = new Set();
+  for (const b of books) {
+    if (hasText(b.category)) categories.add(b.category.trim());
+  }
+  return Array.from(categories).sort((a, b) => a.localeCompare(b));
 }
 
 // Topic options come from the themes each book carries (comma/semicolon
@@ -61,6 +80,7 @@ export default function ReadAlongLibrary() {
   const [activeBand, setActiveBand] = useState("all"); // all | free | <ageRange>
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTopic, setActiveTopic] = useState("");
+  const [activeCategory, setActiveCategory] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
 
   useEffect(() => {
@@ -85,24 +105,27 @@ export default function ReadAlongLibrary() {
 
   const ageBands = useMemo(() => buildAgeBands(books), [books]);
   const topics = useMemo(() => buildTopics(books), [books]);
+  const categories = useMemo(() => buildCategories(books), [books]);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const band = ageBands.find((b) => b.key === activeBand);
     return books.filter((b) => {
       if (activeBand === "free" && !(b.isFree || b.price === 0)) return false;
-      if (activeBand !== "all" && activeBand !== "free" && b.ageRange !== activeBand) return false;
+      if (band && !ageMatches(b.ageRange, band.range)) return false;
       if (activeTopic && !matchesTopic(b, activeTopic)) return false;
+      if (activeCategory && b.category !== activeCategory) return false;
       if (q && !matchesQuery(b, q)) return false;
       return true;
     });
-  }, [books, activeBand, activeTopic, searchQuery]);
+  }, [books, ageBands, activeBand, activeTopic, activeCategory, searchQuery]);
 
   const shown = filtered.slice(0, visible);
 
   const filterChips = [
     { key: "all", label: "All" },
     { key: "free", label: "Free" },
-    ...ageBands.map((b) => ({ key: b, label: b })),
+    ...ageBands.map((b) => ({ key: b.key, label: b.label })),
   ];
 
   const selectBand = (key) => {
@@ -145,6 +168,12 @@ export default function ReadAlongLibrary() {
             setActiveTopic(topic);
             setVisible(PAGE_SIZE);
           }}
+          categories={categories}
+          activeCategory={activeCategory}
+          onCategoryChange={(category) => {
+            setActiveCategory(category);
+            setVisible(PAGE_SIZE);
+          }}
         />
 
         {/* Grid */}
@@ -159,7 +188,7 @@ export default function ReadAlongLibrary() {
             <p className="text-muted-foreground mb-4">No read-along books match your filters.</p>
             <button
               type="button"
-              onClick={() => { setActiveBand("all"); setActiveTopic(""); setSearchQuery(""); setVisible(PAGE_SIZE); }}
+              onClick={() => { setActiveBand("all"); setActiveTopic(""); setActiveCategory(""); setSearchQuery(""); setVisible(PAGE_SIZE); }}
               className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
             >
               Clear Filters

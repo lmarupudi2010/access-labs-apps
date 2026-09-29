@@ -40,6 +40,7 @@ import { pageThemeName, getSceneTheme } from "@/lib/readerThemes";
 import { computeEffectiveTimings } from "@/lib/readerPages";
 import { getReadAlongTiming } from "@/lib/readAlongTiming";
 import { LANGUAGE_NAMES } from "@/lib/languages";
+import { getLanguagePreference, hasLanguagePreference, setLanguagePreference } from "@/lib/languagePreference";
 
 const SPEEDS = [
   { key: "slow", label: "Slow", rate: 0.75 },
@@ -87,7 +88,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const [lineSpacing, setLineSpacing] = useState("normal");
   const [backgroundTint, setBackgroundTint] = useState("none");
   const [reducedMotionPref, setReducedMotionPref] = useState(false);
-  const [language, setLanguage] = useState("en");
+  const [language, setLanguage] = useState(() => getLanguagePreference());
   const [pdfDoc, setPdfDoc] = useState(null);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState(false);
@@ -125,7 +126,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const lineSpacingRef = useRef("normal");
   const backgroundTintRef = useRef("none");
   const reducedMotionRef = useRef(false);
-  const languageRef = useRef("en");
+  const languageRef = useRef(getLanguagePreference());
   const firstBuildRef = useRef(true);
   const wordOffsetsRef = useRef([]);
   const fullTextRef = useRef("");
@@ -308,7 +309,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         if (pref.lineSpacing) { setLineSpacing(pref.lineSpacing); lineSpacingRef.current = pref.lineSpacing; }
         if (pref.backgroundTint) { setBackgroundTint(pref.backgroundTint); backgroundTintRef.current = pref.backgroundTint; }
         if (typeof pref.reducedMotion === "boolean") { setReducedMotionPref(pref.reducedMotion); reducedMotionRef.current = pref.reducedMotion; }
-        if (pref.language) { setLanguage(pref.language); languageRef.current = pref.language; }
+        if (pref.language && !hasLanguagePreference()) { setLanguage(pref.language); languageRef.current = pref.language; setLanguagePreference(pref.language); }
       }
       prefLoadedRef.current = true;
     })();
@@ -851,7 +852,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     if (newPrefs.lineSpacing !== undefined) { setLineSpacing(newPrefs.lineSpacing); lineSpacingRef.current = newPrefs.lineSpacing; changed.lineSpacing = newPrefs.lineSpacing; }
     if (newPrefs.backgroundTint !== undefined) { setBackgroundTint(newPrefs.backgroundTint); backgroundTintRef.current = newPrefs.backgroundTint; changed.backgroundTint = newPrefs.backgroundTint; }
     if (newPrefs.reducedMotion !== undefined) { setReducedMotionPref(newPrefs.reducedMotion); reducedMotionRef.current = newPrefs.reducedMotion; changed.reducedMotion = newPrefs.reducedMotion; }
-    if (newPrefs.language !== undefined && newPrefs.language !== language) { setLanguage(newPrefs.language); languageRef.current = newPrefs.language; changed.language = newPrefs.language; }
+    if (newPrefs.language !== undefined && newPrefs.language !== language) { setLanguage(newPrefs.language); languageRef.current = newPrefs.language; setLanguagePreference(newPrefs.language); changed.language = newPrefs.language; }
     if (Object.keys(changed).length > 0) persistPreference(changed);
     if (changed.voiceName && (isPlaying || isPaused)) {
       setIsPaused(false);

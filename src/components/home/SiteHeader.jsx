@@ -5,25 +5,9 @@ import PinGateModal from "@/components/parentzone/PinGateModal";
 import { useAuth } from "@/lib/AuthContext";
 import { hasText } from "@/lib/homeUtils";
 import LanguageDropdown from "@/components/home/LanguageDropdown";
-
-const nav = [
-  { label: "Home", to: "/" },
-  { label: "Browse", to: "/Browse" },
-  { label: "Apps", to: "/Catalog/Apps" },
-  { label: "Books", to: "/Catalog/Books" },
-  { label: "Read-Along Library", to: "/read-along-library" },
-  { label: "Previews", to: "/ReadyBooks" },
-  { label: "Digital Products", to: "/Catalog/Digital" },
-  { label: "Printables", to: "/Catalog/Printables" },
-  { label: "Blogs", to: "/Blogs" },
-  { label: "Progress", to: "/Progress" },
-  { label: "Story Advisor", to: "/StoryAdvisor" },
-  { label: "Printable Advisor", to: "/PrintableAdvisor" },
-  { label: "Digital Advisor", to: "/DigitalAdvisor" },
-  { label: "Read-Along Companion", to: "/ReadAlongCompanion" },
-  { label: "About Author", to: "/About" },
-  { label: "Contact", to: "/Contact" },
-];
+import NavDropdown from "@/components/home/NavDropdown";
+import MobileNavGroups from "@/components/home/MobileNavGroups";
+import { buildNavGroups } from "@/components/home/navMenu";
 
 export default function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
@@ -32,9 +16,7 @@ export default function SiteHeader() {
   const { isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   const [pinOpen, setPinOpen] = useState(false);
-  const items = isAuthenticated
-    ? [...nav.slice(0, 8), { label: "Library", to: "/Library" }, ...nav.slice(8), { label: "My Profile", to: "/settings" }, { label: "Admin", to: "/Admin" }, { label: "Sign out", action: "logout" }]
-    : [...nav, { label: "Sign In", to: "/login" }, { label: "Create Account", to: "/register" }];
+  const groups = buildNavGroups(isAuthenticated);
 
   const submitSearch = (e) => {
     e.preventDefault();
@@ -66,17 +48,26 @@ export default function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-7">
-          {items.map((n) =>
-            n.action === "logout" ? (
-              <button key="logout" type="button" onClick={() => logout()} className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
-                Sign out
-              </button>
-            ) : (
-              <Link key={n.to} to={n.to} className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
-                {n.label}
+        <nav className="hidden lg:flex items-center gap-6">
+          <Link to="/" className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
+            Home
+          </Link>
+          {groups.map((group) => (
+            <NavDropdown key={group.label} group={group} />
+          ))}
+          {isAuthenticated ? (
+            <button type="button" onClick={() => logout()} className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
+              Sign out
+            </button>
+          ) : (
+            <>
+              <Link to="/login" className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
+                Sign In
               </Link>
-            )
+              <Link to="/register" className="px-3.5 py-2 rounded-lg text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
+                Create Account
+              </Link>
+            </>
           )}
         </nav>
 
@@ -128,19 +119,12 @@ export default function SiteHeader() {
                 className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-border bg-card text-sm outline-none focus:border-primary transition-colors"
               />
             </form>
-            <nav className="flex flex-col gap-1">
-              {items.map((n) =>
-                n.action === "logout" ? (
-                  <button key="logout" type="button" onClick={() => { setOpen(false); logout(); }} className="px-3 py-3 rounded-lg text-foreground/80 hover:bg-muted hover:text-primary font-medium text-left">
-                    Sign out
-                  </button>
-                ) : (
-                  <Link key={n.to} to={n.to} onClick={() => setOpen(false)} className="px-3 py-3 rounded-lg text-foreground/80 hover:bg-muted hover:text-primary font-medium">
-                    {n.label}
-                  </Link>
-                )
-              )}
-            </nav>
+            <MobileNavGroups
+              groups={groups}
+              isAuthenticated={isAuthenticated}
+              onNavigate={() => setOpen(false)}
+              onLogout={() => { setOpen(false); logout(); }}
+            />
           </div>
         </div>
       )}

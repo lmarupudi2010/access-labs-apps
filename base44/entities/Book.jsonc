@@ -5,18 +5,58 @@
     "title": {
       "type": "string"
     },
+    "slug": {
+      "type": "string",
+      "description": "URL slug for the public book page at /books/{slug}. Derived from the title; unique per book."
+    },
     "author": {
       "type": "string",
       "default": "Namu Marupudi"
     },
+    "series": {
+      "type": "string",
+      "description": "Optional Series this book belongs to (Series record id or slug). Empty for stand-alone titles."
+    },
+    "series_number": {
+      "type": "number",
+      "description": "Position of this book within its series. Used to sort books inside a series."
+    },
     "description": {
       "type": "string"
+    },
+    "short_description": {
+      "type": "string",
+      "description": "One-line summary for cards and search results (derived from the description when not set by hand)"
+    },
+    "long_description": {
+      "type": "string",
+      "format": "long",
+      "description": "Full parent-facing description shown on the book page"
     },
     "themes": {
       "type": "string"
     },
+    "theme_tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Canonical theme slugs used by the library filter: kindness, sharing, empathy, friendship, courage, patience, manners, feelings, curiosity, safety, teamwork, self-worth, perseverance, apologies, responsibility, imagination"
+    },
     "ageRange": {
       "type": "string"
+    },
+    "age_min": {
+      "type": "number",
+      "description": "Youngest recommended age (derived from ageRange unless set by hand)"
+    },
+    "age_max": {
+      "type": "number",
+      "description": "Oldest recommended age (derived from ageRange unless set by hand)"
+    },
+    "reading_time_minutes": {
+      "type": "number",
+      "description": "Approximate read-aloud time in minutes, used by the library reading-length filter"
     },
     "readingLevel": {
       "type": "string",
@@ -35,6 +75,10 @@
     },
     "buyUrl": {
       "type": "string"
+    },
+    "amazon_url": {
+      "type": "string",
+      "description": "Link to the paperback on Amazon. When empty, the Buy button is hidden entirely."
     },
     "category": {
       "type": "string",
@@ -56,6 +100,14 @@
     "isPublished": {
       "type": "boolean",
       "default": true
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published"
+      ],
+      "default": "published"
     },
     "storyText": {
       "type": "string",
@@ -137,6 +189,29 @@
         "type": "string"
       },
       "description": "Optional parent-facing discussion prompts (typically 3-5) shown as 'Talk about this story' after the story ends in the READ TO ME reader. Leave unset or empty when a book has none."
+    },
+    "vocabulary_words": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Key words to talk about with the child (Vocabulary tab). Optional; the tab shows a friendly empty state until filled in."
+    },
+    "thinking_questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Parent-facing thinking questions (Thinking Questions tab). Falls back to discussionQuestions when empty."
+    },
+    "parents_note": {
+      "type": "string",
+      "format": "rich",
+      "description": "A short note from the author to the parent (Parents' Note tab)"
+    },
+    "lesson_learned": {
+      "type": "string",
+      "description": "The one-line takeaway for the child (What We Learn tab)"
     }
   },
   "required": [

@@ -1,0 +1,68 @@
+{
+  "name": "Guide",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string",
+      "description": "URL-safe identifier for the guide"
+    },
+    "theme": {
+      "type": "string",
+      "description": "Short topic label, e.g. 'Apologies', 'Starting school', 'Screen time'"
+    },
+    "summary": {
+      "type": "string",
+      "format": "long"
+    },
+    "body": {
+      "type": "string",
+      "format": "rich"
+    },
+    "related_books": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Book record ids this guide pairs with"
+    },
+    "related_printables": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Printable record ids this guide pairs with"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published"
+      ],
+      "default": "published"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

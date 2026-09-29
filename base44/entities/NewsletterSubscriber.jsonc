@@ -3,8 +3,27 @@
   "type": "object",
   "properties": {
     "email": {
+      "type": "string"
+    },
+    "first_name": {
+      "type": "string"
+    },
+    "role": {
       "type": "string",
-      "unique": true
+      "enum": [
+        "parent",
+        "teacher",
+        "other"
+      ]
+    },
+    "child_age_range": {
+      "type": "string",
+      "description": "Optional age band the family reads with (e.g. '3-4'). Never any child names or other child data."
+    },
+    "consent": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the visitor explicitly agreed to receive the free weekly printable by email"
     }
   },
   "required": [

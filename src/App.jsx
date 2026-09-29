@@ -10,6 +10,8 @@ import ScrollToTop from './components/ScrollToTop';
 import Home from './pages/Home';
 import AppsCatalog from './pages/catalog/AppsCatalog';
 import BooksCatalog from './pages/catalog/BooksCatalog';
+import BooksLibrary from './pages/BooksLibrary';
+import BookPage from './pages/BookPage';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
 import PrintablesCatalog from './pages/catalog/PrintablesCatalog';
 import PrintableDetail from './pages/PrintableDetail';
@@ -103,6 +105,8 @@ const AuthenticatedApp = () => {
       <Route path="/Catalog/Apps/:id" element={<AppDetail />} />
       <Route path="/Catalog/Books" element={<BooksCatalog />} />
       <Route path="/Catalog/Books/:id" element={<BookDetail />} />
+      <Route path="/books" element={<BooksLibrary />} />
+      <Route path="/books/:slug" element={<BookPage />} />
       <Route path="/ReadyBooks" element={<ReadyBooks />} />
       <Route path="/ReadyBooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />

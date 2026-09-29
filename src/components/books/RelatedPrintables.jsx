@@ -1,0 +1,85 @@
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Download, FileText } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { Image } from "@/components/ui/image";
+import { hasText } from "@/lib/homeUtils";
+
+// Printables paired with a book (Printable.related_book). The whole section is
+// hidden while the book has none — no empty placeholder blocks.
+export default function RelatedPrintables({ bookId }) {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const rows = await base44.entities.Printable.filter(
+        { related_book: bookId, isPublished: true },
+        "sortOrder",
+        12
+      ).catch(() => []);
+      if (cancelled) return;
+      setItems(rows || []);
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [bookId]);
+
+  if (loading || items.length === 0) return null;
+
+  return (
+    <section className="mt-14">
+      <h2 className="text-2xl md:text-3xl font-extrabold text-foreground mb-6">
+        Printables for this story
+      </h2>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {items.map((item) => {
+          const file = String(item.pdf_file || item.downloadUrl || "").trim();
+          const image = item.preview_image || item.imageUrl;
+          return (
+            <div
+              key={item.id}
+              className="rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col"
+            >
+              <Link to={`/Catalog/Printables/${item.id}`} className="block h-40 bg-muted overflow-hidden">
+                {image ? (
+                  <Image src={image} alt={item.title} className="w-full h-full object-cover" fittingType="fill" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-primary bg-gradient-to-br from-accent/15 via-primary/10 to-accent/10">
+                    <FileText className="w-9 h-9" strokeWidth={1.5} />
+                  </div>
+                )}
+              </Link>
+              <div className="p-5 flex flex-col flex-1">
+                <h3 className="font-bold text-foreground leading-tight">{item.title}</h3>
+                {hasText(item.description) && (
+                  <p className="mt-2 text-sm text-muted-foreground line-clamp-2 flex-1">{item.description}</p>
+                )}
+                {hasText(file) ? (
+                  <a
+                    href={file}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                  >
+                    <Download className="w-4 h-4" /> Download
+                  </a>
+                ) : (
+                  <Link
+                    to={`/Catalog/Printables/${item.id}`}
+                    className="mt-4 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border font-semibold hover:border-primary/40 transition-colors"
+                  >
+                    Preview
+                  </Link>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

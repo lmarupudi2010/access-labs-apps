@@ -1,0 +1,88 @@
+import React from "react";
+import { AGE_BANDS, LENGTH_BANDS, THEME_ORDER, themeLabel } from "@/lib/bookFilters";
+
+function Group({ title, children }) {
+  return (
+    <div>
+      <h4 className="text-sm font-semibold text-foreground mb-3">{title}</h4>
+      <div className="space-y-2.5">{children}</div>
+    </div>
+  );
+}
+
+function Check({ label, checked, onChange }) {
+  return (
+    <label className="flex items-center gap-2.5 cursor-pointer">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={onChange}
+        className="w-4 h-4 rounded accent-[hsl(var(--primary))]"
+      />
+      <span className="text-sm text-foreground/80">{label}</span>
+    </label>
+  );
+}
+
+// Age · theme · reading length · series, all checkbox groups mirroring the
+// catalogue's existing filter styling.
+export default function LibraryFilterPanel({ state, onToggle, onClear, hasActive, seriesOptions }) {
+  return (
+    <div className="space-y-8">
+      <div className="flex items-center justify-between">
+        <h3 className="font-bold text-foreground">Filters</h3>
+        {hasActive && (
+          <button onClick={onClear} className="text-sm font-semibold text-primary hover:text-accent">
+            Clear all
+          </button>
+        )}
+      </div>
+
+      <Group title="Age">
+        {AGE_BANDS.map((b) => (
+          <Check
+            key={b.id}
+            label={b.label}
+            checked={state.ages.includes(b.id)}
+            onChange={() => onToggle("age", b.id)}
+          />
+        ))}
+      </Group>
+
+      <Group title="Theme">
+        {THEME_ORDER.map((t) => (
+          <Check
+            key={t}
+            label={themeLabel(t)}
+            checked={state.themes.includes(t)}
+            onChange={() => onToggle("theme", t)}
+          />
+        ))}
+      </Group>
+
+      <Group title="Reading length">
+        {LENGTH_BANDS.map((b) => (
+          <Check
+            key={b.id}
+            label={b.label}
+            checked={state.lengths.includes(b.id)}
+            onChange={() => onToggle("length", b.id)}
+          />
+        ))}
+      </Group>
+
+      {seriesOptions.length > 0 && (
+        <Group title="Series">
+          {seriesOptions.map((s) => (
+            <Check
+              key={s.value}
+              label={s.label}
+              checked={state.series.includes(s.value)}
+              onChange={() => onToggle("series", s.value)}
+            />
+          ))}
+        </Group>
+      )}
+    </div>
+  );
+}

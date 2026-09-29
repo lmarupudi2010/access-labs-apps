@@ -5,6 +5,10 @@ import Hero from "@/components/home/Hero";
 import TrustBar from "@/components/home/TrustBar";
 import AppsSection from "@/components/home/AppsSection";
 import BooksSection from "@/components/home/BooksSection";
+import FeaturedBooksCarousel from "@/components/home/FeaturedBooksCarousel";
+import SeriesStrip from "@/components/home/SeriesStrip";
+import WeeklyFreePrintable from "@/components/home/WeeklyFreePrintable";
+import PaperbackBand from "@/components/home/PaperbackBand";
 import ReadingGallery from "@/components/home/ReadingGallery";
 import DigitalProductsSection from "@/components/home/DigitalProductsSection";
 import PrintablesSection from "@/components/home/PrintablesSection";
@@ -32,11 +36,15 @@ export default function Home() {
       <main>
         <Hero setting={setting} apps={apps} publishedBookCount={publishedBookCount} hasRealRatings={hasRealRatings} />
         <TrustBar setting={setting} />
+        <FeaturedBooksCarousel />
+        <SeriesStrip />
+        <WeeklyFreePrintable />
         <AppsSection setting={setting} apps={apps} />
         <BooksSection setting={setting} books={books} />
         <ReadingGallery />
         <DigitalProductsSection setting={setting} items={digital} />
         <PrintablesSection setting={setting} items={printables} />
+        <PaperbackBand />
         <RecommendedByAge />
         <RecommendedForYou />
         <BlogSection setting={setting} posts={posts} />

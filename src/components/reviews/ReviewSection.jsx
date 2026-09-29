@@ -5,7 +5,10 @@ import { StarDisplay } from "@/components/reviews/StarRating";
 import ReviewList from "@/components/reviews/ReviewList";
 import ReviewForm from "@/components/reviews/ReviewForm";
 
-export default function ReviewSection({ targetType, targetId }) {
+// hideWhenEmpty: for pages that must not show an empty reviews block. While no
+// approved review exists, the list/counts are omitted entirely and only the
+// (count-free) review form stays, so the first review can still be submitted.
+export default function ReviewSection({ targetType, targetId, hideWhenEmpty = false }) {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -30,6 +33,23 @@ export default function ReviewSection({ targetType, targetId }) {
   }, [fetchReviews]);
 
   const avg = reviews.length ? reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length : 0;
+
+  if (hideWhenEmpty && !loading && reviews.length === 0) {
+    return (
+      <section className="mt-14">
+        <div className="max-w-xl">
+          <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">Share a review</h2>
+          <p className="mt-2 text-muted-foreground">
+            Tell other families what your child thought of this story. Reviews appear here once we&rsquo;ve
+            read them.
+          </p>
+          <div className="mt-6">
+            <ReviewForm targetType={targetType} targetId={targetId} onSubmitted={fetchReviews} />
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="mt-14">

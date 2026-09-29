@@ -5,6 +5,10 @@
     "title": {
       "type": "string"
     },
+    "slug": {
+      "type": "string",
+      "description": "URL-safe identifier for this printable"
+    },
     "description": {
       "type": "string"
     },
@@ -23,14 +27,56 @@
         "Other"
       ]
     },
+    "skill": {
+      "type": "string",
+      "enum": [
+        "colouring",
+        "vocabulary",
+        "writing",
+        "maths",
+        "feelings",
+        "safety",
+        "activity sheet"
+      ],
+      "description": "Skill the printable practises, used for filtering in the printables catalogue"
+    },
     "ageRange": {
       "type": "string"
+    },
+    "age_min": {
+      "type": "number",
+      "description": "Youngest recommended age"
+    },
+    "age_max": {
+      "type": "number",
+      "description": "Oldest recommended age"
     },
     "imageUrl": {
       "type": "string"
     },
+    "preview_image": {
+      "type": "string",
+      "description": "Preview image shown on cards and the weekly free printable block"
+    },
     "downloadUrl": {
       "type": "string"
+    },
+    "pdf_file": {
+      "type": "string",
+      "description": "Uploaded PDF file URL for the printable"
+    },
+    "related_book": {
+      "type": "string",
+      "description": "Optional Book record id this printable pairs with"
+    },
+    "is_weekly_free": {
+      "type": "boolean",
+      "default": false,
+      "description": "True for the printable currently offered free this week to email subscribers"
+    },
+    "download_count": {
+      "type": "number",
+      "default": 0
     },
     "galleryImages": {
       "type": "array",
@@ -45,6 +91,14 @@
     "isPublished": {
       "type": "boolean",
       "default": true
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published"
+      ],
+      "default": "published"
     }
   },
   "required": [

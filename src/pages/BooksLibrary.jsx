@@ -1,0 +1,234 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ChevronRight, Search, SlidersHorizontal, X, BookOpen } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useSiteSetting } from "@/hooks/useSiteSetting";
+import PageShell from "@/components/layout/PageShell";
+import PageLoader from "@/components/layout/PageLoader";
+import BookTile from "@/components/books/BookTile";
+import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
+import { filterBooks } from "@/lib/bookFilters";
+
+const PAGE_SIZE = 24;
+const FILTER_KEYS = ["age", "theme", "length", "series"];
+
+// The public book library: every published title, filterable by age, theme,
+// reading length and series. Active filters live in the URL so a filtered view
+// can be shared as a link.
+export default function BooksLibrary() {
+  const { setting, loading: settingLoading } = useSiteSetting();
+  const [params, setParams] = useSearchParams();
+  const [books, setBooks] = useState([]);
+  const [seriesNames, setSeriesNames] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [rows, series] = await Promise.all([
+        base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []),
+        base44.entities.Series.list("order", 50).catch(() => []),
+      ]);
+      if (cancelled) return;
+      setBooks(rows || []);
+      setSeriesNames(series || []);
+      setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const state = {
+    ages: params.getAll("age"),
+    themes: params.getAll("theme"),
+    lengths: params.getAll("length"),
+    series: params.getAll("series"),
+    query: params.get("q") || "",
+  };
+
+  const seriesOptions = useMemo(() => {
+    const fromSeries = seriesNames
+      .filter((s) => s.slug || s.name)
+      .map((s) => ({ value: s.slug || s.name, label: s.name }));
+    const known = new Set(fromSeries.map((o) => o.value));
+    const fromBooks = Array.from(
+      new Set(books.map((b) => b.series).filter((v) => v && !known.has(v)))
+    ).map((v) => ({ value: v, label: v }));
+    return [...fromSeries, ...fromBooks];
+  }, [seriesNames, books]);
+
+  const filtered = useMemo(() => filterBooks(books, state), [
+    books,
+    params.toString(), // eslint-disable-line react-hooks/exhaustive-deps
+  ]);
+
+  const hasActive =
+    FILTER_KEYS.some((k) => state[`${{ age: "ages", theme: "themes", length: "lengths", series: "series" }[k]}`].length > 0) ||
+    state.query.trim() !== "";
+
+  const writeParams = (key, values) => {
+    const next = new URLSearchParams(params);
+    next.delete(key);
+    values.forEach((v) => next.append(key, v));
+    setParams(next, { replace: true });
+    setVisible(PAGE_SIZE);
+  };
+
+  const onToggle = (key, value) => {
+    const bucket = { age: "ages", theme: "themes", length: "lengths", series: "series" }[key];
+    const current = state[bucket];
+    writeParams(key, current.includes(value) ? current.filter((v) => v !== value) : [...current, value]);
+  };
+
+  const onQuery = (q) => {
+    const next = new URLSearchParams(params);
+    if (q) next.set("q", q);
+    else next.delete("q");
+    setParams(next, { replace: true });
+    setVisible(PAGE_SIZE);
+  };
+
+  const clearAll = () => {
+    const next = new URLSearchParams(params);
+    FILTER_KEYS.forEach((k) => next.delete(k));
+    next.delete("q");
+    setParams(next, { replace: true });
+    setVisible(PAGE_SIZE);
+  };
+
+  if (settingLoading) return <PageLoader />;
+
+  const shown = filtered.slice(0, visible);
+  const panel = (
+    <LibraryFilterPanel
+      state={state}
+      onToggle={onToggle}
+      onClear={clearAll}
+      hasActive={hasActive}
+      seriesOptions={seriesOptions}
+    />
+  );
+
+  return (
+    <PageShell setting={setting}>
+      <div className="container-pad mx-auto max-w-pad py-10">
+        <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
+          <Link to="/" className="hover:text-primary">
+            Home
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <span className="text-foreground font-medium">Library</span>
+        </nav>
+
+        <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">The Library</h1>
+        <p className="mt-2 text-muted-foreground max-w-2xl">
+          Every story we publish, with a Read for Me read-along, vocabulary, thinking questions and a note for
+          parents.
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {loading ? "Loading…" : `${filtered.length} ${filtered.length === 1 ? "book" : "books"}`}
+        </p>
+
+        <div className="mt-8 grid lg:grid-cols-[260px_1fr] gap-8">
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 rounded-2xl border border-border bg-card p-6 soft-shadow">{panel}</div>
+          </aside>
+
+          <div>
+            <div className="relative mb-6">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+              <input
+                type="text"
+                value={state.query}
+                onChange={(e) => onQuery(e.target.value)}
+                placeholder="Search by title, theme, or author…"
+                aria-label="Search the library"
+                className="w-full pl-11 pr-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 mb-6">
+              <button
+                onClick={() => setDrawerOpen(true)}
+                className="lg:hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-card text-sm font-semibold"
+              >
+                <SlidersHorizontal className="w-4 h-4" /> Filters
+                {hasActive && <span className="w-2 h-2 rounded-full bg-accent" />}
+              </button>
+              {hasActive && (
+                <button onClick={clearAll} className="text-sm font-semibold text-primary hover:text-accent">
+                  Clear filters
+                </button>
+              )}
+            </div>
+
+            {loading ? (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="h-80 rounded-2xl bg-muted animate-pulse" />
+                ))}
+              </div>
+            ) : shown.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+                <BookOpen className="w-8 h-8 text-muted-foreground/50 mx-auto mb-3" strokeWidth={1.5} />
+                <p className="text-muted-foreground mb-4">No books match these filters yet.</p>
+                <button
+                  onClick={clearAll}
+                  className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                >
+                  Clear filters
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {shown.map((book) => (
+                    <BookTile key={book.id} book={book} />
+                  ))}
+                </div>
+                {visible < filtered.length && (
+                  <div className="mt-10 text-center">
+                    <button
+                      onClick={() => setVisible((v) => v + PAGE_SIZE)}
+                      className="px-6 py-3 rounded-xl bg-card border border-border font-semibold hover:border-primary transition-colors"
+                    >
+                      Load more books
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {drawerOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div className="absolute inset-0 bg-foreground/40" onClick={() => setDrawerOpen(false)} />
+          <div className="relative ml-auto w-80 max-w-[85vw] bg-background h-full p-6 overflow-y-auto soft-shadow-lg">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="font-bold text-lg">Filters</h3>
+              <button
+                onClick={() => setDrawerOpen(false)}
+                className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"
+                aria-label="Close filters"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {panel}
+            <button
+              onClick={() => setDrawerOpen(false)}
+              className="mt-8 w-full px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold"
+            >
+              Show {filtered.length} {filtered.length === 1 ? "book" : "books"}
+            </button>
+          </div>
+        </div>
+      )}
+    </PageShell>
+  );
+}

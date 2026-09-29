@@ -62,10 +62,10 @@ export default function Hero({ setting, apps, publishedBookCount = 0, hasRealRat
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
-              to="/Catalog/Books"
+              to="/books"
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
             >
-              Browse Books
+              Browse the Library
             </Link>
           </div>
 

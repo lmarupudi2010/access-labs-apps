@@ -5,6 +5,7 @@ export const navGroups = [
   {
     label: "Explore",
     links: [
+      { label: "Library", to: "/books" },
       { label: "Browse Everything", to: "/Browse" },
       { label: "Apps", to: "/Catalog/Apps" },
       { label: "Books", to: "/Catalog/Books" },

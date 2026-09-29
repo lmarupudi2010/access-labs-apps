@@ -12,14 +12,14 @@ import { printableFileUrl } from "@/lib/printables";
 //    link is handed out by submitSubscriber and backed by a server-side grant,
 //    so it cannot be opened by guessing the URL.
 export default function DownloadButton({ printable, className = "" }) {
-  const [grantKey, setGrantKey] = useState("");
+  const [unlockedUrl, setUnlockedUrl] = useState("");
   const gated = !!printable?.is_weekly_free;
 
-  if (gated && !grantKey) {
-    return <WeeklyUnlockForm printable={printable} onUnlocked={() => setGrantKey("granted")} />;
+  if (gated && !unlockedUrl) {
+    return <WeeklyUnlockForm printable={printable} onUnlocked={(url) => setUnlockedUrl(url)} />;
   }
 
-  const url = printableFileUrl(printable, gated ? grantKey : "");
+  const url = gated ? unlockedUrl : printableFileUrl(printable);
 
   const openDownload = () => {
     // Fire-and-forget: counting the download must never block the download.

@@ -13,6 +13,7 @@ export default function ReviewForm({ targetType, targetId, onSubmitted }) {
   const [reviewerName, setReviewerName] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [readingTip, setReadingTip] = useState("");
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -32,6 +33,7 @@ export default function ReviewForm({ targetType, targetId, onSubmitted }) {
         reviewerName: reviewerName.trim(),
         title: title.trim(),
         body: body.trim(),
+        readingTip: readingTip.trim(),
         isApproved: false,
       });
       toast({ title: "Review submitted", description: "Thanks! It will appear once approved by our team." });
@@ -39,6 +41,7 @@ export default function ReviewForm({ targetType, targetId, onSubmitted }) {
       setReviewerName("");
       setTitle("");
       setBody("");
+      setReadingTip("");
       setErrors({});
       onSubmitted?.();
     } catch (err) {
@@ -70,6 +73,17 @@ export default function ReviewForm({ targetType, targetId, onSubmitted }) {
       <div>
         <Label htmlFor="rv-body" className="text-sm font-medium text-foreground">Review (optional)</Label>
         <Textarea id="rv-body" value={body} onChange={(e) => setBody(e.target.value)} rows={4} className="mt-1.5" placeholder="What did you think?" />
+      </div>
+      <div>
+        <Label htmlFor="rv-tip" className="text-sm font-medium text-foreground">Reading tip for other families (optional)</Label>
+        <Textarea
+          id="rv-tip"
+          value={readingTip}
+          onChange={(e) => setReadingTip(e.target.value)}
+          rows={3}
+          className="mt-1.5"
+          placeholder="How did you read this with your child? e.g. We paused on every page to count the ants — it doubled as a counting game."
+        />
       </div>
       <button
         type="submit"

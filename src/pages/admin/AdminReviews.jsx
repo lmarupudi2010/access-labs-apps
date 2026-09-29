@@ -23,6 +23,7 @@ export default function AdminReviews() {
   const [editName, setEditName] = useState("");
   const [editTitle, setEditTitle] = useState("");
   const [editBody, setEditBody] = useState("");
+  const [editTip, setEditTip] = useState("");
   const [saving, setSaving] = useState(false);
 
   const fetchAll = async () => {
@@ -91,6 +92,7 @@ export default function AdminReviews() {
     setEditName(r.reviewerName || "");
     setEditTitle(r.title || "");
     setEditBody(r.body || "");
+    setEditTip(r.readingTip || "");
   };
 
   const closeEdit = () => setEditing(null);
@@ -112,6 +114,7 @@ export default function AdminReviews() {
         reviewerName: editName.trim(),
         title: editTitle.trim(),
         body: editBody.trim(),
+        readingTip: editTip.trim(),
       };
       await base44.entities.Review.update(editing.id, updates);
       toast({ title: "Review updated" });
@@ -183,6 +186,11 @@ export default function AdminReviews() {
                       {hasText(r.title) && <div className="font-semibold text-foreground mt-1">{r.title}</div>}
                       {hasText(r.body) && (
                         <p className="text-sm text-muted-foreground mt-0.5 whitespace-pre-wrap">{r.body}</p>
+                      )}
+                      {hasText(r.readingTip) && (
+                        <p className="text-sm text-foreground/80 mt-1 whitespace-pre-wrap">
+                          <span className="font-semibold">Reading tip:</span> {r.readingTip}
+                        </p>
                       )}
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -269,6 +277,10 @@ export default function AdminReviews() {
               <div>
                 <Label htmlFor="ed-body" className="text-sm font-medium">Review</Label>
                 <Textarea id="ed-body" value={editBody} onChange={(e) => setEditBody(e.target.value)} rows={4} className="mt-1.5" />
+              </div>
+              <div>
+                <Label htmlFor="ed-tip" className="text-sm font-medium">Reading tip</Label>
+                <Textarea id="ed-tip" value={editTip} onChange={(e) => setEditTip(e.target.value)} rows={3} className="mt-1.5" />
               </div>
             </div>
           )}

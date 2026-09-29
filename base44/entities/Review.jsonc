@@ -26,6 +26,11 @@
       "type": "string",
       "format": "long"
     },
+    "readingTip": {
+      "type": "string",
+      "format": "long",
+      "description": "Optional reading tip a parent shares with other families \u2014 how they read this title with their child, shown as a highlighted 'Parent tip' in the review list"
+    },
     "isApproved": {
       "type": "boolean",
       "default": false

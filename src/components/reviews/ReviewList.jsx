@@ -1,4 +1,5 @@
 import React from "react";
+import { Lightbulb } from "lucide-react";
 import { format } from "date-fns";
 import { StarDisplay } from "@/components/reviews/StarRating";
 import { hasText } from "@/lib/homeUtils";
@@ -31,6 +32,14 @@ export default function ReviewList({ reviews }) {
           </div>
           {hasText(r.title) && <div className="mt-3 font-bold text-foreground">{r.title}</div>}
           {hasText(r.body) && <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{r.body}</p>}
+          {hasText(r.readingTip) && (
+            <div className="mt-3 rounded-xl border border-accent/40 bg-accent/10 p-3">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-foreground/70">
+                <Lightbulb className="w-3.5 h-3.5 text-accent" /> Parent tip
+              </div>
+              <p className="mt-1 text-sm text-foreground/85 leading-relaxed">{r.readingTip}</p>
+            </div>
+          )}
         </div>
       ))}
     </div>

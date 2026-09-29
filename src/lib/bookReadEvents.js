@@ -10,21 +10,29 @@ const SESSION_PREFIX = "bookReadEvent:";
 
 // True when this browser session already logged the same event for the book.
 // Falls back to "already logged" so a storage-restricted browser cannot spam.
-function alreadyLogged(key) {
+function hasLogged(key) {
   try {
-    const storageKey = `${SESSION_PREFIX}${key}`;
-    if (sessionStorage.getItem(storageKey)) return true;
-    sessionStorage.setItem(storageKey, "1");
-    return false;
+    return !!sessionStorage.getItem(`${SESSION_PREFIX}${key}`);
   } catch {
     return true;
+  }
+}
+
+// Remember a logged event. Called only after the write actually succeeded, so a
+// failed write never blocks the next attempt in the same session.
+function markLogged(key) {
+  try {
+    sessionStorage.setItem(`${SESSION_PREFIX}${key}`, "1");
+  } catch {
+    /* storage unavailable — nothing to record */
   }
 }
 
 // Fire-and-forget. Skips anonymous sessions and duplicate session events.
 export function logBookReadEvent({ bookId, userId, eventType, source, language }) {
   if (!bookId || !userId || !eventType) return;
-  if (alreadyLogged(`${bookId}:${eventType}`)) return;
+  const key = `${bookId}:${eventType}`;
+  if (hasLogged(key)) return;
   try {
     Promise.resolve(
       base44.entities.BookReadEvent.create({
@@ -34,9 +42,13 @@ export function logBookReadEvent({ bookId, userId, eventType, source, language }
         source,
         language: language || undefined,
       })
-    ).catch(() => {});
-  } catch {
-    /* never let a logging failure reach the reader */
+    )
+      .then(() => markLogged(key))
+      .catch((err) => {
+        console.warn("BookReadEvent write failed", err);
+      });
+  } catch (err) {
+    console.warn("BookReadEvent write failed", err);
   }
 }
 

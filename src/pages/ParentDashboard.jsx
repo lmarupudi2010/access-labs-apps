@@ -13,6 +13,7 @@ import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
+import RecommendedStorybooks from "@/components/dashboard/RecommendedStorybooks";
 import { getBadgeStats, computeReadingStreak } from "@/lib/badges";
 import { Image } from "@/components/ui/image";
 
@@ -58,6 +59,7 @@ export default function ParentDashboard() {
           bookMap,
           finishedCount: stats.totalCount,
           totalBooks: publishedBooks.length,
+          startedBookIds: new Set((progress || []).map((p) => p.bookId)),
         });
       } catch {
         /* ignore */
@@ -72,7 +74,7 @@ export default function ParentDashboard() {
 
   if (loading || dataLoading || !data) return <PageLoader />;
 
-  const { stats, streak, totalMinutes, inProgress, upcoming, bookMap, finishedCount, totalBooks } = data;
+  const { stats, streak, totalMinutes, inProgress, upcoming, bookMap, startedBookIds, finishedCount, totalBooks } = data;
 
   return (
     <PageShell setting={setting}>
@@ -234,6 +236,9 @@ export default function ParentDashboard() {
             )}
           </section>
         </div>
+
+        {/* Age-matched recommendations */}
+        <RecommendedStorybooks excludeBookIds={startedBookIds} />
 
         {/* Recent badges */}
         {stats.badges.length > 0 && (

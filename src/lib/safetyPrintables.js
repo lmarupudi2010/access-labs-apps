@@ -12,7 +12,28 @@ export const SP_CATEGORIES = [
   "Caregiver Info",
   "Habit Charts",
   "Book Companions",
+  "India Seasonal Safety",
 ];
+
+// Languages a sheet can be written in. Records created before the field existed
+// carry no value and count as English.
+export const SP_LANGUAGES = [
+  { value: "English", label: "English" },
+  { value: "Telugu", label: "Telugu" },
+  { value: "Hindi", label: "Hindi" },
+];
+
+export function languageOf(record) {
+  return record?.language || "English";
+}
+
+// A sheet written for one school-age band shows that band; sheets that span
+// bands (or suit every age) keep the numeric range.
+export function ageBadgeLabel(record) {
+  const band = record?.age_band;
+  if (!band) return ageLabel(record);
+  return `Ages ${String(band).replace("-", "–")}`;
+}
 
 export const SP_FORMATS = [
   { value: "full_page", label: "Full page" },
@@ -100,8 +121,10 @@ function matchesBand(record, band) {
 
 // Empty filter arrays mean "no filter on this dimension".
 export function matchesFilters(record, filters) {
-  const { categories = [], bands = [], formats = [], audiences = [] } = filters || {};
+  const { categories = [], bands = [], formats = [], audiences = [], languages = [] } =
+    filters || {};
   if (categories.length && !categories.includes(record.category)) return false;
+  if (languages.length && !languages.includes(languageOf(record))) return false;
   if (formats.length && !formats.includes(record.format)) return false;
   if (audiences.length && !audiences.includes(record.audience)) return false;
   if (bands.length && !bands.some((band) => matchesBand(record, band))) return false;
@@ -114,7 +137,8 @@ export function countActiveFilters(filters) {
     (filters.categories?.length || 0) +
     (filters.bands?.length || 0) +
     (filters.formats?.length || 0) +
-    (filters.audiences?.length || 0)
+    (filters.audiences?.length || 0) +
+    (filters.languages?.length || 0)
   );
 }
 

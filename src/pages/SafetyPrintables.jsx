@@ -8,11 +8,18 @@ import PageLoader from "@/components/layout/PageLoader";
 import SafetyFilters from "@/components/safety/SafetyFilters";
 import SafetyPrintableCard from "@/components/safety/SafetyPrintableCard";
 import WeeklySafetyFree from "@/components/safety/WeeklySafetyFree";
+import SeasonalNowStrip from "@/components/safety/SeasonalNowStrip";
 import { SAFETY_FILL_FORMS } from "@/config/safetyFillForms";
 import { countActiveFilters, matchesFilters } from "@/lib/safetyPrintables";
 import { applySeo } from "@/lib/seo";
 
-const EMPTY_FILTERS = { categories: [], bands: [], formats: [], audiences: [] };
+const EMPTY_FILTERS = {
+  categories: [],
+  bands: [],
+  formats: [],
+  audiences: [],
+  languages: [],
+};
 
 // Public home of the Family Safety Printables: every published sheet with
 // filters, the week's free printable when one is flagged, and the four
@@ -73,6 +80,8 @@ export default function SafetyPrintables() {
             stay true, and keep a copy wherever your family already looks.
           </p>
         </header>
+
+        <SeasonalNowStrip items={items} />
 
         {weekly ? (
           <div className="mt-8">
@@ -136,7 +145,7 @@ export default function SafetyPrintables() {
             own device — your information never leaves it.
           </p>
           <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {SAFETY_FILL_FORMS.map((form) => (
+            {SAFETY_FILL_FORMS.filter((form) => !form.draft).map((form) => (
               <Link
                 key={form.id}
                 to={`/safety-printables/fill/${form.id}`}

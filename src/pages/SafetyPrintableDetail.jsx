@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ChevronRight, FileText, Pencil } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileText, KeyRound, Pencil } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -15,11 +15,12 @@ import {
   SP_MODES,
   SP_PAPERS,
   SP_VARIANTS,
-  ageLabel,
+  ageBadgeLabel,
   anyVariant,
   audienceLabel,
   formatLabel,
   hasVariant,
+  languageOf,
   variantKey,
 } from "@/lib/safetyPrintables";
 
@@ -129,8 +130,13 @@ export default function SafetyPrintableDetail() {
                 </span>
               ) : null}
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground">
-                {ageLabel(record)}
+                {ageBadgeLabel(record)}
               </span>
+              {languageOf(record) !== "English" ? (
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
+                  {languageOf(record)}
+                </span>
+              ) : null}
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground">
                 {formatLabel(record.format)}
               </span>
@@ -222,6 +228,17 @@ export default function SafetyPrintableDetail() {
                 >
                   <Pencil className="w-4 h-4" /> Fill it in and print now
                 </Link>
+              ) : null}
+
+              {record.answer_key_pdf ? (
+                <a
+                  href={record.answer_key_pdf}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-border text-foreground font-semibold hover:bg-muted transition-colors"
+                >
+                  <KeyRound className="w-4 h-4" /> Answer key
+                </a>
               ) : null}
 
               {!hasFile && !record.is_fillable ? (

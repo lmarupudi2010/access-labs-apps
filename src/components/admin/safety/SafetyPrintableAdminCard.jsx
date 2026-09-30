@@ -64,6 +64,17 @@ export default function SafetyPrintableAdminCard({ record, onSaved, onMakeWeekly
         ))}
         <AssetUpload
           record={record}
+          field="answer_key_pdf"
+          label="Answer key PDF"
+          hint={
+            record.answer_key_pdf
+              ? "Shown as its own “Answer key” download on the printable page"
+              : "No answer key yet — no answer-key download is offered"
+          }
+          onSaved={onSaved}
+        />
+        <AssetUpload
+          record={record}
           field="preview_image"
           label="Preview image"
           accept="image/*"

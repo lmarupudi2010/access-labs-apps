@@ -1,5 +1,11 @@
 import React from "react";
-import { SP_AGE_BANDS, SP_AUDIENCES, SP_CATEGORIES, SP_FORMATS } from "@/lib/safetyPrintables";
+import {
+  SP_AGE_BANDS,
+  SP_AUDIENCES,
+  SP_CATEGORIES,
+  SP_FORMATS,
+  SP_LANGUAGES,
+} from "@/lib/safetyPrintables";
 
 // Filter panel for the safety printables grid: category, age, format and
 // audience. Each group is optional — an empty group means no filter.
@@ -71,6 +77,12 @@ export default function SafetyFilters({ filters, onChange, onClear, activeCount 
           options={SP_AUDIENCES}
           selected={filters.audiences || []}
           onToggle={toggle("audiences")}
+        />
+        <Group
+          title="Language"
+          options={SP_LANGUAGES}
+          selected={filters.languages || []}
+          onToggle={toggle("languages")}
         />
       </div>
     </aside>

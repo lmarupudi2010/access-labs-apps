@@ -23,8 +23,27 @@
         "Outdoors & Road",
         "Caregiver Info",
         "Habit Charts",
-        "Book Companions"
+        "Book Companions",
+        "India Seasonal Safety"
       ]
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "English",
+        "Telugu",
+        "Hindi"
+      ],
+      "default": "English",
+      "description": "Language the sheet is written in. Records created before this field existed carry no value and count as English."
+    },
+    "age_band": {
+      "type": "string",
+      "enum": [
+        "4-7",
+        "8-10"
+      ],
+      "description": "Single school-age band the sheet is written for. Leave empty when the sheet spans bands or is for all ages."
     },
     "age_min": {
       "type": "number",
@@ -74,6 +93,10 @@
     "pdf_letter_bw": {
       "type": "string",
       "description": "Public URL of the US Letter ink-saver (black and white) PDF."
+    },
+    "answer_key_pdf": {
+      "type": "string",
+      "description": "Optional public URL of the grown-ups' answer key. Shown as its own 'Answer key' download on the printable page when set."
     },
     "preview_image": {
       "type": "string",

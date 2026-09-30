@@ -224,6 +224,51 @@ export const SAFETY_FILL_FORMS = [
       "doctor",
     ],
   },
+  {
+    // The pick-up card. `draft` keeps it out of the grid's tool strip until its
+    // catalog record is published — the generator itself is complete and, like
+    // the others, never sends a value anywhere.
+    id: "who-can-pick-me-up-card-family-code-word",
+    title: "Who Can Pick Me Up? Card",
+    blurb:
+      "A wallet card naming the people allowed to collect your child, the number to call, and the family code word a real pick-up person has to know.",
+    ages: "Ages 4–10",
+    layout: "cards",
+    cardTitle: "Who can pick me up",
+    draft: true,
+    countryNumbers: false,
+    sections: [
+      {
+        title: "People who may collect my child",
+        icon: "shield",
+        fields: [
+          field("school_name", "School and class", "Class 3B, Kendriya Vidyalaya"),
+          field("pickup_1", "Name", "Grandmother, Meera Rao"),
+          field("pickup_1_phone", "Their phone number", "10-digit number"),
+          field("pickup_2", "Second person, if any"),
+          field("pickup_2_phone", "Their phone number"),
+        ],
+      },
+      {
+        title: "Our family code word",
+        icon: "heart",
+        fields: [
+          field("code_word", "Secret code word", "A word only our family knows"),
+          field("code_word_where", "Where we keep it written down", "Inside the kitchen cupboard"),
+        ],
+      },
+      {
+        title: "If someone else arrives",
+        icon: "phone",
+        fields: [
+          field("cannot_collect", "People who may not collect my child"),
+          field("call_first", "Who to call if you are not sure", "Name and number"),
+          field("child_words", "What my child can say", "I need to check with my teacher"),
+        ],
+      },
+    ],
+    cardFields: ["pickup_1", "pickup_1_phone", "pickup_2", "pickup_2_phone", "code_word", "call_first"],
+  },
 ];
 
 export function findSafetyFillForm(id) {

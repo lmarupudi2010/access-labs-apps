@@ -131,7 +131,8 @@
      instead of showing a mismatched image. */
   .spread {
     display: grid;
-    grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+    /* Illustration and story text share the row exactly 50/50. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1.15rem;
     align-items: stretch;
   }

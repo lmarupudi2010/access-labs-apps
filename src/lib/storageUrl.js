@@ -4,7 +4,9 @@
 // rendering arbitrary external/untrusted URLs sourced from entity fields.
 const ALLOWED_HOSTS = ["media.base44.com", "static.wixstatic.com"];
 
-export function isValidStorageUrl(url) {
+// extraHosts carries additional trusted hosts discovered at runtime (the app's
+// own R2 CDN host, returned by the getStorageHosts function).
+export function isValidStorageUrl(url, extraHosts = []) {
   if (!url || typeof url !== "string") return false;
   let host;
   try {
@@ -12,5 +14,6 @@ export function isValidStorageUrl(url) {
   } catch {
     return false;
   }
-  return ALLOWED_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  const allowed = ALLOWED_HOSTS.concat(extraHosts.filter(Boolean));
+  return allowed.some((h) => host === h || host.endsWith(`.${h}`));
 }

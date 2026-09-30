@@ -27,6 +27,16 @@ export default function PdfPageEditor({ book }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [uploadingIdx, setUploadingIdx] = useState(null);
+  const [storageHosts, setStorageHosts] = useState([]);
+
+  // R2-served illustrations and narration live on the app's own CDN host
+  // rather than the built-in storage hosts, so fetch that host for validation.
+  useEffect(() => {
+    base44.functions
+      .invoke("getStorageHosts", {})
+      .then((r) => setStorageHosts(r.data?.hosts || []))
+      .catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -308,7 +318,7 @@ export default function PdfPageEditor({ book }) {
                 <div className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                   <ImageIcon className="w-3 h-3" /> Illustration
                 </div>
-                {p.illustrationUrl && isValidStorageUrl(p.illustrationUrl) ? (
+                {p.illustrationUrl && isValidStorageUrl(p.illustrationUrl, storageHosts) ? (
                   <div className="flex items-center gap-2">
                     <img
                       src={p.illustrationUrl}
@@ -345,7 +355,7 @@ export default function PdfPageEditor({ book }) {
                 <div className="text-xs font-medium text-muted-foreground">
                   Narration audio
                 </div>
-                {p.narrationUrl && isValidStorageUrl(p.narrationUrl) ? (
+                {p.narrationUrl && isValidStorageUrl(p.narrationUrl, storageHosts) ? (
                   <div className="flex items-center gap-2">
                     <audio
                       src={p.narrationUrl}

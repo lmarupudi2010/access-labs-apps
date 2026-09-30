@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { uploadPublicAsset, assetKey } from '../../shared/r2Storage.ts';
 
 // Populate per-page art for books that have none stored yet.
 //
@@ -6,8 +7,8 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 // files embed the book's own per-page payload — `pages: [{ img, text }]` (or a
 // bare array) where `img` is a base64 image data URI and `text` is that page's
 // story text. For every payload row we store { pageNumber, pageText } and, when
-// that same row carries an image, upload the image to public storage and store
-// its URL as illustrationUrl. So:
+// that same row carries an image or an audio clip, upload it to R2 public
+// storage and store its URL as illustrationUrl / narrationUrl. So:
 //   * getBookSpreads returns a real illustration per pageNumber, and
 //   * the spread reader pairs that illustration with the same page's text.
 //
@@ -26,6 +27,11 @@ const MIN_IMG_CHARS = 800;
 const MAX_PAGES = 200;
 const UPLOAD_CONCURRENCY = 6;
 const IMAGE_KEYS = ['img', 'image', 'imageUrl', 'src', 'illustrationUrl', 'art'];
+const AUDIO_KEYS = ['audio', 'audioUrl', 'audioData', 'narration', 'narrationUrl', 'voice', 'mp3'];
+// A data-uri clip is already self-describing; a bare base64 blob has to be
+// large enough to be a real clip before we sniff it.
+const MIN_AUDIO_CHARS = 400;
+const MIN_AUDIO_B64_CHARS = 4000;
 
 const key = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const normText = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -112,6 +118,62 @@ const imgOf = (row) => {
   }
   return '';
 };
+
+// A row's audio clip: a `data:audio/...` uri, or a bare base64 blob big enough
+// to be a narration clip. Links and short strings are ignored.
+const audioOf = (row) => {
+  for (const k of AUDIO_KEYS) {
+    const v = row && row[k];
+    if (typeof v !== 'string') continue;
+    if (/^data:audio\//i.test(v)) {
+      if (v.length >= MIN_AUDIO_CHARS) return v;
+      continue;
+    }
+    if (/^data:/i.test(v)) continue;
+    if (v.length >= MIN_AUDIO_B64_CHARS && /^[A-Za-z0-9+/=\s]+$/.test(v.slice(0, 500))) return v;
+  }
+  return '';
+};
+
+function audioKind(bytes, mime) {
+  const m = String(mime || '').toLowerCase();
+  if (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) return { mime: 'audio/mpeg', ext: 'mp3' };
+  if (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) return { mime: 'audio/mpeg', ext: 'mp3' };
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57) {
+    return { mime: 'audio/wav', ext: 'wav' };
+  }
+  if (bytes[0] === 0x4f && bytes[1] === 0x67 && bytes[2] === 0x67) return { mime: 'audio/ogg', ext: 'ogg' };
+  if (bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+    return { mime: 'audio/mp4', ext: 'm4a' };
+  }
+  if (m.startsWith('audio/')) {
+    const ext = m.slice(6).split(';')[0].replace(/[^a-z0-9]/g, '');
+    if (ext) return { mime: m, ext: ext === 'mpeg' ? 'mp3' : ext };
+  }
+  return null;
+}
+
+// Decode a narration clip and identify its real format.
+function decodeAudio(raw) {
+  const s = String(raw || '');
+  let mime = '';
+  let b64 = s;
+  const at = s.indexOf('base64,');
+  if (/^data:/i.test(s)) {
+    const comma = s.indexOf(',');
+    if (comma > 0) mime = s.slice(5, comma).split(';')[0].trim();
+  }
+  if (at >= 0) b64 = s.slice(at + 7);
+  b64 = b64.replace(/\s+/g, '');
+  if (b64.length < MIN_AUDIO_CHARS) return null;
+  let bin = '';
+  try { bin = atob(b64); } catch { return null; }
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const kind = audioKind(bytes, mime);
+  if (!kind) return null;
+  return { bytes, mime: kind.mime, ext: kind.ext };
+}
 
 // Decode a payload image and identify its real format from magic bytes.
 function decodeImage(raw) {
@@ -237,7 +299,10 @@ export default async function (req) {
         }
 
         // One row per payload entry that carries story text — in payload order.
-        const rows = payload.slice(0, maxPages).map((row) => ({ text: textOf(row), img: imgOf(row) })).filter((r) => r.text);
+        const rows = payload
+          .slice(0, maxPages)
+          .map((row) => ({ text: textOf(row), img: imgOf(row), audio: audioOf(row) }))
+          .filter((r) => r.text);
 
         const existing = await base44.asServiceRole.entities.BookPage.filter({ bookId: spec.bookId }, null, 1000);
         const priorStoryPages = (existing || []).filter((p) => (p.pageNumber || 0) > 0);
@@ -254,24 +319,36 @@ export default async function (req) {
             payloadPages: payload.length,
             textRows: rows.length,
             rowsWithImage: rows.filter((r) => r.img).length,
+            rowsWithAudio: rows.filter((r) => r.audio).length,
             existingStoryPages: priorStoryPages.length,
             dryRun: true,
           });
           continue;
         }
 
+        const slug = book.slug || key(book.title).slice(0, 60);
+
         // A book keeping its own authored pages only gets the missing art.
         const useExisting = priorStoryPages.length > 0 && !rebuild;
         if (useExisting) {
           const byText = new Map();
           for (const p of priorStoryPages) byText.set(normText(p.pageText), p);
-          const targets = rows.filter((r) => r.img && byText.has(normText(r.text)) && !byText.get(normText(r.text)).illustrationUrl);
-          const urls = await mapLimit(targets, UPLOAD_CONCURRENCY, (r, i) => uploadPageImage(base44, book.title, i + 1, r.img));
+          const targets = rows
+            .map((r) => ({ r, page: byText.get(normText(r.text)) }))
+            .filter((t) => t.page && ((t.r.img && !t.page.illustrationUrl) || (t.r.audio && !t.page.narrationUrl)));
+          const uploads = await mapLimit(targets, UPLOAD_CONCURRENCY, async (t) => ({
+            id: t.page.id,
+            pageNumber: t.page.pageNumber,
+            illustrationUrl: t.r.img && !t.page.illustrationUrl ? await uploadPageArt(slug, t.page.pageNumber, t.r.img) : null,
+            narrationUrl: t.r.audio && !t.page.narrationUrl ? await uploadPageNarration(slug, t.page.pageNumber, t.r.audio) : null,
+          }));
           const updates = [];
-          targets.forEach((r, i) => {
-            const url = urls[i];
-            if (url) updates.push({ id: byText.get(normText(r.text)).id, illustrationUrl: url });
-          });
+          for (const u of uploads) {
+            const patch = { id: u.id };
+            if (u.illustrationUrl) patch.illustrationUrl = u.illustrationUrl;
+            if (u.narrationUrl) patch.narrationUrl = u.narrationUrl;
+            if (Object.keys(patch).length > 1) updates.push(patch);
+          }
           if (updates.length) await base44.asServiceRole.entities.BookPage.bulkUpdate(updates);
           results.push({
             ...entry,
@@ -295,7 +372,8 @@ export default async function (req) {
           await base44.asServiceRole.entities.BookPage.deleteMany({ bookId: spec.bookId, pageNumber: { $gt: 0 } });
         }
 
-        const urls = await mapLimit(rows, UPLOAD_CONCURRENCY, (r, i) => (r.img ? uploadPageImage(base44, book.title, i + 1, r.img) : Promise.resolve(null)));
+        const urls = await mapLimit(rows, UPLOAD_CONCURRENCY, (r, i) => (r.img ? uploadPageArt(slug, i + 1, r.img) : Promise.resolve(null)));
+        const audioUrls = await mapLimit(rows, UPLOAD_CONCURRENCY, (r, i) => (r.audio ? uploadPageNarration(slug, i + 1, r.audio) : Promise.resolve(null)));
         const created = [];
         rows.forEach((r, i) => {
           created.push({
@@ -303,6 +381,7 @@ export default async function (req) {
             pageNumber: created.length + 1,
             pageText: r.text,
             illustrationUrl: urls[i] || '',
+            narrationUrl: audioUrls[i] || '',
             isPublished: true,
           });
         });
@@ -316,6 +395,7 @@ export default async function (req) {
           payloadPages: payload.length,
           textRows: rows.length,
           withArt: created.filter((c) => c.illustrationUrl).length,
+          withNarration: created.filter((c) => c.narrationUrl).length,
           textOnlyPages: created.filter((c) => !c.illustrationUrl).length,
           replacedPages: dropped,
           createdPages: created.length,
@@ -331,16 +411,28 @@ export default async function (req) {
   }
 }
 
-// Upload one payload image to public storage; null when the bytes aren't a
+// Upload one payload image to R2 public storage; null when the bytes aren't a
 // supported image or the upload fails (the page then stays text-only).
-async function uploadPageImage(base44, title, pageNumber, raw) {
+async function uploadPageArt(slug, pageNumber, raw) {
   try {
     const img = decodeImage(raw);
     if (!img) return null;
-    const name = `${key(title).slice(0, 40)}-page-${pageNumber}.${img.ext}`;
-    const file = new File([img.bytes], name, { type: img.mime });
-    const up = await base44.asServiceRole.integrations.Core.UploadPublicFile({ file });
-    return up && up.file_url ? up.file_url : null;
+    const name = `page-${String(pageNumber).padStart(3, '0')}.${img.ext}`;
+    return await uploadPublicAsset(assetKey('books', slug, name), img.bytes, img.mime);
+  } catch {
+    return null;
+  }
+}
+
+// Upload one payload narration clip to R2 public storage; null when the bytes
+// aren't a supported audio format or the upload fails (the page then keeps its
+// generated narration).
+async function uploadPageNarration(slug, pageNumber, raw) {
+  try {
+    const aud = decodeAudio(raw);
+    if (!aud) return null;
+    const name = `page-${String(pageNumber).padStart(3, '0')}.${aud.ext}`;
+    return await uploadPublicAsset(assetKey('books', slug, name), aud.bytes, aud.mime);
   } catch {
     return null;
   }

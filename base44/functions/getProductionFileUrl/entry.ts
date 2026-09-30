@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { pickActive } from '../../shared/productionStages.ts';
+import { signPrivateFileRef } from '../../shared/r2Storage.ts';
 
 function fail(msg, status = 400) {
   return Response.json({ error: msg }, { status });
@@ -23,12 +24,12 @@ export default async function (req) {
     const fileUri = kind === 'timing' ? stg && stg.secondary_file_url : stg && stg.file_url;
     if (!fileUri) return fail('no file uploaded for this stage', 404);
 
-    const out = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
-      file_uri: fileUri,
-      expires_in: 300,
-    });
+    // R2-stored stage files are presigned from R2; files stored before the
+    // migration keep using the app's own private storage.
+    const signedUrl = await signPrivateFileRef(base44, fileUri, 300);
+    if (!signedUrl) return fail('file could not be signed', 502);
     return Response.json({
-      signed_url: out.signed_url,
+      signed_url: signedUrl,
       file_name: kind === 'timing' ? stg.secondary_file_name : stg.file_name,
       file_version: kind === 'timing' ? stg.secondary_file_version : stg.file_version,
     });

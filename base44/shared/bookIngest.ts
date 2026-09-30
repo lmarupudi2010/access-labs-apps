@@ -7,6 +7,7 @@ import {
 } from './productionStages.ts';
 import { norm } from './driveIntake.ts';
 import { parseMetadataCsv } from './intakeReview.ts';
+import { uploadPublicAsset, uploadPrivateAsset, assetKey } from './r2Storage.ts';
 
 // Shared book-package ingestion core used by the admin "ingest" action
 // (ingestBookPackage) and the automated Drive watcher (driveWatchSync).
@@ -38,8 +39,35 @@ function parseTimingCsv(text) {
 }
 // parseMetadataCsv is imported from intakeReview.ts (handles header + key-value).
 
-// Download a Drive file's bytes and store it privately; returns { file_uri }.
-async function downloadPrivate(base44, auth, fileId, name) {
+const CONTENT_TYPES = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  m4a: 'audio/mp4',
+  ogg: 'audio/ogg',
+  epub: 'application/epub+zip',
+  csv: 'text/csv',
+  txt: 'text/plain',
+};
+
+// Drive's `alt=media` response can come back as octet-stream, which would make
+// a CDN-hosted cover or clip render wrong — the file extension is the reliable
+// content type for the stored copy.
+function contentTypeFor(header, name) {
+  const type = String(header || '').toLowerCase();
+  if (type && type !== 'application/octet-stream' && type !== 'binary/octet-stream') return type;
+  const ext = String(name || '').split('.').pop().toLowerCase();
+  return CONTENT_TYPES[ext] || 'application/octet-stream';
+}
+
+// Download a Drive file's bytes into R2 private storage; returns the storable
+// `r2private://` reference (presigned on demand, never a public url).
+async function downloadPrivate(auth, fileId, name, key) {
   const r = await fetch(
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
     { headers: auth }
@@ -49,24 +77,18 @@ async function downloadPrivate(base44, auth, fileId, name) {
     throw new Error(`Drive download failed for ${name} (${r.status}): ${t.slice(0, 120)}`);
   }
   const buf = await r.arrayBuffer();
-  const type = r.headers.get('Content-Type') || 'application/octet-stream';
-  const file = new File([new Blob([buf], { type })], name, { type });
-  const out = await base44.asServiceRole.integrations.Core.UploadPrivateFile({ file });
-  return out.file_uri;
+  return await uploadPrivateAsset(key, new Uint8Array(buf), contentTypeFor(r.headers.get('Content-Type'), name));
 }
 
-// Download a Drive file's bytes and store it publicly; returns { file_url }.
-async function downloadPublic(base44, auth, fileId, name) {
+// Download a Drive file's bytes into R2 public storage; returns the CDN url.
+async function downloadPublic(auth, fileId, name, key) {
   const r = await fetch(
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
     { headers: auth }
   );
   if (!r.ok) throw new Error(`Drive download failed for ${name} (${r.status})`);
   const buf = await r.arrayBuffer();
-  const type = r.headers.get('Content-Type') || 'application/octet-stream';
-  const file = new File([new Blob([buf], { type })], name, { type });
-  const out = await base44.asServiceRole.integrations.Core.UploadPublicFile({ file });
-  return out.file_url;
+  return await uploadPublicAsset(key, new Uint8Array(buf), contentTypeFor(r.headers.get('Content-Type'), name));
 }
 
 // Download a Drive file's text content (CSV).
@@ -88,6 +110,10 @@ function findFile(files, prefix) {
 export async function ingestPackage(base44, { bookId, titleId, folders, reviewer }) {
   const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
   const auth = { Authorization: `Bearer ${accessToken}` };
+
+  // Every stored asset is keyed by intake folder + file name, so re-ingesting a
+  // package overwrites its own objects instead of piling up copies.
+  const fileKey = (folder, name) => assetKey('books', titleId, folder, name || 'file');
 
   // Re-validate the package server-side.
   const validation = validateIntakePackage({ folders });
@@ -112,15 +138,17 @@ export async function ingestPackage(base44, { bookId, titleId, folders, reviewer
   let timingsArr = null;
   let metadata = {};
 
-  if (coverPrint) coverPrintUri = await downloadPrivate(base44, auth, coverPrint.id, coverPrint.name);
+  if (coverPrint) coverPrintUri = await downloadPrivate(auth, coverPrint.id, coverPrint.name, fileKey('01_Cover', coverPrint.name));
   if (coverWeb) {
-    try { coverWebUrl = await downloadPublic(base44, auth, coverWeb.id, coverWeb.name); } catch { /* optional */ }
+    try {
+      coverWebUrl = await downloadPublic(auth, coverWeb.id, coverWeb.name, fileKey('01_Cover', coverWeb.name));
+    } catch { /* optional */ }
   }
-  if (interiorPrint) interiorPrintUri = await downloadPrivate(base44, auth, interiorPrint.id, interiorPrint.name);
-  if (interiorDigital) interiorDigitalUri = await downloadPrivate(base44, auth, interiorDigital.id, interiorDigital.name);
-  if (narrationMaster) narrationUri = await downloadPrivate(base44, auth, narrationMaster.id, narrationMaster.name);
+  if (interiorPrint) interiorPrintUri = await downloadPrivate(auth, interiorPrint.id, interiorPrint.name, fileKey('02_Interior', interiorPrint.name));
+  if (interiorDigital) interiorDigitalUri = await downloadPrivate(auth, interiorDigital.id, interiorDigital.name, fileKey('02_Interior', interiorDigital.name));
+  if (narrationMaster) narrationUri = await downloadPrivate(auth, narrationMaster.id, narrationMaster.name, fileKey('03_Audio', narrationMaster.name));
   if (timingCsv) {
-    timingUri = await downloadPrivate(base44, auth, timingCsv.id, timingCsv.name);
+    timingUri = await downloadPrivate(auth, timingCsv.id, timingCsv.name, fileKey('04_Timing', timingCsv.name));
     try {
       const txt = await downloadText(auth, timingCsv.id, timingCsv.name);
       timingsArr = parseTimingCsv(txt);

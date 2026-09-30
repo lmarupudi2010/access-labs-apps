@@ -5,6 +5,7 @@
 // BookPage is admin-only at the data layer, so it cannot be listed by guests.
 
 import { estimateTimings, hasWordTimings, ESTIMATED_TIMING_SOURCE } from './timingEstimator.ts';
+import { signPrivateFileRef } from './r2Storage.ts';
 
 export async function fetchReaderContent(base44, book) {
   let pages = [];
@@ -64,19 +65,12 @@ export async function fetchReaderContent(base44, book) {
     .sort((a, b) => (b.pageNumber || 0) - (a.pageNumber || 0));
   const readerHtml = chunkPages.length ? chunkPages.map((p) => p.readerHtml).join('') : null;
   // For PDF-imported books, mint a short-lived signed URL for the private
-  // source PDF so the reader can render page images client-side. Only minted
-  // after access is confirmed; the raw sourcePdfUrl is never returned.
+  // source PDF so the reader can render page images client-side (R2-presigned
+  // for intake-stored PDFs, app private storage for anything older). Only
+  // minted after access is confirmed; the raw sourcePdfUrl is never returned.
   let pdfSignedUrl = null;
   if (book.sourcePdfUrl) {
-    try {
-      const signed = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
-        file_uri: book.sourcePdfUrl,
-        expires_in: 3600,
-      });
-      pdfSignedUrl = signed?.signed_url || null;
-    } catch {
-      pdfSignedUrl = null;
-    }
+    pdfSignedUrl = await signPrivateFileRef(base44, book.sourcePdfUrl, 3600);
   }
   // Fetch available translations (e.g. Hindi pilot) for this book. The text
   // lives in BookTranslation, parallel to Book.storyText — never overwrites

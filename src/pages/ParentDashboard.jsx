@@ -14,6 +14,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import RecommendedStorybooks from "@/components/dashboard/RecommendedStorybooks";
+import MyPrintables from "@/components/dashboard/MyPrintables";
 import { getBadgeStats, computeReadingStreak } from "@/lib/badges";
 import { Image } from "@/components/ui/image";
 
@@ -236,6 +237,8 @@ export default function ParentDashboard() {
             )}
           </section>
         </div>
+
+        <MyPrintables />
 
         {/* Age-matched recommendations */}
         <RecommendedStorybooks excludeBookIds={startedBookIds} />

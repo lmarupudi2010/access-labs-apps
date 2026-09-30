@@ -1,7 +1,9 @@
 import React from "react";
-import { Download, FileText } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Download, FileText, Pencil } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import { isFillable } from "@/lib/printableFill";
 
 export default function DigitalProductCard({ item }) {
   const hasDownload = hasText(item.downloadUrl);
@@ -26,7 +28,7 @@ export default function DigitalProductCard({ item }) {
         {hasText(item.description) && (
           <p className="mt-2 text-sm text-muted-foreground line-clamp-2 flex-1">{item.description}</p>
         )}
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           {hasDownload ? (
             <a
               href={item.downloadUrl}
@@ -40,6 +42,14 @@ export default function DigitalProductCard({ item }) {
             <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed">
               Coming Soon
             </span>
+          )}
+          {isFillable(item) && (
+            <Link
+              to={`/fill-printable/${item.id}`}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-primary/30 text-primary text-sm font-semibold hover:bg-primary/10 transition-colors"
+            >
+              <Pencil className="w-4 h-4" /> Fill online
+            </Link>
           )}
         </div>
       </div>

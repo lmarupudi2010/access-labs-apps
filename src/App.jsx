@@ -18,6 +18,7 @@ import GuidePage from './pages/GuidePage';
 import SafetyCorner from './pages/SafetyCorner';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
 import PrintablesCatalog from './pages/catalog/PrintablesCatalog';
+import FillPrintable from './pages/FillPrintable';
 import PrintableDetail from './pages/PrintableDetail';
 import BookDetail from './pages/BookDetail';
 import ReadAlong from './pages/ReadAlong';
@@ -145,6 +146,7 @@ const AuthenticatedApp = () => {
         <Route path="/DigitalAdvisor" element={<DigitalAdvisor />} />
         <Route path="/ReadAlongCompanion" element={<ReadAlongCompanion />} />
         <Route path="/onboarding" element={<Onboarding />} />
+        <Route path="/fill-printable/:productId" element={<FillPrintable />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/Storybooks" element={<Storybooks />} />
         <Route path="/Storybooks/:id" element={<StorybookReader />} />

@@ -1,0 +1,53 @@
+{
+  "name": "UserPrintable",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "The family member who filled this sheet (denormalized; mirrors created_by_id)."
+    },
+    "digital_product_id": {
+      "type": "string",
+      "description": "The printable this sheet was filled from."
+    },
+    "digital_product_title": {
+      "type": "string",
+      "description": "Denormalized printable title, so the saved list reads without extra lookups."
+    },
+    "filled_data": {
+      "type": "object",
+      "description": "The family's entries for this sheet: field key -> value (text, date, or true/false for a ticked box)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "saved"
+      ],
+      "default": "draft",
+      "description": "draft = started but not saved; saved = written to the profile."
+    },
+    "pdf_url": {
+      "type": "string",
+      "description": "Storage reference for the generated filled-PDF sheet. Empty until the family downloads one."
+    }
+  },
+  "required": [
+    "user_id",
+    "digital_product_id"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

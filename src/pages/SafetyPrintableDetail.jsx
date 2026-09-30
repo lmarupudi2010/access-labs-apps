@@ -8,6 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import SafetyDownloadButton from "@/components/safety/SafetyDownloadButton";
 import SafetyRelatedBooks from "@/components/safety/SafetyRelatedBooks";
+import ReviewSection from "@/components/reviews/ReviewSection";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { applySeo } from "@/lib/seo";
 import {
@@ -287,6 +288,10 @@ export default function SafetyPrintableDetail() {
         </section>
 
         <SafetyRelatedBooks bookIds={record.related_books} />
+
+        {/* Reviews are keyed to this exact sheet, so each safety printable
+            collects its own feedback and nothing leaks between sheets. */}
+        <ReviewSection targetType="SafetyPrintable" targetId={record.id} />
 
         <div className="mt-12">
           <Link

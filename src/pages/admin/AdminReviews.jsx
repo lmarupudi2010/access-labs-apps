@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
-import { Check, Trash2, RotateCcw, Loader2, Star, BookOpen, Smartphone, FileText, Pencil } from "lucide-react";
+import { Check, Trash2, RotateCcw, Loader2, Star, BookOpen, Smartphone, FileText, Pencil, ShieldCheck } from "lucide-react";
 import { format } from "date-fns";
 import { hasText } from "@/lib/homeUtils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -10,7 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { StarInput } from "@/components/reviews/StarRating";
 
-const TARGET_ICON = { Book: BookOpen, App: Smartphone, Printable: FileText };
+const TARGET_ICON = {
+  Book: BookOpen,
+  App: Smartphone,
+  Printable: FileText,
+  SafetyPrintable: ShieldCheck,
+};
 
 export default function AdminReviews() {
   const { toast } = useToast();
@@ -29,16 +34,18 @@ export default function AdminReviews() {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [revs, books, apps, printables] = await Promise.all([
+      const [revs, books, apps, printables, safety] = await Promise.all([
         base44.entities.Review.list("-created_date", 500).catch(() => []),
         base44.entities.Book.list().catch(() => []),
         base44.entities.App.list().catch(() => []),
         base44.entities.Printable.list().catch(() => []),
+        base44.entities.SafetyPrintable.list().catch(() => []),
       ]);
       const map = {};
       (books || []).forEach((b) => { map[b.id] = b.title; });
       (apps || []).forEach((a) => { map[a.id] = a.name; });
       (printables || []).forEach((p) => { map[p.id] = p.title; });
+      (safety || []).forEach((s) => { map[s.id] = s.title; });
       setNames(map);
       setReviews(revs || []);
     } catch {

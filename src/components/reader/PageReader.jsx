@@ -14,6 +14,7 @@ import useReaderRecordings from "@/hooks/reader/useReaderRecordings";
 import useReaderPdf from "@/hooks/reader/useReaderPdf";
 import ReaderStartScreen from "@/components/reader/ReaderStartScreen";
 import ReaderSettingsPanel from "@/components/reader/ReaderSettingsPanel";
+import CompanionPanel from "@/components/reader/CompanionPanel";
 import RecordingStudio from "@/components/reader/RecordingStudio";
 import ReaderTopBar from "@/components/reader/ReaderTopBar";
 import ReaderStage from "@/components/reader/ReaderStage";
@@ -36,6 +37,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const [completed, setCompleted] = useState(false);
   const [earnedBadges, setEarnedBadges] = useState([]);
   const [showSettings, setShowSettings] = useState(false);
+  const [showCompanion, setShowCompanion] = useState(false);
   const [showQuiz, setShowQuiz] = useState(false);
   const [showEndCard, setShowEndCard] = useState(false);
   // Active CSS 3D page-turn: { from, dir } while a spread is flipping.
@@ -414,6 +416,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           onPrev={handlePrev}
           onNext={handleNext}
           onOpenSettings={() => setShowSettings(true)}
+          onOpenCompanion={() => setShowCompanion(true)}
           showNarrationControls={showNarrationControls}
           narration={{
             isPlaying: narration.isPlaying,
@@ -451,6 +454,14 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           onSaved={recs.onRecordingSaved}
         />
       )}
+
+      <CompanionPanel
+        open={showCompanion && !completed}
+        onClose={() => setShowCompanion(false)}
+        page={page}
+        pageIndex={pagesApi.pageIndex}
+        totalPages={totalPages}
+      />
 
       <ReaderSettingsPanel
         open={showSettings}

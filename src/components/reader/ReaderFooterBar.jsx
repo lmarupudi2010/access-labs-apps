@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, Settings, Sparkles } from "lucide-react";
 import ReaderNarrationControls from "@/components/reader/ReaderNarrationControls";
 
 // Sticky reader footer: always-available page turn and settings, plus the
@@ -10,6 +10,7 @@ export default function ReaderFooterBar({
   onPrev,
   onNext,
   onOpenSettings,
+  onOpenCompanion,
   showNarrationControls,
   narration,
 }) {
@@ -34,6 +35,14 @@ export default function ReaderFooterBar({
           <ChevronRight className="w-6 h-6" />
         </button>
         {showNarrationControls && <ReaderNarrationControls {...narration} />}
+        <button
+          type="button"
+          onClick={onOpenCompanion}
+          aria-label="Read-along companion"
+          className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-accent/20 text-accent-foreground hover:bg-accent/30 transition-colors"
+        >
+          <Sparkles className="w-5 h-5" />
+        </button>
         <button
           type="button"
           onClick={onOpenSettings}

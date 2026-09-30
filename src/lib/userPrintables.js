@@ -7,10 +7,10 @@ import { pdfFileName } from "@/lib/printableFill";
 // records are private to their owner through RLS, and filled PDFs live in
 // private storage with the download link signed on demand.
 
-export async function findSavedPrintable(userId, productId) {
-  if (!userId || !productId) return null;
+export async function findSavedPrintable(userId, sourceId) {
+  if (!userId || !sourceId) return null;
   const rows = await base44.entities.UserPrintable.filter(
-    { user_id: userId, digital_product_id: productId },
+    { user_id: userId, source_id: sourceId },
     "-updated_date",
     1
   );
@@ -26,7 +26,9 @@ export async function listUserPrintables(userId) {
   }
 }
 
-export async function saveUserPrintable({ userId, product, entries, existing }) {
+// `source` is { id, title, kind } — the digital product or free printable the
+// sheet was filled from.
+export async function saveUserPrintable({ userId, source, entries, existing }) {
   const filled_data = entries || {};
   if (existing?.id) {
     return await base44.entities.UserPrintable.update(existing.id, {
@@ -36,8 +38,9 @@ export async function saveUserPrintable({ userId, product, entries, existing }) 
   }
   return await base44.entities.UserPrintable.create({
     user_id: userId,
-    digital_product_id: product.id,
-    digital_product_title: product.title,
+    source_type: source.kind,
+    source_id: source.id,
+    source_title: source.title,
     filled_data,
     status: "saved",
   });

@@ -86,7 +86,7 @@ export default function MyPrintables() {
             >
               <div className="flex-1 min-w-0">
                 <h3 className="font-bold text-foreground truncate">
-                  {item.digital_product_title || "Printable"}
+                  {item.source_title || "Printable"}
                 </h3>
                 <p className="text-xs text-muted-foreground">
                   Saved{" "}
@@ -120,7 +120,9 @@ export default function MyPrintables() {
               ) : (
                 <div className="flex items-center gap-2">
                   <Link
-                    to={`/fill-printable/${item.digital_product_id}`}
+                    to={`/fill-printable/${item.source_id}${
+                      item.source_type === "printable" ? "?kind=printable" : ""
+                    }`}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-muted text-foreground text-sm font-semibold hover:bg-muted/70 transition-colors"
                   >
                     <Pencil className="w-4 h-4" /> Edit
@@ -143,7 +145,7 @@ export default function MyPrintables() {
                   <button
                     type="button"
                     onClick={() => setConfirmId(item.id)}
-                    aria-label={`Delete ${item.digital_product_title || "sheet"}`}
+                    aria-label={`Delete ${item.source_title || "sheet"}`}
                     className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-muted text-muted-foreground hover:text-destructive hover:bg-muted/70 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />

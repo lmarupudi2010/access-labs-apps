@@ -16,6 +16,7 @@ const WEEK = [
 
 const text = (key, label, placeholder) => ({ key, label, type: "text", placeholder });
 const box = (key, label) => ({ key, label, type: "checkbox" });
+const day = (key, label) => ({ key, label, type: "date" });
 
 const SAFETY_CHECKS = [
   ["smoke_alarms", "Smoke alarms work and are tested monthly"],
@@ -119,6 +120,99 @@ export const PRINTABLE_FORMS = [
           box("knows_phone", "My child knows a parent's phone number"),
           box("practised_rules", "We have practised these rules together"),
           text("safety_rule", "One safety rule we practise at home"),
+        ],
+      },
+    ],
+  },
+  {
+    match: "my safe adults worksheet",
+    title: "My Safe Adults Worksheet",
+    intro: "Fill this in together — naming the grown-ups your child can always go to.",
+    sections: [
+      {
+        title: "Grown-ups I can go to",
+        fields: [
+          text("home_adult", "A grown-up at home"),
+          text("school_adult", "A grown-up at school"),
+          text("neighbour_adult", "A grown-up in our neighbourhood"),
+          text("other_adult", "Another grown-up we trust"),
+        ],
+      },
+      {
+        title: "What I can say",
+        fields: [
+          text("words_to_use", "Words I can use if something feels wrong"),
+          text("family_rule", "Our family safety rule"),
+        ],
+      },
+      {
+        title: "We talked about this together",
+        fields: [
+          box("knows_two_adults", "My child can name two safe adults"),
+          box("knows_words", "My child knows what to say and who to tell"),
+          day("talked_on", "Date we talked about it"),
+        ],
+      },
+    ],
+  },
+  {
+    match: "emergency contacts card",
+    title: "Emergency Contacts Card",
+    intro:
+      "Fill in the numbers your family would need, then keep a copy in the kitchen, the car and a school bag.",
+    sections: [
+      {
+        title: "In an emergency, call",
+        fields: [
+          text("emergency_services", "Emergency services", "112"),
+          text("parent_1", "Parent or carer 1"),
+          text("parent_2", "Parent or carer 2"),
+          text("doctor", "Family doctor"),
+        ],
+      },
+      {
+        title: "People we can count on",
+        fields: [
+          text("relative", "Nearest relative"),
+          text("neighbour", "Trusted neighbour"),
+          text("school", "School or childcare"),
+          text("child_name", "Child's name"),
+        ],
+      },
+      {
+        title: "Good to know",
+        fields: [
+          text("home_address", "Home address"),
+          text("medical_notes", "Allergies or medical notes"),
+          text("call_first", "Who to call first"),
+        ],
+      },
+    ],
+  },
+  {
+    match: "family screen time agreement",
+    title: "Family Screen-Time Agreement",
+    intro: "Sit down together and agree the screen rules — then everyone signs it.",
+    sections: [
+      {
+        title: "Our agreement",
+        fields: [
+          text("daily_limit", "Screen time we agree on each day", "e.g. 1 hour on school days"),
+          text("when_screens", "When screens happen", "After homework and outdoor play"),
+          text("where_overnight", "Where devices live overnight", "Charging in the kitchen"),
+          text("screen_free", "Screen-free times we protect", "Mealtimes and the hour before bed"),
+          text("what_instead", "What we do instead", "Board games, books, bikes"),
+          text("if_forgotten", "If we forget the agreement, we…"),
+        ],
+      },
+      {
+        title: "We agree to this",
+        fields: [
+          text("child_signature", "Child's name"),
+          text("parent_signature", "Parent or carer's name"),
+          day("agreed_on", "Date we agreed it"),
+          box("talked_together", "We decided this together, not handed it down"),
+          box("review_soon", "We'll look at it again in a month"),
         ],
       },
     ],

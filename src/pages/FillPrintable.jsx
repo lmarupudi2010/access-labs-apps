@@ -1,32 +1,33 @@
 import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Download, Loader2, Save } from "lucide-react";
-import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import PrintableFillForm from "@/components/printables/PrintableFillForm";
 import { useToast } from "@/components/ui/use-toast";
-import { allFields, filledFieldCount, findPrintableForm } from "@/lib/printableFill";
+import { allFields, filledFieldCount } from "@/lib/printableFill";
+import { loadFillableSource } from "@/lib/fillableSource";
 import {
   exportFilledPdf,
   findSavedPrintable,
   saveUserPrintable,
 } from "@/lib/userPrintables";
 
-// Fill a printable in the browser and keep the entries on the family's
-// profile. Reachable only when signed in (the route is gated), so an account
-// always exists to save against. Opened from the catalogue card, and reopened
-// from My Printables on the dashboard.
+// Fill a sheet in the browser and keep the entries on the family's profile.
+// Reachable only when signed in (the route is gated), so an account always
+// exists to save against. Opened from a catalogue card — a digital product or
+// a free printable — and reopened from My Printables on the dashboard.
 export default function FillPrintable() {
   const { productId } = useParams();
+  // Links carry the catalogue the sheet lives in, so only it is looked up.
+  const sourceKind = new URLSearchParams(window.location.search).get("kind");
   const { setting, loading: settingLoading } = useSiteSetting();
   const { user } = useAuth();
   const { toast } = useToast();
 
-  const [product, setProduct] = useState(null);
-  const [form, setForm] = useState(null);
+  const [source, setSource] = useState(null);
   const [record, setRecord] = useState(null);
   const [entries, setEntries] = useState({});
   const [status, setStatus] = useState("loading");
@@ -38,35 +39,34 @@ export default function FillPrintable() {
     if (!user?.id || !productId) return;
     let cancelled = false;
     (async () => {
-      try {
-        const found = await base44.entities.DigitalProduct.get(productId);
-        const template = findPrintableForm(found);
-        if (!found || !found.isPublished || !template) {
-          if (!cancelled) setStatus("notfound");
-          return;
-        }
-        const existing = await findSavedPrintable(user.id, found.id);
-        if (cancelled) return;
-        setProduct(found);
-        setForm(template);
-        setRecord(existing);
-        setEntries(existing?.filled_data || {});
-        setStatus("ready");
-      } catch {
-        if (!cancelled) setStatus("notfound");
+      const found = await loadFillableSource(productId, sourceKind);
+      if (cancelled) return;
+      if (!found) {
+        setStatus("notfound");
+        return;
       }
+      const existing = await findSavedPrintable(user.id, found.record.id);
+      if (cancelled) return;
+      setSource(found);
+      setRecord(existing);
+      setEntries(existing?.filled_data || {});
+      setStatus("ready");
     })();
     return () => {
       cancelled = true;
     };
-  }, [productId, user?.id]);
+  }, [productId, sourceKind, user?.id]);
+
+  // The sheet being filled, from either catalogue.
+  const product = source?.record || null;
+  const form = source?.form || null;
 
   const handleChange = (key, value) => setEntries((prev) => ({ ...prev, [key]: value }));
 
   const persist = async () => {
     const saved = await saveUserPrintable({
       userId: user.id,
-      product,
+      source: { id: product.id, title: product.title, kind: source.kind },
       entries,
       existing: record,
     });

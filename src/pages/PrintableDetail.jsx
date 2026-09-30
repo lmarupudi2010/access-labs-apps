@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ChevronRight, ArrowLeft, FileText, Download } from "lucide-react";
+import { ChevronRight, ArrowLeft, FileText, Download, Pencil } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -15,6 +15,7 @@ import TagChips from "@/components/shared/TagChips";
 import DetailSections from "@/components/shared/DetailSections";
 import WeeklyPrintableGate from "@/components/printables/WeeklyPrintableGate";
 import { printableAgeLabel, skillLabel } from "@/lib/printableFilters";
+import { isFillable } from "@/lib/printableFill";
 import { applySeo } from "@/lib/seo";
 import { hasText } from "@/lib/homeUtils";
 import { recordView } from "@/lib/recommendations";
@@ -171,7 +172,7 @@ export default function PrintableDetail() {
                   <span>Price: Free</span>
                 </div>
 
-                <div className="mt-6 flex items-center gap-4">
+                <div className="mt-6 flex flex-wrap items-center gap-4">
                   <span className="text-2xl font-extrabold text-primary">Free</span>
                   {!needsSignup && hasFile && (
                     <button
@@ -187,6 +188,14 @@ export default function PrintableDetail() {
                     <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
                       Coming soon
                     </span>
+                  )}
+                  {isFillable(printable) && (
+                    <Link
+                      to={`/fill-printable/${printable.id}?kind=printable`}
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-primary/30 text-primary font-semibold hover:bg-primary/10 transition-colors"
+                    >
+                      <Pencil className="w-4 h-4" /> Fill online
+                    </Link>
                   )}
                 </div>
 

@@ -6,13 +6,22 @@
       "type": "string",
       "description": "The family member who filled this sheet (denormalized; mirrors created_by_id)."
     },
-    "digital_product_id": {
+    "source_type": {
       "type": "string",
-      "description": "The printable this sheet was filled from."
+      "enum": [
+        "digital_product",
+        "printable"
+      ],
+      "default": "digital_product",
+      "description": "Which catalogue the sheet was filled from: a paid/free digital product, or one of the free printables."
     },
-    "digital_product_title": {
+    "source_id": {
       "type": "string",
-      "description": "Denormalized printable title, so the saved list reads without extra lookups."
+      "description": "The DigitalProduct or Printable record this sheet was filled from."
+    },
+    "source_title": {
+      "type": "string",
+      "description": "Denormalized sheet title, so the saved list reads without extra lookups."
     },
     "filled_data": {
       "type": "object",
@@ -34,7 +43,7 @@
   },
   "required": [
     "user_id",
-    "digital_product_id"
+    "source_id"
   ],
   "rls": {
     "read": {

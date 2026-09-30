@@ -1,0 +1,285 @@
+import React, { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, ChevronRight, FileText, Pencil } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useSiteSetting } from "@/hooks/useSiteSetting";
+import PageShell from "@/components/layout/PageShell";
+import PageLoader from "@/components/layout/PageLoader";
+import { Image } from "@/components/ui/image";
+import SafetyDownloadButton from "@/components/safety/SafetyDownloadButton";
+import SafetyRelatedBooks from "@/components/safety/SafetyRelatedBooks";
+import { sanitizeHtml } from "@/lib/sanitize";
+import { applySeo } from "@/lib/seo";
+import {
+  PRINT_TIPS,
+  SP_MODES,
+  SP_PAPERS,
+  SP_VARIANTS,
+  ageLabel,
+  anyVariant,
+  audienceLabel,
+  formatLabel,
+  hasVariant,
+  variantKey,
+} from "@/lib/safetyPrintables";
+
+// Public page for one safety printable: large preview, paper and colour
+// toggles, the download for the chosen version, the parent guide, print tips
+// and any related books. A download button is only ever shown for a version
+// whose PDF really exists.
+export default function SafetyPrintableDetail() {
+  const { slug } = useParams();
+  const { setting, loading: settingLoading } = useSiteSetting();
+  const [record, setRecord] = useState(null);
+  const [status, setStatus] = useState("loading");
+  const [paper, setPaper] = useState("a4");
+  const [mode, setMode] = useState("colour");
+
+  useEffect(() => {
+    let cancelled = false;
+    setStatus("loading");
+    base44.entities.SafetyPrintable.filter({ slug }, "-created_date", 5)
+      .then((rows) => {
+        if (cancelled) return;
+        const found = (rows || []).find((row) => row.status === "published");
+        if (!found) {
+          setStatus("notfound");
+          return;
+        }
+        setRecord(found);
+        setStatus("found");
+        applySeo({
+          title: `${found.title} — free printable`,
+          description: found.description,
+          image: found.preview_image,
+          path: `/safety-printables/${found.slug}`,
+          type: "article",
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setStatus("notfound");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  if (settingLoading || status === "loading") return <PageLoader />;
+
+  if (status === "notfound" || !record) {
+    return (
+      <PageShell setting={setting}>
+        <div className="container-pad mx-auto max-w-pad py-16">
+          <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+            <h1 className="text-2xl font-extrabold text-foreground">Printable not found</h1>
+            <p className="mt-2 text-muted-foreground">
+              It may have been renamed, or the link is out of date.
+            </p>
+            <Link
+              to="/safety-printables"
+              className="mt-5 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" /> All safety printables
+            </Link>
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
+
+  const key = variantKey(paper, mode);
+  const hasFile = hasVariant(record, key);
+  const fileExists = anyVariant(record);
+  const firstAvailable = SP_VARIANTS.find((variant) => hasVariant(record, variant.key));
+  const guide = sanitizeHtml(record.parent_guide || "");
+  const downloads = Number(record.download_count || 0);
+
+  return (
+    <PageShell setting={setting}>
+      <article className="container-pad mx-auto max-w-pad py-10">
+        <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6 flex-wrap">
+          <Link to="/" className="hover:text-primary">Home</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <Link to="/safety-printables" className="hover:text-primary">Safety Printables</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <span className="text-foreground font-medium truncate max-w-[240px]">{record.title}</span>
+        </nav>
+
+        <div className="grid md:grid-cols-[340px_1fr] gap-10">
+          <div className="rounded-2xl overflow-hidden bg-muted soft-shadow">
+            {record.preview_image ? (
+              <Image
+                src={record.preview_image}
+                alt={record.title}
+                className="w-full h-auto object-contain"
+                fittingType="fit"
+              />
+            ) : (
+              <div className="w-full aspect-[3/4] flex items-center justify-center text-muted-foreground/40">
+                <FileText className="w-12 h-12" strokeWidth={1.5} />
+              </div>
+            )}
+          </div>
+
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              {record.category ? (
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
+                  {record.category}
+                </span>
+              ) : null}
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground">
+                {ageLabel(record)}
+              </span>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground">
+                {formatLabel(record.format)}
+              </span>
+              {record.audience ? (
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground">
+                  For {audienceLabel(record.audience).toLowerCase()}s
+                </span>
+              ) : null}
+              {record.is_weekly_free ? (
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">
+                  This week's free printable
+                </span>
+              ) : null}
+            </div>
+
+            <h1 className="mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
+              {record.title}
+            </h1>
+            {record.description ? (
+              <p className="mt-3 text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                {record.description}
+              </p>
+            ) : null}
+
+            {fileExists ? (
+              <div className="mt-6 space-y-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
+                    Paper size
+                  </p>
+                  <div className="inline-flex rounded-xl border border-border overflow-hidden">
+                    {SP_PAPERS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => setPaper(option.value)}
+                        aria-pressed={paper === option.value}
+                        className={`px-4 py-2.5 text-sm font-semibold transition-colors ${
+                          paper === option.value
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-card text-foreground hover:bg-muted"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
+                    Ink
+                  </p>
+                  <div className="inline-flex rounded-xl border border-border overflow-hidden">
+                    {SP_MODES.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => setMode(option.value)}
+                        aria-pressed={mode === option.value}
+                        className={`px-4 py-2.5 text-sm font-semibold transition-colors ${
+                          mode === option.value
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-card text-foreground hover:bg-muted"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="mt-6 flex flex-wrap items-start gap-3">
+              {hasFile ? (
+                <SafetyDownloadButton
+                  record={record}
+                  variant={key}
+                  label={`Download ${paper === "letter" ? "US Letter" : "A4"} · ${
+                    mode === "bw" ? "Ink-saver" : "Colour"
+                  }`}
+                />
+              ) : null}
+
+              {record.is_fillable ? (
+                <Link
+                  to={`/safety-printables/fill/${record.slug}`}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-primary/30 text-primary font-semibold hover:bg-primary/10 transition-colors"
+                >
+                  <Pencil className="w-4 h-4" /> Fill it in and print now
+                </Link>
+              ) : null}
+
+              {!hasFile && !record.is_fillable ? (
+                <span className="inline-flex items-center px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold">
+                  Print-at-home PDF coming soon
+                </span>
+              ) : null}
+            </div>
+
+            {fileExists && !hasFile ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                That version isn't available yet.{" "}
+                {firstAvailable ? `${firstAvailable.label} is ready now.` : ""}
+              </p>
+            ) : null}
+
+            {downloads > 0 ? (
+              <p className="mt-3 text-xs font-semibold text-muted-foreground">
+                Downloaded {downloads} {downloads === 1 ? "time" : "times"}
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        {guide ? (
+          <section className="mt-14 max-w-3xl">
+            <h2 className="font-display text-2xl font-extrabold text-foreground mb-4">
+              How to use this with your child
+            </h2>
+            <div className="rich-body" dangerouslySetInnerHTML={{ __html: guide }} />
+          </section>
+        ) : null}
+
+        <section className="mt-12 max-w-3xl">
+          <h2 className="font-display text-2xl font-extrabold text-foreground mb-4">
+            Print tips
+          </h2>
+          <ul className="space-y-2">
+            {PRINT_TIPS.map((tip) => (
+              <li key={tip} className="flex items-start gap-2.5 text-foreground/80">
+                <span className="mt-2 w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
+                <span>{tip}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <SafetyRelatedBooks bookIds={record.related_books} />
+
+        <div className="mt-12">
+          <Link
+            to="/safety-printables"
+            className="inline-flex items-center gap-1.5 text-primary font-semibold"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to all safety printables
+          </Link>
+        </div>
+      </article>
+    </PageShell>
+  );
+}

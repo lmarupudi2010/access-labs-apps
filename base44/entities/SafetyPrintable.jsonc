@@ -1,0 +1,139 @@
+{
+  "name": "SafetyPrintable",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string",
+      "description": "URL slug for the public page at /safety-printables/{slug}. Unique per printable."
+    },
+    "description": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Emergency & Contacts",
+        "Safe Adults",
+        "Home & Fire",
+        "Online & Screens",
+        "Body Safety",
+        "Outdoors & Road",
+        "Caregiver Info",
+        "Habit Charts",
+        "Book Companions"
+      ]
+    },
+    "age_min": {
+      "type": "number",
+      "description": "Youngest recommended age. Leave both ages empty for an all-ages sheet."
+    },
+    "age_max": {
+      "type": "number",
+      "description": "Oldest recommended age. Leave both ages empty for an all-ages sheet."
+    },
+    "format": {
+      "type": "string",
+      "enum": [
+        "full_page",
+        "half_page",
+        "cards_4up",
+        "cards_6up",
+        "wallet_card"
+      ],
+      "description": "How the sheet is laid out on the page."
+    },
+    "audience": {
+      "type": "string",
+      "enum": [
+        "parent",
+        "child",
+        "family",
+        "teacher"
+      ]
+    },
+    "is_fillable": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the sheet is completed in the browser by the fill-in tool (its Download opens the generator instead of a static PDF)."
+    },
+    "pdf_a4_colour": {
+      "type": "string",
+      "description": "Public URL of the A4 colour PDF. Empty means that variant does not exist yet, and no download is offered for it."
+    },
+    "pdf_a4_bw": {
+      "type": "string",
+      "description": "Public URL of the A4 ink-saver (black and white) PDF."
+    },
+    "pdf_letter_colour": {
+      "type": "string",
+      "description": "Public URL of the US Letter colour PDF."
+    },
+    "pdf_letter_bw": {
+      "type": "string",
+      "description": "Public URL of the US Letter ink-saver (black and white) PDF."
+    },
+    "preview_image": {
+      "type": "string",
+      "description": "Preview image shown on grid cards and the printable page."
+    },
+    "parent_guide": {
+      "type": "string",
+      "format": "rich",
+      "description": "How to use this with your child. Rendered sanitised on the printable page."
+    },
+    "related_books": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Book record ids this printable pairs with. Amazon buttons are shown only for books that have an amazon_url."
+    },
+    "is_weekly_free": {
+      "type": "boolean",
+      "default": false,
+      "description": "The week's free printable, offered for an email signup. Only one record may be true at a time."
+    },
+    "download_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Real downloads across all variants, incremented server-side. Never displayed until it is above zero."
+    },
+    "variant_downloads": {
+      "type": "object",
+      "description": "Real downloads per variant: a4_colour, a4_bw, letter_colour, letter_bw. Incremented server-side."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published"
+      ],
+      "default": "published"
+    }
+  },
+  "required": [
+    "title",
+    "slug"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

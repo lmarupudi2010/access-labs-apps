@@ -19,6 +19,9 @@ import SafetyCorner from './pages/SafetyCorner';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
 import PrintablesCatalog from './pages/catalog/PrintablesCatalog';
 import FillPrintable from './pages/FillPrintable';
+import SafetyPrintables from './pages/SafetyPrintables';
+import SafetyPrintableDetail from './pages/SafetyPrintableDetail';
+import SafetyPrintableFill from './pages/SafetyPrintableFill';
 import PrintableDetail from './pages/PrintableDetail';
 import BookDetail from './pages/BookDetail';
 import ReadAlong from './pages/ReadAlong';
@@ -57,6 +60,7 @@ import AdminBookPages from './pages/admin/AdminBookPages';
 import AdminApps from './pages/admin/AdminApps';
 import AdminDigitalProducts from './pages/admin/AdminDigitalProducts';
 import AdminPrintables from './pages/admin/AdminPrintables';
+import AdminSafetyPrintables from './pages/admin/AdminSafetyPrintables';
 import AdminBlogPosts from './pages/admin/AdminBlogPosts';
 import AdminSite from './pages/admin/AdminSite';
 import AdminMessages from './pages/admin/AdminMessages';
@@ -120,6 +124,9 @@ const AuthenticatedApp = () => {
       <Route path="/guides" element={<GuidesList />} />
       <Route path="/guides/:slug" element={<GuidePage />} />
       <Route path="/safety" element={<SafetyCorner />} />
+      <Route path="/safety-printables" element={<SafetyPrintables />} />
+      <Route path="/safety-printables/fill/:formId" element={<SafetyPrintableFill />} />
+      <Route path="/safety-printables/:slug" element={<SafetyPrintableDetail />} />
       <Route path="/ReadyBooks" element={<ReadyBooks />} />
       <Route path="/ReadyBooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />
@@ -164,6 +171,7 @@ const AuthenticatedApp = () => {
           <Route path="/Admin/Apps" element={<AdminApps />} />
           <Route path="/Admin/DigitalProducts" element={<AdminDigitalProducts />} />
           <Route path="/Admin/Printables" element={<AdminPrintables />} />
+          <Route path="/Admin/SafetyPrintables" element={<AdminSafetyPrintables />} />
           <Route path="/Admin/BlogPosts" element={<AdminBlogPosts />} />
           <Route path="/Admin/Messages" element={<AdminMessages />} />
           <Route path="/Admin/Reviews" element={<AdminReviews />} />

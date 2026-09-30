@@ -1,0 +1,155 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { FileText, Pencil, ShieldCheck } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useSiteSetting } from "@/hooks/useSiteSetting";
+import PageShell from "@/components/layout/PageShell";
+import PageLoader from "@/components/layout/PageLoader";
+import SafetyFilters from "@/components/safety/SafetyFilters";
+import SafetyPrintableCard from "@/components/safety/SafetyPrintableCard";
+import WeeklySafetyFree from "@/components/safety/WeeklySafetyFree";
+import { SAFETY_FILL_FORMS } from "@/config/safetyFillForms";
+import { countActiveFilters, matchesFilters } from "@/lib/safetyPrintables";
+import { applySeo } from "@/lib/seo";
+
+const EMPTY_FILTERS = { categories: [], bands: [], formats: [], audiences: [] };
+
+// Public home of the Family Safety Printables: every published sheet with
+// filters, the week's free printable when one is flagged, and the four
+// fill-in-your-browser tools. Readable without signing in.
+export default function SafetyPrintables() {
+  const { setting, loading: settingLoading } = useSiteSetting();
+  const [items, setItems] = useState(null);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+
+  useEffect(() => {
+    let cancelled = false;
+    base44.entities.SafetyPrintable.filter({ status: "published" }, "-created_date", 200)
+      .then((rows) => {
+        if (!cancelled) setItems(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setItems([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    applySeo({
+      title: "Family Safety Printables — free to print and fill in",
+      description:
+        "Free safety printables for families: emergency contact sheets, safe-adult worksheets, fire escape plans and conversation cards. Print at home, or fill in the browser — nothing you type leaves your device.",
+      path: "/safety-printables",
+      type: "website",
+    });
+  }, []);
+
+  const weekly = useMemo(
+    () => (items || []).find((item) => item.is_weekly_free) || null,
+    [items]
+  );
+  const visible = useMemo(
+    () => (items || []).filter((item) => matchesFilters(item, filters)),
+    [items, filters]
+  );
+  const activeCount = countActiveFilters(filters);
+
+  if (settingLoading || items === null) return <PageLoader />;
+
+  return (
+    <PageShell setting={setting}>
+      <div className="container-pad mx-auto max-w-pad py-10">
+        <header className="max-w-3xl">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
+            <ShieldCheck className="w-3.5 h-3.5" /> Family Safety Printables
+          </span>
+          <h1 className="mt-4 font-display text-3xl md:text-5xl font-extrabold text-foreground leading-tight">
+            Safety sheets you can print today
+          </h1>
+          <p className="mt-3 text-muted-foreground leading-relaxed">
+            Everything here is free. Print them at 100% scale — not “fit to page” — so the sizes
+            stay true, and keep a copy wherever your family already looks.
+          </p>
+        </header>
+
+        {weekly ? (
+          <div className="mt-8">
+            <WeeklySafetyFree record={weekly} />
+          </div>
+        ) : null}
+
+        <div className="mt-10 grid lg:grid-cols-[260px_1fr] gap-8 items-start">
+          <div className="lg:sticky lg:top-24">
+            <SafetyFilters
+              filters={filters}
+              onChange={setFilters}
+              onClear={() => setFilters(EMPTY_FILTERS)}
+              activeCount={activeCount}
+            />
+          </div>
+
+          <div>
+            <p className="text-sm text-muted-foreground mb-5">
+              Showing {visible.length} of {items.length}{" "}
+              {items.length === 1 ? "printable" : "printables"}
+            </p>
+
+            {visible.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+                <FileText className="w-9 h-9 text-muted-foreground/40 mx-auto mb-3" strokeWidth={1.5} />
+                <h2 className="font-bold text-foreground">
+                  {items.length === 0 ? "No printables published yet" : "Nothing matches those filters"}
+                </h2>
+                <p className="mt-2 text-muted-foreground">
+                  {items.length === 0
+                    ? "New safety printables will appear here as they are published."
+                    : "Try clearing a filter or two."}
+                </p>
+                {activeCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setFilters(EMPTY_FILTERS)}
+                    className="mt-5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                  >
+                    Clear filters
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                {visible.map((item) => (
+                  <SafetyPrintableCard key={item.id} item={item} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <section className="mt-14 rounded-3xl bg-primary/5 border border-primary/15 p-6 md:p-8">
+          <h2 className="font-display text-2xl font-extrabold text-foreground">
+            Fill in and print straight away
+          </h2>
+          <p className="mt-2 max-w-2xl text-muted-foreground leading-relaxed">
+            Four sheets you can type into right here, then print. They are built into a PDF on your
+            own device — your information never leaves it.
+          </p>
+          <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {SAFETY_FILL_FORMS.map((form) => (
+              <Link
+                key={form.id}
+                to={`/safety-printables/fill/${form.id}`}
+                className="rounded-2xl bg-card border border-border p-5 hover:-translate-y-0.5 hover:border-primary/30 transition-all"
+              >
+                <Pencil className="w-4 h-4 text-coral" />
+                <h3 className="mt-3 font-bold text-foreground leading-tight">{form.title}</h3>
+                <p className="mt-1.5 text-xs text-muted-foreground">{form.ages}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
+    </PageShell>
+  );
+}

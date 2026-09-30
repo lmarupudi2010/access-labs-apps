@@ -6,7 +6,9 @@ import { base44 } from "@/api/base44Client";
 // Email gate for the one item that is not openly downloadable: the week's free
 // printable. Consent is explicit, the address is validated server-side, and the
 // PDF link is shown immediately on success. Never asks about the child.
-export default function WeeklyPrintableGate({ onUnlocked }) {
+// `unlockedNode` lets a caller show its own download after signup (the safety
+// printables do); without it the original behaviour is unchanged.
+export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(""); // honeypot
@@ -57,20 +59,25 @@ export default function WeeklyPrintableGate({ onUnlocked }) {
           <Check className="w-5 h-5" strokeWidth={2.5} /> You're on the list
         </div>
         <p className="mt-2 text-muted-foreground">
-          {result.title ? `"${result.title}" is ready to download now.` : "Your printable is ready to download now."}
+          {unlockedNode
+            ? "Your printable is ready to download now."
+            : result.title
+              ? `"${result.title}" is ready to download now.`
+              : "Your printable is ready to download now."}
         </p>
-        {result.url ? (
-          <a
-            href={result.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 transition-colors"
-          >
-            <Download className="w-4 h-4" /> Download the printable
-          </a>
-        ) : (
-          <p className="mt-3 text-sm text-muted-foreground">We'll email it to you shortly.</p>
-        )}
+        {unlockedNode ??
+          (result.url ? (
+            <a
+              href={result.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 transition-colors"
+            >
+              <Download className="w-4 h-4" /> Download the printable
+            </a>
+          ) : (
+            <p className="mt-3 text-sm text-muted-foreground">We'll email it to you shortly.</p>
+          ))}
       </div>
     );
   }

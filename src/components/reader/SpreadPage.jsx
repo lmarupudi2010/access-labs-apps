@@ -11,7 +11,7 @@ import { Image } from "@/components/ui/image";
 //
 // If the page has no illustration of its own, the text is centred full-width
 // instead of being paired with a mismatched image (e.g. the book cover).
-export default function SpreadPage({
+function SpreadPage({
   page,
   pageIndex = 0,
   media = null,
@@ -105,3 +105,8 @@ export default function SpreadPage({
     </div>
   );
 }
+
+// Memoized: this spread renders one span per word, so re-rendering it while
+// narration starts, pauses or loads would churn the whole page for no visual
+// change. Its props are kept referentially stable by the reader.
+export default React.memo(SpreadPage);

@@ -16,6 +16,7 @@ export default function useReaderNarration({
   audioRef,
   pagesRef,
   pageIndexRef,
+  pageIndex,
   bookId,
   speed,
   speedRef,
@@ -43,6 +44,7 @@ export default function useReaderNarration({
   const [selectedVoiceURI, setSelectedVoiceURI] = useState("");
 
   const playingRef = useRef(false);
+  const pausedRef = useRef(false);
   const stoppedRef = useRef(true);
   const narrationFetchIdRef = useRef(0);
   const wordOffsetsRef = useRef([]);
@@ -57,6 +59,7 @@ export default function useReaderNarration({
   });
 
   useEffect(() => { playingRef.current = isPlaying; }, [isPlaying]);
+  useEffect(() => { pausedRef.current = isPaused; }, [isPaused]);
   useEffect(() => { selectedVoiceURIRef.current = selectedVoiceURI; }, [selectedVoiceURI]);
 
   // Keep the audio element at the selected pace.
@@ -92,21 +95,35 @@ export default function useReaderNarration({
     };
   }, [ttsSupported]);
 
-  const stopAll = useCallback(() => {
+  // Invalidate whatever is in flight and stop the audio element without
+  // touching the React state the spread renders from. Restarting a page that
+  // was simply idle used to run the full state clear again, which re-rendered
+  // the whole spread a second time for no visible change.
+  const cancelPendingPlayback = useCallback(() => {
     stoppedRef.current = true;
     narrationFetchIdRef.current += 1; // invalidate any in-flight backend narration
     setNarrationLoading(false);
+    if (ttsSupported) window.speechSynthesis.cancel();
+    const audio = audioRef.current;
+    if (audio) {
+      try {
+        audio.pause();
+      } catch {}
+    }
+  }, [ttsSupported, audioRef]);
+
+  const stopAll = useCallback(() => {
+    cancelPendingPlayback();
     setNarrationAudioUrl(null);
     narrationAudioUrlRef.current = null;
-    if (ttsSupported) window.speechSynthesis.cancel();
-    if (audioRef.current) {
+    const audio = audioRef.current;
+    if (audio) {
       try {
-        audioRef.current.pause();
-        audioRef.current.currentTime = 0;
+        audio.currentTime = 0;
       } catch {}
     }
     resetHighlights();
-  }, [ttsSupported, audioRef, setNarrationAudioUrl, narrationAudioUrlRef, resetHighlights]);
+  }, [cancelPendingPlayback, audioRef, setNarrationAudioUrl, narrationAudioUrlRef, resetHighlights]);
 
   const speakPage = useCallback((page) => {
     if (!ttsSupported) {
@@ -196,10 +213,83 @@ export default function useReaderNarration({
     }
   }, [bookId, narrationVoiceRef, languageRef]);
 
+  // Point the shared audio element at a source and start it. `ttsFallback`
+  // keeps the previous behaviour: a source that refuses to play falls back to
+  // browser speech (never for a parent's own recording).
+  const playAudioSource = useCallback((src, page, { ttsFallback }) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.src = src;
+    audio.muted = muted;
+    audio.volume = volume;
+    audio.currentTime = 0;
+    audio.play().catch(() => {
+      setAudioFailed(true);
+      if (ttsFallback && ttsSupported) speakPage(page);
+      else {
+        setIsPlaying(false);
+        playingRef.current = false;
+      }
+    });
+  }, [audioRef, muted, volume, ttsSupported, speakPage]);
+
+  // Warm the next page while this one is on screen, so a turn starts straight
+  // away. A page whose narration is already ingested is merely fetched by an
+  // off-screen audio element (bandwidth only); a page that still needs dynamic
+  // generation is generated in the background only while narration is actually
+  // running — that listener is certain to reach it, and the url it returns
+  // plays instantly on arrival.
+  const prefetchedRef = useRef({ key: null, audio: null });
+  const prefetchWarmedRef = useRef(new Set());
+  const warmedAudioRef = useRef(new Map());
+
+  useEffect(() => {
+    const next = pagesRef.current[pageIndex + 1];
+    if (!next) return;
+    const ingested =
+      (recordingTracksRef.current && recordingTracksRef.current[next.pageNumber]) ||
+      next.narrationUrl ||
+      next.audioUrl ||
+      null;
+    if (ingested) {
+      if (prefetchedRef.current.key === ingested) return;
+      const audio = new Audio();
+      audio.preload = "auto";
+      audio.src = ingested;
+      audio.load();
+      prefetchedRef.current = { key: ingested, audio };
+      return;
+    }
+    if (!isPlaying) return;
+    const warmKey = `${next.pageNumber}|${narrationVoiceRef.current}|${languageRef.current}`;
+    if (prefetchWarmedRef.current.has(warmKey)) return;
+    const text = flatSentences(next).join(" ").trim();
+    if (!text) return;
+    prefetchWarmedRef.current.add(warmKey);
+    base44.functions
+      .invoke("generateReadAlongNarration", {
+        bookId,
+        text,
+        voiceName: narrationVoiceRef.current,
+        language: languageRef.current,
+        bookPageId: next.bookPageId || null,
+        pageIndex: next.pageNumber || null,
+      })
+      .then((res) => {
+        const url = (res && res.data && res.data.audioUrl) || null;
+        if (url) warmedAudioRef.current.set(warmKey, url);
+      })
+      .catch(() => {});
+  }, [pageIndex, isPlaying, bookId, pagesRef, recordingTracksRef, narrationVoiceRef, languageRef]);
+
   const playCurrentPage = useCallback(() => {
     const page = pagesRef.current[pageIndexRef.current];
     if (!page) return;
-    stopAll();
+    // Tear down only what is actually running. Clearing the audio and
+    // highlight state again for an idle page re-rendered the spread a second
+    // time — same page, same DOM, one extra render.
+    if (playingRef.current || pausedRef.current || narrationAudioUrlRef.current) stopAll();
+    else cancelPendingPlayback();
     setAudioFailed(false);
     stoppedRef.current = false;
     setIsPlaying(true);
@@ -209,45 +299,33 @@ export default function useReaderNarration({
     const recSrc = activeRecordingRef.current
       ? (recordingTracksRef.current[page.pageNumber] || null)
       : null;
-    const audioSrc = recSrc || page.audioUrl || null;
+    // Pre-ingested narration — the page's own Cloudflare R2 url, or one warmed
+    // in the background for this page — plays straight away, with no backend
+    // round-trip and no waiting spinner.
+    const narrationKey = `${page.pageNumber}|${narrationVoiceRef.current}|${languageRef.current}`;
+    const warmedUrl = warmedAudioRef.current.get(narrationKey) || null;
+    const ingestedSrc = page.narrationUrl || page.audioUrl || warmedUrl || null;
+    const audioSrc = recSrc || ingestedSrc;
     if (audioSrc) {
-      const audio = audioRef.current;
-      if (!audio) return;
-      audio.src = audioSrc;
-      audio.muted = muted;
-      audio.volume = volume;
-      audio.currentTime = 0;
-      audio.play().catch(() => {
-        setAudioFailed(true);
-        if (!recSrc && ttsSupported) speakPage(page);
-        else {
-          setIsPlaying(false);
-          playingRef.current = false;
-        }
-      });
+      if (warmedUrl && audioSrc === warmedUrl) {
+        // A warmed url is treated exactly like a freshly fetched one, so the
+        // page's timing lookup still runs.
+        setNarrationAudioUrl(warmedUrl);
+        narrationAudioUrlRef.current = warmedUrl;
+      }
+      playAudioSource(audioSrc, page, { ttsFallback: !recSrc });
       return;
     }
     // No pre-recorded narration: use backend narration with the selected
-    // voice. Falls back to browser TTS if the backend call fails/empty.
+    // voice. The spinner shown by the play button is the only visible change —
+    // the spread itself is never unmounted or re-keyed. Falls back to browser
+    // TTS if the backend call fails/empty.
     fetchBackendNarration(page).then((url) => {
       if (stoppedRef.current) return;
       if (url) {
-        const audio = audioRef.current;
-        if (!audio) return;
         setNarrationAudioUrl(url);
         narrationAudioUrlRef.current = url;
-        audio.src = url;
-        audio.muted = muted;
-        audio.volume = volume;
-        audio.currentTime = 0;
-        audio.play().catch(() => {
-          setAudioFailed(true);
-          if (ttsSupported) speakPage(page);
-          else {
-            setIsPlaying(false);
-            playingRef.current = false;
-          }
-        });
+        playAudioSource(url, page, { ttsFallback: true });
       } else if (ttsSupported) {
         speakPage(page);
       } else {
@@ -256,7 +334,7 @@ export default function useReaderNarration({
         playingRef.current = false;
       }
     });
-  }, [stopAll, muted, volume, ttsSupported, speakPage, fetchBackendNarration, audioRef, pagesRef, pageIndexRef, activeRecordingRef, recordingTracksRef, setNarrationAudioUrl, narrationAudioUrlRef]);
+  }, [stopAll, cancelPendingPlayback, muted, volume, ttsSupported, speakPage, playAudioSource, fetchBackendNarration, audioRef, pagesRef, pageIndexRef, activeRecordingRef, recordingTracksRef, narrationVoiceRef, languageRef, setNarrationAudioUrl, narrationAudioUrlRef]);
 
   const markPlaying = useCallback(() => {
     setIsPlaying(true);

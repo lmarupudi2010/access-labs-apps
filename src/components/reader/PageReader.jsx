@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getReaderTextStyles, isReducedMotion } from "@/lib/readerStyles";
 import { getSceneTheme, pageThemeName } from "@/lib/readerThemes";
 import { saveProgress } from "@/lib/readerProgress";
@@ -90,6 +90,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     audioRef,
     pagesRef: pagesApi.pagesRef,
     pageIndexRef: pagesApi.pageIndexRef,
+    pageIndex: pagesApi.pageIndex,
     bookId: book?.id,
     speed: prefs.speed,
     speedRef: prefs.speedRef,
@@ -119,6 +120,38 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     playingRef,
   } = narration;
   const { resetHighlights } = timings;
+
+  // Everything the spread renders from is memoized. The spread is one span per
+  // word, so it must stay exactly as it is while narration state changes:
+  // starting, pausing or loading audio now only touches the controls.
+  const page = pagesApi.pages[pagesApi.pageIndex];
+  const hasAudio = !!(recs.recordingTracks[page?.pageNumber] || page?.audioUrl || narrationAudioUrl);
+  const sceneTheme = useMemo(() => getSceneTheme(pageThemeName(page)), [page]);
+  const textStyles = useMemo(() => getReaderTextStyles({
+    dyslexiaFont: prefs.dyslexiaFont,
+    fontSize: prefs.fontSize,
+    lineSpacing: prefs.lineSpacing,
+    backgroundTint: prefs.backgroundTint,
+  }), [prefs.dyslexiaFont, prefs.fontSize, prefs.lineSpacing, prefs.backgroundTint]);
+  // Clicking a word jumps the narration to it; starting audio again means
+  // playback is running, so the engine is told.
+  const onWordClick = useCallback((wi) => {
+    if (timings.handleWordClick(wi)) markPlaying();
+  }, [timings.handleWordClick, markPlaying]);
+  const pageNotice = useMemo(() => (
+    <>
+      {narration.audioFailed && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Audio for this page isn't available right now, but you can still read along.
+        </p>
+      )}
+      {!narration.ttsSupported && !hasAudio && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Audio read-aloud isn't supported in this browser, but you can read the page yourself.
+        </p>
+      )}
+    </>
+  ), [narration.audioFailed, narration.ttsSupported, hasAudio]);
 
   useEffect(() => {
     restartRef.current = restartIfActive;
@@ -254,26 +287,25 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     return () => window.removeEventListener("keydown", onKey);
   }, [completed, mode]);
 
+  // Choosing a mode only decides how narration behaves: the spread on screen —
+  // and the page index behind it — is left exactly where it is. Narration is
+  // torn down only when it is actually running, because the old unconditional
+  // stopAll() cleared the audio state and re-rendered the spread, flashing the
+  // page the reader was already looking at.
   const handleModeSelect = (selectedMode) => {
     setMode(selectedMode);
     if (selectedMode === "readToMe") {
       prefs.enableAutoRead(true);
-    } else {
-      prefs.enableAutoRead(false);
-      stopAll();
+      return;
     }
+    prefs.enableAutoRead(false);
+    if (narration.isPlaying || narration.isPaused) narration.stop();
   };
 
   const readAgain = () => {
     setCompleted(false);
     setShowEndCard(false);
     goToPage(0, { keepPlaying: false });
-  };
-
-  // Clicking a word jumps the narration to it; starting audio again means
-  // playback is running, so the engine is told.
-  const onWordClick = (wi) => {
-    if (timings.handleWordClick(wi)) markPlaying();
   };
 
   // Swipe left/right to turn one spread at a time (touch devices).
@@ -312,41 +344,17 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     );
   }
 
-  const page = pagesApi.pages[pagesApi.pageIndex];
   const totalPages = pagesApi.pages.length;
   const progressPct = Math.round(((pagesApi.pageIndex + 1) / totalPages) * 100);
   const availableLanguages = Object.keys((content.book && content.book.translations) || {})
     .filter((code) => code !== "en" && content.book.translations?.[code]?.text)
     .map((code) => ({ code, nativeName: LANGUAGE_NAMES[code] || code }));
-  const hasAudio = !!(recs.recordingTracks[page?.pageNumber] || page?.audioUrl || narrationAudioUrl);
   const hasWordTimings = timings.timingsReady || !!(page?.wordTimings && page.wordTimings.length);
-  const sceneTheme = getSceneTheme(pageThemeName(page));
-  const textStyles = getReaderTextStyles({
-    dyslexiaFont: prefs.dyslexiaFont,
-    fontSize: prefs.fontSize,
-    lineSpacing: prefs.lineSpacing,
-    backgroundTint: prefs.backgroundTint,
-  });
   const outgoingPage = flip ? pagesApi.pages[flip.from] : null;
   const showNarrationControls = mode === "readToMe" || narration.isPlaying || narration.isPaused;
   const pdfMedia = pdfSignedUrl
     ? <ReaderPdfPane canvasRef={pdf.canvasRef} loading={pdf.pdfLoading} error={pdf.pdfError} />
     : null;
-  const pageNotice = (
-    <>
-      {narration.audioFailed && (
-        <p className="mt-4 text-sm text-muted-foreground">
-          Audio for this page isn't available right now, but you can still read along.
-        </p>
-      )}
-      {!narration.ttsSupported && !hasAudio && (
-        <p className="mt-4 text-sm text-muted-foreground">
-          Audio read-aloud isn't supported in this browser, but you can read the page yourself.
-        </p>
-      )}
-    </>
-  );
-
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <audio

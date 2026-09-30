@@ -89,11 +89,15 @@ function client() {
 }
 
 // Build a url-safe key from path parts: intake/books/<title>/<folder>/<file>.
+// Callers may pass either the raw parts or a key that already has the root, so
+// the root segment is never repeated.
 export function assetKey(...parts) {
-  return [KEY_ROOT, ...parts]
+  const text = parts
     .map((p) => String(p == null ? '' : p).trim())
     .filter((p) => p.length > 0)
-    .join('/')
+    .join('/');
+  const rooted = text === KEY_ROOT || text.startsWith(`${KEY_ROOT}/`) ? text : `${KEY_ROOT}/${text}`;
+  return rooted
     .replace(/\s+/g, '-')
     .replace(/[^A-Za-z0-9._/-]+/g, '-')
     .replace(/-{2,}/g, '-')

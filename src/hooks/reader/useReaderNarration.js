@@ -43,9 +43,9 @@ export default function useReaderNarration({
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  // True while the device's voice holds this page — speaking, or paused part-way
-  // through it. A held pause is not a finished page: pressing play must resume it
-  // from the word it stopped on rather than start the page over.
+  // True while the device's voice holds this page — speaking, or stopped part-way
+  // through it waiting to resume. A held pause is not a finished page: pressing
+  // play speaks the rest of the page from the word it stopped on.
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [narrationLoading, setNarrationLoading] = useState(false);
   const [audioFailed, setAudioFailed] = useState(false);
@@ -66,6 +66,14 @@ export default function useReaderNarration({
   // must reach the engine that is actually talking.
   const engineRef = useRef(null);
   const speakPageRef = useRef(() => {});
+  // Character offset, in the page's own text, of the word the voice last reported.
+  // A pause stops the voice and keeps this position; play speaks the rest of the
+  // page from it.
+  const speechPosRef = useRef(0);
+  // Bumped whenever an utterance is retired (a new segment, a pause, a teardown),
+  // so the stopped utterance's own boundary/end/error events can never be mistaken
+  // for the new one's.
+  const speechTokenRef = useRef(0);
 
   const ttsSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
@@ -154,12 +162,15 @@ export default function useReaderNarration({
     stoppedRef.current = true;
     narrationFetchIdRef.current += 1; // invalidate any in-flight backend narration
     setNarrationLoading(false);
-    // Cancel only what is actually speaking or queued: cancelling an idle page
-    // throws nothing away, while cancelling blindly also drops an utterance the
-    // reader has just paused.
+    // Retire the current utterance so its late events cannot reach the next one,
+    // and forget its position: a stop, a page turn or a replay starts at the first
+    // word of the page.
+    speechTokenRef.current += 1;
+    speechPosRef.current = 0;
     if (ttsSupported) {
       const synth = window.speechSynthesis;
-      if (synth.speaking || synth.pending) synth.cancel();
+      if (synth.speaking || synth.pending || synth.paused) synth.cancel();
+      if (synth.paused) synth.resume();
     }
     setIsSpeaking(false);
     const audio = audioRef.current;
@@ -183,28 +194,41 @@ export default function useReaderNarration({
     resetHighlights();
   }, [cancelPendingPlayback, audioRef, setNarrationAudioUrl, narrationAudioUrlRef, resetHighlights]);
 
-  const speakPage = useCallback((page) => {
+  // Speak the page, or the part of it still unspoken: `fromChar` is the character
+  // offset, in the page's own text, the voice must start from. That is how the
+  // reader resumes a paused page — never the engine's own pause()/resume(), which
+  // hangs in WebKit/Chromium and can leave the page silent for good.
+  const speakPage = useCallback((page, options) => {
+    const fromChar = Math.max(0, Number(options && options.fromChar) || 0);
     if (!ttsSupported) {
       setIsPlaying(false);
       playingRef.current = false;
       return;
     }
     const synth = window.speechSynthesis;
+    // Retire the outgoing utterance before cancelling it: the cancel fires its own
+    // end/boundary/error events and none of them may touch the segment started
+    // here. cancel() can also leave the engine flagged as paused, which would
+    // swallow the utterance queued right after it.
+    speechTokenRef.current += 1;
+    const token = speechTokenRef.current;
+    const alive = () => token === speechTokenRef.current && !stoppedRef.current;
     synth.cancel();
-    // cancel() can leave the engine flagged as paused, which would swallow the
-    // utterance queued right after it.
     if (synth.paused) synth.resume();
     const { fullText, offsets } = computeWordOffsets(page);
-    if (!fullText.trim()) {
+    const spokenText = fromChar > 0 ? fullText.slice(fromChar) : fullText;
+    if (!spokenText.trim()) {
       setIsSpeaking(false);
       highlightSentence(-1);
+      highlightWord(-1);
       setIsPlaying(false);
       playingRef.current = false;
       if (autoReadRef.current) onAdvanceRef.current(true);
       return;
     }
     wordOffsetsRef.current = offsets;
-    const u = new SpeechSynthesisUtterance(fullText);
+    speechPosRef.current = fromChar;
+    const u = new SpeechSynthesisUtterance(spokenText);
     // Pace and pitch tuned for children's storybook reading (pitch 1.0–1.1).
     u.rate = speedRate(speedRef.current, SPEECH_RATE);
     u.pitch = speechPitch(pitchRef.current);
@@ -220,18 +244,22 @@ export default function useReaderNarration({
     // the highlighted word follows the narration as it is spoken — no audio file
     // and no ingested timing needed.
     u.onboundary = (e) => {
-      if (stoppedRef.current) return;
+      if (!alive()) return;
       if (e.name && e.name !== "word") return;
-      const charIndex = Number(e.charIndex) || 0;
+      // The voice reports its position inside the segment being spoken, so it is
+      // shifted by that segment's start to sit back on the page's own text — the
+      // space both the highlight lookup and a later pause work in.
+      const charIndex = fromChar + (Number(e.charIndex) || 0);
       const entry =
         offsets.find((o) => charIndex >= o.start && charIndex < o.end) ||
         offsets.find((o) => o.start >= charIndex);
       if (!entry) return;
+      speechPosRef.current = entry.start;
       highlightWord(entry.wi);
       highlightSentence(entry.si);
     };
     u.onend = () => {
-      if (stoppedRef.current) return;
+      if (!alive()) return;
       highlightSentence(-1);
       highlightWord(-1);
       setIsPlaying(false);
@@ -240,13 +268,14 @@ export default function useReaderNarration({
       if (autoReadRef.current) onAdvanceRef.current(true);
     };
     u.onerror = () => {
+      if (!alive()) return;
       setIsPlaying(false);
       setIsSpeaking(false);
       playingRef.current = false;
     };
     synth.speak(u);
     setIsSpeaking(true);
-  }, [ttsSupported, browserVoices, pagesRef, pageIndexRef, speedRef, pitchRef, languageRef, autoReadRef, highlightSentence, highlightWord]);
+  }, [ttsSupported, browserVoices, speedRef, pitchRef, languageRef, autoReadRef, highlightSentence, highlightWord]);
 
   useEffect(() => {
     speakPageRef.current = speakPage;
@@ -436,35 +465,52 @@ export default function useReaderNarration({
     playingRef.current = true;
   }, []);
 
-  // Play / pause / resume. Device narration answers to the voice's own state:
-  // a pause freezes the highlight on the word being spoken and leaves the
-  // utterance in place, so resume carries on from exactly there. Only starting a
-  // page afresh (play from stopped, a page turn, a voice or pace change, replay)
-  // cancels it.
+  // Pause device narration by stopping the voice outright and remembering the word
+  // it had reached. The engine's own pause()/resume() is the path that hangs in
+  // WebKit/Chromium, so the rest of the page is re-spoken from that word instead —
+  // the highlight stays frozen where it was until the voice reports the next one.
+  const pauseSpeech = useCallback(() => {
+    if (!ttsSupported) return;
+    const synth = window.speechSynthesis;
+    speechTokenRef.current += 1; // the cancelled utterance's events are now stale
+    synth.cancel();
+    if (synth.paused) synth.resume();
+    setIsPlaying(false);
+    setIsPaused(true);
+    setIsSpeaking(true); // this page is still held, at the word it stopped on
+    playingRef.current = false;
+  }, [ttsSupported]);
+
+  // Resume: speak what is left of the page from the word the pause stopped on, as
+  // its own utterance. Nothing else is cleared, so the highlight rests on the
+  // paused word until the voice reports the word it starts on.
+  const resumeSpeech = useCallback(() => {
+    const page = pagesRef.current[pageIndexRef.current];
+    if (!page) return;
+    setIsPaused(false);
+    setIsPlaying(true);
+    setIsSpeaking(true);
+    playingRef.current = true;
+    stoppedRef.current = false;
+    speakPage(page, { fromChar: speechPosRef.current });
+  }, [pagesRef, pageIndexRef, speakPage]);
+
+  // Play / pause / resume. Device narration never rides the engine's own pause and
+  // resume; a pause stops the voice, and play speaks the rest of the page afresh.
   const togglePlayPause = useCallback(() => {
-    const synth = ttsSupported ? window.speechSynthesis : null;
-    const speechEngine = engineRef.current === "speech" && synth;
+    const speechEngine = engineRef.current === "speech" && ttsSupported;
 
     if (speechEngine) {
-      // `speaking` stays true while the voice holds a pause, so `paused` is what
-      // tells the two apart. `isSpeaking` covers the tick before the engine
-      // reports itself speaking.
-      const held = synth.speaking || isSpeaking;
-      if (held && synth.paused) {
-        synth.resume();
-        setIsPaused(false);
-        setIsPlaying(true);
-        setIsSpeaking(true);
+      if (isPaused) {
+        resumeSpeech();
         return;
       }
-      if (held) {
-        synth.pause();
-        setIsPlaying(false);
-        setIsPaused(true);
-        setIsSpeaking(true);
+      // `isSpeaking` covers the tick before the engine reports itself speaking.
+      if (window.speechSynthesis.speaking || isSpeaking) {
+        pauseSpeech();
         return;
       }
-      // Nothing left in the voice's queue: speak the page with a new utterance.
+      // Completely stopped: the page starts again from its first word.
       playCurrentPage();
       return;
     }
@@ -482,7 +528,7 @@ export default function useReaderNarration({
       return;
     }
     playCurrentPage();
-  }, [isPlaying, isPaused, isSpeaking, ttsSupported, audioRef, playCurrentPage]);
+  }, [isPlaying, isPaused, isSpeaking, ttsSupported, audioRef, playCurrentPage, pauseSpeech, resumeSpeech]);
 
   const stop = useCallback(() => {
     stopAll();

@@ -1,9 +1,11 @@
 import React from "react";
 import { ChevronLeft, ChevronRight, Settings, Sparkles } from "lucide-react";
 import ReaderNarrationControls from "@/components/reader/ReaderNarrationControls";
+import ReaderPlayButton from "@/components/reader/ReaderPlayButton";
 
-// Sticky reader footer: always-available page turn and settings, plus the
-// narration controls while narration is relevant (Read-to-Me mode or playing).
+// Sticky reader footer: the primary narration toggle and the page turn, plus the
+// rest of the narration controls while narration is relevant (Read-to-Me mode or
+// playing), the companion and the reader settings.
 export default function ReaderFooterBar({
   pageIndex,
   totalPages,
@@ -34,6 +36,14 @@ export default function ReaderFooterBar({
         >
           <ChevronRight className="w-6 h-6" />
         </button>
+        {/* Primary narration toggle — between the page-turn buttons and the
+            replay/stop group, so play and pause are always within reach. */}
+        <ReaderPlayButton
+          onClick={narration.onPlayPause}
+          isPlaying={narration.isPlaying}
+          isPaused={narration.isPaused}
+          loading={narration.narrationLoading}
+        />
         {showNarrationControls && <ReaderNarrationControls {...narration} />}
         <button
           type="button"

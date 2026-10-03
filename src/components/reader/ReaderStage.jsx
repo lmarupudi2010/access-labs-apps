@@ -1,6 +1,5 @@
 import React from "react";
 import SpreadPage from "@/components/reader/SpreadPage";
-import ReadToMeButton from "@/components/reader/ReadToMeButton";
 import { getSceneTheme, pageThemeName } from "@/lib/readerThemes";
 
 // One spread of the page-by-page reader: the incoming spread plus, while a
@@ -19,10 +18,6 @@ export default function ReaderStage({
   onWordClick,
   hasWordTimings,
   notice,
-  isPlaying,
-  isPaused,
-  narrationLoading,
-  onPlayPause,
   onTouchStart,
   onTouchEnd,
 }) {
@@ -47,14 +42,6 @@ export default function ReaderStage({
             hasWordTimings={hasWordTimings}
             notice={notice}
           />
-          <div className="mt-6 flex justify-center">
-            <ReadToMeButton
-              onClick={onPlayPause}
-              isPlaying={isPlaying}
-              isPaused={isPaused}
-              loading={narrationLoading}
-            />
-          </div>
         </div>
         {/* Outgoing spread, rotating away above the incoming one. */}
         {outgoingPage && flip && (

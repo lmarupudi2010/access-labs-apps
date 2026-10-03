@@ -43,6 +43,10 @@ export default function useReaderNarration({
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  // True while the device's voice holds this page — speaking, or paused part-way
+  // through it. A held pause is not a finished page: pressing play must resume it
+  // from the word it stopped on rather than start the page over.
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [narrationLoading, setNarrationLoading] = useState(false);
   const [audioFailed, setAudioFailed] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -150,7 +154,14 @@ export default function useReaderNarration({
     stoppedRef.current = true;
     narrationFetchIdRef.current += 1; // invalidate any in-flight backend narration
     setNarrationLoading(false);
-    if (ttsSupported) window.speechSynthesis.cancel();
+    // Cancel only what is actually speaking or queued: cancelling an idle page
+    // throws nothing away, while cancelling blindly also drops an utterance the
+    // reader has just paused.
+    if (ttsSupported) {
+      const synth = window.speechSynthesis;
+      if (synth.speaking || synth.pending) synth.cancel();
+    }
+    setIsSpeaking(false);
     const audio = audioRef.current;
     if (audio) {
       try {
@@ -180,8 +191,12 @@ export default function useReaderNarration({
     }
     const synth = window.speechSynthesis;
     synth.cancel();
+    // cancel() can leave the engine flagged as paused, which would swallow the
+    // utterance queued right after it.
+    if (synth.paused) synth.resume();
     const { fullText, offsets } = computeWordOffsets(page);
     if (!fullText.trim()) {
+      setIsSpeaking(false);
       highlightSentence(-1);
       setIsPlaying(false);
       playingRef.current = false;
@@ -220,14 +235,17 @@ export default function useReaderNarration({
       highlightSentence(-1);
       highlightWord(-1);
       setIsPlaying(false);
+      setIsSpeaking(false);
       playingRef.current = false;
       if (autoReadRef.current) onAdvanceRef.current(true);
     };
     u.onerror = () => {
       setIsPlaying(false);
+      setIsSpeaking(false);
       playingRef.current = false;
     };
     synth.speak(u);
+    setIsSpeaking(true);
   }, [ttsSupported, browserVoices, pagesRef, pageIndexRef, speedRef, pitchRef, languageRef, autoReadRef, highlightSentence, highlightWord]);
 
   useEffect(() => {
@@ -418,27 +436,53 @@ export default function useReaderNarration({
     playingRef.current = true;
   }, []);
 
-  // Play / pause / resume for whichever engine is narrating: device speech
-  // pauses and resumes through speechSynthesis, a recording or ingested file
-  // through the audio element.
+  // Play / pause / resume. Device narration answers to the voice's own state:
+  // a pause freezes the highlight on the word being spoken and leaves the
+  // utterance in place, so resume carries on from exactly there. Only starting a
+  // page afresh (play from stopped, a page turn, a voice or pace change, replay)
+  // cancels it.
   const togglePlayPause = useCallback(() => {
-    const speechEngine = engineRef.current === "speech" && ttsSupported;
+    const synth = ttsSupported ? window.speechSynthesis : null;
+    const speechEngine = engineRef.current === "speech" && synth;
+
+    if (speechEngine) {
+      // `speaking` stays true while the voice holds a pause, so `paused` is what
+      // tells the two apart. `isSpeaking` covers the tick before the engine
+      // reports itself speaking.
+      const held = synth.speaking || isSpeaking;
+      if (held && synth.paused) {
+        synth.resume();
+        setIsPaused(false);
+        setIsPlaying(true);
+        setIsSpeaking(true);
+        return;
+      }
+      if (held) {
+        synth.pause();
+        setIsPlaying(false);
+        setIsPaused(true);
+        setIsSpeaking(true);
+        return;
+      }
+      // Nothing left in the voice's queue: speak the page with a new utterance.
+      playCurrentPage();
+      return;
+    }
+
     if (isPlaying) {
-      if (speechEngine) window.speechSynthesis.pause();
-      else if (audioRef.current) audioRef.current.pause();
+      if (audioRef.current) audioRef.current.pause();
       setIsPlaying(false);
       setIsPaused(true);
       return;
     }
     if (isPaused) {
-      if (speechEngine) window.speechSynthesis.resume();
-      else if (audioRef.current) audioRef.current.play().catch(() => {});
+      if (audioRef.current) audioRef.current.play().catch(() => {});
       setIsPaused(false);
       setIsPlaying(true);
       return;
     }
     playCurrentPage();
-  }, [isPlaying, isPaused, ttsSupported, audioRef, playCurrentPage]);
+  }, [isPlaying, isPaused, isSpeaking, ttsSupported, audioRef, playCurrentPage]);
 
   const stop = useCallback(() => {
     stopAll();
@@ -499,6 +543,7 @@ export default function useReaderNarration({
   return {
     isPlaying,
     isPaused,
+    isSpeaking,
     playingRef,
     narrationLoading,
     audioFailed,

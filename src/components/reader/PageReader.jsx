@@ -405,10 +405,6 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               onWordClick={onWordClick}
               hasWordTimings={hasWordTimings}
               notice={pageNotice}
-              isPlaying={narration.isPlaying}
-              isPaused={narration.isPaused}
-              narrationLoading={narration.narrationLoading}
-              onPlayPause={togglePlayPause}
               onTouchStart={onTouchStart}
               onTouchEnd={onTouchEnd}
             />
@@ -429,6 +425,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           narration={{
             isPlaying: narration.isPlaying,
             isPaused: narration.isPaused,
+            onPlayPause: togglePlayPause,
             autoRead: prefs.autoRead,
             onReplay: () => playCurrentPage(),
             onStop: narration.stop,

@@ -78,13 +78,13 @@ function SpreadPage({
       className={`spread ${hasLeftPage ? "" : "no-pic"} ${bookGrid} grid max-w-5xl w-full mx-auto h-[70vh] min-h-[500px] max-h-[700px] bg-amber-50/40 rounded-3xl shadow-2xl border border-stone-200/60 overflow-hidden`}
     >
       {hasLeftPage && (
-        <div className="relative h-full w-full bg-stone-100 overflow-hidden flex items-center justify-center">
+        <div className="relative h-full w-full bg-[#F5F2EB] flex items-center justify-center p-4 md:p-6 overflow-hidden">
           {media || (
             <Image
               src={illustration}
               alt={`Illustration for page ${pageIndex + 1}`}
-              className="w-full h-full object-cover object-center"
-              fittingType="fill"
+              className="w-full h-full object-contain object-center rounded-xl transition-all duration-300"
+              fittingType="fit"
             />
           )}
         </div>

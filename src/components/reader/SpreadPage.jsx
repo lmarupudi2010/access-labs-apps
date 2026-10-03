@@ -15,7 +15,6 @@ function SpreadPage({
   page,
   pageIndex = 0,
   media = null,
-  theme,
   textStyles,
   activeSentence = -1,
   activeWord = -1,
@@ -67,32 +66,40 @@ function SpreadPage({
     );
   });
 
+  // The open book: one card, with the illustration half and the story-paper half
+  // side by side on wide screens. A page with no art of its own is the story paper
+  // alone. On phones the halves stack, the picture taking the upper share.
+  const bookGrid = hasLeftPage
+    ? "grid-cols-1 grid-rows-[38%_62%] md:grid-cols-2 md:grid-rows-1"
+    : "grid-cols-1 grid-rows-1";
+
   return (
-    <div className={`spread ${hasLeftPage ? "" : "no-pic"}`}>
+    <div
+      className={`spread ${hasLeftPage ? "" : "no-pic"} ${bookGrid} grid max-w-5xl w-full mx-auto h-[70vh] min-h-[500px] max-h-[700px] bg-amber-50/40 rounded-3xl shadow-2xl border border-stone-200/60 overflow-hidden`}
+    >
       {hasLeftPage && (
-        <div className="pic flex items-center justify-center">
+        <div className="relative h-full w-full bg-stone-100 overflow-hidden flex items-center justify-center">
           {media || (
             <Image
               src={illustration}
               alt={`Illustration for page ${pageIndex + 1}`}
-              className="w-full h-full"
-              fittingType="fit"
+              className="w-full h-full object-cover object-center"
+              fittingType="fill"
             />
           )}
         </div>
       )}
+      {/* Story paper. Only this column scrolls when the page's text is long, so the
+          illustration never resizes to make room for it. The fold between the two
+          pages is the inset shadow down this column's spine edge. */}
       <div
-        className="txt rounded-2xl"
-        style={{
-          border: `4px solid ${theme.border}`,
-          outline: `1px solid ${theme.border}`,
-          outlineOffset: "6px",
-          background: "rgba(255, 255, 255, 0.6)",
-          backdropFilter: "blur(6px)",
-          padding: "1.5rem",
-        }}
+        className={`rs-paper txt h-full p-8 md:p-12 flex flex-col justify-center overflow-y-auto custom-scrollbar bg-[#FFFDF9] ${
+          hasLeftPage
+            ? "md:border-l md:border-stone-200/80 md:shadow-[inset_12px_0_15px_-10px_rgba(0,0,0,0.06)]"
+            : ""
+        }`}
       >
-        <div {...textStyles}>
+        <div className={`${textStyles.className} my-auto w-full`} style={textStyles.style}>
           {renderedParagraphs}
           {renderedParagraphs.length === 0 && (
             <div className="flex items-center justify-center py-10 text-muted-foreground/40">

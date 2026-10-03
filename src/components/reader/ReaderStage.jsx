@@ -1,6 +1,5 @@
 import React from "react";
 import SpreadPage from "@/components/reader/SpreadPage";
-import { getSceneTheme, pageThemeName } from "@/lib/readerThemes";
 
 // One spread of the page-by-page reader: the incoming spread plus, while a
 // turn is animating, the outgoing one rotating away above it. Pages without
@@ -22,7 +21,7 @@ export default function ReaderStage({
   onTouchEnd,
 }) {
   return (
-    <div className="rs-page-enter">
+    <div className="rs-page-enter w-full">
       <div className="spread-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {/* Incoming spread — rendered first so karaoke queries always find the
             visible page's spans during a turn. */}
@@ -34,7 +33,6 @@ export default function ReaderStage({
             page={page}
             pageIndex={pageIndex}
             media={media}
-            theme={theme}
             textStyles={textStyles}
             activeSentence={activeSentence}
             activeWord={activeWord}
@@ -53,7 +51,6 @@ export default function ReaderStage({
             <SpreadPage
               page={outgoingPage}
               pageIndex={flip.from}
-              theme={getSceneTheme(pageThemeName(outgoingPage))}
               textStyles={textStyles}
             />
           </div>

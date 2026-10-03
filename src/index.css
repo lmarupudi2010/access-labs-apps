@@ -78,6 +78,17 @@
   .hide-scrollbar::-webkit-scrollbar { display: none; }
   .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   .text-balance { text-wrap: balance; }
+  /* Story-paper scroller: a slim, quiet scrollbar for a page's text. */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(120, 113, 108, 0.4) transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: rgba(120, 113, 108, 0.4);
+    border-radius: 9999px;
+  }
 }
 
 @layer components {
@@ -124,34 +135,16 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
-  /* ── Read-to-Me spread reader ──────────────────────────────────────────────
-     Mirrors the art-book flip engine's .spread pattern: illustration on the
-     left, story text on the right, collapsing to a single column on small
-     screens. Pages without their own art render text-only (.spread.no-pic)
-     instead of showing a mismatched image. */
-  .spread {
-    display: grid;
-    /* Illustration and story text share the row exactly 50/50. */
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 1.15rem;
-    align-items: stretch;
-  }
-  .spread .pic {
-    position: relative;
-    min-height: 240px;
-    border-radius: 0.75rem;
-    overflow: hidden;
-    background-color: rgba(255, 255, 255, 0.7);
-    box-shadow: 0 10px 28px rgba(58, 54, 48, 0.22);
-  }
+  /* ── Read-to-Me open-book spread ───────────────────────────────────────────
+     The book itself — illustration half, story-paper half, fixed height — is laid
+     out in SpreadPage. Only the page with no art of its own needs a rule here: it
+     is the story paper alone, centred in the book, instead of being paired with a
+     mismatched image. */
   .spread .txt { min-width: 0; }
-  .spread.no-pic {
-    grid-template-columns: minmax(0, 1fr);
+  .spread.no-pic .txt {
     max-width: 42rem;
+    width: 100%;
     margin-inline: auto;
-  }
-  @media (max-width: 760px) {
-    .spread { grid-template-columns: 1fr; }
   }
 
   /* Page-turn stage. Every spread layer shares one grid cell so the outgoing
@@ -192,6 +185,10 @@
   }
   body.reader-night .rs-text {
     color: #e2e8f0 !important;
+  }
+  /* The story paper follows the reader into night mode. */
+  body.reader-night .rs-paper {
+    background-color: #16162a !important;
   }
   body.reader-night .bg-card,
   body.reader-night .bg-background {

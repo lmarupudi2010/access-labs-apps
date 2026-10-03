@@ -376,8 +376,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       />
 
       {/* Page content */}
-      <main className="flex-1 overflow-y-auto transition-colors duration-500" style={!completed ? { background: sceneTheme?.bg } : undefined}>
-        <div className="container-pad mx-auto max-w-4xl py-6">
+      {/* Canvas: the open book sits centred in the viewport, on a warm wash that
+          fades into the page background. */}
+      <main className="flex-1 overflow-y-auto bg-gradient-to-b from-amber-50/30 to-stone-100">
+        <div className={completed ? "container-pad mx-auto max-w-4xl py-6" : "min-h-full w-full flex items-center justify-center px-4 py-6"}>
           {completed ? (
             <ReaderCompletion
               book={book}

@@ -31,3 +31,24 @@ export function computeWordOffsets(page) {
   }
   return { fullText, offsets };
 }
+
+// The narration text split into the spans the page is spoken in — one per sentence,
+// each with the absolute character range it occupies in fullText. The page is spoken
+// span by span because an utterance's own start and end are reported by every engine,
+// while word boundaries — the only progress inside a spoken utterance — are missing on
+// some voices and browsers entirely. Without them a pause can only be resumed from the
+// page's first word, which makes the pause button behave like a stop button.
+export function sentenceSpans(fullText, offsets) {
+  const spans = [];
+  for (const o of offsets) {
+    const last = spans[spans.length - 1];
+    if (!last || last.si !== o.si) spans.push({ si: o.si, start: o.start, end: o.end });
+    else last.end = o.end;
+  }
+  for (let i = 0; i < spans.length; i++) {
+    // Each span runs to the next one's start, so the sentence keeps its own closing
+    // punctuation; the last span runs to the end of the page's text.
+    spans[i].end = spans[i + 1] ? spans[i + 1].start : fullText.length;
+  }
+  return spans;
+}

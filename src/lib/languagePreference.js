@@ -4,10 +4,28 @@
 
 const STORAGE_KEY = "app_language";
 const CHANGE_EVENT = "app-language-change";
+// English is the app's global default reading language. Devices that inherited the
+// old Spanish default (rather than choosing it themselves) are returned to English
+// once, below; a language chosen from the header dropdown from now on is kept.
+const LEGACY_DEFAULT = "es";
+const RESET_KEY = "app_language_default_reset";
+
+function resetLegacyDefault() {
+  try {
+    if (window.localStorage.getItem(RESET_KEY)) return;
+    if (window.localStorage.getItem(STORAGE_KEY) === LEGACY_DEFAULT) {
+      window.localStorage.removeItem(STORAGE_KEY);
+    }
+    window.localStorage.setItem(RESET_KEY, "1");
+  } catch {
+    /* storage unavailable — the stored value simply stays as it is */
+  }
+}
 
 export function getLanguagePreference() {
   if (typeof window === "undefined") return "en";
   try {
+    resetLegacyDefault();
     return window.localStorage.getItem(STORAGE_KEY) || "en";
   } catch {
     return "en";

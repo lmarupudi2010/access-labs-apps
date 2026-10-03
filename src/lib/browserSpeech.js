@@ -19,10 +19,24 @@ export function isHighQualityVoice(voice) {
   return QUALITY_HINTS.some((hint) => hint.test(nameOf(voice)));
 }
 
+// English is the app's default narration language, so a device's American or
+// British English voice comes before any other English variant.
+const PREFERRED_ENGLISH = ["en-us", "en-gb"];
+
+// How well a voice suits the narration language: a voice of the requested
+// language first — and for English the en-US / en-GB default ahead of other
+// English variants. 0 means the voice speaks a different language. An unset
+// language is English, never a device default.
+function languageRank(voice, language) {
+  const tag = String((voice && voice.lang) || "").toLowerCase().replace("_", "-");
+  const code = String(language || "").toLowerCase().slice(0, 2) || "en";
+  if (!tag.startsWith(code)) return 0;
+  if (code !== "en") return 2;
+  return PREFERRED_ENGLISH.includes(tag) ? 3 : 1;
+}
+
 function speaksLanguage(voice, language) {
-  const code = String(language || "").toLowerCase().slice(0, 2);
-  if (!code) return true;
-  return String((voice && voice.lang) || "").toLowerCase().startsWith(code);
+  return languageRank(voice, language) > 0;
 }
 
 // What the reader offers: the high-quality voices when the device has any,
@@ -31,9 +45,7 @@ export function preferQualityVoices(voices, language) {
   const all = (Array.isArray(voices) ? voices : []).filter(Boolean);
   const quality = all.filter(isHighQualityVoice);
   const list = quality.length ? quality : all;
-  return list
-    .slice()
-    .sort((a, b) => Number(speaksLanguage(b, language)) - Number(speaksLanguage(a, language)));
+  return list.slice().sort((a, b) => languageRank(b, language) - languageRank(a, language));
 }
 
 // The voice the reader speaks with when the family has not picked one.

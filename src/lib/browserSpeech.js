@@ -1,0 +1,51 @@
+// Device-speech preferences for the reader's client-side narration.
+//
+// A browser exposes a long, uneven list of system voices. Storybook reading
+// wants the best of them and a delivery tuned for children, so voices whose
+// names promise quality (Google / Natural / Enhanced / Premium / Neural) are
+// preferred, the device's own language comes first, and pitch stays inside the
+// warm, unhurried range that reads well to a child.
+
+export const SPEECH_PITCH = 1.05; // tuned default, inside the 1.0–1.1 range
+export const SPEECH_PITCH_MIN = 1.0;
+export const SPEECH_PITCH_MAX = 1.1;
+export const SPEECH_RATE = 0.9; // tuned default, inside the 0.85–0.95 range
+
+const QUALITY_HINTS = [/natural/i, /enhanced/i, /premium/i, /neural/i, /google/i, /siri/i];
+
+const nameOf = (voice) => `${(voice && voice.name) || ""} ${(voice && voice.voiceURI) || ""}`;
+
+export function isHighQualityVoice(voice) {
+  return QUALITY_HINTS.some((hint) => hint.test(nameOf(voice)));
+}
+
+function speaksLanguage(voice, language) {
+  const code = String(language || "").toLowerCase().slice(0, 2);
+  if (!code) return true;
+  return String((voice && voice.lang) || "").toLowerCase().startsWith(code);
+}
+
+// What the reader offers: the high-quality voices when the device has any,
+// otherwise every voice — the current narration language first in both cases.
+export function preferQualityVoices(voices, language) {
+  const all = (Array.isArray(voices) ? voices : []).filter(Boolean);
+  const quality = all.filter(isHighQualityVoice);
+  const list = quality.length ? quality : all;
+  return list
+    .slice()
+    .sort((a, b) => Number(speaksLanguage(b, language)) - Number(speaksLanguage(a, language)));
+}
+
+// The voice the reader speaks with when the family has not picked one.
+export function pickPreferredVoice(voices, language) {
+  const list = preferQualityVoices(voices, language);
+  return list.find((voice) => speaksLanguage(voice, language)) || list[0] || null;
+}
+
+// Keep the voice inside the range that reads warmly to children: an untouched
+// setting gets the tuned default, a deliberate one is held to that range.
+export function speechPitch(pitch) {
+  const value = Number(pitch);
+  if (!Number.isFinite(value) || value === 1) return SPEECH_PITCH;
+  return Math.min(SPEECH_PITCH_MAX, Math.max(SPEECH_PITCH_MIN, value));
+}

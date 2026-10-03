@@ -1,17 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { flatSentences } from "@/lib/readerPages";
-import { computeWordOffsets, hasRealWordTimings } from "@/lib/readerNarration";
+import { computeWordOffsets } from "@/lib/readerNarration";
+import {
+  pickPreferredVoice,
+  preferQualityVoices,
+  speechPitch,
+  SPEECH_RATE,
+} from "@/lib/browserSpeech";
 import { speedRate } from "@/lib/readerSpeeds";
 
-// The reader's narration engine for one page at a time: a parent's own
-// recording, the book's pre-recorded audio, cached backend narration, and
-// browser speech as the last resort — plus the play/pause/stop controls, pace,
-// mute/volume and the browser voice picker.
+// The reader's narration engine for one page at a time: the device's own voice
+// speaks the page by default (free, and the voice's word boundaries drive the
+// live highlight). A parent's own recording wins over it, and pre-recorded /
+// cached backend narration stays as the fallback for a device without speech —
+// plus the play/pause/stop controls, pace, mute/volume and the voice picker.
 //
-// Word highlighting is driven entirely by the highlighting hook: this hook only
-// reports what it is playing. A page carrying server-generated timing estimates
-// plays through without highlighting.
+// Word highlighting is driven by the highlighting hook: device speech reports
+// each word as it is spoken, and audio playback reports its position through
+// the loaded timings.
 export default function useReaderNarration({
   audioRef,
   pagesRef,
@@ -50,6 +57,11 @@ export default function useReaderNarration({
   const wordOffsetsRef = useRef([]);
   const selectedVoiceURIRef = useRef("");
   const onAdvanceRef = useRef(onAdvance);
+  // Which engine is narrating right now: "speech" (the device's own voices) or
+  // "audio" (a parent's recording / an already-recorded file). Pause and resume
+  // must reach the engine that is actually talking.
+  const engineRef = useRef(null);
+  const speakPageRef = useRef(() => {});
 
   const ttsSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
@@ -69,17 +81,38 @@ export default function useReaderNarration({
     }
   }, [speed, audioRef]);
 
+  // Device narration cannot change pace mid-sentence, so picking a new pace
+  // restarts the page's narration at the new speed.
+  useEffect(() => {
+    if (!ttsSupported || engineRef.current !== "speech") return;
+    if (!playingRef.current && !pausedRef.current) return;
+    const page = pagesRef.current[pageIndexRef.current];
+    if (!page) return;
+    setIsPaused(false);
+    pausedRef.current = false;
+    setIsPlaying(true);
+    playingRef.current = true;
+    speakPageRef.current(page);
+  }, [speed, ttsSupported, pagesRef, pageIndexRef]);
+
   // Load browser speechSynthesis voices for the in-reader voice select.
   // These are browser-provided system voices — separate from the five-voice
   // server TTS whitelist used for the companion chat narration feature.
   useEffect(() => {
     if (!ttsSupported) return;
     const load = () => {
-      const v = window.speechSynthesis.getVoices();
-      if (v && v.length) {
-        setBrowserVoices(v);
-        setSelectedVoiceURI((prev) => prev || v[0].voiceURI);
-      }
+      const all = window.speechSynthesis.getVoices();
+      if (!all || !all.length) return;
+      // Offer the device's best voices only, and auto-select one, so narration
+      // sounds right with no setup: the highest-quality voice for the reader's
+      // language when the device has one.
+      const offered = preferQualityVoices(all, languageRef.current);
+      setBrowserVoices(offered);
+      setSelectedVoiceURI((prev) => {
+        if (prev && offered.some((v) => v.voiceURI === prev)) return prev;
+        const best = pickPreferredVoice(all, languageRef.current);
+        return best ? best.voiceURI : (offered[0] ? offered[0].voiceURI : "");
+      });
     };
     load();
     window.speechSynthesis.onvoiceschanged = load;
@@ -87,6 +120,20 @@ export default function useReaderNarration({
       if (ttsSupported) window.speechSynthesis.onvoiceschanged = null;
     };
   }, [ttsSupported]);
+
+  // Device narration needs both the API and an installed voice: the API exists in
+  // every modern browser, but a browser with no voices installed speaks nothing.
+  // Such a device must fall back to recorded/ingested audio instead of going
+  // silent, so every "can we speak?" decision asks this rather than the API.
+  const deviceVoiceCount = useCallback(() => {
+    if (!ttsSupported) return 0;
+    if (browserVoices.length) return browserVoices.length;
+    try {
+      return window.speechSynthesis.getVoices().length;
+    } catch {
+      return 0;
+    }
+  }, [ttsSupported, browserVoices]);
 
   // Cleanup speech on unmount.
   useEffect(() => {
@@ -143,21 +190,30 @@ export default function useReaderNarration({
     }
     wordOffsetsRef.current = offsets;
     const u = new SpeechSynthesisUtterance(fullText);
-    u.rate = speedRate(speedRef.current, 0.9);
-    u.pitch = pitchRef.current;
-    const voice = browserVoices.find((v) => v.voiceURI === selectedVoiceURIRef.current);
-    if (voice) u.voice = voice;
+    // Pace and pitch tuned for children's storybook reading (pitch 1.0–1.1).
+    u.rate = speedRate(speedRef.current, SPEECH_RATE);
+    u.pitch = speechPitch(pitchRef.current);
+    const list = browserVoices.length ? browserVoices : window.speechSynthesis.getVoices();
+    const voice =
+      list.find((v) => v.voiceURI === selectedVoiceURIRef.current) ||
+      pickPreferredVoice(list, languageRef.current);
+    if (voice) {
+      u.voice = voice;
+      u.lang = voice.lang || undefined;
+    }
+    // Live word sync: the voice reports the character range it is speaking, so
+    // the highlighted word follows the narration as it is spoken — no audio file
+    // and no ingested timing needed.
     u.onboundary = (e) => {
       if (stoppedRef.current) return;
       if (e.name && e.name !== "word") return;
-      // Highlight only where real (non-estimated) timing exists for this page:
-      // browser narration on its own plays through without word highlighting.
-      if (!hasRealWordTimings(pagesRef.current[pageIndexRef.current])) return;
-      const entry = offsets.find((o) => e.charIndex >= o.start && e.charIndex < o.end);
-      if (entry) {
-        highlightWord(entry.wi);
-        highlightSentence(entry.si);
-      }
+      const charIndex = Number(e.charIndex) || 0;
+      const entry =
+        offsets.find((o) => charIndex >= o.start && charIndex < o.end) ||
+        offsets.find((o) => o.start >= charIndex);
+      if (!entry) return;
+      highlightWord(entry.wi);
+      highlightSentence(entry.si);
     };
     u.onend = () => {
       if (stoppedRef.current) return;
@@ -172,7 +228,11 @@ export default function useReaderNarration({
       playingRef.current = false;
     };
     synth.speak(u);
-  }, [ttsSupported, browserVoices, pagesRef, pageIndexRef, speedRef, pitchRef, autoReadRef, highlightSentence, highlightWord]);
+  }, [ttsSupported, browserVoices, pagesRef, pageIndexRef, speedRef, pitchRef, languageRef, autoReadRef, highlightSentence, highlightWord]);
+
+  useEffect(() => {
+    speakPageRef.current = speakPage;
+  }, [speakPage]);
 
   const fetchBackendNarration = useCallback(async (page) => {
     const text = flatSentences(page).join(" ").trim();
@@ -219,19 +279,22 @@ export default function useReaderNarration({
   const playAudioSource = useCallback((src, page, { ttsFallback }) => {
     const audio = audioRef.current;
     if (!audio) return;
+    engineRef.current = "audio";
     audio.src = src;
     audio.muted = muted;
     audio.volume = volume;
     audio.currentTime = 0;
     audio.play().catch(() => {
       setAudioFailed(true);
-      if (ttsFallback && ttsSupported) speakPage(page);
-      else {
+      if (ttsFallback && deviceVoiceCount() > 0) {
+        engineRef.current = "speech";
+        speakPage(page);
+      } else {
         setIsPlaying(false);
         playingRef.current = false;
       }
     });
-  }, [audioRef, muted, volume, ttsSupported, speakPage]);
+  }, [audioRef, muted, volume, deviceVoiceCount, speakPage]);
 
   // Warm the next page while this one is on screen, so a turn starts straight
   // away. A page whose narration is already ingested is merely fetched by an
@@ -246,6 +309,10 @@ export default function useReaderNarration({
   useEffect(() => {
     const next = pagesRef.current[pageIndex + 1];
     if (!next) return;
+    // Device narration needs no audio file, so warming the next page would only
+    // ask the server for narration nobody is going to play. A parent's own
+    // recording is still warmed as before.
+    if (deviceVoiceCount() > 0 && !activeRecordingRef.current) return;
     const ingested =
       (recordingTracksRef.current && recordingTracksRef.current[next.pageNumber]) ||
       next.narrationUrl ||
@@ -280,7 +347,7 @@ export default function useReaderNarration({
         if (url) warmedAudioRef.current.set(warmKey, url);
       })
       .catch(() => {});
-  }, [pageIndex, isPlaying, bookId, pagesRef, recordingTracksRef, narrationVoiceRef, languageRef]);
+  }, [pageIndex, isPlaying, bookId, pagesRef, recordingTracksRef, narrationVoiceRef, languageRef, deviceVoiceCount]);
 
   const playCurrentPage = useCallback(() => {
     const page = pagesRef.current[pageIndexRef.current];
@@ -306,6 +373,15 @@ export default function useReaderNarration({
     const warmedUrl = warmedAudioRef.current.get(narrationKey) || null;
     const ingestedSrc = page.narrationUrl || page.audioUrl || warmedUrl || null;
     const audioSrc = recSrc || ingestedSrc;
+    // Device narration leads: the reader's own voice speaks the page and reports
+    // each word as it is spoken, so there is nothing to fetch and no server
+    // cost. A parent's own recording still wins, and a device without speech
+    // falls through to the recorded/ingested audio below exactly as before.
+    if (!recSrc && deviceVoiceCount() > 0) {
+      engineRef.current = "speech";
+      speakPage(page);
+      return;
+    }
     if (audioSrc) {
       if (warmedUrl && audioSrc === warmedUrl) {
         // A warmed url is treated exactly like a freshly fetched one, so the
@@ -326,7 +402,7 @@ export default function useReaderNarration({
         setNarrationAudioUrl(url);
         narrationAudioUrlRef.current = url;
         playAudioSource(url, page, { ttsFallback: true });
-      } else if (ttsSupported) {
+      } else if (deviceVoiceCount() > 0) {
         speakPage(page);
       } else {
         setAudioFailed(true);
@@ -334,7 +410,7 @@ export default function useReaderNarration({
         playingRef.current = false;
       }
     });
-  }, [stopAll, cancelPendingPlayback, muted, volume, ttsSupported, speakPage, playAudioSource, fetchBackendNarration, audioRef, pagesRef, pageIndexRef, activeRecordingRef, recordingTracksRef, narrationVoiceRef, languageRef, setNarrationAudioUrl, narrationAudioUrlRef]);
+  }, [stopAll, cancelPendingPlayback, muted, volume, deviceVoiceCount, speakPage, playAudioSource, fetchBackendNarration, audioRef, pagesRef, pageIndexRef, activeRecordingRef, recordingTracksRef, narrationVoiceRef, languageRef, setNarrationAudioUrl, narrationAudioUrlRef]);
 
   const markPlaying = useCallback(() => {
     setIsPlaying(true);
@@ -342,30 +418,27 @@ export default function useReaderNarration({
     playingRef.current = true;
   }, []);
 
+  // Play / pause / resume for whichever engine is narrating: device speech
+  // pauses and resumes through speechSynthesis, a recording or ingested file
+  // through the audio element.
   const togglePlayPause = useCallback(() => {
-    const usingAudio = !!(audioRef.current && (pagesRef.current[pageIndexRef.current]?.audioUrl || narrationAudioUrlRef.current));
+    const speechEngine = engineRef.current === "speech" && ttsSupported;
     if (isPlaying) {
-      if (usingAudio) {
-        audioRef.current.pause();
-      } else if (ttsSupported) {
-        window.speechSynthesis.pause();
-      }
+      if (speechEngine) window.speechSynthesis.pause();
+      else if (audioRef.current) audioRef.current.pause();
       setIsPlaying(false);
       setIsPaused(true);
       return;
     }
     if (isPaused) {
-      if (usingAudio) {
-        audioRef.current.play().catch(() => {});
-      } else if (ttsSupported) {
-        window.speechSynthesis.resume();
-      }
+      if (speechEngine) window.speechSynthesis.resume();
+      else if (audioRef.current) audioRef.current.play().catch(() => {});
       setIsPaused(false);
       setIsPlaying(true);
       return;
     }
     playCurrentPage();
-  }, [isPlaying, isPaused, ttsSupported, audioRef, pagesRef, pageIndexRef, narrationAudioUrlRef, playCurrentPage]);
+  }, [isPlaying, isPaused, ttsSupported, audioRef, playCurrentPage]);
 
   const stop = useCallback(() => {
     stopAll();

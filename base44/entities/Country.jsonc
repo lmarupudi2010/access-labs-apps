@@ -27,6 +27,10 @@
       "type": "string",
       "description": "Optional national child helpline. Leave empty when none exists; the number is then not shown in the fillable sheets."
     },
+    "poison_line": {
+      "type": "string",
+      "description": "Optional national poison-help number. Leave empty when none exists; the {{POISON_LINE}} slot then falls back to the general emergency number."
+    },
     "traffic_side": {
       "type": "string",
       "enum": [

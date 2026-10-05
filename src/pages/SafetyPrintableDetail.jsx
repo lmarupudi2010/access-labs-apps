@@ -11,6 +11,7 @@ import SafetyRelatedBooks from "@/components/safety/SafetyRelatedBooks";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import useCountryContext from "@/hooks/useCountryContext";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { resolveSlots, fillTemplate, buildFooter } from "@/lib/safetyTemplate";
 import { applySeo } from "@/lib/seo";
 import {
   PRINT_TIPS,
@@ -154,7 +155,10 @@ export default function SafetyPrintableDetail() {
   const hasFile = hasVariant(record, key);
   const fileExists = anyVariant(record);
   const firstAvailable = SP_VARIANTS.find((variant) => hasVariant(record, variant.key));
-  const guide = sanitizeHtml(record.parent_guide || "");
+  const slots = resolveSlots(ctx);
+  const guide = sanitizeHtml(fillTemplate(record.parent_guide || "", slots));
+  const filledDescription = fillTemplate(record.description || "", slots);
+  const footerLine = buildFooter(record.title, record.age_band, ctx);
   const downloads = Number(record.download_count || 0);
   const isArabic = languageOf(record) === "Arabic";
   const scriptFont =
@@ -243,9 +247,9 @@ export default function SafetyPrintableDetail() {
             <h1 className={`mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight ${scriptFont}`}>
               {record.title}
             </h1>
-            {record.description ? (
+            {filledDescription ? (
               <p className={`mt-3 text-foreground/80 leading-relaxed whitespace-pre-wrap ${scriptFont}`}>
-                {record.description}
+                {filledDescription}
               </p>
             ) : null}
 
@@ -409,7 +413,11 @@ export default function SafetyPrintableDetail() {
             collects its own feedback and nothing leaks between sheets. */}
         <ReviewSection targetType="SafetyPrintable" targetId={record.id} />
 
-        <div className="mt-12">
+        <p className="mt-10 text-xs text-muted-foreground border-t border-border pt-4">
+          {footerLine}
+        </p>
+
+        <div className="mt-6">
           <Link
             to="/safety-printables"
             className="inline-flex items-center gap-1.5 text-primary font-semibold"

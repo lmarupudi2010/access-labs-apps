@@ -13,6 +13,7 @@ import SeasonalTipSection from "@/components/safety/SeasonalTipSection";
 import SafetyRecommendations from "@/components/safety/SafetyRecommendations";
 import SafetyQuiz from "@/components/safety/SafetyQuiz";
 import CountrySelector from "@/components/safety/CountrySelector";
+import OtherCountryForm from "@/components/safety/OtherCountryForm";
 import useCountryContext from "@/hooks/useCountryContext";
 import { SAFETY_FILL_FORMS } from "@/config/safetyFillForms";
 import {
@@ -109,6 +110,9 @@ export default function SafetyPrintables() {
               onChange={ctx.setCode}
               options={ctx.countries.map((c) => ({ code: c.code, label: c.label }))}
             />
+            {ctx.code === "OTHER" ? (
+              <OtherCountryForm overrides={ctx.otherOverrides} onChange={ctx.setOtherOverride} />
+            ) : null}
           </div>
           <h1 className="mt-4 font-display text-3xl md:text-5xl font-extrabold text-foreground leading-tight">
             Safety sheets you can print today

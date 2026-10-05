@@ -67,6 +67,7 @@ function countryNumbers(record) {
   push("emergency_fire", "Fire", record.emergency_fire);
   push("emergency_ambulance", "Ambulance", record.emergency_ambulance);
   push("child_helpline", "Child helpline", record.child_helpline);
+  push("poison_line", "Poison help", record.poison_line);
   return out;
 }
 
@@ -121,6 +122,24 @@ export default function useCountryContext() {
       return "English";
     }
   });
+  // Manual overrides for the "Other" country (not in the seeded table). The
+  // visitor types their own numbers and picks paper/traffic side; stored only
+  // in this browser.
+  const [otherOverrides, setOtherOverridesState] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("safety_other_overrides") || "{}");
+    } catch {
+      return {};
+    }
+  });
+  const setOtherOverride = (key, value) =>
+    setOtherOverridesState((prev) => {
+      const next = { ...prev, [key]: value };
+      try {
+        localStorage.setItem("safety_other_overrides", JSON.stringify(next));
+      } catch {}
+      return next;
+    });
 
   useEffect(() => {
     let cancelled = false;
@@ -153,10 +172,29 @@ export default function useCountryContext() {
     if (list.length) setCodeState(detectCode(list));
   }, [list]);
 
-  const current = useMemo(
-    () => list.find((c) => c.code === code) || list.find((c) => c.code === "OTHER") || list[0] || null,
-    [list, code]
-  );
+  const current = useMemo(() => {
+    const base = list.find((c) => c.code === code) || list.find((c) => c.code === "OTHER") || list[0] || null;
+    if (!base) return null;
+    if (base.code === "OTHER") {
+      const nums = [];
+      const push = (key, label, val) => {
+        if (val && String(val).trim()) nums.push({ key, label, value: String(val).trim() });
+      };
+      push("emergency_general", "Emergency (general)", otherOverrides.emergency_general);
+      push("emergency_police", "Police", otherOverrides.emergency_police);
+      push("emergency_fire", "Fire", otherOverrides.emergency_fire);
+      push("emergency_ambulance", "Ambulance", otherOverrides.emergency_ambulance);
+      push("child_helpline", "Child helpline", otherOverrides.child_helpline);
+      push("poison_line", "Poison help", otherOverrides.poison_line);
+      return {
+        ...base,
+        numbers: nums,
+        paperSize: otherOverrides.paperSize || base.paperSize,
+        trafficSide: otherOverrides.trafficSide || base.trafficSide,
+      };
+    }
+    return base;
+  }, [list, code, otherOverrides]);
 
   const setCode = (c) => {
     setCodeState(c);
@@ -185,5 +223,7 @@ export default function useCountryContext() {
     emergencyNumbers: current?.numbers || [],
     language,
     setLanguage,
+    otherOverrides,
+    setOtherOverride,
   };
 }

@@ -10,6 +10,7 @@ import SafetyPrintableCard from "@/components/safety/SafetyPrintableCard";
 import WeeklySafetyFree from "@/components/safety/WeeklySafetyFree";
 import SeasonalNowStrip from "@/components/safety/SeasonalNowStrip";
 import SeasonalTipSection from "@/components/safety/SeasonalTipSection";
+import SafetyRecommendations from "@/components/safety/SafetyRecommendations";
 import CountrySelector from "@/components/safety/CountrySelector";
 import useCountryContext from "@/hooks/useCountryContext";
 import { SAFETY_FILL_FORMS } from "@/config/safetyFillForms";
@@ -78,6 +79,19 @@ export default function SafetyPrintables() {
     [items, ctx.countries]
   );
   const activeCount = countActiveFilters(filters);
+  const recContext = useMemo(
+    () => ({
+      code: ctx.code,
+      region: ctx.region,
+      hemisphere: ctx.hemisphere,
+      trafficSide: ctx.trafficSide,
+      paperSize: ctx.paperSize,
+      defaultLanguage: ctx.defaultLanguage,
+      language: ctx.language,
+      countryLabel: ctx.current?.label || "",
+    }),
+    [ctx.code, ctx.region, ctx.hemisphere, ctx.trafficSide, ctx.paperSize, ctx.defaultLanguage, ctx.language, ctx.current]
+  );
 
   if (settingLoading || items === null) return <PageLoader />;
 
@@ -104,6 +118,8 @@ export default function SafetyPrintables() {
             choice stays in this browser only.
           </p>
         </header>
+
+        <SafetyRecommendations items={items} context={recContext} />
 
         <SeasonalNowStrip
           items={items}

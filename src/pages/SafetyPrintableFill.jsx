@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Download, Eraser, FileText, Lock, Printer } from "lucide-react";
+import { ArrowLeft, Download, Eraser, FileText } from "lucide-react";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import FillField from "@/components/printables/FillField";
-import CountrySelector from "@/components/safety/CountrySelector";
 import useCountryContext from "@/hooks/useCountryContext";
 import {
   allFormFields,
@@ -16,11 +15,13 @@ import { buildSafetyPdf, safetyPdfFileName } from "@/lib/safetyFillPdf";
 import { SP_MODES, SP_PAPERS, PRINT_TIPS } from "@/lib/safetyPrintables";
 import { applySeo } from "@/lib/seo";
 
-// The in-browser fill-in tools. Everything typed here lives in component state
-// and is drawn into a PDF by the jsPDF code in src/lib/safetyFillPdf.js — this
-// page never sends a value anywhere. The only network activity on it is the
-// site's own header/footer settings and the public Country reference table
-// (which carries emergency numbers, not anything the visitor typed).
+// The in-browser fill-in tools, laid out as a split live console: the form on
+// the left, a live paper preview on the right. Everything typed here lives in
+// component state and is drawn into a PDF by the jsPDF code in
+// src/lib/safetyFillPdf.js — this page never sends a value anywhere. The only
+// network activity on it is the site's own header/footer settings and the
+// public Country reference table (which carries emergency numbers, not
+// anything the visitor typed).
 export default function SafetyPrintableFill() {
   const { formId } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();
@@ -151,175 +152,206 @@ export default function SafetyPrintableFill() {
   const countedFields = [...emergencyFields, ...allFormFields(form)];
   const filled = countedFields.filter((field) => (values[field.key] || "").trim()).length;
   const total = countedFields.length;
+  const pct = total ? Math.round((filled / total) * 100) : 0;
 
   return (
     <PageShell setting={setting}>
-      <div className="container-pad mx-auto max-w-3xl py-10">
-        <Link
-          to="/safety-printables"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to safety printables
-        </Link>
-
-        <header className="mt-6">
-          <h1 className="font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
-            {form.title}
-          </h1>
-          <p className="mt-2 text-muted-foreground">{form.blurb}</p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            {form.ages} · {filled} of {total} filled
-          </p>
+      <div className="sg-page">
+        <header className="sg-top">
+          <Link to="/safety-printables" className="sg-back">
+            <ArrowLeft className="w-4 h-4" /> Back to safety printables
+          </Link>
+          <div className="sg-badge">
+            <span className="sg-lock" />
+            <span>Your information never leaves this device.</span>
+          </div>
         </header>
 
-        <div className="mt-6 rounded-2xl border border-primary/25 bg-primary/5 p-5">
-          <div className="flex items-center gap-2 font-bold text-primary">
-            <Lock className="w-4 h-4" /> Your information never leaves this device.
-          </div>
-          <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-            Everything you type stays in this browser tab and goes straight into the PDF. It is not
-            uploaded, not saved to an account, not logged and not emailed — close the tab and it is
-            gone. You can also print it blank and fill it in by hand.
-          </p>
-        </div>
+        <main className="sg-workspace">
+          <section className="sg-left">
+            <div className="sg-intro">
+              <h1>{form.title}</h1>
+              <p>{form.blurb}</p>
+              <p className="sg-ages">{form.ages}</p>
+            </div>
 
-        {form.countryNumbers ? (
-          <div className="mt-6">
-            <label className="block text-sm font-semibold text-foreground mb-1.5" htmlFor="country">
-              Where do you live?
-            </label>
-            <CountrySelector
-              id="country"
-              value={ctx.code}
-              onChange={chooseCountry}
-              options={ctx.countries.map((c) => ({ code: c.code, label: c.label }))}
-            />
-            <p className="mt-2 text-sm text-muted-foreground">
-              We use this only to fill in the emergency numbers below. You can edit them.
-            </p>
-          </div>
-        ) : null}
-
-        <div className="mt-8 space-y-8 rounded-2xl bg-card border border-border soft-shadow p-5 md:p-7">
-          {emergencyFields.length > 0 ? (
-            <section>
-              <h2 className="font-bold text-foreground mb-3">In an emergency, call</h2>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {emergencyFields.map((field) => (
-                  <FillField
-                    key={`${country.code}-${field.key}`}
-                    field={field}
-                    value={values[field.key] || ""}
-                    onChange={handleChange}
-                  />
-                ))}
-              </div>
-              {emergencyFields.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No emergency numbers are listed for this country yet — type yours in below.
+            {form.countryNumbers ? (
+              <section className="sg-country">
+                <div className="sg-label">Where do you live?</div>
+                <label className="sg-select">
+                  <select value={ctx.code} onChange={(e) => chooseCountry(e.target.value)}>
+                    {ctx.countries.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <i className="sg-chev" />
+                </label>
+                <p className="sg-hint">
+                  We use this only to fill in the emergency numbers below. You can edit them.
                 </p>
+              </section>
+            ) : null}
+
+            <section className="sg-privacy">
+              <span className="sg-lock" />
+              <div>
+                <strong>Your information never leaves this device.</strong>
+                <p>
+                  Everything you type stays in this browser tab and goes straight into the PDF. It is
+                  not uploaded, not saved to an account, not logged and not emailed — close the tab and it is
+                  gone. You can also print it blank and fill it in by hand.
+                </p>
+              </div>
+            </section>
+
+            <section className="sg-fieldbox">
+              {emergencyFields.length > 0 ? (
+                <div className="sg-group">
+                  <h2>In an emergency, call</h2>
+                  <div className="sg-fields">
+                    {emergencyFields.map((field) => (
+                      <FillField
+                        key={`${country.code}-${field.key}`}
+                        field={field}
+                        value={values[field.key] || ""}
+                        onChange={handleChange}
+                      />
+                    ))}
+                  </div>
+                  {country.numbers.length === 0 ? (
+                    <p className="sg-hint">
+                      No emergency numbers are listed for this country yet — type yours in below.
+                    </p>
+                  ) : null}
+                </div>
               ) : null}
+              {form.sections.map((section) => (
+                <div className="sg-group" key={section.title}>
+                  <h2>{section.title}</h2>
+                  <div className="sg-fields">
+                    {section.fields.map((field) => (
+                      <FillField
+                        key={field.key}
+                        field={{ ...field, type: "text" }}
+                        value={values[field.key]}
+                        onChange={handleChange}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </section>
-          ) : null}
-          {form.sections.map((section) => (
-            <section key={section.title}>
-              <h2 className="font-bold text-foreground mb-3">{section.title}</h2>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {section.fields.map((field) => (
-                  <FillField
-                    key={field.key}
-                    field={{ ...field, type: "text" }}
-                    value={values[field.key]}
-                    onChange={handleChange}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
 
-        <div className="mt-6 flex flex-col sm:flex-row gap-5 sm:items-end sm:justify-between">
-          <div className="flex flex-wrap gap-5">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
-                Paper size
-              </p>
-              <div className="inline-flex rounded-xl border border-border overflow-hidden">
-                {SP_PAPERS.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => choosePaper(option.value)}
-                    aria-pressed={paper === option.value}
-                    className={`px-4 py-2.5 text-sm font-semibold transition-colors ${
-                      paper === option.value
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-card text-foreground hover:bg-muted"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
+            <section className="sg-tips">
+              <h2>Before you print</h2>
+              <ul>
+                {PRINT_TIPS.map((tip) => (
+                  <li key={tip}>
+                    <span className="sg-dot" />
+                    <span>{tip}</span>
+                  </li>
                 ))}
+              </ul>
+            </section>
+
+            {note ? <p className="sg-note">{note}</p> : null}
+            {error ? <p className="sg-error">{error}</p> : null}
+          </section>
+
+          <section className="sg-right">
+            <div className="sg-preview">
+              <div className="sg-preview-head">
+                <h2>Live preview</h2>
+                <div className="sg-paper-controls">
+                  {SP_PAPERS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      className={`sg-control ${paper === option.value ? "active" : ""}`}
+                      onClick={() => choosePaper(option.value)}
+                      aria-pressed={paper === option.value}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="sg-status">
+                <span className="sg-status-dot" />
+                {total ? `${filled} of ${total} filled · ${pct}%` : "Ready to print"}
+              </div>
+              <div className="sg-paper-stage">
+                <div className={`sg-paper ${paper === "letter" ? "letter" : ""}`}>
+                  <div className="sg-paper-title">{form.title}</div>
+                  <div className="sg-paper-lines">
+                    <div className="sg-paper-line" />
+                    <div className="sg-paper-line short" />
+                    <div className="sg-paper-rule" />
+                    <div className="sg-paper-boxes">
+                      <div className="sg-paper-box" />
+                      <div className="sg-paper-box" />
+                    </div>
+                    <div className="sg-paper-line mid" />
+                    <div className="sg-paper-line" />
+                    <div className="sg-paper-line short" />
+                    <div className="sg-paper-rule" />
+                    <div className="sg-paper-line" />
+                    <div className="sg-paper-line mid" />
+                    <div className="sg-paper-line" />
+                    <div className="sg-paper-line short" />
+                  </div>
+                </div>
               </div>
             </div>
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
-                Ink
-              </p>
-              <div className="inline-flex rounded-xl border border-border overflow-hidden">
-                {SP_MODES.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => setMode(option.value)}
-                    aria-pressed={mode === option.value}
-                    className={`px-4 py-2.5 text-sm font-semibold transition-colors ${
-                      mode === option.value
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-card text-foreground hover:bg-muted"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
+
+            <div className="sg-actions">
+              <div className="sg-options">
+                <div className="sg-option">
+                  <div className="sg-option-title">Paper size</div>
+                  <div className="sg-seg">
+                    {SP_PAPERS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        className={paper === option.value ? "on" : ""}
+                        onClick={() => choosePaper(option.value)}
+                        aria-pressed={paper === option.value}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="sg-option">
+                  <div className="sg-option-title">Ink</div>
+                  <div className="sg-seg">
+                    {SP_MODES.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        className={mode === option.value ? "on" : ""}
+                        onClick={() => setMode(option.value)}
+                        aria-pressed={mode === option.value}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="sg-buttons">
+                <button type="button" className="sg-action download" onClick={download}>
+                  <Download className="w-4 h-4" /> Download PDF
+                </button>
+                <button type="button" className="sg-action clear" onClick={clearForm}>
+                  <Eraser className="w-4 h-4" /> Clear form
+                </button>
               </div>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={download}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 transition-colors"
-            >
-              <Download className="w-4 h-4" /> Download PDF
-            </button>
-            <button
-              type="button"
-              onClick={clearForm}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors"
-            >
-              <Eraser className="w-4 h-4" /> Clear form
-            </button>
-          </div>
-        </div>
-
-        {note ? <p className="mt-4 text-sm font-semibold text-primary">{note}</p> : null}
-        {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
-
-        <section className="mt-10">
-          <h2 className="flex items-center gap-2 font-display text-xl font-extrabold text-foreground">
-            <Printer className="w-5 h-5 text-primary" /> Before you print
-          </h2>
-          <ul className="mt-3 space-y-2">
-            {PRINT_TIPS.map((tip) => (
-              <li key={tip} className="flex items-start gap-2.5 text-foreground/80">
-                <span className="mt-2 w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+          </section>
+        </main>
       </div>
     </PageShell>
   );

@@ -11,6 +11,7 @@ import WeeklySafetyFree from "@/components/safety/WeeklySafetyFree";
 import SeasonalNowStrip from "@/components/safety/SeasonalNowStrip";
 import SeasonalTipSection from "@/components/safety/SeasonalTipSection";
 import SafetyRecommendations from "@/components/safety/SafetyRecommendations";
+import SafetyQuiz from "@/components/safety/SafetyQuiz";
 import CountrySelector from "@/components/safety/CountrySelector";
 import useCountryContext from "@/hooks/useCountryContext";
 import { SAFETY_FILL_FORMS } from "@/config/safetyFillForms";
@@ -132,6 +133,8 @@ export default function SafetyPrintables() {
           hemisphere={ctx.hemisphere}
           region={ctx.region}
         />
+
+        <SafetyQuiz items={items} />
 
         {weekly ? (
           <div className="mt-8">

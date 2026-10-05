@@ -34,8 +34,8 @@ const REGIONS = [
   "Oceania",
 ];
 
-// Admin manager for the Country reference table that powers the safety section's
-// country experience. A country is flagged "Needs re-verification" when its
+// Admin manager for the Country reference table that powers the global safety
+// section's country experience. A country is flagged "Needs re-verification" when its
 // last_verified_date is missing or older than 12 months, so the numbers are
 // never quietly stale.
 export default function AdminCountries() {

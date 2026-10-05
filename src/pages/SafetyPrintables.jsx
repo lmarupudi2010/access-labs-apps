@@ -9,8 +9,14 @@ import SafetyFilters from "@/components/safety/SafetyFilters";
 import SafetyPrintableCard from "@/components/safety/SafetyPrintableCard";
 import WeeklySafetyFree from "@/components/safety/WeeklySafetyFree";
 import SeasonalNowStrip from "@/components/safety/SeasonalNowStrip";
+import CountrySelector from "@/components/safety/CountrySelector";
+import useCountryContext from "@/hooks/useCountryContext";
 import { SAFETY_FILL_FORMS } from "@/config/safetyFillForms";
-import { countActiveFilters, matchesFilters } from "@/lib/safetyPrintables";
+import {
+  countActiveFilters,
+  countryOptionsFrom,
+  matchesFilters,
+} from "@/lib/safetyPrintables";
 import { applySeo } from "@/lib/seo";
 
 const EMPTY_FILTERS = {
@@ -19,19 +25,24 @@ const EMPTY_FILTERS = {
   formats: [],
   audiences: [],
   languages: [],
+  countries: [],
+  hazards: [],
 };
 
 // Public home of the Family Safety Printables: every published sheet with
-// filters, the week's free printable when one is flagged, and the four
+// country / language / age / category / hazard / format filters, the week's free
+// printable when one is flagged, a region-aware seasonal strip, and the
 // fill-in-your-browser tools. Readable without signing in.
 export default function SafetyPrintables() {
   const { setting, loading: settingLoading } = useSiteSetting();
+  const ctx = useCountryContext();
   const [items, setItems] = useState(null);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
 
   useEffect(() => {
     let cancelled = false;
-    base44.entities.SafetyPrintable.filter({ status: "published" }, "-created_date", 200)
+    base44.entities.SafetyPrintable
+      .filter({ status: "published" }, "-created_date", 200)
       .then((rows) => {
         if (!cancelled) setItems(rows);
       })
@@ -61,6 +72,10 @@ export default function SafetyPrintables() {
     () => (items || []).filter((item) => matchesFilters(item, filters)),
     [items, filters]
   );
+  const countryOptions = useMemo(
+    () => countryOptionsFrom(items, ctx.countries),
+    [items, ctx.countries]
+  );
   const activeCount = countActiveFilters(filters);
 
   if (settingLoading || items === null) return <PageLoader />;
@@ -69,19 +84,32 @@ export default function SafetyPrintables() {
     <PageShell setting={setting}>
       <div className="container-pad mx-auto max-w-pad py-10">
         <header className="max-w-3xl">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
-            <ShieldCheck className="w-3.5 h-3.5" /> Family Safety Printables
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
+              <ShieldCheck className="w-3.5 h-3.5" /> Family Safety Printables
+            </span>
+            <CountrySelector
+              value={ctx.code}
+              onChange={ctx.setCode}
+              options={ctx.countries.map((c) => ({ code: c.code, label: c.label }))}
+            />
+          </div>
           <h1 className="mt-4 font-display text-3xl md:text-5xl font-extrabold text-foreground leading-tight">
             Safety sheets you can print today
           </h1>
           <p className="mt-3 text-muted-foreground leading-relaxed">
-            Everything here is free. Print them at 100% scale — not “fit to page” — so the sizes
-            stay true, and keep a copy wherever your family already looks.
+            Everything here is free. We guessed your country from your browser — change it above to
+            match the emergency numbers, paper size and seasonal sheets to where you live. Your
+            choice stays in this browser only.
           </p>
         </header>
 
-        <SeasonalNowStrip items={items} />
+        <SeasonalNowStrip
+          items={items}
+          hemisphere={ctx.hemisphere}
+          region={ctx.region}
+          countryCode={ctx.code}
+        />
 
         {weekly ? (
           <div className="mt-8">
@@ -96,6 +124,7 @@ export default function SafetyPrintables() {
               onChange={setFilters}
               onClear={() => setFilters(EMPTY_FILTERS)}
               activeCount={activeCount}
+              countryOptions={countryOptions}
             />
           </div>
 
@@ -141,8 +170,9 @@ export default function SafetyPrintables() {
             Fill in and print straight away
           </h2>
           <p className="mt-2 max-w-2xl text-muted-foreground leading-relaxed">
-            Four sheets you can type into right here, then print. They are built into a PDF on your
-            own device — your information never leaves it.
+            Sheets you can type into right here, then print. They are built into a PDF on your own
+            device — your information never leaves it. Emergency numbers for your chosen country are
+            filled in for you to check.
           </p>
           <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {SAFETY_FILL_FORMS.filter((form) => !form.draft).map((form) => (

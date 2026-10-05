@@ -1,12 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Download, Eraser, FileText, Lock, Printer } from "lucide-react";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import FillField from "@/components/printables/FillField";
+import CountrySelector from "@/components/safety/CountrySelector";
+import useCountryContext from "@/hooks/useCountryContext";
 import {
-  COUNTRIES,
   allFormFields,
   emptyValues,
   findSafetyFillForm,
@@ -18,22 +19,29 @@ import { applySeo } from "@/lib/seo";
 // The in-browser fill-in tools. Everything typed here lives in component state
 // and is drawn into a PDF by the jsPDF code in src/lib/safetyFillPdf.js — this
 // page never sends a value anywhere. The only network activity on it is the
-// site's own header/footer settings.
+// site's own header/footer settings and the public Country reference table
+// (which carries emergency numbers, not anything the visitor typed).
 export default function SafetyPrintableFill() {
   const { formId } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();
+  const ctx = useCountryContext();
   const form = findSafetyFillForm(formId);
-  const [country, setCountry] = useState(COUNTRIES[0]);
   const [values, setValues] = useState({});
   const [paper, setPaper] = useState("a4");
+  const paperTouchedRef = useRef(false);
   const [mode, setMode] = useState("colour");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
 
+  const country = useMemo(
+    () => ctx.current || { code: "OTHER", label: "Other", numbers: [] },
+    [ctx.current]
+  );
+
   useEffect(() => {
     if (!form) return;
     const base = emptyValues(form);
-    for (const number of COUNTRIES[0].numbers) base[number.key] = number.value;
+    for (const number of country.numbers) base[number.key] = number.value;
     setValues(base);
     setNote("");
     setError("");
@@ -43,19 +51,33 @@ export default function SafetyPrintableFill() {
       path: `/safety-printables/fill/${form.id}`,
       type: "website",
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form]);
+
+  // Default the paper size to the visitor's country until they pick one.
+  useEffect(() => {
+    if (!paperTouchedRef.current) setPaper(ctx.paperSize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctx.paperSize]);
 
   const handleChange = (key, value) => setValues((prev) => ({ ...prev, [key]: value }));
 
   const chooseCountry = (code) => {
-    const next = COUNTRIES.find((item) => item.code === code) || COUNTRIES[0];
-    setCountry(next);
+    ctx.setCode(code);
     setValues((prev) => {
       const updated = { ...prev };
-      for (const number of COUNTRIES.flatMap((item) => item.numbers)) updated[number.key] = "";
-      for (const number of next.numbers) updated[number.key] = number.value;
+      // Clear every known emergency-number key, then refill for the new country.
+      const allKeys = new Set(ctx.countries.flatMap((c) => c.numbers.map((n) => n.key)));
+      for (const k of allKeys) updated[k] = "";
+      const next = ctx.countries.find((c) => c.code === code);
+      for (const number of next?.numbers || []) updated[number.key] = number.value;
       return updated;
     });
+  };
+
+  const choosePaper = (value) => {
+    paperTouchedRef.current = true;
+    setPaper(value);
   };
 
   const clearForm = () => {
@@ -166,18 +188,12 @@ export default function SafetyPrintableFill() {
             <label className="block text-sm font-semibold text-foreground mb-1.5" htmlFor="country">
               Where do you live?
             </label>
-            <select
+            <CountrySelector
               id="country"
-              value={country.code}
-              onChange={(e) => chooseCountry(e.target.value)}
-              className="w-full sm:w-72 px-4 py-3 rounded-xl border border-border bg-card focus:border-primary outline-none"
-            >
-              {COUNTRIES.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
+              value={ctx.code}
+              onChange={chooseCountry}
+              options={ctx.countries.map((c) => ({ code: c.code, label: c.label }))}
+            />
             <p className="mt-2 text-sm text-muted-foreground">
               We use this only to fill in the emergency numbers below. You can edit them.
             </p>
@@ -198,6 +214,11 @@ export default function SafetyPrintableFill() {
                   />
                 ))}
               </div>
+              {emergencyFields.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No emergency numbers are listed for this country yet — type yours in below.
+                </p>
+              ) : null}
             </section>
           ) : null}
           {form.sections.map((section) => (
@@ -228,7 +249,7 @@ export default function SafetyPrintableFill() {
                   <button
                     key={option.value}
                     type="button"
-                    onClick={() => setPaper(option.value)}
+                    onClick={() => choosePaper(option.value)}
                     aria-pressed={paper === option.value}
                     className={`px-4 py-2.5 text-sm font-semibold transition-colors ${
                       paper === option.value

@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ChevronRight, FileText, KeyRound, Pencil } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ChevronRight, FileText, KeyRound, Languages, Pencil } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -9,6 +9,7 @@ import { Image } from "@/components/ui/image";
 import SafetyDownloadButton from "@/components/safety/SafetyDownloadButton";
 import SafetyRelatedBooks from "@/components/safety/SafetyRelatedBooks";
 import ReviewSection from "@/components/reviews/ReviewSection";
+import useCountryContext from "@/hooks/useCountryContext";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { applySeo } from "@/lib/seo";
 import {
@@ -16,31 +17,62 @@ import {
   SP_MODES,
   SP_PAPERS,
   SP_VARIANTS,
+  SP_LANGUAGES,
   ageBadgeLabel,
   anyVariant,
   audienceLabel,
   formatLabel,
   hasVariant,
+  hazardLabel,
   languageOf,
+  langCodeOf,
+  scopeLabel,
+  trafficLabel,
   variantKey,
 } from "@/lib/safetyPrintables";
 
-// Public page for one safety printable: large preview, paper and colour
-// toggles, the download for the chosen version, the parent guide, print tips
-// and any related books. A download button is only ever shown for a version
-// whose PDF really exists.
+// Upserts hreflang alternate links for a safety printable. One entry per language
+// the sheet is offered in (here, the record's own language) plus x-default, so
+// search engines see the localised versions. Stale entries are cleared each run.
+function applyHreflang(path, langCode) {
+  if (typeof document === "undefined") return;
+  document.head.querySelectorAll("link[data-safety-hreflang]").forEach((el) => el.remove());
+  const origin = window.location.origin;
+  const add = (hreflang, href) => {
+    const el = document.createElement("link");
+    el.setAttribute("rel", "alternate");
+    el.setAttribute("hreflang", hreflang);
+    el.setAttribute("href", href);
+    el.setAttribute("data-safety-hreflang", "1");
+    document.head.appendChild(el);
+  };
+  add(langCode, `${origin}${path}`);
+  add("x-default", `${origin}${path}`);
+}
+
+// Public page for one safety printable: large preview, paper and colour toggles,
+// the download for the chosen version, the parent guide, print tips and any
+// related books. A download button is only ever shown for a version whose PDF
+// really exists. The title is country-aware for universal emergency sheets.
 export default function SafetyPrintableDetail() {
   const { slug } = useParams();
+  const navigate = useNavigate();
   const { setting, loading: settingLoading } = useSiteSetting();
+  const ctx = useCountryContext();
   const [record, setRecord] = useState(null);
   const [status, setStatus] = useState("loading");
   const [paper, setPaper] = useState("a4");
   const [mode, setMode] = useState("colour");
+  const [langChoice, setLangChoice] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get("lang") || ctx.language || "English";
+  });
 
   useEffect(() => {
     let cancelled = false;
     setStatus("loading");
-    base44.entities.SafetyPrintable.filter({ slug }, "-created_date", 5)
+    base44.entities.SafetyPrintable
+      .filter({ slug }, "-created_date", 5)
       .then((rows) => {
         if (cancelled) return;
         const found = (rows || []).find((row) => row.status === "published");
@@ -50,13 +82,6 @@ export default function SafetyPrintableDetail() {
         }
         setRecord(found);
         setStatus("found");
-        applySeo({
-          title: `${found.title} — free printable`,
-          description: found.description,
-          image: found.preview_image,
-          path: `/safety-printables/${found.slug}`,
-          type: "article",
-        });
       })
       .catch(() => {
         if (!cancelled) setStatus("notfound");
@@ -65,6 +90,42 @@ export default function SafetyPrintableDetail() {
       cancelled = true;
     };
   }, [slug]);
+
+  // Country-aware SEO + hreflang, recomputed when the record or the visitor's
+  // country settles. Only universal emergency sheets get the "(Country, number)"
+  // suffix — country-specific posters already name their country in the title.
+  useEffect(() => {
+    if (status !== "found" || !record) return;
+    const path = `/safety-printables/${record.slug}`;
+    const isEmergency = record.category === "Emergency & Contacts";
+    const firstNumber = (ctx.emergencyNumbers || [])[0];
+    const suffix =
+      isEmergency && record.scope === "universal" && firstNumber
+        ? ` (${ctx.current?.label || ""}, ${firstNumber.value})`
+        : "";
+    applySeo({
+      title: `${record.title}${suffix} — free printable`,
+      description: record.description,
+      image: record.preview_image,
+      path,
+      type: "article",
+    });
+    applyHreflang(path, langCodeOf(record));
+  }, [status, record, ctx.current, ctx.emergencyNumbers]);
+
+  // Keep the paper default in step with the visitor's country until they pick one.
+  useEffect(() => {
+    setPaper((prev) => (prev === "a4" || prev === "letter" ? ctx.paperSize : prev));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctx.paperSize]);
+
+  const chooseLanguage = (value) => {
+    setLangChoice(value);
+    ctx.setLanguage(value);
+    const params = new URLSearchParams(window.location.search);
+    params.set("lang", value);
+    navigate(`${window.location.pathname}?${params.toString()}`, { replace: true });
+  };
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
@@ -95,10 +156,26 @@ export default function SafetyPrintableDetail() {
   const firstAvailable = SP_VARIANTS.find((variant) => hasVariant(record, variant.key));
   const guide = sanitizeHtml(record.parent_guide || "");
   const downloads = Number(record.download_count || 0);
+  const isArabic = languageOf(record) === "Arabic";
+  const scriptFont =
+    {
+      Hindi: "font-deva",
+      Telugu: "font-telugu",
+      Arabic: "font-arabic",
+      Chinese: "font-cjk",
+    }[languageOf(record)] || "";
+  const trafficMismatch =
+    record.traffic_side_variant &&
+    record.traffic_side_variant !== "none" &&
+    ctx.trafficSide &&
+    ctx.trafficSide !== record.traffic_side_variant;
 
   return (
     <PageShell setting={setting}>
-      <article className="container-pad mx-auto max-w-pad py-10">
+      <article
+        className="container-pad mx-auto max-w-pad py-10"
+        dir={isArabic ? "rtl" : "ltr"}
+      >
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6 flex-wrap">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
@@ -141,6 +218,16 @@ export default function SafetyPrintableDetail() {
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground">
                 {formatLabel(record.format)}
               </span>
+              {record.scope && record.scope !== "universal" ? (
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground">
+                  {scopeLabel(record.scope)}
+                </span>
+              ) : null}
+              {(record.hazards || []).map((h) => (
+                <span key={h} className="px-3 py-1 rounded-full text-xs font-bold bg-accent/10 text-coral">
+                  {hazardLabel(h)}
+                </span>
+              ))}
               {record.audience ? (
                 <span className="px-3 py-1 rounded-full text-xs font-bold bg-muted text-muted-foreground">
                   For {audienceLabel(record.audience).toLowerCase()}s
@@ -153,14 +240,43 @@ export default function SafetyPrintableDetail() {
               ) : null}
             </div>
 
-            <h1 className="mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
+            <h1 className={`mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight ${scriptFont}`}>
               {record.title}
             </h1>
             {record.description ? (
-              <p className="mt-3 text-foreground/80 leading-relaxed whitespace-pre-wrap">
+              <p className={`mt-3 text-foreground/80 leading-relaxed whitespace-pre-wrap ${scriptFont}`}>
                 {record.description}
               </p>
             ) : null}
+
+            {trafficMismatch ? (
+              <p className="mt-3 text-sm text-muted-foreground">
+                This sheet is drawn for {trafficLabel(record.traffic_side_variant).toLowerCase()}.
+                Your country drives on the {ctx.trafficSide} side, so the road layout may look
+                different — the safety ideas still apply.
+              </p>
+            ) : null}
+
+            {/* Language switcher: sets the site's preferred language (stored in
+                this browser) and declares hreflang for the available versions. */}
+            <div className="mt-5 inline-flex items-center gap-2">
+              <Languages className="w-4 h-4 text-primary" />
+              <label htmlFor="sp-language" className="text-sm font-semibold text-foreground">
+                Language
+              </label>
+              <select
+                id="sp-language"
+                value={langChoice}
+                onChange={(e) => chooseLanguage(e.target.value)}
+                className="px-3 py-2 rounded-xl border border-border bg-card text-sm font-semibold text-foreground focus:border-primary outline-none"
+              >
+                {SP_LANGUAGES.map((l) => (
+                  <option key={l.value} value={l.value}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             {fileExists ? (
               <div className="mt-6 space-y-4">
@@ -269,7 +385,7 @@ export default function SafetyPrintableDetail() {
             <h2 className="font-display text-2xl font-extrabold text-foreground mb-4">
               How to use this with your child
             </h2>
-            <div className="rich-body" dangerouslySetInnerHTML={{ __html: guide }} />
+            <div className={`rich-body ${scriptFont}`} dangerouslySetInnerHTML={{ __html: guide }} />
           </section>
         ) : null}
 

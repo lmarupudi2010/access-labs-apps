@@ -1,8 +1,10 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 
 // Public XML sitemap: static pages plus every published book, series,
-// printable and guide. Served from /functions/sitemap and referenced by
-// robots.txt. Uses the requesting origin so it always matches the live domain.
+// printable, guide and safety printable. Safety printables get per-language
+// hreflang alternates (xhtml:link) so each language version is indexed.
+// Served from /functions/sitemap and referenced by robots.txt. Uses the
+// requesting origin so it always matches the live domain.
 function escapeXml(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -11,6 +13,17 @@ function escapeXml(value: unknown): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
 }
+
+const SP_LANG_CODES: Record<string, string> = {
+  English: "en",
+  Spanish: "es",
+  Hindi: "hi",
+  Arabic: "ar",
+  French: "fr",
+  Portuguese: "pt",
+  Chinese: "zh",
+  Telugu: "te",
+};
 
 export default async function (req: Request): Promise<Response> {
   try {
@@ -35,14 +48,15 @@ export default async function (req: Request): Promise<Response> {
     }
     const today = new Date().toISOString().slice(0, 10);
 
-    const [books, printables, guides, series] = await Promise.all([
+    const [books, printables, guides, series, safetyPrintables] = await Promise.all([
       base44.asServiceRole.entities.Book.filter({ isPublished: true }, "-updated_date", 500).catch(() => []),
       base44.asServiceRole.entities.Printable.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
       base44.asServiceRole.entities.Guide.filter({ status: "published" }, "-updated_date", 200).catch(() => []),
       base44.asServiceRole.entities.Series.list("order", 100).catch(() => []),
+      base44.asServiceRole.entities.SafetyPrintable.filter({ status: "published" }, "-updated_date", 300).catch(() => []),
     ]);
 
-    const urls: { loc: string; lastmod: string; priority: string }[] = [
+    const urls: { loc: string; lastmod: string; priority: string; alternates?: { hreflang: string; href: string }[] }[] = [
       { loc: "/", lastmod: today, priority: "1.0" },
       { loc: "/books", lastmod: today, priority: "0.9" },
       { loc: "/Catalog/Printables", lastmod: today, priority: "0.8" },
@@ -85,14 +99,34 @@ export default async function (req: Request): Promise<Response> {
         priority: "0.7",
       });
     }
+    // Safety printables: one entry per published sheet, with hreflang alternates
+    // for the sheet's own language and x-default so each language version is
+    // indexed on its own.
+    for (const item of safetyPrintables || []) {
+      if (!item.slug) continue;
+      const loc = `/safety-printables/${item.slug}`;
+      const langCode = SP_LANG_CODES[item.language || "English"] || "en";
+      urls.push({
+        loc,
+        lastmod: String(item.updated_date || today).slice(0, 10),
+        priority: "0.7",
+        alternates: [
+          { hreflang: langCode, href: `${origin}${loc}` },
+          { hreflang: "x-default", href: `${origin}${loc}` },
+        ],
+      });
+    }
 
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls
-  .map(
-    (entry) =>
-      `  <url><loc>${escapeXml(origin + entry.loc)}</loc><lastmod>${entry.lastmod}</lastmod><priority>${entry.priority}</priority></url>`
-  )
+  .map((entry) => {
+    const alts = (entry.alternates || [])
+      .map((a) => `    <xhtml:link rel="alternate" hreflang="${escapeXml(a.hreflang)}" href="${escapeXml(a.href)}"/>`)
+      .join("\n");
+    const block = alts ? `${alts}\n  ` : "  ";
+    return `  <url>\n${block}<loc>${escapeXml(origin + entry.loc)}</loc><lastmod>${entry.lastmod}</lastmod><priority>${entry.priority}</priority></url>`;
+  })
   .join("\n")}
 </urlset>`;
 

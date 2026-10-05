@@ -31,8 +31,13 @@
       "type": "string",
       "enum": [
         "English",
-        "Telugu",
-        "Hindi"
+        "Spanish",
+        "Hindi",
+        "Arabic",
+        "French",
+        "Portuguese",
+        "Chinese",
+        "Telugu"
       ],
       "default": "English",
       "description": "Language the sheet is written in. Records created before this field existed carry no value and count as English."
@@ -135,6 +140,73 @@
         "published"
       ],
       "default": "published"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "universal",
+        "hazard",
+        "celebration",
+        "regional"
+      ],
+      "default": "universal",
+      "description": "universal = useful everywhere; hazard = tied to a seasonal hazard; celebration = tied to a seasonal festival; regional = tied to a place/road convention."
+    },
+    "hazards": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "hurricane-cyclone-typhoon",
+          "flood-monsoon",
+          "heatwave",
+          "earthquake",
+          "tsunami",
+          "wildfire-bushfire",
+          "winter-storm",
+          "power-outage",
+          "thunderstorm"
+        ]
+      },
+      "description": "Hazards this sheet prepares a family for. Drives the Hazard filter and the seasonal strip."
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Broad regions this sheet is relevant to, e.g. South Asia, Oceania. Empty means relevant everywhere (subject to countries)."
+    },
+    "countries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "ISO 3166-1 alpha-2 codes this sheet is specific to. Empty means not country-specific."
+    },
+    "traffic_side_variant": {
+      "type": "string",
+      "enum": [
+        "none",
+        "left",
+        "right"
+      ],
+      "default": "none",
+      "description": "For road printables: which side of the road the sheet is drawn for. none = applies to either side."
+    },
+    "season_months_north": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "Month numbers (1-12) this hazard is in season in the northern hemisphere. Drives the seasonal strip for northern visitors."
+    },
+    "season_months_south": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "Month numbers (1-12) this hazard is in season in the southern hemisphere. Drives the seasonal strip for southern visitors."
     }
   },
   "required": [

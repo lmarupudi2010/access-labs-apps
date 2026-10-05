@@ -4,11 +4,13 @@ import {
   SP_AUDIENCES,
   SP_CATEGORIES,
   SP_FORMATS,
+  SP_HAZARDS,
   SP_LANGUAGES,
 } from "@/lib/safetyPrintables";
 
-// Filter panel for the safety printables grid: category, age, format and
-// audience. Each group is optional — an empty group means no filter.
+// Filter panel for the safety printables grid: country, language, age, category,
+// hazard, format and audience. Each group is optional — an empty group means no
+// filter. Drafts are already hidden upstream, so every option here is live.
 function Group({ title, options, selected, onToggle }) {
   return (
     <div className="border-t border-border pt-4 first:border-t-0 first:pt-0">
@@ -30,7 +32,7 @@ function Group({ title, options, selected, onToggle }) {
   );
 }
 
-export default function SafetyFilters({ filters, onChange, onClear, activeCount }) {
+export default function SafetyFilters({ filters, onChange, onClear, activeCount, countryOptions = [] }) {
   const toggle = (key) => (value) => {
     const current = filters[key] || [];
     const next = current.includes(value)
@@ -54,6 +56,26 @@ export default function SafetyFilters({ filters, onChange, onClear, activeCount 
         )}
       </div>
       <div className="space-y-4">
+        {countryOptions.length > 0 && (
+          <Group
+            title="Country"
+            options={countryOptions}
+            selected={filters.countries || []}
+            onToggle={toggle("countries")}
+          />
+        )}
+        <Group
+          title="Language"
+          options={SP_LANGUAGES}
+          selected={filters.languages || []}
+          onToggle={toggle("languages")}
+        />
+        <Group
+          title="Age"
+          options={SP_AGE_BANDS.map((b) => ({ value: b.key, label: b.label }))}
+          selected={filters.bands || []}
+          onToggle={toggle("bands")}
+        />
         <Group
           title="Category"
           options={SP_CATEGORIES.map((c) => ({ value: c, label: c }))}
@@ -61,10 +83,10 @@ export default function SafetyFilters({ filters, onChange, onClear, activeCount 
           onToggle={toggle("categories")}
         />
         <Group
-          title="Age"
-          options={SP_AGE_BANDS.map((b) => ({ value: b.key, label: b.label }))}
-          selected={filters.bands || []}
-          onToggle={toggle("bands")}
+          title="Hazard"
+          options={SP_HAZARDS}
+          selected={filters.hazards || []}
+          onToggle={toggle("hazards")}
         />
         <Group
           title="Format"
@@ -77,12 +99,6 @@ export default function SafetyFilters({ filters, onChange, onClear, activeCount 
           options={SP_AUDIENCES}
           selected={filters.audiences || []}
           onToggle={toggle("audiences")}
-        />
-        <Group
-          title="Language"
-          options={SP_LANGUAGES}
-          selected={filters.languages || []}
-          onToggle={toggle("languages")}
         />
       </div>
     </aside>

@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -78,6 +79,13 @@
   .hide-scrollbar::-webkit-scrollbar { display: none; }
   .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   .text-balance { text-wrap: balance; }
+  /* Script-specific font stacks for localised safety printables. Each falls back
+     to the body font so Latin text still reads cleanly inside the same block. */
+  .font-deva { font-family: "Noto Sans Devanagari", var(--font-body); }
+  .font-telugu { font-family: "Noto Sans Telugu", var(--font-body); }
+  .font-arabic { font-family: "Noto Sans Arabic", var(--font-body); }
+  .font-cjk { font-family: "Noto Sans SC", var(--font-body); }
+  [dir="rtl"] .rich-body { text-align: right; }
   /* Story-paper scroller: a slim, quiet scrollbar for a page's text. */
   .custom-scrollbar {
     scrollbar-width: thin;

@@ -1,80 +1,55 @@
-// Seasons for the India-focused safety sheets, and the rule that decides which
-// one the "Seasonal now" strip features on a given day. Kept in one place so the
-// windows are written down exactly once.
+// Region-aware seasonal logic for the Family Safety Printables. A sheet is "in
+// season now" when its season_months (for the visitor's hemisphere) include the
+// current month AND it applies to the visitor's region/country. Replaces the old
+// India-only title-matching with a data-driven version keyed on the new scope /
+// hazards / season_months fields.
 
-export const SEASONAL_CATEGORY = "India Seasonal Safety";
+export const HAZARD_META = {
+  "hurricane-cyclone-typhoon": { label: "Hurricane / cyclone / typhoon season", icon: "wind" },
+  "flood-monsoon": { label: "Monsoon & flood season", icon: "rain" },
+  "heatwave": { label: "Heatwave season", icon: "sun" },
+  "earthquake": { label: "Earthquake readiness", icon: "activity" },
+  "tsunami": { label: "Tsunami readiness", icon: "waves" },
+  "wildfire-bushfire": { label: "Wildfire / bushfire season", icon: "flame" },
+  "winter-storm": { label: "Winter storm season", icon: "snow" },
+  "power-outage": { label: "Power outage readiness", icon: "zap" },
+  "thunderstorm": { label: "Thunderstorm season", icon: "rain" },
+  "celebration": { label: "Seasonal celebrations", icon: "sparkles" },
+  "seasonal": { label: "In season now", icon: "sparkles" },
+};
 
-// Order matters: when two seasons share a month (Cyclone and Festivals both run
-// through October to December) the first one listed is the one featured.
-export const SP_SEASONS = [
-  {
-    key: "heatwave",
-    label: "Heatwave season",
-    window: "April–June",
-    months: [4, 5, 6],
-    match: /heat\s?-?\s?wave|heatstroke|heat stroke|summer heat/i,
-  },
-  {
-    key: "monsoon",
-    label: "Monsoon & flood season",
-    window: "June–September",
-    months: [6, 7, 8, 9],
-    match: /monsoon|flood|heavy rain/i,
-  },
-  {
-    key: "cyclone",
-    label: "Cyclone season",
-    window: "October–December",
-    months: [10, 11, 12],
-    match: /cyclone|storm surge|high wind/i,
-  },
-  {
-    key: "festivals",
-    label: "Festival season",
-    window: "October–January",
-    months: [10, 11, 12, 1],
-    match: /festival|diwali|deepavali|holi|kite|sankranti|pongal/i,
-  },
-];
-
-// Only sheets in the seasonal category belong to a season, and the season is
-// read from the title — no extra field for editors to keep in step.
-export function seasonOf(record) {
-  if (!record || record.category !== SEASONAL_CATEGORY) return null;
-  const title = String(record.title || "");
-  return SP_SEASONS.find((season) => season.match.test(title)) || null;
-}
-
-function liveSeasonal(records) {
-  return (records || [])
-    .filter((record) => record && record.status === "published")
-    .map((record) => ({ record, season: seasonOf(record) }))
-    .filter((entry) => entry.season);
-}
-
-// The season to feature: the one running now when it has live sheets, otherwise
-// the next season on the calendar that does. A season with no live sheet is
-// skipped entirely, so the strip stays hidden rather than pointing at a draft.
-export function featuredSeason(records, date = new Date()) {
-  const entries = liveSeasonal(records);
-  if (!entries.length) return null;
-
+// Returns [{ record, hazard }] for every published sheet in season now for the
+// visitor's hemisphere + region + country. A sheet with no countries and no
+// regions is treated as universal-seasonal (shown everywhere it is in season).
+export function seasonalNowItems(
+  items,
+  { hemisphere = "north", region = "", countryCode = "", date = new Date() } = {}
+) {
   const month = date.getMonth() + 1;
-  const itemsFor = (season) =>
-    entries.filter((entry) => entry.season.key === season.key).map((entry) => entry.record);
-
-  const running = SP_SEASONS.find(
-    (season) => season.months.includes(month) && itemsFor(season).length > 0
-  );
-  if (running) return { season: running, state: "active", items: itemsFor(running) };
-
-  for (let offset = 1; offset <= 11; offset += 1) {
-    const upcoming = ((month - 1 + offset) % 12) + 1;
-    const season = SP_SEASONS.find(
-      (candidate) => candidate.months.includes(upcoming) && itemsFor(candidate).length > 0
-    );
-    if (season) return { season, state: "upcoming", items: itemsFor(season) };
+  const out = [];
+  for (const it of items || []) {
+    if (!it || it.status !== "published") continue;
+    if (it.scope !== "hazard" && it.scope !== "celebration") continue;
+    const months =
+      hemisphere === "south" ? it.season_months_south || [] : it.season_months_north || [];
+    if (!months.includes(month)) continue;
+    if (it.countries && it.countries.length) {
+      if (!countryCode || !it.countries.includes(countryCode)) continue;
+    } else if (it.regions && it.regions.length) {
+      if (region && !it.regions.includes(region)) continue;
+    }
+    const hazard =
+      (it.hazards && it.hazards[0]) || (it.scope === "celebration" ? "celebration" : "seasonal");
+    out.push({ record: it, hazard });
   }
+  return out;
+}
 
+// Legacy exports kept for backward compatibility — the new strip is region-aware
+// and no longer title-matches. These return null so any stale import is harmless.
+export function seasonOf() {
+  return null;
+}
+export function featuredSeason() {
   return null;
 }

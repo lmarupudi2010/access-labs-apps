@@ -1,6 +1,6 @@
 // Vocabulary and helpers for the Family Safety Printables section. Kept in one
 // place so the grid, its filters, the printable page and the admin all agree on
-// the same categories, formats, audiences and PDF variants.
+// the same categories, formats, audiences, languages, hazards and PDF variants.
 
 export const SP_CATEGORIES = [
   "Emergency & Contacts",
@@ -19,12 +19,70 @@ export const SP_CATEGORIES = [
 // carry no value and count as English.
 export const SP_LANGUAGES = [
   { value: "English", label: "English" },
-  { value: "Telugu", label: "Telugu" },
+  { value: "Spanish", label: "Spanish" },
   { value: "Hindi", label: "Hindi" },
+  { value: "Arabic", label: "Arabic" },
+  { value: "French", label: "French" },
+  { value: "Portuguese", label: "Portuguese" },
+  { value: "Chinese", label: "Chinese" },
+  { value: "Telugu", label: "Telugu" },
+];
+
+// ISO-639-ish codes used for hreflang and font selection.
+export const SP_LANG_CODES = {
+  English: "en",
+  Spanish: "es",
+  Hindi: "hi",
+  Arabic: "ar",
+  French: "fr",
+  Portuguese: "pt",
+  Chinese: "zh",
+  Telugu: "te",
+};
+
+export const SP_HAZARDS = [
+  { value: "hurricane-cyclone-typhoon", label: "Hurricane / Cyclone / Typhoon" },
+  { value: "flood-monsoon", label: "Flood / Monsoon" },
+  { value: "heatwave", label: "Heatwave" },
+  { value: "earthquake", label: "Earthquake" },
+  { value: "tsunami", label: "Tsunami" },
+  { value: "wildfire-bushfire", label: "Wildfire / Bushfire" },
+  { value: "winter-storm", label: "Winter Storm" },
+  { value: "power-outage", label: "Power Outage" },
+  { value: "thunderstorm", label: "Thunderstorm" },
+];
+
+export const SP_SCOPES = [
+  { value: "universal", label: "Universal" },
+  { value: "hazard", label: "Seasonal hazard" },
+  { value: "celebration", label: "Seasonal celebration" },
+  { value: "regional", label: "Regional" },
+];
+
+export const SP_TRAFFIC_VARIANTS = [
+  { value: "none", label: "Either side" },
+  { value: "left", label: "Left-side traffic" },
+  { value: "right", label: "Right-side traffic" },
 ];
 
 export function languageOf(record) {
   return record?.language || "English";
+}
+
+export function langCodeOf(record) {
+  return SP_LANG_CODES[languageOf(record)] || "en";
+}
+
+export function scopeLabel(value) {
+  return SP_SCOPES.find((s) => s.value === value)?.label || "";
+}
+
+export function hazardLabel(value) {
+  return SP_HAZARDS.find((h) => h.value === value)?.label || value || "";
+}
+
+export function trafficLabel(value) {
+  return SP_TRAFFIC_VARIANTS.find((t) => t.value === value)?.label || "";
 }
 
 // A sheet written for one school-age band shows that band; sheets that span
@@ -119,15 +177,35 @@ function matchesBand(record, band) {
   return record.age_min <= range.max && record.age_max >= range.min;
 }
 
+// A country filter narrows to sheets specific to that country plus universal
+// sheets (which are useful everywhere). Regional sheets without a country match
+// are hidden, so a visitor filtering for their country sees what applies to them.
+function matchesCountry(record, selected) {
+  if (!selected || !selected.length) return true;
+  if (record?.scope === "universal") return true;
+  const codes = record?.countries || [];
+  if (codes.length) return codes.some((c) => selected.includes(c));
+  return false;
+}
+
 // Empty filter arrays mean "no filter on this dimension".
 export function matchesFilters(record, filters) {
-  const { categories = [], bands = [], formats = [], audiences = [], languages = [] } =
-    filters || {};
+  const {
+    categories = [],
+    bands = [],
+    formats = [],
+    audiences = [],
+    languages = [],
+    countries = [],
+    hazards = [],
+  } = filters || {};
   if (categories.length && !categories.includes(record.category)) return false;
   if (languages.length && !languages.includes(languageOf(record))) return false;
   if (formats.length && !formats.includes(record.format)) return false;
   if (audiences.length && !audiences.includes(record.audience)) return false;
   if (bands.length && !bands.some((band) => matchesBand(record, band))) return false;
+  if (hazards.length && !(record.hazards || []).some((h) => hazards.includes(h))) return false;
+  if (countries.length && !matchesCountry(record, countries)) return false;
   return true;
 }
 
@@ -138,8 +216,24 @@ export function countActiveFilters(filters) {
     (filters.bands?.length || 0) +
     (filters.formats?.length || 0) +
     (filters.audiences?.length || 0) +
-    (filters.languages?.length || 0)
+    (filters.languages?.length || 0) +
+    (filters.countries?.length || 0) +
+    (filters.hazards?.length || 0)
   );
+}
+
+// Unique country codes actually present across a set of records, mapped to
+// {code, label} options for the Country filter. label falls back to the code
+// when no Country record names it (e.g. before the table is seeded).
+export function countryOptionsFrom(items, knownCountries = []) {
+  const set = new Set();
+  for (const it of items || []) {
+    for (const c of it.countries || []) set.add(c);
+  }
+  const byCode = new Map(knownCountries.map((c) => [c.code, c.label]));
+  return Array.from(set)
+    .sort()
+    .map((code) => ({ code, label: byCode.get(code) || code }));
 }
 
 export const PRINT_TIPS = [

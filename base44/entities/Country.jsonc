@@ -1,0 +1,97 @@
+{
+  "name": "Country",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Country display name, e.g. India, United Kingdom."
+    },
+    "iso_code": {
+      "type": "string",
+      "description": "ISO 3166-1 alpha-2 code (IN, US, GB, ...). Unique per country; the safety section uses it as the visitor's chosen country key."
+    },
+    "emergency_general": {
+      "type": "string",
+      "description": "General emergency number (the one to call when unsure). Shown first in the fillable generators."
+    },
+    "emergency_police": {
+      "type": "string"
+    },
+    "emergency_fire": {
+      "type": "string"
+    },
+    "emergency_ambulance": {
+      "type": "string"
+    },
+    "child_helpline": {
+      "type": "string",
+      "description": "Optional national child helpline. Leave empty when none exists; the number is then not shown in the fillable sheets."
+    },
+    "traffic_side": {
+      "type": "string",
+      "enum": [
+        "left",
+        "right"
+      ],
+      "default": "right"
+    },
+    "paper_size": {
+      "type": "string",
+      "enum": [
+        "A4",
+        "Letter"
+      ],
+      "default": "A4"
+    },
+    "hemisphere": {
+      "type": "string",
+      "enum": [
+        "north",
+        "south"
+      ],
+      "default": "north"
+    },
+    "region": {
+      "type": "string",
+      "description": "Broad region label, e.g. South Asia, Europe, Oceania. Used by the region-aware seasonal strip."
+    },
+    "default_languages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Languages commonly spoken, used to pick a default for the safety section. First entry is the default."
+    },
+    "verified_source_url": {
+      "type": "string",
+      "description": "Public URL where the emergency numbers were last verified."
+    },
+    "last_verified_date": {
+      "type": "string",
+      "format": "date",
+      "description": "ISO date the numbers were last checked. The admin dashboard flags countries where this is missing or older than 12 months."
+    }
+  },
+  "required": [
+    "name",
+    "iso_code"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -9,6 +9,7 @@ import SafetyFilters from "@/components/safety/SafetyFilters";
 import SafetyPrintableCard from "@/components/safety/SafetyPrintableCard";
 import WeeklySafetyFree from "@/components/safety/WeeklySafetyFree";
 import SeasonalNowStrip from "@/components/safety/SeasonalNowStrip";
+import SeasonalTipSection from "@/components/safety/SeasonalTipSection";
 import CountrySelector from "@/components/safety/CountrySelector";
 import useCountryContext from "@/hooks/useCountryContext";
 import { SAFETY_FILL_FORMS } from "@/config/safetyFillForms";
@@ -109,6 +110,11 @@ export default function SafetyPrintables() {
           hemisphere={ctx.hemisphere}
           region={ctx.region}
           countryCode={ctx.code}
+        />
+
+        <SeasonalTipSection
+          hemisphere={ctx.hemisphere}
+          region={ctx.region}
         />
 
         {weekly ? (

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getReaderTextStyles, isReducedMotion } from "@/lib/readerStyles";
 import { getSceneTheme, pageThemeName } from "@/lib/readerThemes";
 import { saveProgress } from "@/lib/readerProgress";
@@ -52,6 +53,16 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const flipTimerRef = useRef(null);
   const touchStartRef = useRef(null);
   const navRef = useRef({ next: () => {}, prev: () => {}, play: () => {} });
+  // Auto-hide chrome: the top bar, controls and edge chevrons fade out after
+  // 3s of inactivity and reappear on mouse move, touch or key press. The thin
+  // gold progress line at the viewport top stays visible throughout.
+  const [chromeVisible, setChromeVisible] = useState(true);
+  const inactivityRef = useRef(null);
+  const showChrome = useCallback(() => {
+    setChromeVisible(true);
+    if (inactivityRef.current) clearTimeout(inactivityRef.current);
+    inactivityRef.current = setTimeout(() => setChromeVisible(false), 3000);
+  }, []);
   // Bridges: hooks declared earlier (pages, recordings, preferences) call into
   // callbacks that are only defined further down.
   const restartRef = useRef(() => {});
@@ -220,7 +231,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       flipTimerRef.current = setTimeout(() => {
         setFlip(null);
         flipTimerRef.current = null;
-      }, 620);
+      }, 320);
     }
     pagesApi.pageIndexRef.current = clamped;
     pagesApi.setPageIndex(clamped);
@@ -272,6 +283,30 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   useEffect(() => {
     advanceRef.current = advancePage;
   });
+
+  // Drive the auto-hide chrome: start the inactivity timer on mount, and keep
+  // the chrome pinned visible while a panel or the completion screen is open.
+  useEffect(() => {
+    showChrome();
+    const onActivity = () => showChrome();
+    window.addEventListener("mousemove", onActivity);
+    window.addEventListener("touchstart", onActivity);
+    window.addEventListener("keydown", onActivity);
+    return () => {
+      if (inactivityRef.current) clearTimeout(inactivityRef.current);
+      window.removeEventListener("mousemove", onActivity);
+      window.removeEventListener("touchstart", onActivity);
+      window.removeEventListener("keydown", onActivity);
+    };
+  }, [showChrome]);
+  useEffect(() => {
+    if (showSettings || showCompanion || recs.showStudio || completed || showEndCard) {
+      setChromeVisible(true);
+      if (inactivityRef.current) clearTimeout(inactivityRef.current);
+    } else {
+      showChrome();
+    }
+  }, [showSettings, showCompanion, recs.showStudio, completed, showEndCard, showChrome]);
 
   // Keyboard navigation — ArrowLeft / ArrowRight turn one spread at a time.
   useEffect(() => {
@@ -356,7 +391,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     ? <ReaderPdfPane canvasRef={pdf.canvasRef} loading={pdf.pdfLoading} error={pdf.pdfError} />
     : null;
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="reader-shell min-h-screen flex flex-col relative">
+      {/* Thin gold progress line — always visible, even when chrome is hidden. */}
+      <div className="fixed top-0 left-0 right-0 h-[2px] z-40 bg-[#C9A24B]/15">
+        <div className="h-full bg-[#C9A24B] transition-all duration-300" style={{ width: `${progressPct}%` }} />
+      </div>
       <audio
         ref={audioRef}
         onTimeUpdate={timings.onAudioTime}
@@ -373,13 +412,37 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         totalPages={totalPages}
         progressPct={progressPct}
         onExit={onExit}
+        chromeVisible={chromeVisible}
       />
+
+      {/* Edge page-navigation chevrons — fade with the chrome. */}
+      {!completed && !showEndCard && (
+        <>
+          <button
+            type="button"
+            onClick={handlePrev}
+            disabled={pagesApi.pageIndex <= 0}
+            aria-label="Previous page"
+            className={`reader-chrome fixed left-3 top-1/2 -translate-y-1/2 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full reader-ghost ${chromeVisible ? "" : "reader-chrome-hidden"}`}
+          >
+            <ChevronLeft className="w-6 h-6" strokeWidth={1.5} />
+          </button>
+          <button
+            type="button"
+            onClick={handleNext}
+            aria-label={pagesApi.pageIndex + 1 >= totalPages ? "Finish book" : "Next page"}
+            className={`reader-chrome fixed right-3 top-1/2 -translate-y-1/2 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full reader-ghost ${chromeVisible ? "" : "reader-chrome-hidden"}`}
+          >
+            <ChevronRight className="w-6 h-6" strokeWidth={1.5} />
+          </button>
+        </>
+      )}
 
       {/* Page content */}
       {/* Canvas: the open book sits centred in the viewport, on a warm wash that
           fades into the page background. */}
-      <main className="flex-1 overflow-y-auto bg-gradient-to-b from-amber-50/30 to-stone-100">
-        <div className={completed ? "container-pad mx-auto max-w-4xl py-6" : "min-h-full w-full flex items-center justify-center px-4 py-6"}>
+      <main className="flex-1 overflow-y-auto reader-shell">
+        <div className={completed ? "container-pad mx-auto max-w-4xl py-10 pt-24" : "min-h-full w-full flex items-center justify-center px-4 pt-24 pb-28"}>
           {completed ? (
             <ReaderCompletion
               book={book}
@@ -401,6 +464,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               flip={flip}
               media={pdfMedia}
               theme={sceneTheme}
+              author={book?.author}
               textStyles={textStyles}
               activeSentence={timings.activeSentence}
               activeWord={timings.activeWord}
@@ -417,13 +481,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       {/* Bottom controls */}
       {!completed && !showEndCard && (
         <ReaderFooterBar
-          pageIndex={pagesApi.pageIndex}
-          totalPages={totalPages}
-          onPrev={handlePrev}
-          onNext={handleNext}
+          progressPct={progressPct}
           onOpenSettings={() => setShowSettings(true)}
           onOpenCompanion={() => setShowCompanion(true)}
           showNarrationControls={showNarrationControls}
+          chromeVisible={chromeVisible}
           narration={{
             isPlaying: narration.isPlaying,
             isPaused: narration.isPaused,
@@ -473,6 +535,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       <ReaderSettingsPanel
         open={showSettings}
         onClose={() => setShowSettings(false)}
+        browserVoices={narration.browserVoices}
+        selectedVoiceURI={narration.selectedVoiceURI}
+        onVoiceChange={narration.changeBrowserVoice}
         prefs={{
           voiceName: prefs.narrationVoice,
           speed: prefs.speed,

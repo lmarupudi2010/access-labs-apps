@@ -1,21 +1,26 @@
 import React from "react";
 import { Play, Pause } from "lucide-react";
 
-// The reader's primary narration toggle, sitting in the bottom control bar
-// between the page-turn buttons and the replay control. While the page is being
-// narrated it reads Pause; paused it reads Play; stopped it invites a read.
+// The reader's primary narration toggle: a circular button with a thin antique
+// gold progress ring around it showing reading progress. While the page is
+// being narrated it reads Pause; paused it reads Play; stopped it invites a
+// read. The ring fills clockwise with the page-position progress.
 export default function ReaderPlayButton({
   onClick,
   isPlaying = false,
   isPaused = false,
   loading = false,
+  progressPct = 0,
 }) {
-  const label = isPlaying ? "Pause" : isPaused ? "Play" : "READ TO ME";
   const ariaLabel = isPlaying
     ? "Pause narration"
     : isPaused
       ? "Resume narration"
       : "Read this page to me";
+  const r = 26;
+  const circ = 2 * Math.PI * r;
+  const pct = Math.min(100, Math.max(0, progressPct || 0));
+  const offset = circ * (1 - pct / 100);
 
   return (
     <button
@@ -24,13 +29,32 @@ export default function ReaderPlayButton({
       disabled={loading}
       aria-label={ariaLabel}
       aria-pressed={isPlaying}
-      className="inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl bg-primary text-primary-foreground font-extrabold tracking-wide text-sm md:text-base hover:bg-primary/90 transition-colors soft-shadow disabled:opacity-60 disabled:cursor-not-allowed"
+      className="relative inline-flex items-center justify-center w-14 h-14 rounded-full transition-transform hover:scale-105 disabled:opacity-60 disabled:cursor-not-allowed"
     >
-      {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-      {label}
-      {loading && (
-        <span className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" />
-      )}
+      <svg className="absolute inset-0 -rotate-90" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r={r} fill="none" stroke="rgba(201,162,75,0.18)" strokeWidth="2" />
+        <circle
+          cx="32"
+          cy="32"
+          r={r}
+          fill="none"
+          stroke="#C9A24B"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray={circ}
+          strokeDashoffset={offset}
+          style={{ transition: "stroke-dashoffset 320ms ease" }}
+        />
+      </svg>
+      <span className="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#C9A24B] text-[#141311]">
+        {loading ? (
+          <span className="w-4 h-4 border-2 border-[#141311]/40 border-t-[#141311] rounded-full animate-spin" />
+        ) : isPlaying ? (
+          <Pause className="w-4 h-4" strokeWidth={2} fill="currentColor" />
+        ) : (
+          <Play className="w-4 h-4 ml-0.5" strokeWidth={2} fill="currentColor" />
+        )}
+      </span>
     </button>
   );
 }

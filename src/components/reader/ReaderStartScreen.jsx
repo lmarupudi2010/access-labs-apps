@@ -2,48 +2,49 @@ import React from "react";
 import { BookOpen, Headphones, Eye } from "lucide-react";
 import { Image } from "@/components/ui/image";
 
-// Start/cover screen shown before reading begins. Offers two mode buttons:
-// "READ TO ME" (narrated page by page) and "Read by Myself" (self-read,
-// narration off until the reader asks for it).
+// Start/cover screen shown before reading begins, on the same deep charcoal
+// stage as the reader. Offers two mode buttons: "Read to Me" (narrated page by
+// page) and "Read by Myself" (self-read, narration off until the reader asks).
 export default function ReaderStartScreen({ book, pageCount, onModeSelect }) {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-8">
+    <div className="reader-shell min-h-screen flex flex-col items-center justify-center px-4 py-10">
       <div className="max-w-md w-full">
-        <div className="rounded-2xl overflow-hidden bg-muted soft-shadow-lg aspect-[4/3] flex items-center justify-center mb-6">
+        <div className="reader-paper reader-paper-grain overflow-hidden aspect-[4/3] flex items-center justify-center mb-8 p-3">
           {book?.coverImageUrl ? (
-            <Image src={book.coverImageUrl} alt={book.title} className="w-full h-full" fittingType="fit" />
+            <Image src={book.coverImageUrl} alt={book.title} className="w-full h-full rounded" fittingType="fit" />
           ) : (
-            <BookOpen className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />
+            <BookOpen className="w-16 h-16 text-[#6B5E4A]/30" strokeWidth={1.5} />
           )}
         </div>
 
-        <h1 className="text-2xl md:text-3xl font-extrabold text-foreground text-center">
+        <h1
+          className="reader-display text-3xl md:text-4xl font-medium text-[#F7F2E9] text-center"
+          style={{ letterSpacing: "-0.01em" }}
+        >
           {book?.title}
         </h1>
         {book?.author && (
-          <p className="text-muted-foreground text-center mt-1">by {book.author}</p>
+          <p className="reader-meta text-[#C9A24B]/80 text-center mt-3">by {book.author}</p>
         )}
 
-        <div className="mt-8 space-y-3">
+        <div className="mt-10 space-y-3">
           <button
             type="button"
             onClick={() => onModeSelect("readToMe")}
-            className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-primary text-primary-foreground font-bold text-lg hover:bg-primary/90 transition-colors soft-shadow"
+            className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-full bg-[#C9A24B] text-[#141311] font-semibold text-base hover:bg-[#D4B05E] transition-colors"
           >
-            <Headphones className="w-6 h-6" /> READ TO ME
+            <Headphones className="w-5 h-5" strokeWidth={1.5} /> Read to Me
           </button>
           <button
             type="button"
             onClick={() => onModeSelect("readByMyself")}
-            className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-xl bg-muted text-foreground font-bold text-lg hover:bg-muted/70 transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-full border border-[#E9E4D8]/20 text-[#E9E4D8] font-semibold text-base hover:bg-white/5 transition-colors"
           >
-            <Eye className="w-6 h-6" /> Read by Myself
+            <Eye className="w-5 h-5" strokeWidth={1.5} /> Read by Myself
           </button>
         </div>
 
-        <p className="mt-6 text-sm text-muted-foreground text-center">
-          {pageCount || 0} pages
-        </p>
+        <p className="reader-meta text-[#E9E4D8]/40 text-center mt-8">{pageCount || 0} pages</p>
       </div>
     </div>
   );

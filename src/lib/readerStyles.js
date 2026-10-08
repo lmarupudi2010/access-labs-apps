@@ -41,7 +41,12 @@ export function getReaderTextStyles(prefs = {}) {
     style.letterSpacing = "0.08em";
     style.wordSpacing = "0.12em";
     style.fontFamily = "'Lexend', 'Inter', sans-serif";
+  } else {
+    style.fontFamily = "'Source Serif 4', Georgia, serif";
   }
+  style.maxWidth = "65ch";
+  style.marginLeft = "auto";
+  style.marginRight = "auto";
   return { className, style };
 }
 

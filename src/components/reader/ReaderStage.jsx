@@ -2,8 +2,10 @@ import React from "react";
 import SpreadPage from "@/components/reader/SpreadPage";
 
 // One spread of the page-by-page reader: the incoming spread plus, while a
-// turn is animating, the outgoing one rotating away above it. Pages without
-// their own art render text-only (SpreadPage handles that).
+// turn is animating, the outgoing one cross-fading away above it. Pages
+// without their own art render text-only (SpreadPage handles that). The page
+// number now sits on the page itself, so the old circle under the spread is
+// gone.
 export default function ReaderStage({
   page,
   pageIndex,
@@ -12,6 +14,7 @@ export default function ReaderStage({
   media,
   theme,
   textStyles,
+  author,
   activeSentence,
   activeWord,
   onWordClick,
@@ -34,6 +37,7 @@ export default function ReaderStage({
             pageIndex={pageIndex}
             media={media}
             textStyles={textStyles}
+            author={author}
             activeSentence={activeSentence}
             activeWord={activeWord}
             onWordClick={onWordClick}
@@ -41,7 +45,7 @@ export default function ReaderStage({
             notice={notice}
           />
         </div>
-        {/* Outgoing spread, rotating away above the incoming one. */}
+        {/* Outgoing spread, cross-fading away above the incoming one. */}
         {outgoingPage && flip && (
           <div
             key={`out-${flip.from}`}
@@ -52,25 +56,10 @@ export default function ReaderStage({
               page={outgoingPage}
               pageIndex={flip.from}
               textStyles={textStyles}
+              author={author}
             />
           </div>
         )}
-      </div>
-      <div className="flex justify-center pt-8">
-        <div
-          className="flex items-center justify-center font-semibold"
-          style={{
-            width: "36px",
-            height: "36px",
-            border: `2px solid ${theme.border}`,
-            borderRadius: "50%",
-            fontSize: "14px",
-            color: theme.accent,
-            background: "rgba(255, 255, 255, 0.7)",
-          }}
-        >
-          {pageIndex + 1}
-        </div>
       </div>
     </div>
   );

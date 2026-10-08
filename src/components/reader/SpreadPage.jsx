@@ -2,12 +2,14 @@ import React from "react";
 import { BookOpen } from "lucide-react";
 import { Image } from "@/components/ui/image";
 
-// One two-page spread for the Read-to-Me reader — the same layout the art-book
-// flip engine uses: the page's illustration on the left, that same page's story
-// text on the right, collapsing to a single column on small screens.
+// One two-page spread for the Read-to-Me reader — the page's illustration on
+// the left, that same page's story text on the right, collapsing to a single
+// column on small screens. The page is the brightest thing on screen: a warm
+// cream paper with a faint grain, hairline border and soft multi-layer shadow.
 //
 // The text is always taken from the structured page records (BookPage text or
-// the story blob), never read out of the picture.
+// the story blob), never read out of the picture. Author sits in small caps at
+// the bottom-left of the spread, the page number at the bottom-right.
 //
 // If the page has no illustration of its own, the text is centred full-width
 // instead of being paired with a mismatched image (e.g. the book cover).
@@ -16,6 +18,7 @@ function SpreadPage({
   pageIndex = 0,
   media = null,
   textStyles,
+  author,
   activeSentence = -1,
   activeWord = -1,
   onWordClick = null,
@@ -66,47 +69,54 @@ function SpreadPage({
     );
   });
 
-  // The open book: one card, with the illustration half and the story-paper half
-  // side by side on wide screens. A page with no art of its own is the story paper
-  // alone. On phones the halves stack, the picture taking the upper share.
   const bookGrid = hasLeftPage
-    ? "grid-cols-1 grid-rows-[38%_62%] md:grid-cols-2 md:grid-rows-1"
+    ? "grid-cols-1 grid-rows-[40%_60%] md:grid-cols-2 md:grid-rows-1"
     : "grid-cols-1 grid-rows-1";
 
   return (
     <div
-      className={`spread ${hasLeftPage ? "" : "no-pic"} ${bookGrid} grid max-w-5xl w-full mx-auto h-[70vh] min-h-[500px] max-h-[700px] bg-amber-50/40 rounded-3xl shadow-2xl border border-stone-200/60 overflow-hidden`}
+      className={`spread ${hasLeftPage ? "" : "no-pic"} ${bookGrid} grid max-w-5xl w-full mx-auto h-[70vh] min-h-[500px] max-h-[700px] reader-paper reader-paper-grain overflow-hidden`}
     >
       {hasLeftPage && (
-        <div className="relative h-full w-full bg-[#F5F2EB] flex items-center justify-center p-4 md:p-6 overflow-hidden">
+        <div className="relative h-full w-full bg-[#F2EDE2] flex items-center justify-center p-4 md:p-6 overflow-hidden">
           {media || (
             <Image
               src={illustration}
               alt={`Illustration for page ${pageIndex + 1}`}
-              className="w-full h-full object-contain object-center rounded-xl transition-all duration-300"
+              className="w-full h-full object-contain object-center rounded-lg"
               fittingType="fit"
             />
           )}
+          {author && (
+            <span className="reader-meta absolute bottom-3 left-4 text-[#6B5E4A]/70">
+              {author}
+            </span>
+          )}
         </div>
       )}
-      {/* Story paper. Only this column scrolls when the page's text is long, so the
-          illustration never resizes to make room for it. The fold between the two
-          pages is the inset shadow down this column's spine edge. */}
+      {/* Story paper. Only this column scrolls when the page's text is long, so
+          the illustration never resizes to make room for it. */}
       <div
-        className={`rs-paper txt h-full p-8 md:p-12 flex flex-col justify-center overflow-y-auto custom-scrollbar bg-[#FFFDF9] ${
-          hasLeftPage
-            ? "md:border-l md:border-stone-200/80 md:shadow-[inset_12px_0_15px_-10px_rgba(0,0,0,0.06)]"
-            : ""
+        className={`rs-paper txt relative h-full flex flex-col ${
+          hasLeftPage ? "md:border-l md:border-[#00000010]" : ""
         }`}
       >
-        <div className={`${textStyles.className} my-auto w-full`} style={textStyles.style}>
-          {renderedParagraphs}
-          {renderedParagraphs.length === 0 && (
-            <div className="flex items-center justify-center py-10 text-muted-foreground/40">
-              <BookOpen className="w-6 h-6" />
-            </div>
-          )}
-          {notice}
+        <div className="flex-1 overflow-y-auto custom-scrollbar px-10 md:px-16 pt-10 md:pt-14 pb-4">
+          <div className={`${textStyles.className} w-full`} style={textStyles.style}>
+            {renderedParagraphs}
+            {renderedParagraphs.length === 0 && (
+              <div className="flex items-center justify-center py-10 text-[#6B5E4A]/30">
+                <BookOpen className="w-6 h-6" strokeWidth={1.5} />
+              </div>
+            )}
+            {notice}
+          </div>
+        </div>
+        <div className="shrink-0 px-10 md:px-16 pb-5 pt-1 flex items-center justify-between">
+          <span className="reader-meta text-[#6B5E4A]/70">
+            {!hasLeftPage && author ? author : ""}
+          </span>
+          <span className="reader-meta text-[#6B5E4A]/70">Page {pageIndex + 1}</span>
         </div>
       </div>
     </div>

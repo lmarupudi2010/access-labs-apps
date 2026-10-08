@@ -2,29 +2,38 @@ import React from "react";
 import { X } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 
-// Sticky reader header: exit, book title/author, page position, progress bar.
-export default function ReaderTopBar({ book, pageIndex, totalPages, progressPct, onExit }) {
+// Minimal transparent reader header that fades out with the chrome. The
+// progress indicator is the thin gold line pinned to the viewport top in
+// PageReader; this bar carries only the close button, the book title/author,
+// and the page position in small caps.
+export default function ReaderTopBar({ book, pageIndex, totalPages, progressPct, onExit, chromeVisible }) {
   return (
-    <header className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
-      <div className="container-pad mx-auto max-w-4xl flex items-center gap-3 py-3">
+    <header
+      className={`reader-chrome fixed top-0 inset-x-0 z-30 ${chromeVisible ? "" : "reader-chrome-hidden"}`}
+    >
+      <div className="mx-auto max-w-5xl flex items-center gap-4 px-6 py-4">
         <button
           type="button"
           onClick={onExit}
           aria-label="Exit reader"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
+          className="reader-ghost inline-flex items-center justify-center w-9 h-9 rounded-full"
         >
-          <X className="w-5 h-5" /> Exit
+          <X className="w-4 h-4" strokeWidth={1.5} />
         </button>
-        <div className="min-w-0 flex-1 text-center px-2">
-          <h1 className="font-extrabold text-foreground truncate text-base md:text-lg">{book?.title}</h1>
-          {hasText(book?.author) && <p className="text-xs text-muted-foreground truncate">by {book.author}</p>}
+        <div className="min-w-0 flex-1 text-center">
+          <h1
+            className="reader-display text-[15px] md:text-base font-medium text-[#F7F2E9] truncate"
+            style={{ letterSpacing: "0.01em" }}
+          >
+            {book?.title}
+          </h1>
+          {hasText(book?.author) && (
+            <p className="reader-meta text-[#C9A24B]/80 mt-1">{book.author}</p>
+          )}
         </div>
-        <div className="w-16 text-right text-xs font-semibold text-muted-foreground">
-          {pageIndex + 1} / {totalPages}
+        <div className="reader-meta text-[#E9E4D8]/70 w-28 text-right">
+          Page {pageIndex + 1} of {totalPages}
         </div>
-      </div>
-      <div className="h-1 w-full bg-muted">
-        <div className="h-full bg-accent transition-all duration-300" style={{ width: `${progressPct}%` }} />
       </div>
     </header>
   );

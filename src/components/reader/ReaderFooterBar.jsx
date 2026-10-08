@@ -1,65 +1,52 @@
 import React from "react";
-import { ChevronLeft, ChevronRight, Settings, Sparkles } from "lucide-react";
+import { Settings, Sparkles } from "lucide-react";
 import ReaderNarrationControls from "@/components/reader/ReaderNarrationControls";
 import ReaderPlayButton from "@/components/reader/ReaderPlayButton";
 
-// Sticky reader footer: the primary narration toggle and the page turn, plus the
-// rest of the narration controls while narration is relevant (Read-to-Me mode or
-// playing), the companion and the reader settings.
+// Minimal floating glass control bar centered at the bottom. Page navigation
+// lives on the viewport edge chevrons (PageReader); this bar holds the primary
+// narration toggle (with its gold progress ring) and the secondary narration
+// controls, plus the companion and settings entry points. Voice and speed
+// settings live in the slide-over panel, not here.
 export default function ReaderFooterBar({
-  pageIndex,
-  totalPages,
-  onPrev,
-  onNext,
+  progressPct,
   onOpenSettings,
   onOpenCompanion,
   showNarrationControls,
   narration,
+  chromeVisible,
 }) {
   return (
-    <footer className="sticky bottom-0 z-30 bg-background/95 backdrop-blur border-t border-border">
-      <div className="container-pad mx-auto max-w-4xl py-3 flex flex-wrap items-center justify-center gap-2 md:gap-3">
+    <footer
+      className={`reader-chrome fixed bottom-0 inset-x-0 z-30 flex justify-center pb-5 md:pb-7 ${
+        chromeVisible ? "" : "reader-chrome-hidden"
+      }`}
+    >
+      <div className="reader-floatbar flex items-center gap-1.5 rounded-full px-2.5 py-2">
         <button
           type="button"
-          onClick={onPrev}
-          disabled={pageIndex <= 0}
-          aria-label="Previous page"
-          className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          onClick={onOpenCompanion}
+          aria-label="Read-along companion"
+          className="reader-ghost w-10 h-10 rounded-full inline-flex items-center justify-center"
         >
-          <ChevronLeft className="w-6 h-6" />
+          <Sparkles className="w-5 h-5" strokeWidth={1.5} />
         </button>
-        <button
-          type="button"
-          onClick={onNext}
-          aria-label={pageIndex + 1 >= totalPages ? "Finish book" : "Next page"}
-          className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors"
-        >
-          <ChevronRight className="w-6 h-6" />
-        </button>
-        {/* Primary narration toggle — between the page-turn buttons and the
-            replay/stop group, so play and pause are always within reach. */}
+        {showNarrationControls && <ReaderNarrationControls {...narration} />}
         <ReaderPlayButton
           onClick={narration.onPlayPause}
           isPlaying={narration.isPlaying}
           isPaused={narration.isPaused}
           loading={narration.narrationLoading}
+          progressPct={progressPct}
         />
-        {showNarrationControls && <ReaderNarrationControls {...narration} />}
-        <button
-          type="button"
-          onClick={onOpenCompanion}
-          aria-label="Read-along companion"
-          className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-accent/20 text-accent-foreground hover:bg-accent/30 transition-colors"
-        >
-          <Sparkles className="w-5 h-5" />
-        </button>
+        <span className="w-px h-6 bg-[#E9E4D8]/15 mx-0.5" />
         <button
           type="button"
           onClick={onOpenSettings}
           aria-label="Reader settings"
-          className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-muted text-foreground hover:bg-muted/70 transition-colors"
+          className="reader-ghost w-10 h-10 rounded-full inline-flex items-center justify-center"
         >
-          <Settings className="w-5 h-5" />
+          <Settings className="w-5 h-5" strokeWidth={1.5} />
         </button>
       </div>
     </footer>

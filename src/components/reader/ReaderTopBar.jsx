@@ -22,16 +22,16 @@ export default function ReaderTopBar({ book, pageIndex, totalPages, progressPct,
         </button>
         <div className="min-w-0 flex-1 text-center">
           <h1
-            className="reader-display text-[15px] md:text-base font-medium text-[#F7F2E9] truncate"
+            className="reader-display text-[15px] md:text-base font-medium text-[#1C2B2B] truncate"
             style={{ letterSpacing: "0.01em" }}
           >
             {book?.title}
           </h1>
           {hasText(book?.author) && (
-            <p className="reader-meta text-[#C9A24B]/80 mt-1">{book.author}</p>
+            <p className="reader-meta text-[#A8842F] mt-1">{book.author}</p>
           )}
         </div>
-        <div className="reader-meta text-[#E9E4D8]/70 w-28 text-right">
+        <div className="reader-meta text-[#5C6B6A] w-28 text-right">
           Page {pageIndex + 1} of {totalPages}
         </div>
       </div>

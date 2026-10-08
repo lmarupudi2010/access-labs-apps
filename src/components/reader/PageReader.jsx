@@ -393,8 +393,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   return (
     <div className="reader-shell min-h-screen flex flex-col relative">
       {/* Thin gold progress line — always visible, even when chrome is hidden. */}
-      <div className="fixed top-0 left-0 right-0 h-[2px] z-40 bg-[#C9A24B]/15">
-        <div className="h-full bg-[#C9A24B] transition-all duration-300" style={{ width: `${progressPct}%` }} />
+      <div className="fixed top-0 left-0 right-0 h-[2px] z-40 bg-[#B08A3E]/15">
+        <div className="h-full bg-[#B08A3E] transition-all duration-300" style={{ width: `${progressPct}%` }} />
       </div>
       <audio
         ref={audioRef}

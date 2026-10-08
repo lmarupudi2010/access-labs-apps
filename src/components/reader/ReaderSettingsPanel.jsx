@@ -10,7 +10,7 @@ const SPEEDS = [
   { key: "fast", label: "Fast" },
 ];
 
-// Refined slide-over settings panel for the reader, in the dark premium theme.
+// Refined slide-over settings panel for the reader, in the warm light theme.
 // Receives current prefs and fires onChange for each setting change so the
 // parent can persist + apply them. Voice and speed live here (not in the
 // floating control bar); the browser-voice picker is included when the browser
@@ -30,11 +30,11 @@ export default function ReaderSettingsPanel({
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-sm bg-[#1C1A17] border-l border-[#C9A24B]/20 shadow-2xl overflow-y-auto">
-        <div className="sticky top-0 bg-[#1C1A17]/95 backdrop-blur border-b border-[#C9A24B]/15 px-6 py-5 flex items-center justify-between">
-          <h2 className="reader-display text-lg font-medium text-[#F7F2E9] flex items-center gap-2">
-            <Type className="w-4 h-4 text-[#C9A24B]" strokeWidth={1.5} /> Settings
+      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full max-w-sm bg-[#FFFBF3] border-l border-[#E5E3DC] shadow-2xl overflow-y-auto">
+        <div className="sticky top-0 bg-[#FFFBF3]/95 backdrop-blur border-b border-[#E5E3DC] px-6 py-5 flex items-center justify-between">
+          <h2 className="reader-display text-lg font-medium text-[#1C2B2B] flex items-center gap-2">
+            <Type className="w-4 h-4 text-[#A8842F]" strokeWidth={1.5} /> Settings
           </h2>
           <button
             onClick={onClose}
@@ -52,10 +52,10 @@ export default function ReaderSettingsPanel({
               <select
                 value={prefs.voiceName || "honey"}
                 onChange={(e) => set("voiceName", e.target.value)}
-                className="w-full h-10 rounded-lg bg-white/5 border border-[#C9A24B]/20 text-[#E9E4D8] px-3 text-sm focus:outline-none focus:border-[#C9A24B]/50"
+                className="w-full h-10 rounded-lg bg-white/60 border border-[#E5E3DC] text-[#1C2B2B] px-3 text-sm focus:outline-none focus:border-[#A8842F]/60"
               >
                 {VOICES.map((v) => (
-                  <option key={v.key} value={v.key} className="bg-[#1C1A17]">
+                  <option key={v.key} value={v.key} className="bg-[#FFFBF3]">
                     {v.label}
                   </option>
                 ))}
@@ -67,10 +67,10 @@ export default function ReaderSettingsPanel({
                   value={selectedVoiceURI || ""}
                   onChange={(e) => onVoiceChange && onVoiceChange(e.target.value)}
                   aria-label="Browser narration voice"
-                  className="w-full h-10 rounded-lg bg-white/5 border border-[#C9A24B]/20 text-[#E9E4D8] px-3 text-sm focus:outline-none focus:border-[#C9A24B]/50"
+                  className="w-full h-10 rounded-lg bg-white/60 border border-[#E5E3DC] text-[#1C2B2B] px-3 text-sm focus:outline-none focus:border-[#A8842F]/60"
                 >
                   {browserVoices.map((v) => (
-                    <option key={v.voiceURI} value={v.voiceURI} className="bg-[#1C1A17]">
+                    <option key={v.voiceURI} value={v.voiceURI} className="bg-[#FFFBF3]">
                       {v.name}
                     </option>
                   ))}
@@ -78,13 +78,13 @@ export default function ReaderSettingsPanel({
               </Field>
             )}
             <Field label="Narration language">
-              <div className="max-h-52 overflow-y-auto rounded-lg border border-[#C9A24B]/20 bg-white/5 p-1">
+              <div className="max-h-52 overflow-y-auto rounded-lg border border-[#E5E3DC] bg-white/40 p-1">
                 <button
                   onClick={() => set("language", "en")}
                   className={`w-full text-left px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                     (prefs.language || "en") === "en"
-                      ? "bg-[#C9A24B] text-[#141311]"
-                      : "text-[#E9E4D8] hover:bg-white/5"
+                      ? "bg-[#A8842F] text-white"
+                      : "text-[#1C2B2B] hover:bg-[#1C2B2B]/5"
                   }`}
                 >
                   English
@@ -95,8 +95,8 @@ export default function ReaderSettingsPanel({
                     onClick={() => set("language", l.code)}
                     className={`w-full text-left px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                       prefs.language === l.code
-                        ? "bg-[#C9A24B] text-[#141311]"
-                        : "text-[#E9E4D8] hover:bg-white/5"
+                        ? "bg-[#A8842F] text-white"
+                        : "text-[#1C2B2B] hover:bg-[#1C2B2B]/5"
                     }`}
                   >
                     {l.nativeName}
@@ -104,7 +104,7 @@ export default function ReaderSettingsPanel({
                 ))}
               </div>
               {(availableLanguages || []).length > 0 && (
-                <p className="mt-1.5 text-xs text-[#E9E4D8]/40 italic">
+                <p className="mt-1.5 text-xs text-[#5C6B6A] italic">
                   AI pilot translation — replace with professional translation
                 </p>
               )}
@@ -164,8 +164,8 @@ export default function ReaderSettingsPanel({
                     onClick={() => set("backgroundTint", key)}
                     className={`w-9 h-9 rounded-lg border-2 transition-all ${
                       (prefs.backgroundTint || "none") === key
-                        ? "border-[#C9A24B] scale-105"
-                        : "border-[#C9A24B]/20"
+                        ? "border-[#A8842F] scale-105"
+                        : "border-[#E5E3DC]"
                     }`}
                     style={v.color ? { backgroundColor: v.color } : { backgroundColor: "transparent" }}
                     title={v.label}
@@ -190,7 +190,7 @@ export default function ReaderSettingsPanel({
 function Section({ title, icon: Icon, children }) {
   return (
     <div>
-      <h3 className="reader-meta text-[#C9A24B] mb-4 flex items-center gap-1.5">
+      <h3 className="reader-meta text-[#A8842F] mb-4 flex items-center gap-1.5">
         <Icon className="w-3.5 h-3.5" strokeWidth={1.5} /> {title}
       </h3>
       <div className="space-y-4">{children}</div>
@@ -201,7 +201,7 @@ function Section({ title, icon: Icon, children }) {
 function Field({ label, children }) {
   return (
     <label className="block">
-      <span className="block text-sm font-medium text-[#E9E4D8]/80 mb-2">{label}</span>
+      <span className="block text-sm font-medium text-[#1C2B2B]/80 mb-2">{label}</span>
       {children}
     </label>
   );
@@ -214,11 +214,11 @@ function Toggle({ label, description, checked, onChange }) {
       className="w-full flex items-center justify-between text-left py-1"
     >
       <span>
-        <span className="block text-sm font-medium text-[#E9E4D8]">{label}</span>
-        {description && <span className="block text-xs text-[#E9E4D8]/40">{description}</span>}
+        <span className="block text-sm font-medium text-[#1C2B2B]">{label}</span>
+        {description && <span className="block text-xs text-[#5C6B6A]">{description}</span>}
       </span>
-      <span className={`relative w-11 h-6 rounded-full transition-colors ${checked ? "bg-[#C9A24B]" : "bg-white/10"}`}>
-        <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-[#1C1A17] shadow transition-all ${checked ? "left-5" : "left-0.5"}`} />
+      <span className={`relative w-11 h-6 rounded-full transition-colors ${checked ? "bg-[#A8842F]" : "bg-[#1C2B2B]/10"}`}>
+        <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${checked ? "left-5" : "left-0.5"}`} />
       </span>
     </button>
   );
@@ -226,13 +226,13 @@ function Toggle({ label, description, checked, onChange }) {
 
 function Segmented({ value, options, onChange }) {
   return (
-    <div className="flex gap-1 p-1 rounded-lg bg-white/5">
+    <div className="flex gap-1 p-1 rounded-lg bg-[#1C2B2B]/5">
       {options.map((o) => (
         <button
           key={o.key}
           onClick={() => onChange(o.key)}
           className={`flex-1 py-1.5 px-2 rounded-md text-sm font-medium transition-colors ${
-            value === o.key ? "bg-[#C9A24B] text-[#141311]" : "text-[#E9E4D8]/70 hover:text-[#E9E4D8]"
+            value === o.key ? "bg-[#A8842F] text-white" : "text-[#1C2B2B]/70 hover:text-[#1C2B2B]"
           }`}
         >
           {o.label}

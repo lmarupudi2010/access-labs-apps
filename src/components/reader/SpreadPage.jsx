@@ -88,7 +88,7 @@ function SpreadPage({
             />
           )}
           {author && (
-            <span className="reader-meta absolute bottom-3 left-4 text-[#6B5E4A]/70">
+            <span className="reader-meta absolute bottom-3 left-4 text-[#5C6B6A]">
               {author}
             </span>
           )}
@@ -105,7 +105,7 @@ function SpreadPage({
           <div className={`${textStyles.className} w-full`} style={textStyles.style}>
             {renderedParagraphs}
             {renderedParagraphs.length === 0 && (
-              <div className="flex items-center justify-center py-10 text-[#6B5E4A]/30">
+              <div className="flex items-center justify-center py-10 text-[#5C6B6A]/40">
                 <BookOpen className="w-6 h-6" strokeWidth={1.5} />
               </div>
             )}
@@ -113,10 +113,10 @@ function SpreadPage({
           </div>
         </div>
         <div className="shrink-0 px-10 md:px-16 pb-5 pt-1 flex items-center justify-between">
-          <span className="reader-meta text-[#6B5E4A]/70">
+          <span className="reader-meta text-[#5C6B6A]">
             {!hasLeftPage && author ? author : ""}
           </span>
-          <span className="reader-meta text-[#6B5E4A]/70">Page {pageIndex + 1}</span>
+          <span className="reader-meta text-[#5C6B6A]">Page {pageIndex + 1}</span>
         </div>
       </div>
     </div>

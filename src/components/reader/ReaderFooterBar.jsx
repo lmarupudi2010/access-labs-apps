@@ -39,7 +39,7 @@ export default function ReaderFooterBar({
           loading={narration.narrationLoading}
           progressPct={progressPct}
         />
-        <span className="w-px h-6 bg-[#E9E4D8]/15 mx-0.5" />
+        <span className="w-px h-6 bg-[#1C2B2B]/15 mx-0.5" />
         <button
           type="button"
           onClick={onOpenSettings}

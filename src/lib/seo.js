@@ -59,17 +59,19 @@ function absolute(pathOrUrl) {
   return `${SITE_URL}${canonicalPath(pathOrUrl)}`;
 }
 
-// Public canonical URL for a path. Exported for pages that emit their own
-// indexable links (e.g. hreflang alternates) so they never leak the platform
-// host.
+// Public canonical URL for a page. Always the hard-coded origin + a normalised
+// pathname: an absolute URL passed in (even one on a *.base44.app host) is
+// reduced to its pathname, so no caller can put the platform host in a
+// canonical / og:url / hreflang tag. Exported for pages that emit their own
+// indexable links.
 export function canonicalUrl(pathOrUrl) {
-  return absolute(pathOrUrl);
+  return `${SITE_URL}${canonicalPath(pathOrUrl)}`;
 }
 
 export function applySeo({ title, description, image, path, type = "website", jsonLd } = {}) {
   if (typeof document === "undefined") return;
   const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
-  const url = absolute(path || window.location.pathname);
+  const url = canonicalUrl(path || window.location.pathname);
   const desc = (description || "").slice(0, 300);
   const img = absolute(image) || DEFAULT_IMAGE;
 

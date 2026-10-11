@@ -7,4 +7,4 @@ Disallow: /Dashboard
 Disallow: /read-along/
 Disallow: /ReadyBooks/
 
-Sitemap: https://safe-haven-labs.base44.app/functions/sitemap
+Sitemap: https://accesslabsapps.com/sitemap.xml

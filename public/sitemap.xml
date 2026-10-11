@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Canonical sitemap entry point. Points crawlers at the dynamic sitemap
+     served by the /functions/sitemap backend function, which emits every
+     public URL on https://accesslabsapps.com. -->
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>https://accesslabsapps.com/functions/sitemap</loc>
+  </sitemap>
+</sitemapindex>

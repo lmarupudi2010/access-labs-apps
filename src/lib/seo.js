@@ -3,6 +3,10 @@
 // runtime — one place that both the book/series/printable/guide pages use.
 
 const SITE_NAME = "Access Labs Apps";
+// Canonical public origin — hard-coded so canonical / og:url never emit the
+// platform host (e.g. safe-haven-labs.base44.app) when the site is reached
+// through it. Never derive this from window.location.origin.
+const SITE_URL = "https://accesslabsapps.com";
 const DEFAULT_IMAGE =
   "https://static.wixstatic.com/media/12d367_4f26ccd17f8f4e3a8958306ea08c2332~mv2.png";
 
@@ -29,10 +33,37 @@ function upsertLink(rel, href) {
   el.setAttribute("href", href);
 }
 
+// Normalise a path: drop query strings and hashes, collapse trailing-slash
+// duplicates, keep the leading slash. Root stays "/".
+function canonicalPath(pathOrUrl) {
+  let p = String(pathOrUrl || "/");
+  if (/^https?:\/\//i.test(p)) {
+    try {
+      p = new URL(p).pathname;
+    } catch {
+      p = "/";
+    }
+  }
+  p = p.split("#")[0].split("?")[0];
+  if (!p.startsWith("/")) p = `/${p}`;
+  if (p.length > 1) p = p.replace(/\/+$/, "");
+  return p || "/";
+}
+
+// Build a canonical absolute URL on the public domain. External absolute URLs
+// (CDN images) pass through untouched; relative paths are normalised then
+// prefixed with the hard-coded origin.
 function absolute(pathOrUrl) {
   if (!pathOrUrl) return "";
   if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
-  return `${window.location.origin}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
+  return `${SITE_URL}${canonicalPath(pathOrUrl)}`;
+}
+
+// Public canonical URL for a path. Exported for pages that emit their own
+// indexable links (e.g. hreflang alternates) so they never leak the platform
+// host.
+export function canonicalUrl(pathOrUrl) {
+  return absolute(pathOrUrl);
 }
 
 export function applySeo({ title, description, image, path, type = "website", jsonLd } = {}) {

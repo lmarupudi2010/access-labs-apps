@@ -3,8 +3,9 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 // Public XML sitemap: static pages plus every published book, series,
 // printable, guide and safety printable. Safety printables get per-language
 // hreflang alternates (xhtml:link) so each language version is indexed.
-// Served from /functions/sitemap and referenced by robots.txt. Uses the
-// requesting origin so it always matches the live domain.
+// Served from /functions/sitemap (aliased by /sitemap.xml) and referenced by
+// robots.txt. The canonical origin is hard-coded so every <loc> is on the
+// public domain no matter which host reaches the function.
 function escapeXml(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -28,24 +29,10 @@ const SP_LANG_CODES: Record<string, string> = {
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    // The function is reached through an internal dispatcher host, so the
-    // public site origin comes from the calling page (Origin/Referer) and only
-    // falls back to the published app domain.
-    const PUBLISHED_ORIGIN = "https://safe-haven-labs.base44.app";
-    let origin = "";
-    for (const candidate of [req.headers.get("origin"), req.headers.get("referer")]) {
-      if (!candidate) continue;
-      try {
-        origin = new URL(candidate).origin;
-        break;
-      } catch {
-        /* ignore unparseable header */
-      }
-    }
-    if (!origin) {
-      const host = req.headers.get("host") || "";
-      origin = host && !/dispatcher|workers\.dev/i.test(host) ? `https://${host}` : PUBLISHED_ORIGIN;
-    }
+    // Canonical public origin — hard-coded so every <loc> (and hreflang href)
+    // is on the real domain, never the platform host the function was reached
+    // through.
+    const origin = "https://accesslabsapps.com";
     const today = new Date().toISOString().slice(0, 10);
 
     const [books, printables, guides, series, safetyPrintables] = await Promise.all([

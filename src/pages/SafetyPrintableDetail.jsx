@@ -12,7 +12,7 @@ import ReviewSection from "@/components/reviews/ReviewSection";
 import useCountryContext from "@/hooks/useCountryContext";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { resolveSlots, fillTemplate, buildFooter } from "@/lib/safetyTemplate";
-import { applySeo } from "@/lib/seo";
+import { applySeo, canonicalUrl } from "@/lib/seo";
 import {
   PRINT_TIPS,
   SP_MODES,
@@ -38,8 +38,8 @@ import {
 function applyHreflang(path, langCode) {
   if (typeof document === "undefined") return;
   document.head.querySelectorAll("link[data-safety-hreflang]").forEach((el) => el.remove());
-  const origin = window.location.origin;
-  const add = (hreflang, href) => {
+  const href = canonicalUrl(path);
+  const add = (hreflang) => {
     const el = document.createElement("link");
     el.setAttribute("rel", "alternate");
     el.setAttribute("hreflang", hreflang);
@@ -47,8 +47,8 @@ function applyHreflang(path, langCode) {
     el.setAttribute("data-safety-hreflang", "1");
     document.head.appendChild(el);
   };
-  add(langCode, `${origin}${path}`);
-  add("x-default", `${origin}${path}`);
+  add(langCode);
+  add("x-default");
 }
 
 // Public page for one safety printable: large preview, paper and colour toggles,

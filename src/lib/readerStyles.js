@@ -8,10 +8,16 @@ export const FONT_SIZES = {
   xlarge: { className: "text-3xl md:text-4xl", label: "Extra Large" },
 };
 
+// Line spacing is a unitless inline line-height, applied in getReaderTextStyles
+// below — deliberately not a Tailwind leading-* class. Every font-size utility
+// (text-2xl …) carries its own line-height, and the two rules collide: whichever
+// comes later in the generated stylesheet wins, which pinned both "Compact" and
+// "Relaxed" to the font-size default and made the setting look dead. An inline
+// value beats both, and a unitless one scales with whatever text size is chosen.
 export const LINE_SPACINGS = {
-  compact: { className: "leading-snug", label: "Compact" },
-  normal: { className: "leading-relaxed", label: "Normal" },
-  relaxed: { className: "leading-loose", label: "Relaxed" },
+  compact: { lineHeight: 1.35, label: "Compact" },
+  normal: { lineHeight: 1.65, label: "Normal" },
+  relaxed: { lineHeight: 2, label: "Relaxed" },
 };
 
 export const BACKGROUND_TINTS = {
@@ -28,10 +34,10 @@ export function getReaderTextStyles(prefs = {}) {
   const lineSpacing = LINE_SPACINGS[prefs.lineSpacing] || LINE_SPACINGS.normal;
   const tint = BACKGROUND_TINTS[prefs.backgroundTint] || BACKGROUND_TINTS.none;
   const isNight = tint.dark;
-  const className = `rs-text ${fontSize.className} ${lineSpacing.className} ${
+  const className = `rs-text ${fontSize.className} ${
     isNight ? "text-slate-100" : "text-foreground"
   }`;
-  const style = {};
+  const style = { lineHeight: lineSpacing.lineHeight };
   if (tint.color) {
     style.backgroundColor = tint.color;
     style.padding = "1rem";

@@ -17,8 +17,7 @@ export default function ReaderStage({
   author,
   activeSentence,
   activeWord,
-  onWordClick,
-  hasWordTimings,
+  onWordTap,
   notice,
   onTouchStart,
   onTouchEnd,
@@ -40,8 +39,7 @@ export default function ReaderStage({
             author={author}
             activeSentence={activeSentence}
             activeWord={activeWord}
-            onWordClick={onWordClick}
-            hasWordTimings={hasWordTimings}
+            onWordTap={onWordTap}
             notice={notice}
           />
         </div>

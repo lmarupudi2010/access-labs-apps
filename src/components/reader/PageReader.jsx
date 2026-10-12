@@ -24,6 +24,7 @@ import ReaderCompletion from "@/components/reader/ReaderCompletion";
 import ReaderPdfPane from "@/components/reader/ReaderPdfPane";
 import ReaderLoadingScreen from "@/components/reader/ReaderLoadingScreen";
 import ReaderEmptyScreen from "@/components/reader/ReaderEmptyScreen";
+import WordGlossaryCard from "@/components/reader/WordGlossaryCard";
 
 // Focused, full-screen page-by-page reader. Receives already-entitled content
 // from the orchestrator (ReadAlong.jsx), so no protected text is mounted before
@@ -47,6 +48,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   // the highlighting hook (declared before the narration engine) reads it,
   // while the narration engine writes it.
   const [narrationAudioUrl, setNarrationAudioUrl] = useState(null);
+  // The word a reader tapped in the story text, with the sentence it came from:
+  // the tap-a-word glossary card is open while this holds a word.
+  const [glossary, setGlossary] = useState(null);
 
   const audioRef = useRef(null);
   const narrationAudioUrlRef = useRef(null);
@@ -144,11 +148,19 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     lineSpacing: prefs.lineSpacing,
     backgroundTint: prefs.backgroundTint,
   }), [prefs.dyslexiaFont, prefs.fontSize, prefs.lineSpacing, prefs.backgroundTint]);
-  // Clicking a word jumps the narration to it; starting audio again means
-  // playback is running, so the engine is told.
-  const onWordClick = useCallback((wi) => {
-    if (timings.handleWordClick(wi)) markPlaying();
-  }, [timings.handleWordClick, markPlaying]);
+  // Tapping a word opens the glossary card for it. The word and the sentence it
+  // sits in come straight from the spread, so the meaning is looked up in the
+  // sense the child actually met the word in.
+  const onWordTap = useCallback((wi, word, sentence) => {
+    const clean = String(word || "").replace(/[^A-Za-z'’\-]/g, "").trim();
+    if (clean.length < 2) return;
+    setGlossary({ wi, word: clean, context: String(sentence || "").trim() });
+  }, []);
+  // The card's "Read from here" keeps the old tap-to-jump behaviour, and is only
+  // offered on pages that carry real word timings for the audio playing.
+  const wordSeek = useCallback(() => {
+    if (glossary && timings.handleWordClick(glossary.wi)) markPlaying();
+  }, [glossary, timings.handleWordClick, markPlaying]);
   const pageNotice = useMemo(() => (
     <>
       {narration.audioFailed && (
@@ -237,6 +249,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     pagesApi.setPageIndex(clamped);
     resetHighlights();
     clearAudioFailed();
+    setGlossary(null);
     if (userId && pagesApi.pagesRef.current.length > 0) {
       saveProgress({
         bookId: book.id,
@@ -468,8 +481,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               textStyles={textStyles}
               activeSentence={timings.activeSentence}
               activeWord={timings.activeWord}
-              onWordClick={onWordClick}
-              hasWordTimings={hasWordTimings}
+              onWordTap={onWordTap}
               notice={pageNotice}
               onTouchStart={onTouchStart}
               onTouchEnd={onTouchEnd}
@@ -512,6 +524,17 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
             onToggleMute: narration.toggleMute,
             onVolume: narration.changeVolume,
           }}
+        />
+      )}
+
+      {glossary && !completed && !showEndCard && (
+        <WordGlossaryCard
+          word={glossary.word}
+          context={glossary.context}
+          language={prefs.language}
+          ageBand={book?.ageRange}
+          onReadFromHere={hasWordTimings ? wordSeek : null}
+          onClose={() => setGlossary(null)}
         />
       )}
 

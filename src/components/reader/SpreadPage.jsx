@@ -13,6 +13,9 @@ import { Image } from "@/components/ui/image";
 //
 // If the page has no illustration of its own, the text is centred full-width
 // instead of being paired with a mismatched image (e.g. the book cover).
+//
+// Every word is tappable: a tap hands the word and the sentence it sits in back
+// to the reader, which opens the glossary card for it (see WordGlossaryCard).
 function SpreadPage({
   page,
   pageIndex = 0,
@@ -21,8 +24,7 @@ function SpreadPage({
   author,
   activeSentence = -1,
   activeWord = -1,
-  onWordClick = null,
-  hasWordTimings = false,
+  onWordTap = null,
   notice = null,
 }) {
   const illustration = (page && page.ownIllustrationUrl) || null;
@@ -44,8 +46,8 @@ function SpreadPage({
             className="rs-word"
             data-wi={wi}
             data-active={wi === activeWord ? "1" : undefined}
-            onClick={hasWordTimings && onWordClick ? () => onWordClick(wi) : undefined}
-            style={hasWordTimings && onWordClick ? { cursor: "pointer" } : undefined}
+            onClick={onWordTap ? () => onWordTap(wi, w, s) : undefined}
+            style={onWordTap ? { cursor: "pointer" } : undefined}
           >
             {w}{" "}
           </span>

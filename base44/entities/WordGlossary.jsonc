@@ -1,0 +1,59 @@
+{
+  "name": "WordGlossary",
+  "type": "object",
+  "properties": {
+    "word_key": {
+      "type": "string",
+      "description": "Cache key for this word: `<language>:<word>` in lower case, e.g. 'en:fluffy'. One entry per word per language, written by the describeWord function and looked up by this exact key."
+    },
+    "word": {
+      "type": "string",
+      "description": "The word as the child tapped it in the story text."
+    },
+    "language": {
+      "type": "string",
+      "default": "en",
+      "description": "ISO language code the meaning is written in."
+    },
+    "meaning": {
+      "type": "string",
+      "description": "One short, child-friendly sentence explaining the word as it was used in the story."
+    },
+    "example": {
+      "type": "string",
+      "description": "A short example sentence using the word in a child's everyday life."
+    },
+    "part_of_speech": {
+      "type": "string",
+      "description": "noun, verb, adjective, adverb, name or phrase."
+    },
+    "source": {
+      "type": "string",
+      "default": "ai",
+      "description": "How the entry was produced. 'ai' = written by the describeWord function; a hand-written entry may use another value."
+    }
+  },
+  "required": [
+    "word_key",
+    "word",
+    "meaning"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

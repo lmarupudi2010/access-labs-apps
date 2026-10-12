@@ -31,7 +31,9 @@ export default async function (req) {
     // Entitlement gate (bypass isPublished for the preview).
     const access = await checkBookAccess(base44, user, bookId, { allowUnpublishedPreview: true });
     if (!access.hasAccess) {
-      const b = access.book || null;
+      // Withhold the record for a book that is not yet public — a denied
+      // response must not disclose pre-release title/cover/price metadata.
+      const b = access.book && access.book.isPublished ? access.book : null;
       return Response.json(
         {
           hasAccess: false,

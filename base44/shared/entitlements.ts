@@ -18,8 +18,11 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   if (user && user.role === "admin") {
     return { hasAccess: true, accessType: "admin", reason: "admin_access", book };
   }
+  // A book that is not published must not have its record attached to a denied
+  // result: callers return it to anonymous callers, which would disclose
+  // pre-release metadata. Denied reads of a non-public book carry no book.
   if (!book.isPublished && !allowUnpublishedPreview) {
-    return { hasAccess: false, accessType: null, reason: "not_found", book };
+    return { hasAccess: false, accessType: null, reason: "not_found", book: null };
   }
   if (book.readAlongEnabled === false) {
     return { hasAccess: false, accessType: null, reason: "read_along_disabled", book };

@@ -59,7 +59,9 @@ export default function ReadyBookReader() {
           setStatus("ready");
         } else {
           setData(d);
-          setStatus(d.book ? "locked" : "notfound");
+          // A locked, not-yet-public book intentionally carries no metadata, so
+          // the state follows the reason rather than the presence of a record.
+          setStatus(d.book || (d.reason && d.reason !== "not_found") ? "locked" : "notfound");
         }
       } catch {
         if (!cancelled) setStatus("notfound");

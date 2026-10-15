@@ -4,6 +4,7 @@ import { BookOpen, Clock, ExternalLink, Headphones, GraduationCap } from "lucide
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, readAlongPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
+import { formatPaperPrice } from "@/lib/bookPricing";
 
 // Book page hero: cover, title, badges, themes, the Read for Me button into the
 // existing /read-along/{id} reader, and the Amazon paperback link (hidden while
@@ -86,7 +87,7 @@ export default function BookHeroPanel({ book }) {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
             >
-              Buy the paperback on Amazon <ExternalLink className="w-4 h-4" />
+              Buy the paperback on Amazon · {formatPaperPrice(book)} <ExternalLink className="w-4 h-4" />
             </a>
           )}
         </div>

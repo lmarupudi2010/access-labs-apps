@@ -20,7 +20,7 @@ import ContinueReading from "@/components/reader/ContinueReading";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import TagChips from "@/components/shared/TagChips";
 import { recordView } from "@/lib/recommendations";
-import { formatBookPrice } from "@/lib/money";
+import BookPriceBlock from "@/components/books/BookPriceBlock";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 
 export default function BookDetail() {
@@ -113,9 +113,7 @@ export default function BookDetail() {
                   {hasText(book.readingLevel) && <span>Reading Level: {book.readingLevel}</span>}
                 </div>
                 <div className="mt-6 flex flex-wrap items-center gap-4">
-                  <span className="text-2xl font-extrabold text-foreground">
-                    {formatBookPrice(book)}
-                  </span>
+                  <BookPriceBlock book={book} />
                   <ReadAlongAccess book={book} pending={checkoutPending} />
                 </div>
                 <div className="mt-4">

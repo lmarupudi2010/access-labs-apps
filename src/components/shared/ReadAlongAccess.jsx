@@ -4,7 +4,7 @@ import { Headphones, Lock, Loader2, CreditCard, Crown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { formatBookPrice } from "@/lib/money";
+import { formatDigitalPrice } from "@/lib/bookPricing";
 import { COMMERCE_ENABLED } from "@/lib/commerce";
 
 // Read-Along access control for the book detail page. Checks entitlement
@@ -144,7 +144,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             {checkoutLoading === "buy" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-            Buy · {formatBookPrice(book) || "—"}
+            Buy · {formatDigitalPrice(book)}
           </button>
         )}
         {book.subscriptionEligible !== false && !expired && (

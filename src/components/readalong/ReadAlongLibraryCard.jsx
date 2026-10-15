@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { BookOpen, Lock, Headphones } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
-import { formatBookPrice } from "@/lib/money";
+import { formatDigitalPrice } from "@/lib/bookPricing";
 import { base44 } from "@/api/base44Client";
 
 // Card for the Read-Along Library. Checks entitlement via verifyBookAccess:
@@ -80,7 +80,7 @@ export default function ReadAlongLibraryCard({ book }) {
         )}
         <div className="mt-4 flex items-center justify-between gap-3">
           <span className="text-sm font-bold text-foreground">
-            {formatBookPrice(book)}
+            {formatDigitalPrice(book)}
           </span>
           {isAccessible ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm font-semibold">

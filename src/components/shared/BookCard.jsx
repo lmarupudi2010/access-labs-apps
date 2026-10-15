@@ -5,7 +5,7 @@ import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import ReadAlongButton from "@/components/shared/ReadAlongButton";
 import BookCardPurchase from "@/components/shared/BookCardPurchase";
-import { formatBookPrice } from "@/lib/money";
+import BookPriceBlock from "@/components/books/BookPriceBlock";
 
 export default function BookCard({ book }) {
   return (
@@ -34,9 +34,7 @@ export default function BookCard({ book }) {
         <Link to={`/Catalog/Books/${book.id}`}><h3 className="text-lg font-bold text-foreground leading-tight hover:text-primary transition-colors">{book.title}</h3></Link>
         {hasText(book.author) && <p className="text-sm text-muted-foreground mt-1">by {book.author}</p>}
         <div className="mt-4 flex items-center justify-between gap-3">
-          <span className="text-sm font-bold text-foreground">
-            {formatBookPrice(book)}
-          </span>
+          <BookPriceBlock book={book} compact />
           <BookCardPurchase book={book} />
         </div>
         <div className="mt-3">

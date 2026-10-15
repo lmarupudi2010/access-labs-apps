@@ -412,3 +412,109 @@
 .reader-volume::-moz-range-track { height: 4px; border-radius: 9999px; background: rgba(176, 138, 62, 0.22); }
 .reader-volume::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #B08A3E; }
 }
+
+/* ── Sick Day Care Planner ───────────────────────────────────────────────
+   A warm, calm planning surface matching the Family Safety Corner: cream
+   wash with drifting amber/teal blobs, Georgia serif headings, soft teal
+   headers and amber accents. Scoped to .sdp-* so the rest of the site is
+   untouched. Print rules hide the site chrome and print only the plan. */
+.sdp-page {
+  position: relative;
+  background: #f4ecdb;
+  font-family: Georgia, "Times New Roman", serif;
+  color: #24403f;
+  padding: 36px 20px 80px;
+  overflow: hidden;
+}
+@media (min-width: 768px) { .sdp-page { padding: 48px 90px 90px; } }
+.sdp-page::before, .sdp-page::after {
+  content: ""; position: absolute; border-radius: 50%; pointer-events: none; z-index: 0;
+}
+.sdp-page::before {
+  left: -200px; top: -200px; width: 700px; height: 700px;
+  background: radial-gradient(circle, rgba(233,162,59,.22), transparent 65%);
+  animation: sdp-drift 14s ease-in-out infinite;
+}
+.sdp-page::after {
+  right: -220px; top: 620px; width: 760px; height: 760px;
+  background: radial-gradient(circle, rgba(45,106,106,.16), transparent 65%);
+  animation: sdp-drift 18s ease-in-out infinite reverse;
+}
+@keyframes sdp-drift { 0%,100% { transform: translate(0,0); } 50% { transform: translate(40px,30px); } }
+@keyframes sdp-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+.sdp-in { position: relative; z-index: 1; animation: sdp-rise .8s cubic-bezier(.22,1,.36,1) both; }
+.sdp-d1 { animation-delay: .1s; } .sdp-d2 { animation-delay: .25s; } .sdp-d3 { animation-delay: .4s; } .sdp-d4 { animation-delay: .55s; } .sdp-d5 { animation-delay: .7s; }
+
+.sdp-crumb { display: flex; align-items: center; gap: 8px; font: 600 14px system-ui, sans-serif; color: #5c6b6a; margin-bottom: 26px; }
+.sdp-crumb a { color: #2d6a6a; text-decoration: none; cursor: pointer; }
+.sdp-crumb a:hover { text-decoration: underline; }
+
+.sdp-hero { position: relative; display: grid; grid-template-columns: 1fr; gap: 28px; align-items: center; background: #fffaf0; border: 1px solid #e3d6bd; border-radius: 28px; padding: 30px; box-shadow: 0 30px 60px -28px rgba(36,64,63,.28), 0 10px 22px -12px rgba(36,64,63,.12); }
+@media (min-width: 900px) { .sdp-hero { grid-template-columns: 1fr 520px; gap: 48px; padding: 56px; border-radius: 32px; } }
+.sdp-tag { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: rgba(233,162,59,.18); color: #9a5d0a; font: 700 13px system-ui, sans-serif; }
+.sdp-hero h1 { font-size: 38px; line-height: 1.08; margin: 22px 0 18px; letter-spacing: -.02em; color: #1f4f4f; font-weight: 700; }
+@media (min-width: 768px) { .sdp-hero h1 { font-size: 56px; } }
+.sdp-hero p { font: 400 18px/1.65 system-ui, sans-serif; color: #5c6b6a; margin: 0; max-width: 600px; }
+@media (min-width: 768px) { .sdp-hero p { font-size: 19px; } }
+.sdp-hero-img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 20px; display: block; border: 1px solid #e3d6bd; box-shadow: 0 14px 28px -14px rgba(36,64,63,.3); }
+.sdp-prom { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.sdp-chip { display: inline-flex; align-items: center; gap: 9px; padding: 11px 18px; border-radius: 999px; background: #fff; border: 1px solid #e3d6bd; font: 700 14px system-ui, sans-serif; color: #24403f; }
+.sdp-chip svg { width: 16px; height: 16px; stroke: #c95f3d; fill: none; stroke-width: 2; }
+
+.sdp-sec { margin-top: 56px; }
+@media (min-width: 768px) { .sdp-sec { margin-top: 64px; } }
+.sdp-sec h2 { font-size: 30px; margin: 0; color: #1f4f4f; letter-spacing: -.015em; font-weight: 700; }
+@media (min-width: 768px) { .sdp-sec h2 { font-size: 36px; } }
+.sdp-sub { font: 400 16px/1.6 system-ui, sans-serif; color: #5c6b6a; margin: 10px 0 0; max-width: 640px; }
+
+.sdp-card { margin-top: 24px; background: #fffaf0; border: 1px solid #e3d6bd; border-radius: 24px; padding: 24px; box-shadow: 0 20px 40px -22px rgba(36,64,63,.22); }
+@media (min-width: 768px) { .sdp-card { border-radius: 26px; padding: 34px; } }
+
+.sdp-section-title { font: 700 18px system-ui, sans-serif; color: #1f4f4f; margin: 0 0 16px; display: flex; align-items: center; gap: 10px; }
+.sdp-section-title svg { color: #2d6a6a; }
+.sdp-divider { height: 1px; background: #e3d6bd; margin: 28px 0; border: 0; }
+
+.sdp-grid2 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+@media (min-width: 768px) { .sdp-grid2 { grid-template-columns: 1fr 1fr; } }
+.sdp-grid3 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+@media (min-width: 768px) { .sdp-grid3 { grid-template-columns: 1fr 1fr 1fr; } }
+
+.sdp-field { display: flex; flex-direction: column; gap: 8px; }
+.sdp-label { font: 700 14px system-ui, sans-serif; color: #1f4f4f; }
+.sdp-fld { height: 44px; border: 1px solid #d9ccb0; border-radius: 12px; background: #fffaf0; padding: 0 14px; font: 400 16px system-ui, sans-serif; color: #24403f; outline: none; transition: border-color .2s, box-shadow .2s; width: 100%; }
+.sdp-fld:focus { border-color: #2d6a6a; box-shadow: 0 0 0 3px rgba(233,162,59,.35); }
+.sdp-fld:focus-visible { outline: 3px solid #e9a23b; outline-offset: 2px; }
+textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: vertical; line-height: 1.5; }
+
+.sdp-row { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: end; margin-bottom: 14px; }
+@media (min-width: 768px) { .sdp-row { grid-template-columns: 1fr 1fr 1fr auto; gap: 12px; } }
+.sdp-remove { justify-self: start; width: 44px; height: 44px; border: 1px solid #d9ccb0; border-radius: 12px; background: #fffaf0; color: #c95f3d; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .2s; }
+.sdp-remove:hover { background: #f7e9df; }
+.sdp-remove:focus-visible { outline: 3px solid #e9a23b; outline-offset: 2px; }
+.sdp-add { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font: 700 15px system-ui, sans-serif; color: #2d6a6a; background: none; border: 0; cursor: pointer; padding: 0; }
+.sdp-add:hover { color: #9a5d0a; }
+.sdp-add:focus-visible { outline: 3px solid #e9a23b; outline-offset: 2px; }
+.sdp-add svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+
+.sdp-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+.sdp-btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 26px; border: 0; border-radius: 999px; background: #2d6a6a; color: #fff; font: 700 15px system-ui, sans-serif; cursor: pointer; transition: background .2s, box-shadow .2s; }
+.sdp-btn:hover { background: #245858; box-shadow: 0 8px 18px rgba(45,106,106,.35); }
+.sdp-btn:active { background: #1c4646; }
+.sdp-btn:focus-visible { outline: 3px solid #e9a23b; outline-offset: 2px; }
+.sdp-btn:disabled { opacity: .6; cursor: not-allowed; }
+.sdp-btn-ghost { background: transparent; color: #2d6a6a; border: 1px solid #d9ccb0; }
+.sdp-btn-ghost:hover { background: #eef6f5; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sdp-page::before, .sdp-page::after, .sdp-in { animation: none !important; }
+}
+
+@media print {
+  body * { visibility: hidden; }
+  .sdp-page, .sdp-page * { visibility: visible; }
+  .sdp-page { position: absolute; left: 0; top: 0; width: 100%; padding: 24px; background: #fff; }
+  .sdp-page::before, .sdp-page::after { display: none; }
+  .sdp-no-print { display: none !important; }
+  .sdp-card, .sdp-hero { box-shadow: none; border-color: #ccc; }
+  .sdp-fld { border: 1px solid #ccc; background: #fff; }
+}

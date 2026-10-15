@@ -80,6 +80,7 @@ import StorybookReader from './pages/StorybookReader';
 import ReadingSchedule from './pages/ReadingSchedule';
 import ParentDashboard from './pages/ParentDashboard';
 import ParentZone from './pages/ParentZone';
+import SickDayPlanner from './pages/SickDayPlanner';
 import ReadAlongLibrary from './pages/ReadAlongLibrary';
 import ReadShortLink from './pages/ReadShortLink';
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
@@ -162,6 +163,7 @@ const AuthenticatedApp = () => {
         <Route path="/ReadingSchedule" element={<ReadingSchedule />} />
         <Route path="/Dashboard" element={<ParentDashboard />} />
         <Route path="/ParentZone" element={<ParentZone />} />
+        <Route path="/sick-day-planner" element={<SickDayPlanner />} />
         <Route element={<AdminLayout />}>
           <Route path="/Admin" element={<AdminDashboard />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />

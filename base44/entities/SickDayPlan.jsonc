@@ -1,0 +1,107 @@
+{
+  "name": "SickDayPlan",
+  "type": "object",
+  "properties": {
+    "child_name": {
+      "type": "string",
+      "description": "The sick child's first name (free text)."
+    },
+    "child_age": {
+      "type": "string",
+      "description": "Child's age or age band, e.g. '5 years'."
+    },
+    "plan_date": {
+      "type": "string",
+      "format": "date",
+      "description": "The sick day this plan covers."
+    },
+    "temperature": {
+      "type": "string",
+      "description": "Latest temperature reading, e.g. '101.2\u00b0F'."
+    },
+    "symptom_started": {
+      "type": "string",
+      "description": "When the symptoms started, e.g. 'last night'."
+    },
+    "symptoms": {
+      "type": "string",
+      "format": "long",
+      "description": "Free-text notes on what the parent is seeing."
+    },
+    "medications": {
+      "type": "array",
+      "description": "Medications given through the day, with dose and time.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "dose": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "caregivers": {
+      "type": "array",
+      "description": "Who is watching the child through the day, as time blocks.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "start_time": {
+            "type": "string"
+          },
+          "end_time": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "doctor_name": {
+      "type": "string",
+      "description": "Pediatrician or doctor's name."
+    },
+    "doctor_phone": {
+      "type": "string",
+      "description": "Doctor's phone number."
+    },
+    "emergency_contact": {
+      "type": "string",
+      "description": "Emergency contact name and phone."
+    },
+    "emergency_number": {
+      "type": "string",
+      "description": "Local emergency number, e.g. 911 / 112 / 999."
+    },
+    "notes": {
+      "type": "string",
+      "format": "long",
+      "description": "Notes for the caregiver: allergies, when to call the doctor, anything else."
+    }
+  },
+  "required": [],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

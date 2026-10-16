@@ -15,7 +15,12 @@ const buckets = new Map<string, { windowStart: number; count: number }>();
 
 function clientIp(req: Request): string {
   const headers = req.headers;
-  const direct = headers.get("cf-connecting-ip") || headers.get("x-real-ip") || headers.get("x-client-ip");
+  // Only the platform-injected connection header is trusted as a direct
+  // client address; x-real-ip and x-client-ip are ordinary client-supplied
+  // headers a script can rotate to bypass the per-IP cap, so they are not
+  // used. Without cf-connecting-ip we fall back to the rightmost
+  // X-Forwarded-For hop (the one the platform proxy appended).
+  const direct = headers.get("cf-connecting-ip");
   if (direct) return direct.trim();
   const forwarded = headers.get("x-forwarded-for");
   if (forwarded) {

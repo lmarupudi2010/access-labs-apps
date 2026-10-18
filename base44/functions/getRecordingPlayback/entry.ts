@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { checkBookAccess } from '../../shared/entitlements.ts';
+import { isValidRecordingFileUri } from '../../shared/recordingFileUri.ts';
 
 // Returns short-lived signed playback URLs for one of the caller's own private
 // narration recordings. RLS already restricts UserBookRecording reads to the
@@ -36,13 +37,19 @@ export default async function(req) {
     const out = [];
     for (const t of tracks) {
       let signedUrl = null;
-      try {
-        const s = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
-          file_uri: t.fileUri,
-          expires_in: 3600,
-        });
-        signedUrl = s?.signed_url || null;
-      } catch { signedUrl = null; }
+      // Defense in depth: only sign fileUri values that pass the same
+      // app-private-storage validation enforced at save time, so a record
+      // written before this gate (or by a bypassed path) cannot mint a URL
+      // for a file outside the end-user upload namespace.
+      if (isValidRecordingFileUri(t.fileUri)) {
+        try {
+          const s = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
+            file_uri: t.fileUri,
+            expires_in: 3600,
+          });
+          signedUrl = s?.signed_url || null;
+        } catch { signedUrl = null; }
+      }
       out.push({ pageNumber: t.pageNumber, signedUrl, durationMs: t.durationMs });
     }
     return Response.json({

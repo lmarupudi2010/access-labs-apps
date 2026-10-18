@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { checkBookAccess } from '../../shared/entitlements.ts';
+import { isValidRecordingFileUri } from '../../shared/recordingFileUri.ts';
 
 // Premium perk: an entitled user saves their own per-page mic narration for a
 // book. Enforces the same verifyBookAccess entitlement gate used by the reader,
@@ -30,14 +31,17 @@ export default async function(req) {
       return Response.json({ error: 'not_entitled', reason: access.reason }, { status: 403 });
     }
 
-    // Validate + clean tracks (each must reference a private file URI).
+    // Validate + clean tracks. Each fileUri must be an opaque app-private-storage
+    // reference issued by UploadPrivateFile — never an external URL or an R2
+    // intake ref — so a caller cannot persist a reference to a file outside its
+    // own upload namespace and later have it signed.
     const cleanTracks = tracks
       .map((t) => ({
         pageNumber: Number(t.pageNumber) || 0,
         fileUri: (t.fileUri || '').toString(),
         durationMs: Number(t.durationMs) || 0,
       }))
-      .filter((t) => t.fileUri);
+      .filter((t) => isValidRecordingFileUri(t.fileUri));
     if (cleanTracks.length === 0) {
       return Response.json({ error: 'no_tracks' }, { status: 400 });
     }

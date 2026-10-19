@@ -2,7 +2,11 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Heart, Users, Sparkles, ArrowRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { Image } from "@/components/ui/image";
 import { hasText, parseFeatures } from "@/lib/homeUtils";
+
+const AUTHOR_PORTRAIT_URL =
+  "https://media.base44.com/images/public/6aac5b702d3cebcc19353126/673b5984f_IMG_3532.jpeg";
 
 const ICONS = [Heart, Users, Sparkles];
 
@@ -26,8 +30,13 @@ export default function AuthorSection({ setting }) {
         {/* Left: portrait card */}
         <div className="rounded-3xl bg-gradient-to-br from-primary to-primary/80 p-8 md:p-10 soft-shadow-lg text-primary-foreground">
           <div className="flex flex-col items-center text-center">
-            <div className="w-24 h-24 rounded-full bg-accent text-accent-foreground flex items-center justify-center text-3xl font-extrabold mb-5">
-              NM
+            <div className="w-28 h-28 rounded-full overflow-hidden border-4 border-accent/40 mb-5 soft-shadow">
+              <Image
+                src={AUTHOR_PORTRAIT_URL}
+                alt={hasText(s.authorName) ? s.authorName : "Author portrait"}
+                fittingType="fill"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div className="text-2xl font-extrabold">
               {hasText(s.authorName) ? s.authorName : <span className="opacity-50">—</span>}

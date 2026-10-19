@@ -96,6 +96,10 @@
     "subscriptionPrice": {
       "type": "number",
       "default": 4.99
+    },
+    "freeChartUrl": {
+      "type": "string",
+      "description": "Public URL of the 'Theo's Practice Stars chart' free printable. When empty, the free-chart section on the Shop page stays hidden."
     }
   },
   "required": [],

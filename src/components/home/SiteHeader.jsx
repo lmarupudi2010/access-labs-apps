@@ -52,6 +52,9 @@ export default function SiteHeader() {
           <Link to="/" className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
             Home
           </Link>
+          <Link to="/Shop" className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
+            Shop
+          </Link>
           {groups.map((group) => (
             <NavDropdown key={group.label} group={group} />
           ))}

@@ -29,6 +29,36 @@
     "isPublished": {
       "type": "boolean",
       "default": true
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "eBook",
+        "Printable",
+        "Bundle"
+      ],
+      "description": "Catalog category for the Shop page: eBook, Printable, or Bundle."
+    },
+    "buy_url": {
+      "type": "string",
+      "description": "Gumroad (or other) checkout link. When empty, no Buy button is rendered and the item is not shown on the Shop page."
+    },
+    "is_featured": {
+      "type": "boolean",
+      "default": false,
+      "description": "True for the Shop page's featured item \u2014 shown first, larger, with a 'Best value' ribbon."
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD"
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "Private storage URI for the downloadable file. Never exposed to the client."
+    },
+    "price_label": {
+      "type": "string",
+      "description": "Display price string shown on the card, e.g. '$19.99'."
     }
   },
   "required": [

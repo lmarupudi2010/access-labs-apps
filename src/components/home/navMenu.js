@@ -17,6 +17,7 @@ export const navGroups = [
   {
     label: "Shop",
     links: [
+      { label: "Shop", to: "/Shop" },
       { label: "Printables", to: "/Catalog/Printables" },
       { label: "Digital Products", to: "/Catalog/Digital" },
     ],

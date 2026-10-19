@@ -50,33 +50,47 @@ export default function WeeklyFreePrintable() {
     }
     setSubmitting(true);
     try {
-      await base44.entities.NewsletterSubscriber.create({
+      const res = await base44.functions.invoke("submitNewsletter", {
         email: trimmed,
+        consent: true,
         first_name: firstName.trim() || undefined,
         role: role || undefined,
-        child_age_range: ageRange || undefined,
-        consent: true,
       });
-      try {
-        base44.analytics.track({ eventName: "weekly_printable_signup" });
-      } catch {}
-      setDone(true);
-      toast({
-        title: "You're on the list!",
-        description: "This week's free printable is on its way to your inbox.",
-      });
-    } catch (err) {
-      const msg = (err && (err.message || err.error)) || "";
-      if (/duplicate|already|exists|unique/i.test(msg)) {
-        setDone(true);
-        toast({ title: "You're already on the list", description: "Thanks for reading with us!" });
-      } else {
+      const data = res.data || {};
+      if (data.error === "rate_limited") {
+        toast({
+          title: "Too many signups just now",
+          description: "Please try again a little later.",
+          variant: "destructive",
+        });
+        return;
+      }
+      if (data.error) {
         toast({
           title: "Something went wrong",
           description: "Please try again in a moment.",
           variant: "destructive",
         });
+        return;
       }
+      try {
+        base44.analytics.track({ eventName: "weekly_printable_signup" });
+      } catch {}
+      setDone(true);
+      if (data.alreadySubscribed) {
+        toast({ title: "You're already on the list", description: "Thanks for reading with us!" });
+      } else {
+        toast({
+          title: "You're on the list!",
+          description: "This week's free printable is on its way to your inbox.",
+        });
+      }
+    } catch {
+      toast({
+        title: "Something went wrong",
+        description: "Please try again in a moment.",
+        variant: "destructive",
+      });
     } finally {
       setSubmitting(false);
     }

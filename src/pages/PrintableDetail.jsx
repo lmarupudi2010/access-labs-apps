@@ -111,6 +111,10 @@ export default function PrintableDetail() {
   if (settingLoading || status === "loading") return <PageLoader />;
 
   const hasFile = hasText(printable?.downloadUrl) || hasText(printable?.pdf_file);
+  const hasDietitianContent =
+    hasText(printable?.recommended_diet) ||
+    hasText(printable?.nutritional_values) ||
+    hasText(printable?.nutritional_benefits);
   const needsSignup = !!printable?.is_weekly_free && !unlockedEmail;
   const downloadCount = Number(printable?.download_count || 0);
 
@@ -184,7 +188,7 @@ export default function PrintableDetail() {
                       <Download className="w-4 h-4" /> {downloading ? "Preparing…" : "Download"}
                     </button>
                   )}
-                  {!needsSignup && !hasFile && (
+                  {!needsSignup && !hasFile && !hasDietitianContent && (
                     <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
                       Coming soon
                     </span>

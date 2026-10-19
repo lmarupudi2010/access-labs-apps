@@ -7,6 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import ShopCard from "@/components/shop/ShopCard";
 import FreeChartSignup from "@/components/shop/FreeChartSignup";
+import ShopTrustBand from "@/components/shop/ShopTrustBand";
 import { hasText } from "@/lib/homeUtils";
 
 // Public Shop page for paid digital downloads. Only lists DigitalProduct
@@ -71,6 +72,10 @@ export default function Shop() {
             Instant downloads for ages 5–8: eBooks, read-along editions and printable activity packs.
           </p>
         </div>
+      </section>
+
+      <section className="container-pad mx-auto max-w-pad pb-6">
+        <ShopTrustBand setting={setting} />
       </section>
 
       <section className="container-pad mx-auto max-w-pad pb-16">

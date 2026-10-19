@@ -48,9 +48,14 @@ export default function ShopCard({ product, featured = false }) {
 
       <div className={`p-5 md:p-6 flex flex-col flex-1 ${featured ? "lg:w-1/2 lg:justify-center" : ""}`}>
         {hasText(String(product.category || "")) && (
-          <span className="text-xs font-bold uppercase tracking-wide text-primary">
-            {product.category}
-          </span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-bold uppercase tracking-wide text-primary">
+              {product.category}
+            </span>
+            <span className="text-[10px] font-bold uppercase tracking-wide text-foreground/50 border border-border rounded-full px-2 py-0.5">
+              Expert-developed
+            </span>
+          </div>
         )}
         <h3
           className={`mt-1 font-bold text-foreground leading-tight ${

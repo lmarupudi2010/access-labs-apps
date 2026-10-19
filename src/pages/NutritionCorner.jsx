@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import DietitianAdviceCard from "@/components/nutrition/DietitianAdviceCard";
+import WeeklyMenuSection from "@/components/nutrition/WeeklyMenuSection";
 import { applySeo } from "@/lib/seo";
 import { hasText } from "@/lib/homeUtils";
 
@@ -142,6 +143,8 @@ export default function NutritionCorner() {
             </Link>
           </div>
         </section>
+
+        <WeeklyMenuSection />
       </div>
     </PageShell>
   );

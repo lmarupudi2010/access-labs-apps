@@ -1,0 +1,105 @@
+{
+  "name": "WeeklyMenu",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Display title for the weekly menu, e.g. 'Weekly Menu for Little Ones (Ages 3-5)'."
+    },
+    "age_band": {
+      "type": "string",
+      "enum": [
+        "3-5",
+        "6-8",
+        "9-12"
+      ],
+      "description": "Age band this weekly menu is written for. One menu per band."
+    },
+    "diet_name": {
+      "type": "string",
+      "description": "Short diet label shown as a subtitle, e.g. 'The Rainbow Plate'."
+    },
+    "intro": {
+      "type": "string",
+      "format": "long",
+      "description": "One or two sentences introducing the week's menu for this age band."
+    },
+    "days": {
+      "type": "array",
+      "description": "Seven days, Monday through Sunday, each with four meals and a note.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "description": "Day name, e.g. Monday."
+          },
+          "breakfast": {
+            "type": "string"
+          },
+          "lunch": {
+            "type": "string"
+          },
+          "snack": {
+            "type": "string"
+          },
+          "dinner": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Optional dietitian tip for that day (hydration, variety, a food to introduce)."
+          }
+        }
+      }
+    },
+    "nutritional_note": {
+      "type": "string",
+      "format": "long",
+      "description": "What this week's menu delivers nutritionally for this age band."
+    },
+    "tips": {
+      "type": "string",
+      "format": "long",
+      "description": "Practical dietitian tips for using the menu with a child this age."
+    },
+    "sortOrder": {
+      "type": "number",
+      "default": 0
+    },
+    "isPublished": {
+      "type": "boolean",
+      "default": true
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "published"
+      ],
+      "default": "published"
+    }
+  },
+  "required": [
+    "title",
+    "age_band"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

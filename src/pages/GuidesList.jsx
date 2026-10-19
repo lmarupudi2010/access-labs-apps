@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, BookOpen } from "lucide-react";
+import { ChevronRight, BookOpen, FileText, Heart } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -12,13 +12,28 @@ import { applySeo } from "@/lib/seo";
 export default function GuidesList() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const [guides, setGuides] = useState([]);
+  const [related, setRelated] = useState({ booksById: {}, printablesById: {} });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
       const rows = await base44.entities.Guide.filter({ status: "published" }, "-created_date", 100).catch(() => []);
-      setGuides(rows || []);
+      const list = rows || [];
+      setGuides(list);
       setLoading(false);
+
+      // Fetch the books and printables each guide pairs with, so cards can show them.
+      const bookIds = [...new Set(list.flatMap((g) => g.related_books || []))];
+      const printableIds = [...new Set(list.flatMap((g) => g.related_printables || []))];
+      const [books, printables] = await Promise.all([
+        bookIds.length ? base44.entities.Book.filter({ id: { $in: bookIds } }).catch(() => []) : [],
+        printableIds.length ? base44.entities.Printable.filter({ id: { $in: printableIds } }).catch(() => []) : [],
+      ]);
+      const booksById = {};
+      (books || []).forEach((b) => { booksById[b.id] = b; });
+      const printablesById = {};
+      (printables || []).forEach((p) => { printablesById[p.id] = p; });
+      setRelated({ booksById, printablesById });
     })();
     applySeo({
       title: "Parent & Teacher Guides",
@@ -50,6 +65,17 @@ export default function GuidesList() {
             Short, calm guides for the conversations that matter — with the stories and printables
             that go with them.
           </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-card border border-border text-foreground/80">
+              <Heart className="w-3.5 h-3.5 text-coral" /> Calm, practical
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-card border border-border text-foreground/80">
+              <BookOpen className="w-3.5 h-3.5 text-primary" /> Paired with stories
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-card border border-border text-foreground/80">
+              <FileText className="w-3.5 h-3.5 text-accent-foreground" /> Paired with printables
+            </span>
+          </div>
         </header>
 
         {guides.length === 0 ? (
@@ -60,7 +86,12 @@ export default function GuidesList() {
         ) : (
           <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {guides.map((guide) => (
-              <GuideCard key={guide.id} guide={guide} />
+              <GuideCard
+                key={guide.id}
+                guide={guide}
+                booksById={related.booksById}
+                printablesById={related.printablesById}
+              />
             ))}
           </div>
         )}

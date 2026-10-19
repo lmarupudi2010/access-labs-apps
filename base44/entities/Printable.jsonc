@@ -24,6 +24,7 @@
         "Planners",
         "Checklists",
         "Games",
+        "Dietitian Advice",
         "Other"
       ]
     },
@@ -36,6 +37,7 @@
         "maths",
         "feelings",
         "safety",
+        "nutrition",
         "activity sheet"
       ],
       "description": "Skill the printable practises, used for filtering in the printables catalogue"
@@ -64,6 +66,25 @@
     "pdf_file": {
       "type": "string",
       "description": "Uploaded PDF file URL for the printable"
+    },
+    "diet_name": {
+      "type": "string",
+      "description": "For Dietitian Advice printables: the recommended diet's name, e.g. 'The Rainbow Plate'. Shown as a subtitle on the card and detail page."
+    },
+    "recommended_diet": {
+      "type": "string",
+      "format": "rich",
+      "description": "For Dietitian Advice printables: what diet is recommended for this age band and why, written by the dietitian. Rendered sanitised on the detail page."
+    },
+    "nutritional_values": {
+      "type": "string",
+      "format": "rich",
+      "description": "For Dietitian Advice printables: the key nutritional values of the recommended diet (calories, protein, iron, calcium, vitamins) with what each nutrient does for a growing child."
+    },
+    "nutritional_benefits": {
+      "type": "string",
+      "format": "rich",
+      "description": "For Dietitian Advice printables: what is best about the nutritional values of this recommended diet, and why those benefits matter at this age."
     },
     "related_book": {
       "type": "string",

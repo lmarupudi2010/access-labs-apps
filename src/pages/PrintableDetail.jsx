@@ -229,11 +229,15 @@ export default function PrintableDetail() {
                   </div>
                 )}
               </div>
-            </div>
+              </div>
 
-            <div className="mt-8">
-              <ShareButtons title={printable.title} />
-            </div>
+              {hasText(printable.recommended_diet) || hasText(printable.nutritional_values) || hasText(printable.nutritional_benefits) ? (
+                <DietitianAdviceSections printable={printable} />
+              ) : null}
+
+              <div className="mt-8">
+                <ShareButtons title={printable.title} />
+              </div>
 
             {hasText(printable.related_book) && <RelatedPrintableBook bookId={printable.related_book} />}
 
@@ -252,6 +256,33 @@ export default function PrintableDetail() {
         )}
       </article>
     </PageShell>
+  );
+}
+
+// Dietitian advice blocks (recommended diet, nutritional values, benefits)
+// shown only on Dietitian Advice printables. Rich fields are admin-authored.
+function DietitianAdviceSections({ printable }) {
+  const blocks = [
+    { title: "What diet is recommended", body: printable.recommended_diet },
+    { title: "Nutritional values", body: printable.nutritional_values },
+    { title: "Why these nutrients matter", body: printable.nutritional_benefits },
+  ].filter((b) => hasText(b.body));
+  if (blocks.length === 0) return null;
+  return (
+    <section className="mt-10 rounded-2xl border border-border bg-secondary/40 p-6 md:p-8">
+      {hasText(printable.diet_name) && (
+        <p className="text-sm font-bold text-accent uppercase tracking-wide">{printable.diet_name}</p>
+      )}
+      <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">Dietitian advice</h2>
+      <div className="mt-5 space-y-6">
+        {blocks.map((b) => (
+          <div key={b.title}>
+            <h3 className="font-bold text-foreground text-lg">{b.title}</h3>
+            <div className="mt-2 rich-body" dangerouslySetInnerHTML={{ __html: b.body }} />
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 

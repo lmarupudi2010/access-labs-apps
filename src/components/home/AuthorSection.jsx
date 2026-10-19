@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Heart, Users, Sparkles, ArrowRight } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 import { hasText, parseFeatures } from "@/lib/homeUtils";
 
 const ICONS = [Heart, Users, Sparkles];
@@ -8,6 +9,16 @@ const ICONS = [Heart, Users, Sparkles];
 export default function AuthorSection({ setting }) {
   const s = setting || {};
   const features = parseFeatures(s.authorFeatures);
+  const [booksCount, setBooksCount] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    base44.entities.Book
+      .count({ isPublished: true })
+      .then((n) => { if (!cancelled) setBooksCount(n); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   return (
     <section id="author" className="container-pad mx-auto max-w-pad py-20 scroll-mt-24">
@@ -28,7 +39,7 @@ export default function AuthorSection({ setting }) {
             <div className="grid grid-cols-2 gap-4 w-full mt-8">
               <div className="rounded-2xl bg-primary-foreground/10 p-4">
                 <div className="text-2xl font-extrabold">
-                  {hasText(s.authorBooksCount) ? s.authorBooksCount : <span className="opacity-50">—</span>}
+                  {booksCount != null ? booksCount : hasText(s.authorBooksCount) ? s.authorBooksCount : <span className="opacity-50">—</span>}
                 </div>
                 <div className="text-sm text-primary-foreground/70 mt-0.5">Books Published</div>
               </div>

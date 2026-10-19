@@ -35,7 +35,7 @@ const EMPTY_FILTERS = {
 
 // Drive-on-left countries see the "Look Right First" road twin; everyone else
 // (and unknown/Other) sees "Look Left First".
-const DRIVE_ON_LEFT = new Set(["GB", "IE", "IN", "AU", "NZ", "ZA", "SG", "JP"]);
+const DRIVE_ON_LEFT = new Set(["UK", "IE", "IN", "AU", "NZ", "ZA", "SG", "JP"]);
 
 // Public home of the Family Safety Printables: every published sheet with
 // country / language / age / category / hazard / format filters, the week's free

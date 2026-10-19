@@ -4,20 +4,35 @@ import { ShieldCheck, Facebook, Instagram, Linkedin, Youtube } from "lucide-reac
 import { hasText } from "@/lib/homeUtils";
 import NewsletterSignup from "@/components/home/NewsletterSignup";
 
+// Footer columns mirror the header nav groups (Explore / Shop / Learn) so the
+// same destinations are reachable from both chrome bars. Legal stays its own column.
 const columns = [
   {
-    title: "Products",
+    title: "Explore",
     links: [
+      { label: "Library", to: "/books" },
+      { label: "Browse Everything", to: "/Browse" },
       { label: "Apps", to: "/Catalog/Apps" },
       { label: "Books", to: "/Catalog/Books" },
+      { label: "Read-Along Library", to: "/read-along-library" },
+    ],
+  },
+  {
+    title: "Shop",
+    links: [
+      { label: "Shop", to: "/Shop" },
+      { label: "Printables", to: "/Catalog/Printables" },
       { label: "Digital Products", to: "/Catalog/Digital" },
     ],
   },
   {
-    title: "Company",
+    title: "Learn",
     links: [
-      { label: "About", to: "/About" },
+      { label: "Parent & Teacher Guides", to: "/guides" },
+      { label: "Family Safety Corner", to: "/safety" },
+      { label: "Nutrition Corner", to: "/nutrition" },
       { label: "Blogs", to: "/Blogs" },
+      { label: "About & Trust", to: "/About" },
       { label: "Contact", to: "/Contact" },
     ],
   },
@@ -27,14 +42,6 @@ const columns = [
       { label: "Privacy Policy", to: "/privacy" },
       { label: "Terms of Use", to: "/terms" },
       { label: "Refund Policy", to: "/refund" },
-    ],
-  },
-  {
-    title: "Support",
-    links: [
-      { label: "Help", to: "/Contact" },
-      { label: "Report Issue", to: "/Contact" },
-      { label: "Partnerships", to: "/Contact" },
     ],
   },
 ];

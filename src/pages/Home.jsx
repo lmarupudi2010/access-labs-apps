@@ -4,6 +4,7 @@ import SiteHeader from "@/components/home/SiteHeader";
 import Hero from "@/components/home/Hero";
 import TrustBar from "@/components/home/TrustBar";
 import ContentTotals from "@/components/home/ContentTotals";
+import PillarsBundle from "@/components/home/PillarsBundle";
 import AppsSection from "@/components/home/AppsSection";
 import BooksSection from "@/components/home/BooksSection";
 import FeaturedBooksCarousel from "@/components/home/FeaturedBooksCarousel";
@@ -21,7 +22,7 @@ import ContactSection from "@/components/home/ContactSection";
 import SiteFooter from "@/components/home/SiteFooter";
 
 export default function Home() {
-  const { setting, apps, books, digital, printables, posts, publishedBookCount, safetyPrintableCount, weeklyMenuCount, hasRealRatings, loading } = useHomeData();
+  const { setting, apps, books, digital, printables, posts, publishedBookCount, safetyPrintableCount, weeklyMenuCount, printableCount, hasRealRatings, loading } = useHomeData();
 
   if (loading) {
     return (
@@ -38,6 +39,7 @@ export default function Home() {
         <Hero setting={setting} apps={apps} publishedBookCount={publishedBookCount} hasRealRatings={hasRealRatings} />
         <TrustBar setting={setting} />
         <ContentTotals bookCount={publishedBookCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} />
+        <PillarsBundle bookCount={publishedBookCount} printableCount={printableCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} />
         <FeaturedBooksCarousel />
         <SeriesStrip />
         <WeeklyFreePrintable />

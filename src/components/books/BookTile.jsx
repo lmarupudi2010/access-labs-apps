@@ -34,6 +34,11 @@ export default function BookTile({ book }) {
               Free to read
             </span>
           )}
+          {book.readAlongEnabled && (
+            <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/90 text-primary-foreground backdrop-blur">
+              <Headphones className="w-3 h-3" /> Read-along
+            </span>
+          )}
         </div>
       </Link>
 

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Download, Apple, Sun, Cookie, Moon, Info, ShoppingBasket, ChefHat, BadgeCheck } from "lucide-react";
+import { CalendarDays, Download, Apple, Sun, Cookie, Moon, Info, ShoppingBasket, ChefHat, BadgeCheck, Filter, PlayCircle, Smile } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { downloadWeeklyMenuPdf } from "@/lib/weeklyMenuPdf";
+import { hasText } from "@/lib/homeUtils";
 
 const BANDS = [
   { slug: "3-5", label: "Ages 3–5" },
@@ -22,11 +23,24 @@ const VIEWS = [
   { key: "recipes", label: "Recipes", Icon: ChefHat },
 ];
 
+const DIETARY_FILTERS = [
+  { slug: "all", label: "All" },
+  { slug: "nut-free", label: "Nut-free" },
+  { slug: "dairy-free", label: "Dairy-free" },
+  { slug: "vegetarian", label: "Vegetarian" },
+  { slug: "gluten-free", label: "Gluten-free" },
+  { slug: "egg-free", label: "Egg-free" },
+  { slug: "vegan", label: "Vegan" },
+];
+
+const dietLabel = (slug) => (DIETARY_FILTERS.find((f) => f.slug === slug) || {}).label || slug;
+
 export default function WeeklyMenuSection() {
   const [menus, setMenus] = useState([]);
   const [loading, setLoading] = useState(true);
   const [band, setBand] = useState("3-5");
   const [view, setView] = useState("week");
+  const [dietFilter, setDietFilter] = useState("all");
   const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
@@ -38,6 +52,33 @@ export default function WeeklyMenuSection() {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, []);
+
+  const menuHasTag = (menu, tag) =>
+    Array.isArray(menu?.dietary_tags) && menu.dietary_tags.includes(tag);
+
+  // Age bands that satisfy the active dietary filter.
+  const bandsForFilter = useMemo(() => {
+    if (dietFilter === "all") return BANDS;
+    return BANDS.filter((b) => {
+      const m = menus.find((x) => x.age_band === b.slug);
+      return menuHasTag(m, dietFilter);
+    });
+  }, [menus, dietFilter]);
+
+  const filterHasMatch = dietFilter === "all" || bandsForFilter.length > 0;
+
+  const applyDietFilter = (slug) => {
+    setDietFilter(slug);
+    if (slug !== "all") {
+      const matching = BANDS.filter((b) => {
+        const m = menus.find((x) => x.age_band === b.slug);
+        return menuHasTag(m, slug);
+      });
+      if (matching.length > 0 && !matching.some((b) => b.slug === band)) {
+        setBand(matching[0].slug);
+      }
+    }
+  };
 
   const active = useMemo(
     () => menus.find((m) => m.age_band === band) || null,
@@ -52,6 +93,8 @@ export default function WeeklyMenuSection() {
 
   const hasGrocery = Array.isArray(active?.grocery_list) && active.grocery_list.length > 0;
   const hasRecipes = Array.isArray(active?.recipes) && active.recipes.length > 0;
+  const video = String(active?.video_url || "").trim();
+  const isMp4 = /\.mp4($|\?)/i.test(video);
 
   return (
     <section className="mt-16">
@@ -64,32 +107,65 @@ export default function WeeklyMenuSection() {
             A full week of meals, planned by age
           </h2>
           <p className="mt-2 text-muted-foreground max-w-2xl">
-            Seven days of breakfast, lunch, snack, and dinner for each age band — plus a grocery list and
-            simple recipes. Read it here or download the printable to keep on your fridge.
+            Seven days of breakfast, lunch, snack, and dinner for each age band — plus a grocery list,
+            simple recipes, and calm picky-eater strategies. Read it here or download the printable to keep on your fridge.
           </p>
         </div>
       </div>
 
+      {/* Dietary filter */}
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        {BANDS.map((b) => (
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground mr-1">
+          <Filter className="w-3.5 h-3.5" /> Dietary:
+        </span>
+        {DIETARY_FILTERS.map((f) => (
           <button
-            key={b.slug}
+            key={f.slug}
             type="button"
-            onClick={() => setBand(b.slug)}
-            className={`px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
-              band === b.slug
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-card text-foreground border-border hover:border-primary"
+            onClick={() => applyDietFilter(f.slug)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+              dietFilter === f.slug
+                ? "bg-accent text-accent-foreground border-accent"
+                : "bg-card text-foreground border-border hover:border-accent"
             }`}
           >
-            {b.label}
+            {f.label}
           </button>
         ))}
       </div>
 
+      {/* Age bands (disabled when they don't satisfy the active dietary filter) */}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {BANDS.map((b) => {
+          const disabledBand = dietFilter !== "all" && !bandsForFilter.some((x) => x.slug === b.slug);
+          return (
+            <button
+              key={b.slug}
+              type="button"
+              onClick={() => setBand(b.slug)}
+              disabled={disabledBand}
+              className={`px-4 py-2 rounded-full text-sm font-semibold border transition-colors ${
+                band === b.slug
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "bg-card text-foreground border-border hover:border-primary"
+              } ${disabledBand ? "opacity-40 cursor-not-allowed" : ""}`}
+            >
+              {b.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {dietFilter !== "all" && !filterHasMatch && !loading && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          We&rsquo;re adding {dietLabel(dietFilter).toLowerCase()} menus soon. In the meantime, our standard menus can be
+          adapted with simple swaps — ask us and we&rsquo;ll help.
+        </p>
+      )}
+
       {loading ? (
         <div className="mt-6 rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-muted-foreground">
-          Loading this week's menu…
+          Loading this week&rsquo;s menu…
         </div>
       ) : !active ? (
         <div className="mt-6 rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-muted-foreground">
@@ -111,6 +187,15 @@ export default function WeeklyMenuSection() {
                 {active.diet_name && (
                   <div className="mt-1 text-sm font-semibold text-primary">{active.diet_name}</div>
                 )}
+                {Array.isArray(active.dietary_tags) && active.dietary_tags.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {active.dietary_tags.map((t) => (
+                      <span key={t} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-accent/15 text-accent-foreground">
+                        {dietLabel(t)}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {active.intro && (
                   <p className="mt-3 text-muted-foreground max-w-2xl">{active.intro}</p>
                 )}
@@ -125,6 +210,29 @@ export default function WeeklyMenuSection() {
                 {downloading ? "Preparing…" : "Download PDF"}
               </button>
             </div>
+
+            {/* Dietitian video */}
+            {hasText(video) && (
+              <div className="mt-5 rounded-2xl overflow-hidden border border-border bg-black">
+                <div className="flex items-center gap-2 px-4 py-2.5 bg-foreground text-background">
+                  <PlayCircle className="w-4 h-4" />
+                  <span className="text-xs font-bold uppercase tracking-wide">Watch the dietitian</span>
+                </div>
+                <div className="aspect-video w-full">
+                  {isMp4 ? (
+                    <video src={video} controls className="w-full h-full" />
+                  ) : (
+                    <iframe
+                      src={video}
+                      title={`${active.title} — dietitian video`}
+                      className="w-full h-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* View toggle */}
             <div className="mt-6 flex flex-wrap gap-2">
@@ -200,6 +308,16 @@ export default function WeeklyMenuSection() {
                         <p className="text-sm text-muted-foreground leading-relaxed">{active.tips}</p>
                       </div>
                     )}
+                  </div>
+                )}
+
+                {hasText(String(active.picky_eater_tips || "")) && (
+                  <div className="mt-4 rounded-2xl bg-secondary/50 border border-border p-5">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Smile className="w-4 h-4 text-primary" />
+                      <h4 className="font-bold text-foreground">Picky-eater strategies</h4>
+                    </div>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{active.picky_eater_tips}</p>
                   </div>
                 )}
               </>

@@ -100,6 +100,30 @@
       "format": "long",
       "description": "Practical dietitian tips for using the menu with a child this age."
     },
+    "picky_eater_tips": {
+      "type": "string",
+      "format": "long",
+      "description": "Calm, practical feeding-behavior strategies for picky eaters at this age \u2014 how to offer new foods, pressure-free routines, and realistic expectations. Shown as its own card in the week view."
+    },
+    "dietary_tags": {
+      "type": "array",
+      "description": "Dietary accommodations this menu satisfies, e.g. nut-free, dairy-free, vegetarian. Drives the dietary filter. Leave empty when the menu does not satisfy a restriction rather than asserting it falsely.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "nut-free",
+          "dairy-free",
+          "vegetarian",
+          "gluten-free",
+          "egg-free",
+          "vegan"
+        ]
+      }
+    },
+    "video_url": {
+      "type": "string",
+      "description": "Optional dietitian video for this menu \u2014 a YouTube/Vimeo embed URL or a direct .mp4 link. Rendered as a responsive video player above the view toggle when set."
+    },
     "sortOrder": {
       "type": "number",
       "default": 0

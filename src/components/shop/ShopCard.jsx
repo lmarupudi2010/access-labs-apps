@@ -2,11 +2,12 @@ import React from "react";
 import { Star, ArrowRight } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import { StarDisplay } from "@/components/reviews/StarRating";
 
 // One product card on the Shop page. The Buy now button is a Gumroad overlay
 // link — it only renders when buy_url is set, and the Shop page only lists
 // products that have one. No ratings, sales counts or badges are shown.
-export default function ShopCard({ product, featured = false }) {
+export default function ShopCard({ product, featured = false, rating }) {
   const buy = String(product.buy_url || "").trim();
   const image = String(product.imageUrl || "").trim();
   const priceLabel = String(product.price_label || "").trim();
@@ -64,6 +65,14 @@ export default function ShopCard({ product, featured = false }) {
         >
           {product.title}
         </h3>
+        {rating && rating.count > 0 && (
+          <div className="mt-1.5 flex items-center gap-2">
+            <StarDisplay value={rating.avg} />
+            <span className="text-xs font-semibold text-muted-foreground">
+              {rating.avg.toFixed(1)} · {rating.count} review{rating.count === 1 ? "" : "s"}
+            </span>
+          </div>
+        )}
         {hasText(product.description) && (
           <p
             className={`mt-2 text-muted-foreground ${

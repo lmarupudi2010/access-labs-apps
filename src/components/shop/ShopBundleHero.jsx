@@ -1,0 +1,81 @@
+import React from "react";
+import { Link } from "react-router-dom";
+import { BookOpen, ShieldCheck, Apple, Layers, ArrowRight } from "lucide-react";
+import { hasText } from "@/lib/homeUtils";
+
+// Four-pillar hero for the Shop page: merchandise the unique advantage that
+// stories, safety, nutrition, and printables all live in one place — no
+// competitor spans them. Leads with live content counts and a bundle CTA when
+// a Bundle DigitalProduct with a buy_url exists, otherwise links to each pillar.
+export default function ShopBundleHero({ stats, bundle }) {
+  const pillars = [
+    { Icon: BookOpen, label: "Original books", value: stats?.books != null ? `${stats.books}+` : null, to: "/Catalog/Books" },
+    { Icon: ShieldCheck, label: "Safety printables", value: stats?.safety != null ? `${stats.safety}+` : null, to: "/safety-printables" },
+    { Icon: Apple, label: "Age-banded menus", value: stats?.menus != null ? `${stats.menus}` : null, to: "/nutrition" },
+    { Icon: Layers, label: "Free printables", value: stats?.printables != null ? `${stats.printables}+` : null, to: "/Catalog/Printables" },
+  ];
+  const buy = String(bundle?.buy_url || "").trim();
+  const priceLabel = String(bundle?.price_label || "").trim();
+
+  return (
+    <section className="rounded-3xl bg-gradient-to-br from-primary/10 via-card to-accent/10 border border-border p-6 md:p-10 soft-shadow">
+      <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-primary text-primary-foreground">
+        <Layers className="w-3.5 h-3.5" /> Four pillars, one home
+      </span>
+      <h2 className="mt-4 font-display text-2xl md:text-4xl font-extrabold text-foreground max-w-3xl text-balance">
+        Reading, safety, nutrition, and printables — together in one calm, curated place.
+      </h2>
+      <p className="mt-3 text-muted-foreground max-w-2xl">
+        No other service spans all four. Our books exist nowhere else, our safety sheets are country-aware,
+        and our menus are dietitian-authored — all designed to enrich the same home.
+      </p>
+
+      <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
+        {pillars.map((p) => (
+          <Link key={p.label} to={p.to} className="rounded-2xl bg-card border border-border p-4 hover:border-primary transition-colors">
+            <p.Icon className="w-5 h-5 text-primary" />
+            <div className="mt-2 font-display text-2xl font-extrabold text-foreground">{p.value ?? "—"}</div>
+            <div className="text-xs font-semibold text-muted-foreground">{p.label}</div>
+          </Link>
+        ))}
+      </div>
+
+      {bundle ? (
+        <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl bg-card border border-border p-5">
+          <div className="min-w-0">
+            <div className="text-xs font-bold uppercase tracking-wide text-primary">The bundle</div>
+            <h3 className="font-display text-lg font-extrabold text-foreground">{bundle.title}</h3>
+            {hasText(bundle.description) && (
+              <p className="text-sm text-muted-foreground line-clamp-2">{bundle.description}</p>
+            )}
+          </div>
+          <div className="ml-auto flex items-center gap-3">
+            {hasText(priceLabel) && (
+              <span className="font-display text-xl font-extrabold text-foreground">{priceLabel}</span>
+            )}
+            {hasText(buy) && (
+              <a
+                className="gumroad-button inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                href={buy}
+              >
+                Get the bundle <ArrowRight className="w-4 h-4" />
+              </a>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link to="/Catalog/Books" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors">
+            Explore books <ArrowRight className="w-4 h-4" />
+          </Link>
+          <Link to="/safety-printables" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card border border-border text-sm font-semibold hover:border-primary transition-colors">
+            Safety printables
+          </Link>
+          <Link to="/nutrition" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card border border-border text-sm font-semibold hover:border-primary transition-colors">
+            Nutrition corner
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+}

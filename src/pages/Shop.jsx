@@ -8,6 +8,8 @@ import PageLoader from "@/components/layout/PageLoader";
 import ShopCard from "@/components/shop/ShopCard";
 import FreeChartSignup from "@/components/shop/FreeChartSignup";
 import ShopTrustBand from "@/components/shop/ShopTrustBand";
+import ShopBundleHero from "@/components/shop/ShopBundleHero";
+import ShopPricingSection from "@/components/shop/ShopPricingSection";
 import { hasText } from "@/lib/homeUtils";
 
 // Public Shop page for paid digital downloads. Only lists DigitalProduct
@@ -18,6 +20,8 @@ export default function Shop() {
   const { setting, loading } = useSiteSetting();
   const [products, setProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
+  const [ratings, setRatings] = useState({});
+  const [stats, setStats] = useState(null);
 
   // Load the Gumroad overlay script once.
   useEffect(() => {
@@ -44,12 +48,49 @@ export default function Shop() {
     return () => { cancelled = true; };
   }, []);
 
+  // Live credibility + content-volume numbers: per-product review ratings and
+  // real catalog counts for the four-pillar hero. All from approved reviews
+  // and published records — nothing fabricated.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const [agg, books, safety, menus, printables] = await Promise.all([
+        base44.entities.Review
+          .aggregate({ query: { targetType: "DigitalProduct", isApproved: true }, groupBy: "targetId", avg: "rating" })
+          .catch(() => null),
+        base44.entities.Book.count({ isPublished: true }).catch(() => null),
+        base44.entities.SafetyPrintable.count({ status: "published" }).catch(() => null),
+        base44.entities.WeeklyMenu.count({ isPublished: true }).catch(() => null),
+        base44.entities.Printable.count({ isPublished: true }).catch(() => null),
+      ]);
+      if (cancelled) return;
+      const map = {};
+      (((agg && agg.rows) || []) || []).forEach((r) => {
+        if (r && r.targetId) {
+          map[r.targetId] = { avg: typeof r.avg_rating === "number" ? r.avg_rating : 0, count: r.count || 0 };
+        }
+      });
+      setRatings(map);
+      setStats({
+        books: typeof books === "number" ? books : 0,
+        safety: typeof safety === "number" ? safety : 0,
+        menus: typeof menus === "number" ? menus : 0,
+        printables: typeof printables === "number" ? printables : 0,
+      });
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   const featured = useMemo(
     () => products.find((p) => p.is_featured) || null,
     [products]
   );
   const rest = useMemo(
     () => products.filter((p) => !p.is_featured),
+    [products]
+  );
+  const bundle = useMemo(
+    () => products.find((p) => p.category === "Bundle" && hasText(String(p.buy_url || ""))) || null,
     [products]
   );
 
@@ -78,6 +119,10 @@ export default function Shop() {
         <ShopTrustBand setting={setting} />
       </section>
 
+      <section className="container-pad mx-auto max-w-pad pb-10">
+        <ShopBundleHero stats={stats} bundle={bundle} />
+      </section>
+
       <section className="container-pad mx-auto max-w-pad pb-16">
         {loadingProducts ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center text-muted-foreground">
@@ -102,17 +147,26 @@ export default function Shop() {
         ) : (
           <div className="space-y-8">
             {featured && (
-              <ShopCard product={featured} featured />
+              <ShopCard product={featured} featured rating={ratings[featured.id]} />
             )}
             {rest.length > 0 && (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {rest.map((p) => (
-                  <ShopCard key={p.id} product={p} />
+                  <ShopCard key={p.id} product={p} rating={ratings[p.id]} />
                 ))}
               </div>
             )}
           </div>
         )}
+      </section>
+
+      <section className="container-pad mx-auto max-w-pad pb-16">
+        <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground mb-2">Simple, honest pricing</h2>
+        <p className="text-muted-foreground mb-6 max-w-2xl">
+          Most of our catalog is free. The All Access subscription unlocks every book and read-along feature;
+          individual paid downloads are listed above.
+        </p>
+        <ShopPricingSection setting={setting} />
       </section>
 
       {hasText(freeChartUrl) && <FreeChartSignup chartUrl={freeChartUrl} />}

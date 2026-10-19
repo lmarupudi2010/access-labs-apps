@@ -8,7 +8,8 @@
         "Book",
         "App",
         "Printable",
-        "SafetyPrintable"
+        "SafetyPrintable",
+        "DigitalProduct"
       ]
     },
     "targetId": {

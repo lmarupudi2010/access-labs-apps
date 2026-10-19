@@ -13,6 +13,7 @@ const FEATURE_ICONS = [Heart, Users, Sparkles];
 export default function Author() {
   const { setting, loading } = useSiteSetting();
   const [books, setBooks] = useState([]);
+  const [booksCount, setBooksCount] = useState(null);
   const s = setting || {};
   const features = parseFeatures(s.authorFeatures);
   const authorName = hasText(s.authorName) ? s.authorName : "Namu Marupudi";
@@ -28,6 +29,10 @@ export default function Author() {
       .catch(() => {
         if (!cancelled) setBooks([]);
       });
+    base44.entities.Book
+      .count({ isPublished: true })
+      .then((n) => { if (!cancelled) setBooksCount(n); })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -55,7 +60,7 @@ export default function Author() {
                 <div className="grid grid-cols-2 gap-4 w-full mt-8">
                   <div className="rounded-2xl bg-primary-foreground/10 p-4">
                     <div className="text-2xl font-extrabold">
-                      {hasText(s.authorBooksCount) ? s.authorBooksCount : <span className="opacity-50">—</span>}
+                      {booksCount != null ? `${booksCount}+` : hasText(s.authorBooksCount) ? s.authorBooksCount : <span className="opacity-50">—</span>}
                     </div>
                     <div className="text-sm text-primary-foreground/70 mt-0.5">Books Published</div>
                   </div>

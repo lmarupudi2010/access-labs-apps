@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Download, Apple, Sun, Cookie, Moon, Info } from "lucide-react";
+import { CalendarDays, Download, Apple, Sun, Cookie, Moon, Info, ShoppingBasket, ChefHat, BadgeCheck } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { downloadWeeklyMenuPdf } from "@/lib/weeklyMenuPdf";
 
@@ -16,10 +16,17 @@ const MEALS = [
   { key: "dinner", label: "Dinner", Icon: Moon },
 ];
 
+const VIEWS = [
+  { key: "week", label: "Week", Icon: CalendarDays },
+  { key: "grocery", label: "Grocery list", Icon: ShoppingBasket },
+  { key: "recipes", label: "Recipes", Icon: ChefHat },
+];
+
 export default function WeeklyMenuSection() {
   const [menus, setMenus] = useState([]);
   const [loading, setLoading] = useState(true);
   const [band, setBand] = useState("3-5");
+  const [view, setView] = useState("week");
   const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
@@ -43,6 +50,9 @@ export default function WeeklyMenuSection() {
     try { downloadWeeklyMenuPdf(active); } finally { setDownloading(false); }
   };
 
+  const hasGrocery = Array.isArray(active?.grocery_list) && active.grocery_list.length > 0;
+  const hasRecipes = Array.isArray(active?.recipes) && active.recipes.length > 0;
+
   return (
     <section className="mt-16">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -54,8 +64,8 @@ export default function WeeklyMenuSection() {
             A full week of meals, planned by age
           </h2>
           <p className="mt-2 text-muted-foreground max-w-2xl">
-            Seven days of breakfast, lunch, snack, and dinner for each age band — read it here or
-            download the printable to keep on your fridge.
+            Seven days of breakfast, lunch, snack, and dinner for each age band — plus a grocery list and
+            simple recipes. Read it here or download the printable to keep on your fridge.
           </p>
         </div>
       </div>
@@ -90,9 +100,14 @@ export default function WeeklyMenuSection() {
           <div className="rounded-3xl bg-card border border-border p-6 md:p-8 soft-shadow">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <h3 className="font-display text-xl md:text-2xl font-extrabold text-foreground">
-                  {active.title}
-                </h3>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-display text-xl md:text-2xl font-extrabold text-foreground">
+                    {active.title}
+                  </h3>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary">
+                    <BadgeCheck className="w-3.5 h-3.5" /> Dietitian-approved
+                  </span>
+                </div>
                 {active.diet_name && (
                   <div className="mt-1 text-sm font-semibold text-primary">{active.diet_name}</div>
                 )}
@@ -111,55 +126,134 @@ export default function WeeklyMenuSection() {
               </button>
             </div>
 
-            {/* Day cards */}
-            <div className="mt-6 grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {(active.days || []).map((d) => (
-                <div key={d.day} className="rounded-2xl border border-border bg-background/60 p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-display font-bold text-foreground">{d.day}</h4>
-                  </div>
-                  <ul className="space-y-2.5">
-                    {MEALS.map(({ key, label, Icon }) => (
-                      <li key={key} className="flex items-start gap-2.5">
-                        <span className="mt-0.5 w-7 h-7 rounded-lg bg-accent/15 text-accent-foreground flex items-center justify-center shrink-0">
-                          <Icon className="w-3.5 h-3.5" strokeWidth={2} />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</div>
-                          <div className="text-sm text-foreground leading-snug">{d[key] || "—"}</div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                  {d.notes && (
-                    <p className="mt-3 pt-3 border-t border-border text-xs text-muted-foreground italic">
-                      {d.notes}
-                    </p>
-                  )}
-                </div>
-              ))}
+            {/* View toggle */}
+            <div className="mt-6 flex flex-wrap gap-2">
+              {VIEWS.map((v) => {
+                const disabled = (v.key === "grocery" && !hasGrocery) || (v.key === "recipes" && !hasRecipes);
+                const Icon = v.Icon;
+                return (
+                  <button
+                    key={v.key}
+                    type="button"
+                    onClick={() => setView(v.key)}
+                    disabled={disabled}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold border transition-colors ${
+                      view === v.key
+                        ? "bg-foreground text-background border-foreground"
+                        : "bg-card text-foreground border-border hover:border-foreground/40"
+                    } ${disabled ? "opacity-40 cursor-not-allowed" : ""}`}
+                  >
+                    <Icon className="w-3.5 h-3.5" /> {v.label}
+                  </button>
+                );
+              })}
             </div>
 
-            {(active.nutritional_note || active.tips) && (
+            {/* Week view */}
+            {view === "week" && (
+              <>
+                <div className="mt-6 grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {(active.days || []).map((d) => (
+                    <div key={d.day} className="rounded-2xl border border-border bg-background/60 p-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="font-display font-bold text-foreground">{d.day}</h4>
+                      </div>
+                      <ul className="space-y-2.5">
+                        {MEALS.map(({ key, label, Icon }) => (
+                          <li key={key} className="flex items-start gap-2.5">
+                            <span className="mt-0.5 w-7 h-7 rounded-lg bg-accent/15 text-accent-foreground flex items-center justify-center shrink-0">
+                              <Icon className="w-3.5 h-3.5" strokeWidth={2} />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</div>
+                              <div className="text-sm text-foreground leading-snug">{d[key] || "—"}</div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                      {d.notes && (
+                        <p className="mt-3 pt-3 border-t border-border text-xs text-muted-foreground italic">
+                          {d.notes}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {(active.nutritional_note || active.tips) && (
+                  <div className="mt-6 grid md:grid-cols-2 gap-4">
+                    {active.nutritional_note && (
+                      <div className="rounded-2xl bg-secondary/50 border border-border p-5">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Info className="w-4 h-4 text-primary" />
+                          <h4 className="font-bold text-foreground">What this week delivers</h4>
+                        </div>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{active.nutritional_note}</p>
+                      </div>
+                    )}
+                    {active.tips && (
+                      <div className="rounded-2xl bg-secondary/50 border border-border p-5">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Apple className="w-4 h-4 text-primary" />
+                          <h4 className="font-bold text-foreground">Dietitian tips</h4>
+                        </div>
+                        <p className="text-sm text-muted-foreground leading-relaxed">{active.tips}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Grocery list view */}
+            {view === "grocery" && hasGrocery && (
+              <div className="mt-6">
+                <p className="text-sm text-muted-foreground mb-4">
+                  One shopping list for the whole week, for one child. Tick items off as you shop.
+                </p>
+                <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2.5">
+                  {active.grocery_list.map((item, i) => (
+                    <li key={i} className="flex items-start gap-2.5 text-sm text-foreground">
+                      <span className="mt-0.5 w-4 h-4 rounded border border-border shrink-0" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Recipes view */}
+            {view === "recipes" && hasRecipes && (
               <div className="mt-6 grid md:grid-cols-2 gap-4">
-                {active.nutritional_note && (
-                  <div className="rounded-2xl bg-secondary/50 border border-border p-5">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Info className="w-4 h-4 text-primary" />
-                      <h4 className="font-bold text-foreground">What this week delivers</h4>
-                    </div>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{active.nutritional_note}</p>
+                {active.recipes.map((r, i) => (
+                  <div key={i} className="rounded-2xl border border-border bg-background/60 p-5">
+                    <h4 className="font-display font-bold text-foreground">{r.name}</h4>
+                    {Array.isArray(r.ingredients) && r.ingredients.length > 0 && (
+                      <>
+                        <div className="mt-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">Ingredients</div>
+                        <ul className="mt-1.5 space-y-1">
+                          {r.ingredients.map((ing, j) => (
+                            <li key={j} className="text-sm text-foreground flex items-start gap-2">
+                              <span className="text-accent mt-0.5">•</span> {ing}
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    {Array.isArray(r.steps) && r.steps.length > 0 && (
+                      <>
+                        <div className="mt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">Steps</div>
+                        <ol className="mt-1.5 space-y-1.5">
+                          {r.steps.map((s, j) => (
+                            <li key={j} className="text-sm text-foreground flex items-start gap-2">
+                              <span className="font-bold text-primary shrink-0">{j + 1}.</span> {s}
+                            </li>
+                          ))}
+                        </ol>
+                      </>
+                    )}
                   </div>
-                )}
-                {active.tips && (
-                  <div className="rounded-2xl bg-secondary/50 border border-border p-5">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Apple className="w-4 h-4 text-primary" />
-                      <h4 className="font-bold text-foreground">Dietitian tips</h4>
-                    </div>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{active.tips}</p>
-                  </div>
-                )}
+                ))}
               </div>
             )}
           </div>

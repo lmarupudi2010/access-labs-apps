@@ -53,6 +53,43 @@
         }
       }
     },
+    "grocery_list": {
+      "type": "array",
+      "description": "Consolidated shopping list for the whole week, deduplicated across all meals. Each entry is one item a parent can pick up in one shop, e.g. '2 cups rolled oats'.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "recipes": {
+      "type": "array",
+      "description": "Simple recipes for the meals in this week's menu, so parents know how to make them. One entry per distinct dish.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Dish name, matching the meal it appears as in the menu."
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ingredients with quantities for one child-sized portion."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Short, numbered cooking steps a busy parent can follow."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
     "nutritional_note": {
       "type": "string",
       "format": "long",

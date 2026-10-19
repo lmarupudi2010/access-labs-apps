@@ -2,13 +2,15 @@ import React, { useState } from "react";
 import { Check, Download, Send, Star } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
-import { hasText } from "@/lib/homeUtils";
 
 // "Free printable: Theo's Practice Stars chart" email builder on the Shop page.
 // Saves to NewsletterSubscriber via the submitNewsletter function (consent=true).
-// The whole section is only rendered by the Shop page when a free-chart URL is
-// configured; the download link uses that URL. No invented links.
-export default function FreeChartSignup({ chartUrl }) {
+// The download is the real Practice Stars chart PDF — a public file that works
+// for signed-out visitors too. No invented links.
+const FREE_CHART_URL =
+  "https://base44.app/api/apps/6a3249c8a143df5d4a35ec1f/files/mp/public/6a3249c8a143df5d4a35ec1f/3ff1331d5_theo-practice-stars-free-chart.pdf";
+
+export default function FreeChartSignup() {
   const { toast } = useToast();
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
@@ -51,8 +53,6 @@ export default function FreeChartSignup({ chartUrl }) {
     }
   };
 
-  const url = String(chartUrl || "").trim();
-
   return (
     <section className="container-pad mx-auto max-w-pad pb-20">
       <div className="rounded-3xl border border-border bg-card soft-shadow overflow-hidden grid lg:grid-cols-2">
@@ -76,16 +76,14 @@ export default function FreeChartSignup({ chartUrl }) {
               <p className="mt-2 text-sm text-muted-foreground">
                 We&rsquo;ll email your Practice Stars chart shortly. You can unsubscribe at any time.
               </p>
-              {hasText(url) && (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-                >
-                  <Download className="w-4 h-4" /> Download it now
-                </a>
-              )}
+              <a
+                href={FREE_CHART_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+              >
+                <Download className="w-4 h-4" /> Download the free chart (PDF)
+              </a>
             </div>
           ) : (
             <form onSubmit={submit} className="mt-6 space-y-3 max-w-md">

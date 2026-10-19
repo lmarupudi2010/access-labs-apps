@@ -97,7 +97,6 @@ export default function Shop() {
   if (loading) return <PageLoader />;
 
   const empty = !loadingProducts && products.length === 0;
-  const freeChartUrl = String(setting?.freeChartUrl || "").trim();
 
   return (
     <PageShell setting={setting}>
@@ -169,7 +168,7 @@ export default function Shop() {
         <ShopPricingSection setting={setting} />
       </section>
 
-      {hasText(freeChartUrl) && <FreeChartSignup chartUrl={freeChartUrl} />}
+      <FreeChartSignup />
     </PageShell>
   );
 }

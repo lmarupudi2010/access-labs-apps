@@ -33,6 +33,10 @@ const EMPTY_FILTERS = {
   hazards: [],
 };
 
+// Drive-on-left countries see the "Look Right First" road twin; everyone else
+// (and unknown/Other) sees "Look Left First".
+const DRIVE_ON_LEFT = new Set(["GB", "IE", "IN", "AU", "NZ", "ZA", "SG", "JP"]);
+
 // Public home of the Family Safety Printables: every published sheet with
 // country / language / age / category / hazard / format filters, the week's free
 // printable when one is flagged, a region-aware seasonal strip, and the
@@ -68,10 +72,12 @@ export default function SafetyPrintables() {
     });
   }, []);
 
-  const weekly = useMemo(
-    () => (items || []).find((item) => item.is_weekly_free) || null,
-    [items]
-  );
+  const wantedVariant = DRIVE_ON_LEFT.has(ctx.code) ? "look-right" : "look-left";
+  const weekly = useMemo(() => {
+    const free = (items || []).filter((item) => item.is_weekly_free);
+    if (free.length === 0) return null;
+    return free.find((item) => item.traffic_side_variant === wantedVariant) || free[0];
+  }, [items, wantedVariant]);
   const visible = useMemo(
     () => (items || []).filter((item) => matchesFilters(item, filters)),
     [items, filters]

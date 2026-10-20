@@ -1,21 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Lock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { hasText } from "@/lib/homeUtils";
 import PricingTierCard from "@/components/shop/PricingTierCard";
 import FoundingPricingBanner from "@/components/shop/FoundingPricingBanner";
 import AllAccessButton from "@/components/shared/AllAccessButton";
 
-const NOTIFY_EMAIL = "contact@accesslabsapps.com";
-
 // The Shop page's pricing section: the always-free card first, then the two subscription
 // tiers read from the SubscriptionPlan records (tier all_access and family_club). Tier 1's
 // name and prices come from SiteSetting, that plan's source of truth; tier 2 reads its own
 // plan record. Nothing in this file writes a price by hand.
 //
-// All Access Books subscribes through Base44 Payments. Family Club has no checkout yet, so
-// its button stays disabled with an honest "notify me" mail link rather than a link that
-// goes nowhere.
+// Both tiers subscribe through Base44 Payments: each card starts its own plan's checkout, and
+// the amount charged is resolved server-side from the same records these cards display.
 export default function ShopPricingSection({ setting, counts }) {
   const [plans, setPlans] = useState([]);
 
@@ -75,25 +71,6 @@ export default function ShopPricingSection({ setting, counts }) {
     "Every new release as it comes out",
   ];
 
-  const startCta = (label) => (
-    <div>
-      <button
-        type="button"
-        disabled
-        title="Subscriptions aren't open yet."
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-muted text-muted-foreground font-semibold cursor-not-allowed"
-      >
-        <Lock className="w-4 h-4" /> {label}
-      </button>
-      <a
-        href={`mailto:${NOTIFY_EMAIL}?subject=${encodeURIComponent(`Notify me when ${label.replace("Start ", "")} opens`)}`}
-        className="mt-2 block text-sm font-semibold text-primary hover:underline"
-      >
-        Notify me when it opens
-      </a>
-    </div>
-  );
-
   return (
     <div className="space-y-6">
       <FoundingPricingBanner />
@@ -133,7 +110,14 @@ export default function ShopPricingSection({ setting, counts }) {
             cadence="/month"
             note={tier2Annual ? `Annual option: ${tier2Annual}/year` : null}
             items={tier2Items}
-            action={startCta(`Start ${tier2Name}`)}
+            action={
+              <AllAccessButton
+                tier="family_club"
+                plan="monthly"
+                label={`Start ${tier2Name}`}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+              />
+            }
             highlight
             ribbon="Best value"
           />

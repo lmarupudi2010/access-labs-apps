@@ -73,12 +73,14 @@ Deno.serve(async (req: Request) => {
     // client — a buyer can tamper the request body and pay any amount. The client sends only a
     // product identifier; look up the authoritative price here (a Product entity, a config map,
     // etc.). For a subscription, set `subscriptionInfo` (frequency/interval/billingCycles).
-    // The two All Access plans, priced SERVER-SIDE from SiteSetting (the same values the Shop
-    // pricing cards display). The client sends only a plan key, so a tampered body can never
-    // change what is charged. Both plans are recurring subscriptions.
-    const PLAN_KEYS: Record<string, { cycle: "MONTH" | "YEAR"; settingField: string; fallback: number; label: string }> = {
+    // The All Access plans are priced SERVER-SIDE from SiteSetting (the same values the Shop
+    // pricing cards display); Family Club is priced from its own SubscriptionPlan record. The
+    // client sends only a plan key, so a tampered body can never change what is charged. Every
+    // plan here is a recurring subscription.
+    const PLAN_KEYS: Record<string, { cycle: "MONTH" | "YEAR"; settingField?: string; planTier?: string; fallback: number; label: string }> = {
       all_access_monthly: { cycle: "MONTH", settingField: "subscriptionPrice", fallback: 24.99, label: "monthly" },
       all_access_annual: { cycle: "YEAR", settingField: "subscriptionAnnualPrice", fallback: 200, label: "annual" },
+      family_club_monthly: { cycle: "MONTH", planTier: "family_club", fallback: 24.99, label: "monthly" },
     };
     const productId = String(body.productId ?? "all_access_monthly");
     const plan = PLAN_KEYS[productId];
@@ -94,9 +96,30 @@ Deno.serve(async (req: Request) => {
     } catch (err) {
       console.error("create-checkout: SiteSetting read failed, using default prices", err);
     }
-    const planName = (setting?.subscriptionPlanName as string) || "All Access Books";
-    const configured = Number(setting?.[plan.settingField]);
-    const unitPrice = Number.isFinite(configured) && configured > 0 ? configured : plan.fallback;
+    let planName = "All Access Books";
+    let unitPrice = plan.fallback;
+    if (plan.settingField) {
+      planName = (setting?.subscriptionPlanName as string) || planName;
+      const configured = Number(setting?.[plan.settingField]);
+      if (Number.isFinite(configured) && configured > 0) unitPrice = configured;
+    } else {
+      // Family Club: the plan's own record is the source of truth (the same value the Shop
+      // pricing card shows). Falls back to the map's price if the record can't be read.
+      try {
+        const planRows = await base44.asServiceRole.entities.SubscriptionPlan.filter({
+          tier: plan.planTier,
+          is_active: true,
+        });
+        const record = (planRows ?? [])[0];
+        if (record) {
+          const configured = Number(record.price_inr);
+          if (Number.isFinite(configured) && configured > 0) unitPrice = configured;
+          if (record.plan_name) planName = String(record.plan_name);
+        }
+      } catch (err) {
+        console.error("create-checkout: plan record read failed, using default price", err);
+      }
+    }
 
     // A plan is a fixed entitlement, so quantity is always 1 — never taken from the body.
     const quantity = 1;
@@ -108,7 +131,7 @@ Deno.serve(async (req: Request) => {
     const subscriptionInfo = {
       subscriptionSettings: { frequency: plan.cycle },
       title: productName,
-      description: `All Access Books, billed ${plan.label === "annual" ? "yearly" : "monthly"}`,
+      description: `${planName}, billed ${plan.label === "annual" ? "yearly" : "monthly"}`,
     };
     // Real, publicly reachable routes: /Browse reads ?subscribed=1 and shows the
     // "activating your subscription" state; /Shop is where a browsing buyer returns.

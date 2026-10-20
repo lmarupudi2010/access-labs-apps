@@ -148,7 +148,12 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
   // Runs before the purchase is marked paid, and is idempotent: keyed on the stored
   // subscription id, so a duplicate Wix delivery cannot create a second subscription and a
   // re-subscribe reuses the row that is already open.
-  const planName = purchase.productId === "all_access_annual" ? "All Access Books (annual)" : "All Access Books";
+  const planName =
+    purchase.productId === "family_club_monthly"
+      ? "Family Club"
+      : purchase.productId === "all_access_annual"
+        ? "All Access Books (annual)"
+        : "All Access Books";
 
   let targetUserId: string | null = purchase.appUserId ?? null;
   if (!targetUserId && buyerEmail) {

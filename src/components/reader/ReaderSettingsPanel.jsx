@@ -2,7 +2,6 @@ import React from "react";
 import { X, Type, Eye, Gauge } from "lucide-react";
 import { VOICES } from "@/lib/voices";
 import { FONT_SIZES, LINE_SPACINGS, BACKGROUND_TINTS } from "@/lib/readerStyles";
-import { LANGUAGE_NAMES } from "@/lib/languages";
 
 const SPEEDS = [
   { key: "slow", label: "Slow" },
@@ -20,7 +19,6 @@ export default function ReaderSettingsPanel({
   onClose,
   prefs,
   onChange,
-  availableLanguages,
   browserVoices = [],
   selectedVoiceURI,
   onVoiceChange,
@@ -77,38 +75,6 @@ export default function ReaderSettingsPanel({
                 </select>
               </Field>
             )}
-            <Field label="Narration language">
-              <div className="max-h-52 overflow-y-auto rounded-lg border border-[#E5E3DC] bg-white/40 p-1">
-                <button
-                  onClick={() => set("language", "en")}
-                  className={`w-full text-left px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    (prefs.language || "en") === "en"
-                      ? "bg-[#A8842F] text-white"
-                      : "text-[#1C2B2B] hover:bg-[#1C2B2B]/5"
-                  }`}
-                >
-                  English
-                </button>
-                {(availableLanguages || []).map((l) => (
-                  <button
-                    key={l.code}
-                    onClick={() => set("language", l.code)}
-                    className={`w-full text-left px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                      prefs.language === l.code
-                        ? "bg-[#A8842F] text-white"
-                        : "text-[#1C2B2B] hover:bg-[#1C2B2B]/5"
-                    }`}
-                  >
-                    {l.nativeName}
-                  </button>
-                ))}
-              </div>
-              {(availableLanguages || []).length > 0 && (
-                <p className="mt-1.5 text-xs text-[#5C6B6A] italic">
-                  AI pilot translation — replace with professional translation
-                </p>
-              )}
-            </Field>
             <Field label="Playback speed">
               <Segmented
                 value={prefs.speed || "normal"}

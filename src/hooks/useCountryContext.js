@@ -16,7 +16,6 @@ import { COUNTRIES } from "@/config/safetyFillForms";
 // their own browser.
 
 const STORAGE_KEY = "safety_country_code";
-const LANG_KEY = "safety_language";
 
 // Timezone → ISO code, for the no-IP first-visit guess. Covers the common zones;
 // anything unmapped falls through to the locale region subtag, then "Other".
@@ -115,13 +114,9 @@ function detectCode(list) {
 export default function useCountryContext() {
   const [records, setRecords] = useState(null);
   const [code, setCodeState] = useState("OTHER");
-  const [language, setLanguageState] = useState(() => {
-    try {
-      return localStorage.getItem(LANG_KEY) || "English";
-    } catch {
-      return "English";
-    }
-  });
+  // English only: the safety section always reads the English sheets, so no
+  // stored preference (or ?lang= link) can switch it.
+  const [language] = useState("English");
   // Manual overrides for the "Other" country (not in the seeded table). The
   // visitor types their own numbers and picks paper/traffic side; stored only
   // in this browser.
@@ -202,13 +197,6 @@ export default function useCountryContext() {
       localStorage.setItem(STORAGE_KEY, c);
     } catch {}
   };
-  const setLanguage = (l) => {
-    setLanguageState(l);
-    try {
-      localStorage.setItem(LANG_KEY, l);
-    } catch {}
-  };
-
   return {
     loading: records === null,
     countries: list,
@@ -222,7 +210,6 @@ export default function useCountryContext() {
     defaultLanguage: current?.defaultLanguage || "English",
     emergencyNumbers: current?.numbers || [],
     language,
-    setLanguage,
     otherOverrides,
     setOtherOverride,
   };

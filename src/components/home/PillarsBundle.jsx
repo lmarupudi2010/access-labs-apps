@@ -29,7 +29,7 @@ export default function PillarsBundle({ bookCount = 0, printableCount = 0, safet
     {
       Icon: ShieldCheck,
       title: "Stay Safe",
-      blurb: "Country-aware safety sheets in 8 languages, from body safety to seasonal hazards.",
+      blurb: "Country-aware safety sheets, from body safety to seasonal hazards.",
       stat: safetyCount > 0 ? `${safetyCount}+ safety sheets` : "Safety sheets",
       to: "/safety-printables",
       cta: "Open the safety corner",

@@ -1,17 +1,14 @@
 import React from "react";
-import { BookOpen, ShieldCheck, Apple, Globe } from "lucide-react";
+import { BookOpen, ShieldCheck, Apple } from "lucide-react";
 
 // Data-driven "by the numbers" band: surfaces the real size of the catalog so
-// visitors feel the breadth of the library. Counts come from the server (useHomeData);
-// the language count is the fixed set the safety printables are translated into.
-const LANGUAGES = 8;
+// visitors feel the breadth of the library. Counts come from the server (useHomeData).
 
 export default function ContentTotals({ bookCount = 0, safetyCount = 0, menuCount = 0 }) {
   const stats = [
     bookCount > 0 ? { value: `${bookCount}+`, label: "Original stories", Icon: BookOpen } : null,
     safetyCount > 0 ? { value: `${safetyCount}+`, label: "Safety printables", Icon: ShieldCheck } : null,
     menuCount > 0 ? { value: String(menuCount), label: "Age-banded menus", Icon: Apple } : null,
-    { value: String(LANGUAGES), label: "Languages", Icon: Globe },
   ].filter(Boolean);
 
   if (stats.length === 0) return null;

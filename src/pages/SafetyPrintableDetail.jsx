@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ChevronRight, FileText, KeyRound, Languages, Pencil } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, ChevronRight, FileText, KeyRound, Pencil } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -18,7 +18,6 @@ import {
   SP_MODES,
   SP_PAPERS,
   SP_VARIANTS,
-  SP_LANGUAGES,
   ageBadgeLabel,
   anyVariant,
   audienceLabel,
@@ -57,17 +56,12 @@ function applyHreflang(path, langCode) {
 // really exists. The title is country-aware for universal emergency sheets.
 export default function SafetyPrintableDetail() {
   const { slug } = useParams();
-  const navigate = useNavigate();
   const { setting, loading: settingLoading } = useSiteSetting();
   const ctx = useCountryContext();
   const [record, setRecord] = useState(null);
   const [status, setStatus] = useState("loading");
   const [paper, setPaper] = useState("a4");
   const [mode, setMode] = useState("colour");
-  const [langChoice, setLangChoice] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get("lang") || ctx.language || "English";
-  });
 
   useEffect(() => {
     let cancelled = false;
@@ -119,14 +113,6 @@ export default function SafetyPrintableDetail() {
     setPaper((prev) => (prev === "a4" || prev === "letter" ? ctx.paperSize : prev));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx.paperSize]);
-
-  const chooseLanguage = (value) => {
-    setLangChoice(value);
-    ctx.setLanguage(value);
-    const params = new URLSearchParams(window.location.search);
-    params.set("lang", value);
-    navigate(`${window.location.pathname}?${params.toString()}`, { replace: true });
-  };
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
@@ -260,27 +246,6 @@ export default function SafetyPrintableDetail() {
                 different — the safety ideas still apply.
               </p>
             ) : null}
-
-            {/* Language switcher: sets the site's preferred language (stored in
-                this browser) and declares hreflang for the available versions. */}
-            <div className="mt-5 inline-flex items-center gap-2">
-              <Languages className="w-4 h-4 text-primary" />
-              <label htmlFor="sp-language" className="text-sm font-semibold text-foreground">
-                Language
-              </label>
-              <select
-                id="sp-language"
-                value={langChoice}
-                onChange={(e) => chooseLanguage(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-border bg-card text-sm font-semibold text-foreground focus:border-primary outline-none"
-              >
-                {SP_LANGUAGES.map((l) => (
-                  <option key={l.value} value={l.value}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-            </div>
 
             {fileExists ? (
               <div className="mt-6 space-y-4">

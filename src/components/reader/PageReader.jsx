@@ -5,7 +5,6 @@ import { getSceneTheme, pageThemeName } from "@/lib/readerThemes";
 import { saveProgress } from "@/lib/readerProgress";
 import { awardCompletionBadge } from "@/lib/badges";
 import { logBookReadEvent } from "@/lib/bookReadEvents";
-import { LANGUAGE_NAMES } from "@/lib/languages";
 import { flatSentences } from "@/lib/readerPages";
 import useReaderPages from "@/hooks/reader/useReaderPages";
 import useReaderPreferences from "@/hooks/reader/useReaderPreferences";
@@ -394,9 +393,6 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
 
   const totalPages = pagesApi.pages.length;
   const progressPct = Math.round(((pagesApi.pageIndex + 1) / totalPages) * 100);
-  const availableLanguages = Object.keys((content.book && content.book.translations) || {})
-    .filter((code) => code !== "en" && content.book.translations?.[code]?.text)
-    .map((code) => ({ code, nativeName: LANGUAGE_NAMES[code] || code }));
   const hasWordTimings = timings.timingsReady || !!(page?.wordTimings && page.wordTimings.length);
   const outgoingPage = flip ? pagesApi.pages[flip.from] : null;
   const showNarrationControls = mode === "readToMe" || narration.isPlaying || narration.isPaused;
@@ -573,7 +569,6 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           reducedMotion: prefs.reducedMotionPref,
           language: prefs.language,
         }}
-        availableLanguages={availableLanguages}
         onChange={prefs.applySettings}
       />
     </div>

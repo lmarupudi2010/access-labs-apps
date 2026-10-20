@@ -5,12 +5,11 @@ import {
   SP_CATEGORIES,
   SP_FORMATS,
   SP_HAZARDS,
-  SP_LANGUAGES,
 } from "@/lib/safetyPrintables";
 
-// Filter panel for the safety printables grid: country, language, age, category,
-// hazard, format and audience. Each group is optional — an empty group means no
-// filter. Drafts are already hidden upstream, so every option here is live.
+// Filter panel for the safety printables grid: country, age, category, hazard,
+// format and audience. Each group is optional — an empty group means no filter.
+// Drafts are already hidden upstream, so every option here is live.
 function Group({ title, options, selected, onToggle }) {
   return (
     <div className="border-t border-border pt-4 first:border-t-0 first:pt-0">
@@ -64,12 +63,6 @@ export default function SafetyFilters({ filters, onChange, onClear, activeCount,
             onToggle={toggle("countries")}
           />
         )}
-        <Group
-          title="Language"
-          options={SP_LANGUAGES}
-          selected={filters.languages || []}
-          onToggle={toggle("languages")}
-        />
         <Group
           title="Age"
           options={SP_AGE_BANDS.map((b) => ({ value: b.key, label: b.label }))}

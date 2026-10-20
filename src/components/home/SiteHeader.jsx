@@ -4,7 +4,6 @@ import { ShieldCheck, Menu, X, Search, Lock } from "lucide-react";
 import PinGateModal from "@/components/parentzone/PinGateModal";
 import { useAuth } from "@/lib/AuthContext";
 import { hasText } from "@/lib/homeUtils";
-import LanguageDropdown from "@/components/home/LanguageDropdown";
 import NavDropdown from "@/components/home/NavDropdown";
 import MobileNavGroups from "@/components/home/MobileNavGroups";
 import { buildNavGroups } from "@/components/home/navMenu";
@@ -82,8 +81,6 @@ export default function SiteHeader() {
             className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-card text-sm outline-none focus:border-primary transition-colors"
           />
         </form>
-
-        <LanguageDropdown />
 
         {isAuthenticated && (
           <button

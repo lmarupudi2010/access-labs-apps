@@ -15,6 +15,7 @@ export default function PricingTierCard({
   variant = "button",
   highlight = false,
   ribbon,
+  note,
 }) {
   return (
     <div
@@ -40,6 +41,8 @@ export default function PricingTierCard({
         <span className="font-display text-3xl font-extrabold text-foreground">{priceLabel}</span>
         {cadence && <span className="text-muted-foreground font-semibold">{cadence}</span>}
       </div>
+
+      {note && <div className="mt-2 text-sm font-semibold text-primary">{note}</div>}
 
       <ul className="mt-5 space-y-2.5">
         {items.map((item) => (

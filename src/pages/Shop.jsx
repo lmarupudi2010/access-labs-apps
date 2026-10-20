@@ -136,7 +136,7 @@ export default function Shop() {
           Most of our catalog is free. The All Access subscription unlocks every book and read-along feature;
           individual paid downloads are listed above.
         </p>
-        <ShopPricingSection setting={setting} />
+        <ShopPricingSection setting={setting} counts={stats} />
       </section>
 
       <FreeChartSignup />

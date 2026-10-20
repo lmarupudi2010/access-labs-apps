@@ -4,12 +4,27 @@ import PricingTierCard from "@/components/shop/PricingTierCard";
 
 // Clear free-vs-paid breakdown for the Shop page: the always-free tier, the
 // monthly All Access Books plan, and the annual plan that includes every book
-// and every printable. Both prices come from SiteSetting, so they can be
-// changed in Site Settings without touching this file.
-export default function ShopPricingSection({ setting }) {
+// and every printable. Prices come from SiteSetting; each tier's included
+// content count comes from the live published catalog, so a plan never claims
+// more than has actually been released.
+export default function ShopPricingSection({ setting, counts }) {
   const planName = hasText(setting?.subscriptionPlanName) ? setting.subscriptionPlanName : "All Access Books";
   const monthlyPrice = Number.isFinite(setting?.subscriptionPrice) ? setting.subscriptionPrice : 24.99;
   const annualPrice = Number.isFinite(setting?.subscriptionAnnualPrice) ? setting.subscriptionAnnualPrice : 200;
+
+  // Released content: published books, plus every published printable sheet
+  // (catalog printables and safety printables).
+  const books = counts ? counts.books || 0 : 0;
+  const printables = counts ? (counts.printables || 0) + (counts.safety || 0) : 0;
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+  const freeNote = printables > 0 ? `${plural(printables, "printable")} free right now` : null;
+  const monthlyNote = books > 0 ? `All ${plural(books, "book")} included` : null;
+  const annualParts = [
+    books > 0 && `all ${plural(books, "book")}`,
+    printables > 0 && `all ${plural(printables, "printable")}`,
+  ].filter(Boolean);
+  const annualNote = annualParts.length ? annualParts.join(" · ") : null;
 
   const freeItems = [
     "Safety & wellbeing printables",
@@ -36,6 +51,7 @@ export default function ShopPricingSection({ setting }) {
       <PricingTierCard
         eyebrow="Always free"
         priceLabel="$0"
+        note={freeNote}
         items={freeItems}
         cta="Browse free printables"
         ctaTo="/Catalog/Printables"
@@ -46,6 +62,7 @@ export default function ShopPricingSection({ setting }) {
         eyebrow={planName}
         priceLabel={`$${monthlyPrice.toFixed(2)}`}
         cadence="/month"
+        note={monthlyNote}
         items={monthlyItems}
         cta={`Start ${planName}`}
         ctaTo="/Catalog/Books"
@@ -55,6 +72,7 @@ export default function ShopPricingSection({ setting }) {
         eyebrow={`${planName} Annual`}
         priceLabel={`$${annualPrice.toFixed(2)}`}
         cadence="/year"
+        note={annualNote}
         items={annualItems}
         cta="Start the annual plan"
         ctaTo="/Catalog/Books"

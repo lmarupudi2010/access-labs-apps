@@ -15,6 +15,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import RecommendedStorybooks from "@/components/dashboard/RecommendedStorybooks";
 import MyPrintables from "@/components/dashboard/MyPrintables";
+import AllAccessPanel from "@/components/dashboard/AllAccessPanel";
 import { getBadgeStats, computeReadingStreak } from "@/lib/badges";
 import { Image } from "@/components/ui/image";
 
@@ -86,6 +87,8 @@ export default function ParentDashboard() {
             Track reading progress, streaks, and upcoming sessions all in one place.
           </p>
         </header>
+
+        <AllAccessPanel setting={setting} />
 
         {/* Stat tiles */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">

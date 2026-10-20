@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { hasText } from "@/lib/homeUtils";
 import PricingTierCard from "@/components/shop/PricingTierCard";
 import FoundingPricingBanner from "@/components/shop/FoundingPricingBanner";
+import AllAccessButton from "@/components/shared/AllAccessButton";
 
 const NOTIFY_EMAIL = "contact@accesslabsapps.com";
 
@@ -12,8 +13,9 @@ const NOTIFY_EMAIL = "contact@accesslabsapps.com";
 // name and prices come from SiteSetting, that plan's source of truth; tier 2 reads its own
 // plan record. Nothing in this file writes a price by hand.
 //
-// No subscription checkout is open for these plans yet, so each card's button is disabled
-// with an honest "notify me" mail link beside it, rather than a link that goes nowhere.
+// All Access Books subscribes through Base44 Payments. Family Club has no checkout yet, so
+// its button stays disabled with an honest "notify me" mail link rather than a link that
+// goes nowhere.
 export default function ShopPricingSection({ setting, counts }) {
   const [plans, setPlans] = useState([]);
 
@@ -114,7 +116,13 @@ export default function ShopPricingSection({ setting, counts }) {
             cadence="/month"
             note={tier1Annual ? `Annual option: ${tier1Annual}/year` : null}
             items={tier1Items}
-            action={startCta(`Start ${tier1Name}`)}
+            action={
+              <AllAccessButton
+                plan="monthly"
+                label={`Start ${tier1Name}`}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+              />
+            }
           />
         )}
 

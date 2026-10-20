@@ -16,6 +16,7 @@ export default function PricingTierCard({
   highlight = false,
   ribbon,
   note,
+  action,
 }) {
   return (
     <div
@@ -52,7 +53,9 @@ export default function PricingTierCard({
         ))}
       </ul>
 
-      {variant === "link" ? (
+      {action ? (
+        <div className="mt-6">{action}</div>
+      ) : variant === "link" ? (
         <Link to={ctaTo} className="mt-6 inline-flex items-center gap-1.5 text-primary font-semibold text-sm">
           {cta} <ArrowRight className="w-4 h-4" />
         </Link>

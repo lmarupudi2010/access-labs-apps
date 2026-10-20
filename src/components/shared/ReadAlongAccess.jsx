@@ -5,7 +5,8 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 import { formatDigitalPrice } from "@/lib/bookPricing";
-import { COMMERCE_ENABLED } from "@/lib/commerce";
+import { COMMERCE_ENABLED, SUBSCRIPTIONS_ENABLED } from "@/lib/commerce";
+import { startSubscriptionCheckout } from "@/lib/subscriptionCheckout";
 
 // Read-Along access control for the book detail page. Checks entitlement
 // server-side via verifyBookAccess and shows the right state:
@@ -50,13 +51,20 @@ export default function ReadAlongAccess({ book, pending = false }) {
     }
     setCheckoutLoading(type);
     try {
-      const fn = type === "buy" ? "createBookCheckout" : "createSubscriptionCheckout";
-      const payload = type === "buy" ? { bookId: book.id } : {};
-      const res = await base44.functions.invoke(fn, payload);
-      if (res.data && res.data.url) {
-        window.location.href = res.data.url;
+      if (type === "buy") {
+        const res = await base44.functions.invoke("createBookCheckout", { bookId: book.id });
+        if (res.data && res.data.url) {
+          window.location.href = res.data.url;
+        } else {
+          toast({ title: "Couldn't start checkout", variant: "destructive" });
+        }
       } else {
-        toast({ title: "Couldn't start checkout", variant: "destructive" });
+        const url = await startSubscriptionCheckout();
+        if (url) {
+          window.location.href = url;
+        } else {
+          toast({ title: "Couldn't start checkout", variant: "destructive" });
+        }
       }
     } catch (e) {
       const errMsg = (e && e.response && e.response.data && e.response.data.error) || "Checkout failed";
@@ -122,11 +130,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
           : "Buy this book or subscribe to unlock the read-along experience."}
       </p>
       <div className="flex flex-wrap gap-2">
-        {!COMMERCE_ENABLED ? (
-          <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
-            <Lock className="w-4 h-4" /> Purchases open soon
-          </span>
-        ) : expired ? (
+        {expired && SUBSCRIPTIONS_ENABLED ? (
           <button
             type="button"
             onClick={() => startCheckout("subscribe")}
@@ -136,6 +140,10 @@ export default function ReadAlongAccess({ book, pending = false }) {
             {checkoutLoading === "subscribe" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crown className="w-4 h-4" />}
             Renew Subscription
           </button>
+        ) : !COMMERCE_ENABLED ? (
+          <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
+            <Lock className="w-4 h-4" /> Single book purchases open soon
+          </span>
         ) : (
           <button
             type="button"
@@ -147,7 +155,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
             Buy · {formatDigitalPrice(book)}
           </button>
         )}
-        {book.subscriptionEligible !== false && !expired && (
+        {book.subscriptionEligible !== false && !expired && SUBSCRIPTIONS_ENABLED && (
           <button
             type="button"
             onClick={() => startCheckout("subscribe")}

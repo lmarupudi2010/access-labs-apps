@@ -3,12 +3,14 @@ import { Crown, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
-import { COMMERCE_ENABLED } from "@/lib/commerce";
+import { SUBSCRIPTIONS_ENABLED } from "@/lib/commerce";
+import { startSubscriptionCheckout } from "@/lib/subscriptionCheckout";
 
-// Reusable "All Access" subscription checkout button. Calls
-// createSubscriptionCheckout and redirects to Stripe.
+// Reusable "All Access" subscription button: starts checkout through Base44 Payments and
+// redirects the buyer to the payment page. `plan` is "monthly" (default) or "annual".
 export default function AllAccessButton({
   label = "Unlock All Access",
+  plan = "monthly",
   className,
 }) {
   const { isAuthenticated } = useAuth();
@@ -22,9 +24,9 @@ export default function AllAccessButton({
     }
     setLoading(true);
     try {
-      const res = await base44.functions.invoke("createSubscriptionCheckout", {});
-      if (res.data && res.data.url) {
-        window.location.href = res.data.url;
+      const url = await startSubscriptionCheckout(plan);
+      if (url) {
+        window.location.href = url;
       } else {
         toast({ title: "Couldn't start checkout", variant: "destructive" });
       }
@@ -40,7 +42,7 @@ export default function AllAccessButton({
     }
   };
 
-  if (!COMMERCE_ENABLED) {
+  if (!SUBSCRIPTIONS_ENABLED) {
     return (
       <button
         type="button"

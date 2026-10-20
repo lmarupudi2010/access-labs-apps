@@ -1,6 +1,7 @@
 import React from "react";
 import { hasText } from "@/lib/homeUtils";
 import PricingTierCard from "@/components/shop/PricingTierCard";
+import AllAccessButton from "@/components/shared/AllAccessButton";
 
 // Clear free-vs-paid breakdown for the Shop page: the always-free tier, the
 // monthly All Access Books plan, and the annual plan that includes every book
@@ -64,8 +65,13 @@ export default function ShopPricingSection({ setting, counts }) {
         cadence="/month"
         note={monthlyNote}
         items={monthlyItems}
-        cta={`Start ${planName}`}
-        ctaTo="/Catalog/Books"
+        action={
+          <AllAccessButton
+            plan="monthly"
+            label={`Start ${planName}`}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+          />
+        }
       />
 
       <PricingTierCard
@@ -74,8 +80,13 @@ export default function ShopPricingSection({ setting, counts }) {
         cadence="/year"
         note={annualNote}
         items={annualItems}
-        cta="Start the annual plan"
-        ctaTo="/Catalog/Books"
+        action={
+          <AllAccessButton
+            plan="annual"
+            label="Start the annual plan"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+          />
+        }
         highlight
         ribbon="Best value"
       />

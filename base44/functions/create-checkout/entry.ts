@@ -73,29 +73,47 @@ Deno.serve(async (req: Request) => {
     // client — a buyer can tamper the request body and pay any amount. The client sends only a
     // product identifier; look up the authoritative price here (a Product entity, a config map,
     // etc.). For a subscription, set `subscriptionInfo` (frequency/interval/billingCycles).
-    const productId = String(body.productId ?? "");
-    // Quantity is buyer-controlled, so VALIDATE it server-side. Check the RAW value is a positive
-    // integer BEFORE using it — do NOT Math.trunc first, or a fractional POST (e.g. 1.9) silently
-    // passes as 1 and charges a quantity the UI never allowed. For a plan / fixed-entitlement product,
-    // hard-code `1` and ignore the body; for a genuine multi-unit product, also enforce YOUR own max.
-    const quantity = Number(body.quantity ?? 1);
-    if (!Number.isInteger(quantity) || quantity < 1) {
-      return new Response(JSON.stringify({ error: "Invalid quantity" }), { status: 400 });
+    // The two All Access plans, priced SERVER-SIDE from SiteSetting (the same values the Shop
+    // pricing cards display). The client sends only a plan key, so a tampered body can never
+    // change what is charged. Both plans are recurring subscriptions.
+    const PLAN_KEYS: Record<string, { cycle: "MONTH" | "YEAR"; settingField: string; fallback: number; label: string }> = {
+      all_access_monthly: { cycle: "MONTH", settingField: "subscriptionPrice", fallback: 24.99, label: "monthly" },
+      all_access_annual: { cycle: "YEAR", settingField: "subscriptionAnnualPrice", fallback: 200, label: "annual" },
+    };
+    const productId = String(body.productId ?? "all_access_monthly");
+    const plan = PLAN_KEYS[productId];
+    if (!plan) {
+      // Fail closed on anything we don't sell, rather than falling back to a plan we do.
+      return new Response(JSON.stringify({ error: "Unknown plan" }), { status: 400 });
     }
-    // Example — replace with your real trusted product source:
-    //   const product = (await base44.asServiceRole.entities.Product.filter({ id: productId }))[0];
-    //   if (!product) return new Response(JSON.stringify({ error: "Unknown product" }), { status: 400 });
-    //   const productName = product.name; const price = String(product.price); const currency = product.currency ?? "USD";
-    const productName = "Purchase"; // TODO: from your trusted product source
-    const price = "0.00";           // TODO: authoritative per-unit price (major units), resolved server-side
+
+    let setting: Record<string, unknown> | null = null;
+    try {
+      const rows = await base44.asServiceRole.entities.SiteSetting.list();
+      setting = (rows && rows[0]) || null;
+    } catch (err) {
+      console.error("create-checkout: SiteSetting read failed, using default prices", err);
+    }
+    const planName = (setting?.subscriptionPlanName as string) || "All Access Books";
+    const configured = Number(setting?.[plan.settingField]);
+    const unitPrice = Number.isFinite(configured) && configured > 0 ? configured : plan.fallback;
+
+    // A plan is a fixed entitlement, so quantity is always 1 — never taken from the body.
+    const quantity = 1;
+    const productName = `${planName} (${plan.label})`;
+    const price = unitPrice.toFixed(2);
     const currency = "USD";
-    // For a SUBSCRIPTION set this to Wix's subscriptionInfo; leave null for a one-time payment.
-    const subscriptionInfo = null;
-    // Where Wix returns the buyer. Both MUST be real, PUBLICLY reachable routes in this app: the
-    // returning buyer is often anonymous, so a missing or login-gated route strands a paid customer.
-    // Match your router exactly — `/ThankYou`, not `/thank-you`.
-    const thankYouPath = "/ThankYou";
-    const postFlowPath = "/";
+    // Recurring item: Wix creates the subscription contract. Auto-renewal stays on
+    // (autoRenewal/billingCycles omitted) until the buyer cancels.
+    const subscriptionInfo = {
+      subscriptionSettings: { frequency: plan.cycle },
+      title: productName,
+      description: `All Access Books, billed ${plan.label === "annual" ? "yearly" : "monthly"}`,
+    };
+    // Real, publicly reachable routes: /Browse reads ?subscribed=1 and shows the
+    // "activating your subscription" state; /Shop is where a browsing buyer returns.
+    const thankYouPath = "/Browse?subscribed=1";
+    const postFlowPath = "/Shop";
     // ===== END APP-SPECIFIC =====
 
     const total = parseFloat(price) * quantity;

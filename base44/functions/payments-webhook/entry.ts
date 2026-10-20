@@ -143,29 +143,56 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
   const buyerEmail: string | null = purchase.buyerEmail ?? extractBuyerEmail(order);
 
   // ===== APP-SPECIFIC =====
-  // Grant whatever the buyer paid for. This runs BEFORE we mark the purchase paid: if it
-  // throws or times out, the status stays "pending", so Wix's retry re-runs the grant
-  // rather than hitting the "already paid" short-circuit above and skipping it forever.
-  //
-  // It MUST therefore be idempotent — Wix can also deliver duplicates CONCURRENTLY, so the
-  // "pending" check above is NOT a lock: two invocations can both reach this block. Make every
-  // effect safe to run twice by keying it on a stable id (purchase.id / checkoutId), never
-  // blind-create/blind-send:
-  //   - unlock a feature:   await db.entities.User.update(purchase.appUserId, { plan: purchase.productId });  // update is naturally idempotent
-  //   - create entitlement: const existing = await db.entities.Entitlement.filter({ purchaseId: purchase.id });
-  //                         if (!existing.length) await db.entities.Entitlement.create({ purchaseId: purchase.id, ... });
-  //   - one-time side effects (email/webhook): guard them the same way — record a marker keyed
-  //     on purchase.id and skip if it already exists, so a duplicate delivery can't send twice.
-  //   - QUANTITY: for a multi-unit purchase grant `purchase.quantity` (seats/credits/items), not a
-  //     single unit — it's the validated count create-checkout charged for. Fixed-entitlement = 1.
-  //   - subscriptions:      subscriptionId is persisted automatically below, for later revoke.
-  //   - GRANT TARGET: use purchase.appUserId when set (the built-in `User` entity — there is no
-  //     `AppUser`). For an anonymous buyer (appUserId null) match `buyerEmail` (resolved above)
-  //     against User; User records CANNOT be created here (invite-only), so when no user matches,
-  //     grant to an Entitlement row keyed on the email and claim it when they sign up.
-  //   - Gate paid access on a WRITABLE field you set here (e.g. plan / has_paid on the user or an
-  //     Entitlement row) — NEVER on is_verified: it is platform-protected and cannot be set here,
-  //     even as service role, so gating access on it locks the paying buyer out.
+  // Grant All Access by writing the subscription row this app's own access check reads
+  // (base44/shared/entitlements.ts filters UserSubscription by userId + status "active").
+  // Runs before the purchase is marked paid, and is idempotent: keyed on the stored
+  // subscription id, so a duplicate Wix delivery cannot create a second subscription and a
+  // re-subscribe reuses the row that is already open.
+  const planName = purchase.productId === "all_access_annual" ? "All Access Books (annual)" : "All Access Books";
+
+  let targetUserId: string | null = purchase.appUserId ?? null;
+  if (!targetUserId && buyerEmail) {
+    // Bought without being signed in: match the address they paid with to an existing
+    // account. User records are invite-only and cannot be created here.
+    const users = await db.entities.User.filter({ email: buyerEmail });
+    targetUserId = users?.[0]?.id ?? null;
+    if (!targetUserId) {
+      console.error("payments-webhook: paid subscription has no matching account", {
+        purchaseId: purchase.id,
+        buyerEmail,
+      });
+    }
+  }
+
+  if (targetUserId) {
+    const alreadyLinked = subscriptionId
+      ? await db.entities.UserSubscription.filter({ subscriptionId })
+      : [];
+    if (!alreadyLinked || alreadyLinked.length === 0) {
+      const mine = await db.entities.UserSubscription.filter({ userId: targetUserId });
+      const open = (mine ?? []).find((s: any) => s.status === "active");
+      if (open) {
+        await db.entities.UserSubscription.update(open.id, {
+          planName,
+          subscriptionId: subscriptionId ?? open.subscriptionId ?? null,
+        });
+      } else {
+        await db.entities.UserSubscription.create({
+          userId: targetUserId,
+          planName,
+          status: "active",
+          startedDate: new Date().toISOString(),
+          currentPeriodEnd: null,
+          subscriptionId: subscriptionId ?? null,
+        });
+      }
+      console.log("payments-webhook: granted All Access", {
+        purchaseId: purchase.id,
+        userId: targetUserId,
+        planName,
+      });
+    }
+  }
   // ===== END APP-SPECIFIC =====
 
   // Mark paid LAST, so "paid" always implies the grant above completed. The idempotency
@@ -217,10 +244,20 @@ async function handleSubscriptionEnded(db: any, eventData: any): Promise<Respons
   }
 
   // ===== APP-SPECIFIC =====
-  // Revoke whatever access the subscription granted (mirror of the grant). Runs BEFORE we
-  // mark the purchase canceled: if it throws, the status stays as-is so Wix's retry re-runs
-  // the revoke rather than hitting the "already canceled" short-circuit and leaving access on.
-  // Must be idempotent.
+  // Revoke All Access: switch off the subscription row the access check reads, so the reader
+  // locks again. Runs before the purchase is marked canceled, and is idempotent — repeating
+  // the event just re-sets the same status.
+  const subs = await db.entities.UserSubscription.filter({ subscriptionId });
+  for (const sub of subs ?? []) {
+    if (sub.status !== "expired") {
+      await db.entities.UserSubscription.update(sub.id, { status: "expired" });
+    }
+  }
+  console.log("payments-webhook: revoked All Access", {
+    purchaseId: purchase.id,
+    subscriptionId,
+    subscriptions: (subs ?? []).length,
+  });
   // ===== END APP-SPECIFIC =====
 
   // Mark canceled LAST, so "canceled" always implies access was actually revoked.

@@ -8,7 +8,8 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import LibraryBookCard from "@/components/library/LibraryBookCard";
 import { useToast } from "@/components/ui/use-toast";
-import { COMMERCE_ENABLED } from "@/lib/commerce";
+import { SUBSCRIPTIONS_ENABLED } from "@/lib/commerce";
+import { startSubscriptionCheckout } from "@/lib/subscriptionCheckout";
 
 // Signed-in reader's library: Continue Reading, My Books (purchases),
 // Completed, and Available Through Subscription. Purchases stay visible
@@ -98,8 +99,8 @@ export default function Library() {
   const startSubscribe = async () => {
     setSubLoading(true);
     try {
-      const res = await base44.functions.invoke("createSubscriptionCheckout", {});
-      if (res.data && res.data.url) window.location.href = res.data.url;
+      const url = await startSubscriptionCheckout();
+      if (url) window.location.href = url;
       else toast({ title: "Couldn't start checkout", variant: "destructive" });
     } catch (e) {
       toast({ title: (e && e.response && e.response.data && e.response.data.error) || "Checkout failed", variant: "destructive" });
@@ -211,7 +212,7 @@ export default function Library() {
         >
           {subAvailable.length > 0 && (
             <>
-              {!hasActiveSub && COMMERCE_ENABLED && (
+              {!hasActiveSub && SUBSCRIPTIONS_ENABLED && (
                 <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-bold text-foreground flex items-center gap-2">
@@ -234,11 +235,11 @@ export default function Library() {
                 {subAvailable.map((book) =>
                   cardFor(book, {
                     unavailable: !hasActiveSub,
-                    // Payments are not connected yet, so no card offers a
-                    // subscribe action that cannot complete.
-                    actionLabel: hasActiveSub ? "Read Along" : COMMERCE_ENABLED ? "Subscribe to Unlock" : "View Book",
-                    actionTo: hasActiveSub ? `/read-along/${book.id}` : COMMERCE_ENABLED ? null : `/Catalog/Books/${book.id}`,
-                    onAction: !hasActiveSub && COMMERCE_ENABLED ? startSubscribe : null,
+                    // Subscription cards offer a real subscribe action now that
+                    // Base44 Payments is connected; per-book buying is still off.
+                    actionLabel: hasActiveSub ? "Read Along" : SUBSCRIPTIONS_ENABLED ? "Subscribe to Unlock" : "View Book",
+                    actionTo: hasActiveSub ? `/read-along/${book.id}` : SUBSCRIPTIONS_ENABLED ? null : `/Catalog/Books/${book.id}`,
+                    onAction: !hasActiveSub && SUBSCRIPTIONS_ENABLED ? startSubscribe : null,
                     actionIcon: hasActiveSub ? Headphones : Crown,
                     actionVariant: hasActiveSub ? "primary" : "muted",
                   })

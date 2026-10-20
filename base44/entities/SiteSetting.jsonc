@@ -95,7 +95,7 @@
     },
     "subscriptionPrice": {
       "type": "number",
-      "default": 4.99
+      "default": 24.99
     },
     "freeChartUrl": {
       "type": "string",

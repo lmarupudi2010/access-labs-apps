@@ -8,7 +8,7 @@ import { hasText } from "@/lib/homeUtils";
 // SiteSetting. Individual paid downloads live in the product grid above.
 export default function ShopPricingSection({ setting }) {
   const planName = hasText(setting?.subscriptionPlanName) ? setting.subscriptionPlanName : "All Access Books";
-  const price = Number.isFinite(setting?.subscriptionPrice) ? setting.subscriptionPrice : 4.99;
+  const price = Number.isFinite(setting?.subscriptionPrice) ? setting.subscriptionPrice : 24.99;
 
   const freeItems = [
     "Safety & wellbeing printables",

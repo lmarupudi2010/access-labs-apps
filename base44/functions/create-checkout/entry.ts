@@ -89,6 +89,14 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "Unknown plan" }), { status: 400 });
     }
 
+    // Founding pricing: the first `foundingPriceLimit` paid subscribers pay the founding rate
+    // for their tier. Keyed by the plan each tier sells; the amounts and the cap live in
+    // SiteSetting — the same source the Shop's founding note quotes.
+    const FOUNDING_PRICE_FIELDS: Record<string, string> = {
+      all_access_monthly: "foundingPriceAllAccess",
+      family_club_monthly: "foundingPriceFamilyClub",
+    };
+
     let setting: Record<string, unknown> | null = null;
     try {
       const rows = await base44.asServiceRole.entities.SiteSetting.list();
@@ -121,9 +129,33 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Founding rate for the first N paid subscribers, counted from real paid subscription
+    // purchases, so a slot can never be claimed twice or reset. If the count can't be read we
+    // charge the standard price — never a discount we can't justify.
+    const foundingField = FOUNDING_PRICE_FIELDS[productId];
+    const foundingLimit = Number(setting?.foundingPriceLimit) || 0;
+    let foundingRate = false;
+    if (foundingField && foundingLimit > 0) {
+      try {
+        const paidSubscribers = await base44.asServiceRole.entities.Base44Purchase.count({
+          status: "paid",
+          productId: { $in: Object.keys(PLAN_KEYS) },
+        });
+        const foundingPrice = Number(setting?.[foundingField]);
+        if (paidSubscribers < foundingLimit && Number.isFinite(foundingPrice) && foundingPrice > 0) {
+          unitPrice = foundingPrice;
+          foundingRate = true;
+        }
+      } catch (err) {
+        console.error("create-checkout: founding price check failed, charging the standard price", err);
+      }
+    }
+
     // A plan is a fixed entitlement, so quantity is always 1 — never taken from the body.
     const quantity = 1;
-    const productName = `${planName} (${plan.label})`;
+    const productName = foundingRate
+      ? `${planName} (founding rate, ${plan.label})`
+      : `${planName} (${plan.label})`;
     const price = unitPrice.toFixed(2);
     const currency = "USD";
     // Recurring item: Wix creates the subscription contract. Auto-renewal stays on
@@ -131,7 +163,9 @@ Deno.serve(async (req: Request) => {
     const subscriptionInfo = {
       subscriptionSettings: { frequency: plan.cycle },
       title: productName,
-      description: `${planName}, billed ${plan.label === "annual" ? "yearly" : "monthly"}`,
+      description: foundingRate
+        ? `Founding rate for our first ${foundingLimit} subscribers, billed ${plan.label === "annual" ? "yearly" : "monthly"}`
+        : `${planName}, billed ${plan.label === "annual" ? "yearly" : "monthly"}`,
     };
     // Real, publicly reachable routes: /Browse reads ?subscribed=1 and shows the
     // "activating your subscription" state; /Shop is where a browsing buyer returns.

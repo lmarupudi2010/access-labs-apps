@@ -103,6 +103,21 @@
       "default": 200,
       "description": "Annual price of the All Access Books plan (all books and all printables included), shown on the Shop pricing cards."
     },
+    "foundingPriceAllAccess": {
+      "type": "number",
+      "default": 9.99,
+      "description": "Founding monthly price for the All Access Books plan, charged to the first `foundingPriceLimit` paid subscribers and quoted in the Shop's founding note. Leave empty to charge the standard price."
+    },
+    "foundingPriceFamilyClub": {
+      "type": "number",
+      "default": 14.99,
+      "description": "Founding monthly price for the Family Club plan, charged to the first `foundingPriceLimit` paid subscribers. Leave empty to charge the standard price."
+    },
+    "foundingPriceLimit": {
+      "type": "number",
+      "default": 100,
+      "description": "How many paid subscribers get founding pricing. Counted from real paid subscription purchases. Set 0 to end the offer \u2014 the founding note on the Shop then hides itself."
+    },
     "freeChartUrl": {
       "type": "string",
       "description": "Public URL of the 'Theo's Practice Stars chart' free printable. When empty, the free-chart section on the Shop page stays hidden."

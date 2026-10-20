@@ -73,7 +73,7 @@ export default function ShopPricingSection({ setting, counts }) {
 
   return (
     <div className="space-y-6">
-      <FoundingPricingBanner />
+      <FoundingPricingBanner setting={setting} />
 
       <section className="grid gap-6 md:grid-cols-3">
         <PricingTierCard

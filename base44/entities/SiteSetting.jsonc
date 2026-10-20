@@ -95,7 +95,13 @@
     },
     "subscriptionPrice": {
       "type": "number",
-      "default": 24.99
+      "default": 24.99,
+      "description": "Monthly price of the All Access Books plan, shown on the Shop pricing cards."
+    },
+    "subscriptionAnnualPrice": {
+      "type": "number",
+      "default": 200,
+      "description": "Annual price of the All Access Books plan (all books and all printables included), shown on the Shop pricing cards."
     },
     "freeChartUrl": {
       "type": "string",

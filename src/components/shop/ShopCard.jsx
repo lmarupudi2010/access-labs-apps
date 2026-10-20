@@ -1,34 +1,35 @@
 import React from "react";
-import { Star, ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Download, FileText, Pencil, Star, ArrowRight } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { StarDisplay } from "@/components/reviews/StarRating";
+import { isFillable } from "@/lib/printableFill";
 
-// One product card on the Shop page. The Buy now button is a Gumroad overlay
-// link — it only renders when buy_url is set, and the Shop page only lists
-// products that have one. No ratings, sales counts or badges are shown.
-export default function ShopCard({ product, featured = false, rating }) {
+// One card in the Shop grid.
+//  · Free products keep the download + "Fill online" flow they have in the
+//    printables catalogue.
+//  · Paid products render the Gumroad button ONLY when buy_url is set; until a
+//    checkout link is wired they show a neutral "Available soon" badge, never a
+//    dead or fake buy button.
+// A review average is shown only when approved reviews back it — no invented
+// rating or review counters.
+export default function ShopCard({ product, rating }) {
   const buy = String(product.buy_url || "").trim();
   const image = String(product.imageUrl || "").trim();
   const priceLabel = String(product.price_label || "").trim();
+  const category = String(product.category || "").trim();
+  const isFree = product.isFree === true;
 
   return (
-    <div
-      className={`group relative rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full ${
-        featured ? "lg:flex-row lg:items-stretch" : ""
-      }`}
-    >
-      {featured && (
+    <div className="group relative rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full">
+      {product.is_featured && (
         <span className="absolute top-4 right-4 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent text-accent-foreground soft-shadow">
           <Star className="w-3.5 h-3.5 fill-accent-foreground" /> Best value
         </span>
       )}
 
-      <div
-        className={`relative bg-muted overflow-hidden ${
-          featured ? "lg:w-1/2 aspect-square" : "aspect-square"
-        }`}
-      >
+      <div className="relative bg-muted overflow-hidden aspect-square">
         {hasText(image) ? (
           <Image
             src={image}
@@ -39,32 +40,26 @@ export default function ShopCard({ product, featured = false, rating }) {
             decoding="async"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-primary bg-gradient-to-br from-accent/20 via-primary/10 to-accent/10">
-            <span className="font-display text-5xl font-extrabold text-primary/30">
-              {hasText(String(product.category || "")) ? product.category[0] : "A"}
-            </span>
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-accent/20 via-primary/10 to-accent/10">
+            <FileText className="w-10 h-10 text-primary/40" strokeWidth={1.5} />
           </div>
         )}
       </div>
 
-      <div className={`p-5 md:p-6 flex flex-col flex-1 ${featured ? "lg:w-1/2 lg:justify-center" : ""}`}>
-        {hasText(String(product.category || "")) && (
+      <div className="p-5 md:p-6 flex flex-col flex-1">
+        {hasText(category) && (
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold uppercase tracking-wide text-primary">
-              {product.category}
+            <span className="text-[10px] font-bold uppercase tracking-wide text-primary bg-primary/10 rounded-full px-2.5 py-1">
+              {category}
             </span>
             <span className="text-[10px] font-bold uppercase tracking-wide text-foreground/50 border border-border rounded-full px-2 py-0.5">
               Expert-developed
             </span>
           </div>
         )}
-        <h3
-          className={`mt-1 font-bold text-foreground leading-tight ${
-            featured ? "text-2xl md:text-3xl" : "text-lg"
-          }`}
-        >
-          {product.title}
-        </h3>
+
+        <h3 className="mt-2 font-bold text-foreground leading-tight text-lg">{product.title}</h3>
+
         {rating && rating.count > 0 && (
           <div className="mt-1.5 flex items-center gap-2">
             <StarDisplay value={rating.avg} />
@@ -73,29 +68,52 @@ export default function ShopCard({ product, featured = false, rating }) {
             </span>
           </div>
         )}
+
         {hasText(product.description) && (
-          <p
-            className={`mt-2 text-muted-foreground ${
-              featured ? "text-base md:text-lg" : "text-sm line-clamp-3"
-            }`}
-          >
-            {product.description}
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground line-clamp-3 flex-1">{product.description}</p>
         )}
 
         <div className="mt-4 flex items-center gap-3 flex-wrap">
           {hasText(priceLabel) && (
-            <span className="font-display text-xl font-extrabold text-foreground">
-              {priceLabel}
-            </span>
+            <span className="font-display text-xl font-extrabold text-foreground">{priceLabel}</span>
           )}
-          {hasText(buy) && (
+
+          {isFree ? (
+            <>
+              {hasText(product.downloadUrl) ? (
+                <a
+                  href={product.downloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 transition-colors"
+                >
+                  <Download className="w-4 h-4" /> Get It Free
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed">
+                  Coming Soon
+                </span>
+              )}
+              {isFillable(product) && (
+                <Link
+                  to={`/fill-printable/${product.id}`}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-primary/30 text-primary text-sm font-semibold hover:bg-primary/10 transition-colors"
+                >
+                  <Pencil className="w-4 h-4" /> Fill online
+                </Link>
+              )}
+            </>
+          ) : hasText(buy) ? (
             <a
               className="gumroad-button inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
               href={buy}
             >
-              Buy now <ArrowRight className="w-4 h-4" />
+              Buy on Gumroad <ArrowRight className="w-4 h-4" />
             </a>
+          ) : (
+            <span className="inline-flex items-center px-4 py-2.5 rounded-2xl bg-muted text-muted-foreground text-sm font-semibold">
+              Available soon
+            </span>
           )}
         </div>
       </div>

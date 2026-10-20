@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -12,10 +11,10 @@ import ShopBundleHero from "@/components/shop/ShopBundleHero";
 import ShopPricingSection from "@/components/shop/ShopPricingSection";
 import { hasText } from "@/lib/homeUtils";
 
-// Public Shop page for paid digital downloads. Only lists DigitalProduct
-// records that are published, paid (isFree=false), and have a buy_url. The
-// Buy now buttons are Gumroad overlay links. The free-chart email section
-// stays hidden until a free-chart URL is configured in SiteSetting.
+// Public Shop page: the whole published DigitalProduct catalogue (free printables
+// and paid downloads), in sortOrder. Paid cards link out to Gumroad only when
+// their buy_url is set — until then they show a neutral "Available soon" badge.
+// The free-chart email section stays hidden until a free-chart URL is set.
 export default function Shop() {
   const { setting, loading } = useSiteSetting();
   const [products, setProducts] = useState([]);
@@ -33,15 +32,14 @@ export default function Shop() {
     document.body.appendChild(s);
   }, []);
 
-  // Load published, paid products. buy_url is filtered client-side (non-empty).
+  // Load every published product, in the order the catalogue sets (sortOrder).
   useEffect(() => {
     let cancelled = false;
     base44.entities.DigitalProduct
-      .filter({ isPublished: true, isFree: false }, { sort: "sortOrder", limit: 50 })
+      .filter({ isPublished: true }, { sort: "sortOrder", limit: 50 })
       .then((page) => {
         if (cancelled) return;
-        const items = (page.items || []).filter((p) => hasText(String(p.buy_url || "")));
-        setProducts(items);
+        setProducts(page.items || []);
       })
       .catch(() => {})
       .finally(() => { if (!cancelled) setLoadingProducts(false); });
@@ -81,14 +79,6 @@ export default function Shop() {
     return () => { cancelled = true; };
   }, []);
 
-  const featured = useMemo(
-    () => products.find((p) => p.is_featured) || null,
-    [products]
-  );
-  const rest = useMemo(
-    () => products.filter((p) => !p.is_featured),
-    [products]
-  );
   const bundle = useMemo(
     () => products.find((p) => p.category === "Bundle" && hasText(String(p.buy_url || ""))) || null,
     [products]
@@ -128,33 +118,14 @@ export default function Shop() {
             Loading the shop…
           </div>
         ) : empty ? (
-          <div className="rounded-3xl border border-border bg-card soft-shadow p-10 md:p-14 text-center">
-            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground">
-              Shop opening soon
-            </h2>
-            <p className="mt-3 text-muted-foreground max-w-md mx-auto">
-              We&rsquo;re putting the finishing touches on our paid downloads. In the meantime, explore our
-              growing collection of free printables.
-            </p>
-            <Link
-              to="/Catalog/Printables"
-              className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-            >
-              Browse free printables
-            </Link>
+          <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center text-muted-foreground">
+            Nothing to show here right now — please check back later.
           </div>
         ) : (
-          <div className="space-y-8">
-            {featured && (
-              <ShopCard product={featured} featured rating={ratings[featured.id]} />
-            )}
-            {rest.length > 0 && (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {rest.map((p) => (
-                  <ShopCard key={p.id} product={p} rating={ratings[p.id]} />
-                ))}
-              </div>
-            )}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {products.map((p) => (
+              <ShopCard key={p.id} product={p} rating={ratings[p.id]} />
+            ))}
           </div>
         )}
       </section>

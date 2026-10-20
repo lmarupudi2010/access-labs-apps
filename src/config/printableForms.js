@@ -2,7 +2,7 @@
 //
 // One template per fillable printable, matched against the product title.
 // Products with no template here are download-only, so no Fill button is
-// offered for them — Nutrition Card Set is deliberately absent.
+// offered for them.
 
 const WEEK = [
   { key: "mon", label: "Monday" },
@@ -213,6 +213,54 @@ export const PRINTABLE_FORMS = [
           day("agreed_on", "Date we agreed it"),
           box("talked_together", "We decided this together, not handed it down"),
           box("review_soon", "We'll look at it again in a month"),
+        ],
+      },
+    ],
+  },
+  {
+    match: "nutrition card set",
+    title: "Nutrition Card Set",
+    intro:
+      "Fill in your family's nutrition cards — the foods you love, a portion guide for your child, and the swaps you'll try.",
+    sections: [
+      {
+        title: "Our plate — foods we love",
+        fields: [
+          text("fruits_veg", "Fruit and vegetables", "Carrot sticks, berries…"),
+          text("grains", "Grains and starches", "Wholemeal bread, rice, oats…"),
+          text("protein", "Protein foods", "Eggs, beans, chicken…"),
+          text("calcium", "Dairy or calcium foods", "Milk, yoghurt, fortified plant milk…"),
+          text("healthy_fats", "Healthy fats", "Olive oil, avocado, nut butter…"),
+        ],
+      },
+      {
+        title: "Portion guide for our child",
+        fields: [
+          text("child_age", "Child's age", "e.g. 5 years"),
+          text("veg_portion", "Vegetables — a portion is about…", "A handful"),
+          text("grain_portion", "Grains — a portion is about…", "One cupped hand"),
+          text("protein_portion", "Protein — a portion is about…", "The size of their palm"),
+          text("calcium_portion", "Dairy or calcium — a portion is about…", "One small glass"),
+        ],
+      },
+      {
+        title: "Healthy swaps we'll try",
+        fields: [
+          text("swap_1_from", "Swap 1 — instead of…", "Sugary cereal"),
+          text("swap_1_to", "Swap 1 — we'll try…", "Oats with fruit"),
+          text("swap_2_from", "Swap 2 — instead of…", "Crisps"),
+          text("swap_2_to", "Swap 2 — we'll try…", "Popcorn or veg sticks"),
+          text("swap_3_from", "Swap 3 — instead of…", "Fizzy drinks"),
+          text("swap_3_to", "Swap 3 — we'll try…", "Water with fruit"),
+        ],
+      },
+      {
+        title: "Our goal this week",
+        fields: [
+          box("water_meals", "Water with every meal"),
+          box("veg_dinner", "Vegetables at dinner each day"),
+          box("fruit_snack", "Fruit or veg at every snack"),
+          text("our_goal", "One nutrition goal for our family"),
         ],
       },
     ],

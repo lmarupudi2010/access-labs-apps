@@ -48,7 +48,7 @@ export default function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-6">
+        <nav className="hidden lg:flex items-center gap-5 lg:ml-8">
           <Link to="/" className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
             Home
           </Link>
@@ -71,7 +71,7 @@ export default function SiteHeader() {
           )}
         </nav>
 
-        <form onSubmit={submitSearch} className="hidden md:flex items-center relative w-44 lg:w-56">
+        <form onSubmit={submitSearch} className="hidden md:flex items-center relative w-40">
           <Search className="w-4 h-4 absolute left-3 text-muted-foreground pointer-events-none" />
           <input
             type="search"

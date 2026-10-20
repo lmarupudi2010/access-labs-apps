@@ -52,7 +52,7 @@ export default async function (req) {
     const signedUrl = await signPrivateFileRef(base44, fileUri, 900);
     if (!signedUrl) {
       console.error('getDigitalDownloadUrl: file could not be signed', { productId });
-      return Response.json({ error: 'The file could not be opened' }, { status: 502 });
+      return Response.json({ error: "This download isn't ready yet — please try again later" }, { status: 502 });
     }
 
     return Response.json({ url: signedUrl, file_name: product.title });

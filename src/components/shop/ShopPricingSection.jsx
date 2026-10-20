@@ -1,31 +1,58 @@
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Lock } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 import { hasText } from "@/lib/homeUtils";
 import PricingTierCard from "@/components/shop/PricingTierCard";
-import AllAccessButton from "@/components/shared/AllAccessButton";
+import FoundingPricingBanner from "@/components/shop/FoundingPricingBanner";
 
-// Clear free-vs-paid breakdown for the Shop page: the always-free tier, the
-// monthly All Access Books plan, and the annual plan that includes every book
-// and every printable. Prices come from SiteSetting; each tier's included
-// content count comes from the live published catalog, so a plan never claims
-// more than has actually been released.
+const NOTIFY_EMAIL = "contact@accesslabsapps.com";
+
+// The Shop page's pricing section: the always-free card first, then the two subscription
+// tiers read from the SubscriptionPlan records (tier all_access and family_club). Tier 1's
+// name and prices come from SiteSetting, that plan's source of truth; tier 2 reads its own
+// plan record. Nothing in this file writes a price by hand.
+//
+// No subscription checkout is open for these plans yet, so each card's button is disabled
+// with an honest "notify me" mail link beside it, rather than a link that goes nowhere.
 export default function ShopPricingSection({ setting, counts }) {
-  const planName = hasText(setting?.subscriptionPlanName) ? setting.subscriptionPlanName : "All Access Books";
-  const monthlyPrice = Number.isFinite(setting?.subscriptionPrice) ? setting.subscriptionPrice : 24.99;
-  const annualPrice = Number.isFinite(setting?.subscriptionAnnualPrice) ? setting.subscriptionAnnualPrice : 200;
+  const [plans, setPlans] = useState([]);
 
-  // Released content: published books, plus every published printable sheet
-  // (catalog printables and safety printables).
-  const books = counts ? counts.books || 0 : 0;
+  useEffect(() => {
+    let cancelled = false;
+    base44.entities.SubscriptionPlan
+      .filter({ is_active: true }, { limit: 20 })
+      .then((page) => { if (!cancelled) setPlans(page.items || []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const tiers = useMemo(() => {
+    const byTier = {};
+    plans.forEach((plan) => { if (plan.tier) byTier[plan.tier] = plan; });
+    return byTier;
+  }, [plans]);
+
+  const allAccess = tiers.all_access;
+  const family = tiers.family_club;
+  const usd = (value) => (Number.isFinite(value) ? `$${Number(value).toFixed(2)}` : null);
+
+  // Tier 1 — All Access Books, name and prices from SiteSetting.
+  const tier1Name = hasText(setting?.subscriptionPlanName)
+    ? setting.subscriptionPlanName
+    : allAccess?.plan_name || "All Access Books";
+  const tier1Monthly = usd(Number.isFinite(setting?.subscriptionPrice) ? setting.subscriptionPrice : allAccess?.price_inr);
+  const tier1Annual = usd(Number.isFinite(setting?.subscriptionAnnualPrice) ? setting.subscriptionAnnualPrice : allAccess?.annual_price);
+
+  // Tier 2 — Family Club, from its own plan record.
+  const tier2Name = family?.plan_name || "Family Club";
+  const tier2Monthly = usd(family?.price_inr);
+  const tier2Annual = usd(family?.annual_price);
+
+  // Released free printables, for the always-free card's honest count.
   const printables = counts ? (counts.printables || 0) + (counts.safety || 0) : 0;
-  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
-  const freeNote = printables > 0 ? `${plural(printables, "printable")} free right now` : null;
-  const monthlyNote = books > 0 ? `All ${plural(books, "book")} included` : null;
-  const annualParts = [
-    books > 0 && `all ${plural(books, "book")}`,
-    printables > 0 && `all ${plural(printables, "printable")}`,
-  ].filter(Boolean);
-  const annualNote = annualParts.length ? annualParts.join(" · ") : null;
+  const freeNote = printables > 0
+    ? `${printables} printable${printables === 1 ? "" : "s"} free right now`
+    : null;
 
   const freeItems = [
     "Safety & wellbeing printables",
@@ -33,63 +60,77 @@ export default function ShopPricingSection({ setting, counts }) {
     "Age-banded weekly menus",
     "Activity sheets & coloring pages",
   ];
-  const monthlyItems = [
+  const tier1Items = [
     "Every original book, ad-free",
     "Read-along with word-level karaoke",
     "Word glossary & discussion questions",
     "Parent companion AI agent",
   ];
-  const annualItems = [
-    "All books: every original title, ad-free",
-    "All printables: every sheet in the shop, included",
-    "Read-along with word-level karaoke",
-    "Word glossary & discussion questions",
-    "Parent companion AI agent",
+  const tier2Items = [
+    `Everything in ${tier1Name}`,
+    "Every printable kit and activity pack",
+    "All safety printables",
+    "Every new release as it comes out",
   ];
 
+  const startCta = (label) => (
+    <div>
+      <button
+        type="button"
+        disabled
+        title="Subscriptions aren't open yet."
+        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-muted text-muted-foreground font-semibold cursor-not-allowed"
+      >
+        <Lock className="w-4 h-4" /> {label}
+      </button>
+      <a
+        href={`mailto:${NOTIFY_EMAIL}?subject=${encodeURIComponent(`Notify me when ${label.replace("Start ", "")} opens`)}`}
+        className="mt-2 block text-sm font-semibold text-primary hover:underline"
+      >
+        Notify me when it opens
+      </a>
+    </div>
+  );
+
   return (
-    <section className="grid gap-6 md:grid-cols-3">
-      <PricingTierCard
-        eyebrow="Always free"
-        priceLabel="$0"
-        note={freeNote}
-        items={freeItems}
-        cta="Browse free printables"
-        ctaTo="/Catalog/Printables"
-        variant="link"
-      />
+    <div className="space-y-6">
+      <FoundingPricingBanner />
 
-      <PricingTierCard
-        eyebrow={planName}
-        priceLabel={`$${monthlyPrice.toFixed(2)}`}
-        cadence="/month"
-        note={monthlyNote}
-        items={monthlyItems}
-        action={
-          <AllAccessButton
-            plan="monthly"
-            label={`Start ${planName}`}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
-          />
-        }
-      />
+      <section className="grid gap-6 md:grid-cols-3">
+        <PricingTierCard
+          eyebrow="Always free"
+          priceLabel="$0"
+          note={freeNote}
+          items={freeItems}
+          cta="Browse free printables"
+          ctaTo="/Catalog/Printables"
+          variant="link"
+        />
 
-      <PricingTierCard
-        eyebrow={`${planName} Annual`}
-        priceLabel={`$${annualPrice.toFixed(2)}`}
-        cadence="/year"
-        note={annualNote}
-        items={annualItems}
-        action={
-          <AllAccessButton
-            plan="annual"
-            label="Start the annual plan"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+        {tier1Monthly && (
+          <PricingTierCard
+            eyebrow={tier1Name}
+            priceLabel={tier1Monthly}
+            cadence="/month"
+            note={tier1Annual ? `Annual option: ${tier1Annual}/year` : null}
+            items={tier1Items}
+            action={startCta(`Start ${tier1Name}`)}
           />
-        }
-        highlight
-        ribbon="Best value"
-      />
-    </section>
+        )}
+
+        {tier2Monthly && (
+          <PricingTierCard
+            eyebrow={tier2Name}
+            priceLabel={tier2Monthly}
+            cadence="/month"
+            note={tier2Annual ? `Annual option: ${tier2Annual}/year` : null}
+            items={tier2Items}
+            action={startCta(`Start ${tier2Name}`)}
+            highlight
+            ribbon="Best value"
+          />
+        )}
+      </section>
+    </div>
   );
 }

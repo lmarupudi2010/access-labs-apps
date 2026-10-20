@@ -13,6 +13,10 @@
       "type": "number",
       "description": "Price in INR (whole rupees)"
     },
+    "annual_price": {
+      "type": "number",
+      "description": "Annual (yearly) price in `currency`, shown as the plan's annual option on the Shop pricing cards. Leave empty when a plan has no annual option."
+    },
     "currency": {
       "type": "string",
       "default": "INR"

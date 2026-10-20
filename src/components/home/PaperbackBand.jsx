@@ -49,7 +49,7 @@ export default function PaperbackBand() {
                 <Link
                   key={book.id}
                   to={`/books/${book.slug || book.id}`}
-                  className={`w-32 sm:w-40 aspect-[3/4] rounded-xl overflow-hidden bg-muted border border-border soft-shadow hover:-translate-y-1 transition-transform duration-300 ${
+                  className={`flex-1 min-w-0 max-w-[8rem] sm:max-w-[10rem] aspect-[3/4] rounded-xl overflow-hidden bg-muted border border-border soft-shadow hover:-translate-y-1 transition-transform duration-300 ${
                     i === 1 ? "sm:-mt-6" : ""
                   }`}
                 >

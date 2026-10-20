@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Bell } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { hasText } from "@/lib/homeUtils";
 import PricingTierCard from "@/components/shop/PricingTierCard";
@@ -10,8 +11,9 @@ import AllAccessButton from "@/components/shared/AllAccessButton";
 // name and prices come from SiteSetting, that plan's source of truth; tier 2 reads its own
 // plan record. Nothing in this file writes a price by hand.
 //
-// Both tiers subscribe through Base44 Payments: each card starts its own plan's checkout, and
-// the amount charged is resolved server-side from the same records these cards display.
+// All Access Books subscribes through Base44 Payments, and the amount charged is resolved
+// server-side from the same records this card displays. Family Club isn't open for signup yet,
+// so its card offers a real "notify me" email instead of a button that would go nowhere.
 export default function ShopPricingSection({ setting, counts }) {
   const [plans, setPlans] = useState([]);
 
@@ -66,10 +68,15 @@ export default function ShopPricingSection({ setting, counts }) {
   ];
   const tier2Items = [
     `Everything in ${tier1Name}`,
-    "Every printable kit and activity pack",
+    "Every printable kit & activity pack",
     "All safety printables",
     "Every new release as it comes out",
   ];
+
+  // Family Club isn't open for signup yet, so its card points at a real inbox rather than a
+  // buy button that cannot complete. The address is the site's own contact email.
+  const notifyEmail = hasText(setting?.contactEmail) ? setting.contactEmail : "contact@accesslabsapps.com";
+  const notifyHref = `mailto:${notifyEmail}?subject=${encodeURIComponent(`Notify me when ${tier2Name} opens`)}`;
 
   return (
     <div className="space-y-6">
@@ -111,12 +118,12 @@ export default function ShopPricingSection({ setting, counts }) {
             note={tier2Annual ? `Annual option: ${tier2Annual}/year` : null}
             items={tier2Items}
             action={
-              <AllAccessButton
-                tier="family_club"
-                plan="monthly"
-                label={`Start ${tier2Name}`}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
-              />
+              <a
+                href={notifyHref}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+              >
+                <Bell className="w-4 h-4" /> Notify me when it opens
+              </a>
             }
             highlight
             ribbon="Best value"

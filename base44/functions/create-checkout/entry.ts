@@ -84,9 +84,50 @@ Deno.serve(async (req: Request) => {
     };
     const productId = String(body.productId ?? "all_access_monthly");
     const plan = PLAN_KEYS[productId];
+
+    // A productId that is not a plan key is a ONE-OFF digital download: the client sends the
+    // DigitalProduct record id, and the title and price are read from that record below. A
+    // tampered body can therefore neither change the amount nor sell an unpublished or free item.
+    let download: Record<string, unknown> | null = null;
     if (!plan) {
-      // Fail closed on anything we don't sell, rather than falling back to a plan we do.
-      return new Response(JSON.stringify({ error: "Unknown plan" }), { status: 400 });
+      try {
+        const record = await base44.asServiceRole.entities.DigitalProduct.get(productId);
+        if (record && record.isPublished && !record.isFree && Number(record.price) > 0) {
+          // Never charge for a download this app cannot actually hand over: a public file is
+          // fine, and a private one has to be signable by THIS app. A file left over from
+          // another app's private storage fails here and the buyer keeps their money.
+          const publicUrl = String(record.downloadUrl || "").trim();
+          const fileUri = String(record.file_uri || "").trim();
+          let deliverable = !!publicUrl;
+          if (!deliverable && fileUri) {
+            try {
+              const probe = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
+                file_uri: fileUri,
+                expires_in: 60,
+              });
+              deliverable = !!(probe && probe.signed_url);
+            } catch (err) {
+              console.error("create-checkout: download file could not be read", {
+                productId,
+                err: String((err as Error)?.message || err),
+              });
+            }
+          }
+          if (!deliverable) {
+            return new Response(
+              JSON.stringify({ error: "This download isn't ready yet — please try again later" }),
+              { status: 409 }
+            );
+          }
+          download = record as Record<string, unknown>;
+        }
+      } catch (err) {
+        console.error("create-checkout: digital product lookup failed", err);
+      }
+      if (!download) {
+        // Fail closed on anything we don't sell, rather than falling back to a plan we do.
+        return new Response(JSON.stringify({ error: "Unknown product" }), { status: 400 });
+      }
     }
 
     // Founding pricing: the first `foundingPriceLimit` paid subscribers pay the founding rate
@@ -105,8 +146,13 @@ Deno.serve(async (req: Request) => {
       console.error("create-checkout: SiteSetting read failed, using default prices", err);
     }
     let planName = "All Access Books";
-    let unitPrice = plan.fallback;
-    if (plan.settingField) {
+    let unitPrice = plan ? plan.fallback : Number(download?.price) || 0;
+    let currency = "USD";
+    if (!plan && download) {
+      // The download's own record is the source of truth for its title and price.
+      planName = String(download.title || "Digital download");
+      currency = String(download.currency || "USD").toUpperCase();
+    } else if (plan.settingField) {
       planName = (setting?.subscriptionPlanName as string) || planName;
       const configured = Number(setting?.[plan.settingField]);
       if (Number.isFinite(configured) && configured > 0) unitPrice = configured;
@@ -153,23 +199,28 @@ Deno.serve(async (req: Request) => {
 
     // A plan is a fixed entitlement, so quantity is always 1 — never taken from the body.
     const quantity = 1;
-    const productName = foundingRate
-      ? `${planName} (founding rate, ${plan.label})`
-      : `${planName} (${plan.label})`;
+    const productName = plan
+      ? foundingRate
+        ? `${planName} (founding rate, ${plan.label})`
+        : `${planName} (${plan.label})`
+      : planName;
     const price = unitPrice.toFixed(2);
-    const currency = "USD";
     // Recurring item: Wix creates the subscription contract. Auto-renewal stays on
     // (autoRenewal/billingCycles omitted) until the buyer cancels.
-    const subscriptionInfo = {
-      subscriptionSettings: { frequency: plan.cycle },
-      title: productName,
-      description: foundingRate
-        ? `Founding rate for our first ${foundingLimit} subscribers, billed ${plan.label === "annual" ? "yearly" : "monthly"}`
-        : `${planName}, billed ${plan.label === "annual" ? "yearly" : "monthly"}`,
-    };
+    // A download is charged once: with no subscriptionInfo, Wix takes a single payment.
+    const subscriptionInfo = plan
+      ? {
+          subscriptionSettings: { frequency: plan.cycle },
+          title: productName,
+          description: foundingRate
+            ? `Founding rate for our first ${foundingLimit} subscribers, billed ${plan.label === "annual" ? "yearly" : "monthly"}`
+            : `${planName}, billed ${plan.label === "annual" ? "yearly" : "monthly"}`,
+        }
+      : null;
     // Real, publicly reachable routes: /Browse reads ?subscribed=1 and shows the
-    // "activating your subscription" state; /Shop is where a browsing buyer returns.
-    const thankYouPath = "/Browse?subscribed=1";
+    // "activating your subscription" state; a download buyer returns to the Shop, which
+    // reads ?paid=1. Both are pages a browsing buyer comes back to.
+    const thankYouPath = plan ? "/Browse?subscribed=1" : "/Shop?paid=1";
     const postFlowPath = "/Shop";
     // ===== END APP-SPECIFIC =====
 

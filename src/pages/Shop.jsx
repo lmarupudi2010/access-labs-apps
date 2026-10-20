@@ -10,13 +10,16 @@ import ShopTrustBand from "@/components/shop/ShopTrustBand";
 import ShopBundleHero from "@/components/shop/ShopBundleHero";
 import ShopPricingSection from "@/components/shop/ShopPricingSection";
 import { hasText } from "@/lib/homeUtils";
+import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 
 // Public Shop page: the whole published DigitalProduct catalogue (free printables
-// and paid downloads), in sortOrder. Paid cards link out to Gumroad only when
-// their buy_url is set — until then they show a neutral "Available soon" badge.
+// and paid downloads), in sortOrder. Paid cards sell through Base44 Payments (or
+// the product's own Gumroad link when it has one) and download once paid.
 // The free-chart email section stays hidden until a free-chart URL is set.
 export default function Shop() {
   const { setting, loading } = useSiteSetting();
+  // A buyer returning from Base44 Payments lands here with ?paid=1 — show the receipt toast.
+  useCheckoutReturn();
   const [products, setProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [ratings, setRatings] = useState({});

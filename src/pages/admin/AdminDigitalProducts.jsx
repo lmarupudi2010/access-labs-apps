@@ -8,9 +8,9 @@ const columns = [
   {
     key: "downloadUrl",
     label: "File",
-    render: (v) =>
-      v ? (
-        <span className="text-primary font-medium">PDF ✓</span>
+    render: (v, row) =>
+      v || row.file_uri ? (
+        <span className="text-primary font-medium">Ready ✓</span>
       ) : (
         <span className="text-muted-foreground/40">—</span>
       ),
@@ -26,7 +26,13 @@ const fields = [
   { name: "isFree", label: "Free", type: "boolean" },
   { name: "price", label: "Price", type: "number" },
   { name: "imageUrl", label: "Cover Image", type: "image" },
-  { name: "downloadUrl", label: "Downloadable PDF", type: "file", helper: "Upload the PDF; the field stores its public URL." },
+  { name: "downloadUrl", label: "Free download file", type: "file", helper: "For FREE items: upload the PDF; the field stores its public URL." },
+  {
+    name: "file_uri",
+    label: "Paid download file",
+    type: "privateFile",
+    helper: "For PAID items: upload the file buyers get after paying. It is stored privately (no public link) and served to that buyer only.",
+  },
   { name: "sortOrder", label: "Sort Order", type: "number" },
   { name: "isPublished", label: "Published", type: "boolean" },
 ];

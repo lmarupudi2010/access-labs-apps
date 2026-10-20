@@ -4,6 +4,7 @@ import { Download, FileText, Pencil } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { isFillable } from "@/lib/printableFill";
+import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 
 export default function DigitalProductCard({ item }) {
   const hasDownload = hasText(item.downloadUrl);
@@ -29,7 +30,9 @@ export default function DigitalProductCard({ item }) {
           <p className="mt-2 text-sm text-muted-foreground line-clamp-2 flex-1">{item.description}</p>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {hasDownload ? (
+          {item.isFree === false ? (
+            <DigitalBuyButton product={item} />
+          ) : hasDownload ? (
             <a
               href={item.downloadUrl}
               target="_blank"

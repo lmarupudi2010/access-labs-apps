@@ -148,6 +148,10 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
   // Runs before the purchase is marked paid, and is idempotent: keyed on the stored
   // subscription id, so a duplicate Wix delivery cannot create a second subscription and a
   // re-subscribe reuses the row that is already open.
+  // A one-off download (a DigitalProduct id) grants nothing extra here: the paid purchase row IS
+  // its entitlement, and getDigitalDownloadUrl signs the buyer's link while that row is paid.
+  const SUBSCRIPTION_PRODUCTS = ["all_access_monthly", "all_access_annual", "family_club_monthly"];
+  const isSubscription = SUBSCRIPTION_PRODUCTS.includes(String(purchase.productId));
   const planName =
     purchase.productId === "family_club_monthly"
       ? "Family Club"
@@ -169,7 +173,12 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     }
   }
 
-  if (targetUserId) {
+  if (!isSubscription) {
+    console.log("payments-webhook: download purchase paid", {
+      purchaseId: purchase.id,
+      productId: purchase.productId,
+    });
+  } else if (targetUserId) {
     const alreadyLinked = subscriptionId
       ? await db.entities.UserSubscription.filter({ subscriptionId })
       : [];

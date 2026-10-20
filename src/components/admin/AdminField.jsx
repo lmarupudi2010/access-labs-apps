@@ -34,6 +34,20 @@ export default function AdminField({ field, value, onChange, error }) {
     }
   };
 
+  // Private upload: the stored reference only ever leaves the server as a short-lived signed
+  // link, which is what a paid download needs.
+  const uploadPrivate = async (file) => {
+    setUploading(true);
+    try {
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      onChange(file_uri);
+    } catch (e) {
+      onChange("");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const uploadGallery = async (file) => {
     setUploading(true);
     try {
@@ -163,6 +177,41 @@ export default function AdminField({ field, value, onChange, error }) {
               <a href={value} target="_blank" rel="noopener noreferrer" className="text-sm text-primary underline truncate max-w-xs">
                 {value.split("/").pop()}
               </a>
+            )}
+          </div>
+          {helperEl}
+          {errorEl}
+        </div>
+      );
+    case "privateFile":
+      return (
+        <div>
+          {labelEl}
+          <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+            <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold cursor-pointer hover:bg-primary/90">
+              {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+              {hasText(value) ? "Replace file" : "Upload file"}
+              <input
+                type="file"
+                accept=".pdf,.zip,application/pdf,application/zip"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) uploadPrivate(f);
+                }}
+              />
+            </label>
+            {hasText(value) && (
+              <>
+                <span className="text-sm text-muted-foreground truncate max-w-xs">{value.split("/").pop()}</span>
+                <button
+                  type="button"
+                  onClick={() => onChange("")}
+                  className="shrink-0 px-3 py-2 rounded-xl border border-border bg-card text-sm font-medium hover:bg-muted"
+                >
+                  Remove
+                </button>
+              </>
             )}
           </div>
           {helperEl}

@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Download, FileText, Pencil, Star, ArrowRight } from "lucide-react";
+import { Download, FileText, Pencil, Star } from "lucide-react";
+import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { StarDisplay } from "@/components/reviews/StarRating";
@@ -9,13 +10,12 @@ import { isFillable } from "@/lib/printableFill";
 // One card in the Shop grid.
 //  · Free products keep the download + "Fill online" flow they have in the
 //    printables catalogue.
-//  · Paid products render the Gumroad button ONLY when buy_url is set; until a
-//    checkout link is wired they show a neutral "Available soon" badge, never a
-//    dead or fake buy button.
+//  · Paid products carry the buy / download button: Base44 Payments checkout
+//    (or the product's own Gumroad link when it has one), then a download link
+//    for that buyer once the purchase is paid.
 // A review average is shown only when approved reviews back it — no invented
 // rating or review counters.
 export default function ShopCard({ product, rating }) {
-  const buy = String(product.buy_url || "").trim();
   const image = String(product.imageUrl || "").trim();
   const priceLabel = String(product.price_label || "").trim();
   const category = String(product.category || "").trim();
@@ -103,17 +103,8 @@ export default function ShopCard({ product, rating }) {
                 </Link>
               )}
             </>
-          ) : hasText(buy) ? (
-            <a
-              className="gumroad-button inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-              href={buy}
-            >
-              Buy on Gumroad <ArrowRight className="w-4 h-4" />
-            </a>
           ) : (
-            <span className="inline-flex items-center px-4 py-2.5 rounded-2xl bg-muted text-muted-foreground text-sm font-semibold">
-              Available soon
-            </span>
+            <DigitalBuyButton product={product} />
           )}
         </div>
       </div>

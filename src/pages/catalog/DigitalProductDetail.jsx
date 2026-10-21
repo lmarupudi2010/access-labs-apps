@@ -12,6 +12,7 @@ import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
 import DigitalProductActions from "@/components/catalog/DigitalProductActions";
 import GumroadScript from "@/components/catalog/GumroadScript";
 import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
+import ReviewSection from "@/components/reviews/ReviewSection";
 import { applySeo } from "@/lib/seo";
 
 const LICENSE_LINE =
@@ -167,6 +168,8 @@ export default function DigitalProductDetail() {
             )}
 
             <YouMayAlsoLike currentId={product.id} />
+
+            <ReviewSection targetType="DigitalProduct" targetId={product.id} />
 
             <div className="mt-10">
               <Link to="/Catalog/Digital" className="inline-flex items-center gap-1.5 text-primary font-semibold">

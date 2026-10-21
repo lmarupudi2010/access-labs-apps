@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
-import { Check, Trash2, RotateCcw, Loader2, Star, BookOpen, Smartphone, FileText, Pencil, ShieldCheck } from "lucide-react";
+import { Check, Trash2, RotateCcw, Loader2, Star, BookOpen, Smartphone, FileText, Pencil, ShieldCheck, BadgeCheck, Flag } from "lucide-react";
 import { format } from "date-fns";
 import { hasText } from "@/lib/homeUtils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -20,6 +20,7 @@ const TARGET_ICON = {
 export default function AdminReviews() {
   const { toast } = useToast();
   const [reviews, setReviews] = useState([]);
+  const [reports, setReports] = useState([]);
   const [names, setNames] = useState({});
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("pending");
@@ -34,12 +35,13 @@ export default function AdminReviews() {
   const fetchAll = async () => {
     setLoading(true);
     try {
-      const [revs, books, apps, printables, safety] = await Promise.all([
+      const [revs, books, apps, printables, safety, reportRows] = await Promise.all([
         base44.entities.Review.list("-created_date", 500).catch(() => []),
         base44.entities.Book.list().catch(() => []),
         base44.entities.App.list().catch(() => []),
         base44.entities.Printable.list().catch(() => []),
         base44.entities.SafetyPrintable.list().catch(() => []),
+        base44.entities.ReviewReport.list("-created_date", 200).catch(() => []),
       ]);
       const map = {};
       (books || []).forEach((b) => { map[b.id] = b.title; });
@@ -48,6 +50,7 @@ export default function AdminReviews() {
       (safety || []).forEach((s) => { map[s.id] = s.title; });
       setNames(map);
       setReviews(revs || []);
+      setReports(reportRows || []);
     } catch {
       setReviews([]);
     } finally {
@@ -62,6 +65,19 @@ export default function AdminReviews() {
   const pending = reviews.filter((r) => !r.isApproved);
   const approved = reviews.filter((r) => r.isApproved);
   const list = tab === "pending" ? pending : approved;
+  const reviewById = {};
+  reviews.forEach((r) => {
+    reviewById[r.id] = r;
+  });
+
+  const dismissReport = async (rep) => {
+    try {
+      await base44.entities.ReviewReport.delete(rep.id);
+      setReports((p) => p.filter((x) => x.id !== rep.id));
+    } catch (e) {
+      toast({ title: "Failed to dismiss", description: e.message, variant: "destructive" });
+    }
+  };
 
   const approve = async (r) => {
     try {
@@ -151,6 +167,9 @@ export default function AdminReviews() {
         <button onClick={() => setTab("approved")} className={tabBtn(tab === "approved")}>
           Approved ({approved.length})
         </button>
+        <button onClick={() => setTab("reports")} className={tabBtn(tab === "reports")}>
+          Reported ({reports.length})
+        </button>
       </div>
 
       <div className="rounded-2xl bg-card border border-border soft-shadow overflow-hidden">
@@ -158,6 +177,55 @@ export default function AdminReviews() {
           <div className="p-10 text-center">
             <Loader2 className="w-5 h-5 animate-spin inline text-muted-foreground" />
           </div>
+        ) : tab === "reports" ? (
+          reports.length === 0 ? (
+            <div className="p-10 text-center text-muted-foreground">No reported reviews.</div>
+          ) : (
+            <div className="divide-y divide-border">
+              {reports.map((rep) => {
+                const reported = reviewById[rep.review_id];
+                return (
+                  <div key={rep.id} className="p-4 hover:bg-muted/30">
+                    <div className="flex items-start gap-3">
+                      <span className="w-9 h-9 rounded-full bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+                        <Flag className="w-4 h-4" />
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+                          <span className="font-bold text-foreground text-sm">Reported review</span>
+                          <span>{names[rep.target_id] || rep.target_type || ""}</span>
+                          <span>· by {rep.reviewer_name || "unknown"}</span>
+                          {rep.created_date && <span>{format(new Date(rep.created_date), "MMM d, yyyy")}</span>}
+                          {hasText(rep.reported_by_email) && <span>· reported by {rep.reported_by_email}</span>}
+                        </div>
+                        {hasText(rep.reason) && (
+                          <p className="text-sm text-foreground mt-1 whitespace-pre-wrap">
+                            <span className="font-semibold">Reason:</span> {rep.reason}
+                          </p>
+                        )}
+                        {reported ? (
+                          <p className="text-sm text-muted-foreground mt-1 whitespace-pre-wrap">
+                            {hasText(reported.title) ? `${reported.title} — ` : ""}
+                            {hasText(reported.body) ? reported.body : "No review text."}
+                          </p>
+                        ) : (
+                          <p className="text-sm text-muted-foreground mt-1">This review is no longer on the site.</p>
+                        )}
+                      </div>
+                      <button
+                        onClick={() => dismissReport(rep)}
+                        className="p-2 rounded-lg hover:bg-muted text-foreground/70 hover:text-destructive shrink-0"
+                        aria-label="Dismiss report"
+                        title="Dismiss report"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )
         ) : list.length === 0 ? (
           <div className="p-10 text-center text-muted-foreground">
             {tab === "pending" ? "No reviews awaiting approval." : "No approved reviews yet."}
@@ -189,6 +257,15 @@ export default function AdminReviews() {
                         <span className="text-xs text-muted-foreground">
                           {r.created_date ? format(new Date(r.created_date), "MMM d, yyyy") : ""}
                         </span>
+                        {r.is_verified ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                            <BadgeCheck className="w-3.5 h-3.5" /> Verified reader
+                          </span>
+                        ) : !r.user_id ? (
+                          <span className="text-xs italic text-muted-foreground">
+                            No account &mdash; hidden on the site
+                          </span>
+                        ) : null}
                       </div>
                       {hasText(r.title) && <div className="font-semibold text-foreground mt-1">{r.title}</div>}
                       {hasText(r.body) && (

@@ -5,15 +5,16 @@ import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import BookCard from "@/components/shared/BookCard";
 import DigitalProductCard from "@/components/shared/DigitalProductCard";
+import AppWaitlistButton from "@/components/shared/AppWaitlistButton";
+import { appPriceLabel } from "@/lib/appPricing";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 
 export { BookCard };
 export { DigitalProductCard as DigitalCard };
 
 export function AppCard({ app }) {
-  const suffix =
-    app.billingPeriod === "month" ? "/month" : app.billingPeriod === "year" ? "/year" : "";
-  const price =
-    app.price == null ? null : app.price === 0 ? "Free" : `₹${app.price}${suffix}`;
+  const currency = useVisitorCurrency();
+  const price = appPriceLabel(app, currency);
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <Link to={`/Catalog/Apps/${app.id}`} className="block"><div className="relative h-44 bg-muted overflow-hidden">
@@ -44,9 +45,12 @@ export function AppCard({ app }) {
               Learn More <ArrowRight className="w-4 h-4" />
             </a>
           ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted text-muted-foreground/60 text-sm font-semibold cursor-not-allowed">
-              Coming soon
-            </span>
+            <div className="flex flex-col items-start gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted text-muted-foreground/60 text-sm font-semibold cursor-not-allowed">
+                Coming soon
+              </span>
+              <AppWaitlistButton appName={app.name} />
+            </div>
           )}
         </div>
       </div>

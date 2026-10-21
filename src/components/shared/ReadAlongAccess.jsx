@@ -12,7 +12,7 @@ import BookPurchaseKeyEntry from "@/components/books/BookPurchaseKeyEntry";
 import GumroadScript from "@/components/catalog/GumroadScript";
 import useClubMembership from "@/hooks/useClubMembership";
 import useClubPlans from "@/hooks/useClubPlans";
-import useBookCurrency from "@/hooks/useBookCurrency";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 
 // Read-Along access control for the book detail page. Checks entitlement
 // server-side via verifyBookAccess and shows the right state:
@@ -31,7 +31,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
     autoReverify: true,
   });
   // Prices in the visitor's own currency (₹ in India, $ everywhere else).
-  const currency = useBookCurrency();
+  const currency = useVisitorCurrency();
 
   const checkAccess = useCallback(async () => {
     if (!book) return;

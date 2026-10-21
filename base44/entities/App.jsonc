@@ -18,6 +18,10 @@
     "price": {
       "type": "number"
     },
+    "price_usd": {
+      "type": "number",
+      "description": "Price in US dollars, shown to visitors outside India. Leave empty to show no price to those visitors."
+    },
     "billingPeriod": {
       "type": "string",
       "enum": [

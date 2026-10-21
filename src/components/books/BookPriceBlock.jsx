@@ -1,6 +1,6 @@
 import React from "react";
 import { isBookFree, digitalPrice, paperPrice, formatMoney } from "@/lib/bookPricing";
-import useBookCurrency from "@/hooks/useBookCurrency";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 
 // Shows a book's two formats in the one currency the visitor uses (₹ in India,
 // $ everywhere else):
@@ -9,7 +9,7 @@ import useBookCurrency from "@/hooks/useBookCurrency";
 // `compact` is the two-line card variant; the default is the larger detail-page
 // variant. Free books collapse to a single "Free" label.
 export default function BookPriceBlock({ book, compact = false }) {
-  const currency = useBookCurrency();
+  const currency = useVisitorCurrency();
 
   if (isBookFree(book)) {
     return <span className="font-bold text-primary">Free</span>;

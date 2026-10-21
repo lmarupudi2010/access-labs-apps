@@ -33,11 +33,6 @@ export function formatInr(n) {
   return `₹${Math.round(Number(n))}`;
 }
 
-// One currency per visitor: ₹ in India, $ everywhere else.
-export function currencyForCountry(code) {
-  return code === "IN" ? "INR" : "USD";
-}
-
 // One amount in the visitor's own currency.
 export function formatMoney(amounts, currency = "USD") {
   return currency === "INR" ? formatInr(amounts.inr) : formatUsd(amounts.usd);

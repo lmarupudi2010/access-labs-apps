@@ -13,6 +13,9 @@ import DetailSections from "@/components/shared/DetailSections";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import TagChips from "@/components/shared/TagChips";
+import AppWaitlistButton from "@/components/shared/AppWaitlistButton";
+import { appPriceLabel } from "@/lib/appPricing";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 
 export default function AppDetail() {
   const { id } = useParams();
@@ -42,13 +45,8 @@ export default function AppDetail() {
     };
   }, [id]);
 
-  const priceLabel = app
-    ? app.price == null
-      ? ""
-      : app.price === 0
-      ? "Free"
-      : `₹${app.price}${app.billingPeriod === "month" ? "/month" : app.billingPeriod === "year" ? "/year" : ""}`
-    : "";
+  const currency = useVisitorCurrency();
+  const priceLabel = appPriceLabel(app, currency);
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
@@ -98,9 +96,12 @@ export default function AppDetail() {
                       Learn More
                     </a>
                   ) : (
-                    <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
-                      Coming soon
-                    </span>
+                    <div className="flex flex-col items-start gap-2">
+                      <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
+                        Coming soon
+                      </span>
+                      <AppWaitlistButton appName={app.name} />
+                    </div>
                   )}
                 </div>
                 {hasText(app.description) && (

@@ -1,12 +1,12 @@
 import React from "react";
 import { ExternalLink } from "lucide-react";
 import { formatPaperPrice } from "@/lib/bookPricing";
-import useBookCurrency from "@/hooks/useBookCurrency";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 
 // The paperback link for a book that has an amazon_url, opening Amazon in a new
 // tab. Renders nothing at all when the book has no Amazon link.
 export default function PaperbackButton({ book, withPrice = false, className }) {
-  const currency = useBookCurrency();
+  const currency = useVisitorCurrency();
   const amazon = String(book?.amazon_url || "").trim();
   if (!amazon) return null;
 

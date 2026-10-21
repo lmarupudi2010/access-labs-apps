@@ -4,7 +4,7 @@ import { BookOpen, Lock, Headphones } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { formatDigitalPrice } from "@/lib/bookPricing";
-import useBookCurrency from "@/hooks/useBookCurrency";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { base44 } from "@/api/base44Client";
 
 // Card for the Read-Along Library. Checks entitlement via verifyBookAccess:
@@ -13,7 +13,7 @@ import { base44 } from "@/api/base44Client";
 //   book detail page for checkout — never to the premium reader content.
 export default function ReadAlongLibraryCard({ book }) {
   const [state, setState] = useState("checking"); // checking | accessible | locked
-  const currency = useBookCurrency();
+  const currency = useVisitorCurrency();
 
   useEffect(() => {
     if (!book) return;

@@ -5,14 +5,13 @@ import { Image } from "@/components/ui/image";
 import SectionHeading from "@/components/home/SectionHeading";
 import { hasText } from "@/lib/homeUtils";
 
-import { formatPrice } from "@/lib/money";
-
-function priceLabel(app) {
-  if (app.price == null) return null;
-  return formatPrice(app.price, { billingPeriod: app.billingPeriod });
-}
+import { appPriceLabel } from "@/lib/appPricing";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 
 function AppCard({ app }) {
+  const currency = useVisitorCurrency();
+  const price = appPriceLabel(app, currency);
+
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col hover:-translate-y-1 transition-transform duration-300">
       <div className="relative h-44 bg-muted overflow-hidden">
@@ -27,8 +26,8 @@ function AppCard({ app }) {
       <div className="p-6 flex flex-col flex-1">
         <div className="flex items-start justify-between gap-3">
           <h3 className="text-xl font-bold text-foreground">{app.name}</h3>
-          {priceLabel(app) && (
-            <span className="text-sm font-bold text-primary whitespace-nowrap">{priceLabel(app)}</span>
+          {price && (
+            <span className="text-sm font-bold text-primary whitespace-nowrap">{price}</span>
           )}
         </div>
         {hasText(app.description) && (

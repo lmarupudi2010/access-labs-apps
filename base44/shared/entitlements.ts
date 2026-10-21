@@ -35,7 +35,19 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   if (!user) {
     return { hasAccess: false, accessType: null, reason: "auth_required", book };
   }
-  // (a) Active purchase entitlement for this book.
+  // (a) Active Read-Along Club membership — a Gumroad licence verified by verifyClubKey.
+  try {
+    const clubRows = await base44.entities.ClubMember.filter({
+      user_email: user.email,
+      status: "active",
+    });
+    if (clubRows && clubRows.length > 0) {
+      return { hasAccess: true, accessType: "club", reason: "active_club", book };
+    }
+  } catch {
+    /* ignore — treat as no Club membership */
+  }
+  // (b) Active purchase entitlement for this book.
   try {
     const entitlements = await base44.entities.BookEntitlement.filter({
       userId: user.id,

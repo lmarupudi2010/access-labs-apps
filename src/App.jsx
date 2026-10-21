@@ -28,6 +28,7 @@ import SafetyPrintableFill from './pages/SafetyPrintableFill';
 import PrintableDetail from './pages/PrintableDetail';
 import BookDetail from './pages/BookDetail';
 import ReadAlong from './pages/ReadAlong';
+import ReadAlongClub from './pages/ReadAlongClub';
 import Progress from './pages/Progress';
 import Library from './pages/Library';
 import StoryAdvisor from './pages/StoryAdvisor';
@@ -137,6 +138,7 @@ const AuthenticatedApp = () => {
       <Route path="/ReadyBooks" element={<ReadyBooks />} />
       <Route path="/ReadyBooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />
+      <Route path="/club" element={<ReadAlongClub />} />
       <Route path="/read/:slug" element={<ReadShortLink />} />
       <Route path="/read-along-library" element={<ReadAlongLibrary />} />
       <Route path="/Catalog/Digital" element={<DigitalCatalog />} />

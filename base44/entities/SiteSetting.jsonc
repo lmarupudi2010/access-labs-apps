@@ -121,6 +121,46 @@
     "freeChartUrl": {
       "type": "string",
       "description": "Public URL of the 'Theo's Practice Stars chart' free printable. When empty, the free-chart section on the Shop page stays hidden."
+    },
+    "clubMonthlyPrice": {
+      "type": "number",
+      "default": 4.99,
+      "description": "Read-Along Club monthly price in US dollars, shown on the Club page."
+    },
+    "clubYearlyPrice": {
+      "type": "number",
+      "default": 39,
+      "description": "Read-Along Club yearly price in US dollars, shown on the Club page."
+    },
+    "clubIndiaMonthlyPrice": {
+      "type": "number",
+      "default": 149,
+      "description": "Read-Along Club monthly price in rupees, shown to visitors in India."
+    },
+    "clubIndiaYearlyPrice": {
+      "type": "number",
+      "default": 999,
+      "description": "Read-Along Club yearly price in rupees, shown to visitors in India."
+    },
+    "clubGumroadMonthlyUrl": {
+      "type": "string",
+      "description": "Gumroad membership link for the Club's monthly plan. While empty, the monthly button shows 'Coming soon'."
+    },
+    "clubGumroadYearlyUrl": {
+      "type": "string",
+      "description": "Gumroad membership link for the Club's yearly plan. While empty, the yearly button shows 'Coming soon'."
+    },
+    "clubRazorpayMonthlyUrl": {
+      "type": "string",
+      "description": "Razorpay link for the Club's monthly plan in India. Used only when both Razorpay links are set; otherwise Indian visitors see the USD plans."
+    },
+    "clubRazorpayYearlyUrl": {
+      "type": "string",
+      "description": "Razorpay link for the Club's yearly plan in India. Used only when both Razorpay links are set; otherwise Indian visitors see the USD plans."
+    },
+    "clubGumroadProductId": {
+      "type": "string",
+      "description": "Gumroad product id (or ids, separated by commas) the Club keys are checked against when a member enters their key."
     }
   },
   "required": [],

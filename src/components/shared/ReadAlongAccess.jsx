@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Headphones, Lock, Loader2, CreditCard, Crown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -7,6 +7,9 @@ import { useToast } from "@/components/ui/use-toast";
 import { formatDigitalPrice } from "@/lib/bookPricing";
 import { COMMERCE_ENABLED, SUBSCRIPTIONS_ENABLED } from "@/lib/commerce";
 import { startSubscriptionCheckout } from "@/lib/subscriptionCheckout";
+import ClubKeyEntry from "@/components/club/ClubKeyEntry";
+import useClubMembership from "@/hooks/useClubMembership";
+import useClubPlans from "@/hooks/useClubPlans";
 
 // Read-Along access control for the book detail page. Checks entitlement
 // server-side via verifyBookAccess and shows the right state:
@@ -20,29 +23,30 @@ export default function ReadAlongAccess({ book, pending = false }) {
   const [state, setState] = useState("checking"); // checking | accessible | locked | disabled | pending
   const [lockReason, setLockReason] = useState(null);
   const [checkoutLoading, setCheckoutLoading] = useState(null); // 'buy' | 'subscribe' | null
+  const club = useClubPlans();
+  const { checking: clubChecking, verify: verifyClubKey, membershipLost } = useClubMembership({
+    autoReverify: true,
+  });
 
-  useEffect(() => {
+  const checkAccess = useCallback(async () => {
     if (!book) return;
     if (book.readAlongEnabled === false) {
       setState("disabled");
       return;
     }
-    let cancelled = false;
     setState("checking");
-    (async () => {
-      try {
-        const res = await base44.functions.invoke("verifyBookAccess", { bookId: book.id });
-        if (cancelled) return;
-        setLockReason(res.data && res.data.reason);
-        setState(res.data && res.data.hasAccess ? "accessible" : "locked");
-      } catch {
-        if (!cancelled) setState("locked");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    try {
+      const res = await base44.functions.invoke("verifyBookAccess", { bookId: book.id });
+      setLockReason(res.data && res.data.reason);
+      setState(res.data && res.data.hasAccess ? "accessible" : "locked");
+    } catch {
+      setState("locked");
+    }
   }, [book]);
+
+  useEffect(() => {
+    checkAccess();
+  }, [checkAccess]);
 
   const startCheckout = async (type) => {
     if (!isAuthenticated) {
@@ -105,7 +109,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
     );
   }
 
-  if (state === "accessible") {
+  if (state === "accessible" && !membershipLost) {
     return (
       <Link
         to={`/read-along/${book.id}`}
@@ -118,6 +122,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
 
   // locked
   const expired = lockReason === "subscription_expired";
+  const clubInactive = membershipLost || lockReason === "club_inactive";
   return (
     <div className="rounded-2xl border border-border bg-muted/40 p-4">
       <div className="flex items-center gap-2 text-foreground font-bold mb-1">
@@ -125,11 +130,19 @@ export default function ReadAlongAccess({ book, pending = false }) {
         {expired ? "Subscription expired" : "Read-Along locked"}
       </div>
       <p className="text-sm text-muted-foreground mb-3">
-        {expired
-          ? "Your All Access subscription has ended. Renew to keep reading — your progress is saved."
-          : "Buy this book or subscribe to unlock the read-along experience."}
+        {clubInactive
+          ? "Your Read-Along Club membership is no longer active. Rejoin to keep listening — your progress is saved."
+          : expired
+            ? "Your All Access subscription has ended. Renew to keep reading — your progress is saved."
+            : "Buy this book or subscribe to unlock the read-along experience."}
       </p>
       <div className="flex flex-wrap gap-2">
+        <Link
+          to="/club"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground font-semibold hover:bg-accent/90 transition-colors"
+        >
+          <Headphones className="w-4 h-4" /> Join the Club – {club.monthly.short}
+        </Link>
         {expired && SUBSCRIPTIONS_ENABLED ? (
           <button
             type="button"
@@ -174,6 +187,15 @@ export default function ReadAlongAccess({ book, pending = false }) {
             Sign in
           </Link>
         )}
+      </div>
+      <div className="mt-4">
+        <ClubKeyEntry
+          isSignedIn={isAuthenticated}
+          isActive={false}
+          checking={clubChecking}
+          verify={verifyClubKey}
+          onActivated={checkAccess}
+        />
       </div>
     </div>
   );

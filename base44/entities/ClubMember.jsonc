@@ -1,0 +1,64 @@
+{
+  "name": "ClubMember",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the signed-in family this Club membership belongs to. Only the member and admins can read a row."
+    },
+    "license_key": {
+      "type": "string",
+      "description": "The Read-Along Club licence key from the Gumroad receipt email, kept server-side so the membership can be re-checked."
+    },
+    "plan": {
+      "type": "string",
+      "description": "Which Club plan the key belongs to, as reported by Gumroad (e.g. Monthly or Yearly)."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "inactive",
+      "description": "active = the key verified and the purchase is not refunded, charged back or cancelled; inactive = locked again."
+    },
+    "last_checked": {
+      "type": "string",
+      "description": "ISO timestamp of the last licence check. A key older than 7 days is re-checked when the member opens a read-along."
+    }
+  },
+  "required": [
+    "user_email",
+    "license_key"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

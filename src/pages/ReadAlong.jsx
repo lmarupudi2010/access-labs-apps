@@ -8,6 +8,8 @@ import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import PageReader from "@/components/reader/PageReader";
+import ClubKeyEntry from "@/components/club/ClubKeyEntry";
+import useClubMembership from "@/hooks/useClubMembership";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -22,6 +24,13 @@ export default function ReadAlong() {
   const [status, setStatus] = useState("loading"); // loading | checking | ready | locked | notfound
   const [lockReason, setLockReason] = useState(null);
   const [initialPage, setInitialPage] = useState(1);
+  // Bumped once a Club key is activated, so the access check runs again in place.
+  const [checkNonce, setCheckNonce] = useState(0);
+  // A Club key older than 7 days is re-checked on open; if it is no longer active the
+  // reader locks again and the Club page is offered.
+  const { checking: clubChecking, verify: verifyClubKey, membershipLost } = useClubMembership({
+    autoReverify: true,
+  });
   // Tracks whether the URL carried an explicit ?page= (Continue Reading / Start
   // from Beginning). When absent, the reader resumes at the last-saved page.
   const explicitPageRef = useRef(false);
@@ -82,7 +91,15 @@ export default function ReadAlong() {
     return () => {
       cancelled = true;
     };
-  }, [bookId]);
+  }, [bookId, checkNonce]);
+
+  // A Club key that no longer verifies locks the reader again.
+  useEffect(() => {
+    if (membershipLost) {
+      setLockReason("club_inactive");
+      setStatus("locked");
+    }
+  }, [membershipLost]);
 
   // 2. Load protected content only once access is confirmed.
   useEffect(() => {
@@ -165,9 +182,17 @@ export default function ReadAlong() {
           <p className="mt-2 text-muted-foreground">
             {lockReason === "auth_required"
               ? "Sign in to access your library."
-              : "Buy this book or subscribe to unlock the read-along experience."}
+              : lockReason === "club_inactive"
+                ? "Your Read-Along Club membership is no longer active. Rejoin on the Club page to keep listening."
+                : "Buy this book or subscribe to unlock the read-along experience."}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/club"
+              className="px-5 py-3 rounded-xl bg-accent text-accent-foreground font-semibold hover:bg-accent/90 transition-colors"
+            >
+              Read-Along Club
+            </Link>
             <Link
               to={`/Catalog/Books/${book.id}`}
               className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
@@ -182,6 +207,15 @@ export default function ReadAlong() {
                 Sign in
               </Link>
             )}
+          </div>
+          <div className="mt-6 text-left">
+            <ClubKeyEntry
+              isSignedIn={isAuthenticated}
+              isActive={false}
+              checking={clubChecking}
+              verify={verifyClubKey}
+              onActivated={() => setCheckNonce((n) => n + 1)}
+            />
           </div>
         </div>
       </PageShell>

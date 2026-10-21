@@ -10,9 +10,11 @@ import { isFillable } from "@/lib/printableFill";
 // One card in the Shop grid.
 //  · Free products keep the download + "Fill online" flow they have in the
 //    printables catalogue.
-//  · Paid products carry the buy / download button: Base44 Payments checkout
-//    (or the product's own Gumroad link when it has one), then a download link
-//    for that buyer once the purchase is paid.
+//  · A paid product shows its buy button only when it has its own checkout
+//    link (buy_url): that link, then a download link for that buyer once the
+//    purchase is paid. With no checkout link the card shows a disabled
+//    "Available soon" badge instead, so no card ever offers a Buy button that
+//    cannot complete.
 // A review average is shown only when approved reviews back it — no invented
 // rating or review counters.
 export default function ShopCard({ product, rating }) {
@@ -103,8 +105,12 @@ export default function ShopCard({ product, rating }) {
                 </Link>
               )}
             </>
-          ) : (
+          ) : hasText(String(product.buy_url || "")) ? (
             <DigitalBuyButton product={product} />
+          ) : (
+            <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed">
+              Available soon
+            </span>
           )}
         </div>
       </div>

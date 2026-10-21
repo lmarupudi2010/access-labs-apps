@@ -47,7 +47,20 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   } catch {
     /* ignore — treat as no Club membership */
   }
-  // (b) Active purchase entitlement for this book.
+  // (b) A direct book purchase, unlocked with the book's own Gumroad purchase key.
+  try {
+    const purchases = await base44.entities.BookPurchase.filter({
+      user_email: user.email,
+      book_id: bookId,
+      status: "active",
+    });
+    if (purchases && purchases.length > 0) {
+      return { hasAccess: true, accessType: "purchase", reason: "book_purchase_key", book };
+    }
+  } catch {
+    /* ignore — treat as no book purchase */
+  }
+  // (c) Active purchase entitlement for this book.
   try {
     const entitlements = await base44.entities.BookEntitlement.filter({
       userId: user.id,
@@ -60,7 +73,7 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   } catch {
     /* ignore — treat as no entitlement */
   }
-  // (c) Active subscription, only if the book is subscription-eligible.
+  // (d) Active subscription, only if the book is subscription-eligible.
   if (book.subscriptionEligible !== false) {
     try {
       const subs = await base44.entities.UserSubscription.filter({
@@ -77,7 +90,7 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
     } catch {
       /* ignore */
     }
-    // (d) Expired / cancelled subscription -> renewal prompt (progress preserved).
+    // (e) Expired / cancelled subscription -> renewal prompt (progress preserved).
     try {
       const allSubs = await base44.entities.UserSubscription.filter({ userId: user.id });
       const now = new Date();

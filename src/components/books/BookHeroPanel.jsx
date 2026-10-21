@@ -1,10 +1,10 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Clock, ExternalLink, Headphones, GraduationCap } from "lucide-react";
+import { BookOpen, Clock, Headphones, GraduationCap } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, readAlongPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
-import { formatPaperPrice } from "@/lib/bookPricing";
+import PaperbackButton from "@/components/shared/PaperbackButton";
 
 // Book page hero: cover, title, badges, themes, the Read for Me button into the
 // existing /read-along/{id} reader, and the Amazon paperback link (hidden while
@@ -12,7 +12,6 @@ import { formatPaperPrice } from "@/lib/bookPricing";
 export default function BookHeroPanel({ book }) {
   const tags = themeTags(book);
   const minutes = readingMinutes(book);
-  const amazon = String(book.amazon_url || "").trim();
 
   return (
     <div className="grid md:grid-cols-[300px_1fr] gap-8 md:gap-12 items-start">
@@ -80,16 +79,11 @@ export default function BookHeroPanel({ book }) {
           >
             <Headphones className="w-5 h-5" /> Read for Me
           </Link>
-          {hasText(amazon) && (
-            <a
-              href={amazon}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
-            >
-              Buy the paperback on Amazon · {formatPaperPrice(book)} <ExternalLink className="w-4 h-4" />
-            </a>
-          )}
+          <PaperbackButton
+            book={book}
+            withPrice
+            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
+          />
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
           Read for Me opens the full-screen reader with narration; titles with read-along timing also highlight the words as they are read.

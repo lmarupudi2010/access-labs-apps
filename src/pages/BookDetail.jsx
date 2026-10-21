@@ -21,6 +21,7 @@ import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import TagChips from "@/components/shared/TagChips";
 import { recordView } from "@/lib/recommendations";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
+import PaperbackButton from "@/components/shared/PaperbackButton";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 
 export default function BookDetail() {
@@ -115,6 +116,10 @@ export default function BookDetail() {
                 <div className="mt-6 flex flex-wrap items-center gap-4">
                   <BookPriceBlock book={book} />
                   <ReadAlongAccess book={book} pending={checkoutPending} />
+                  <PaperbackButton
+                    book={book}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
+                  />
                 </div>
                 <div className="mt-4">
                   <BookFinishButton bookId={book.id} bookTitle={book.title} />

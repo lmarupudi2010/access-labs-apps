@@ -8,8 +8,11 @@ import { formatDigitalPrice } from "@/lib/bookPricing";
 import { COMMERCE_ENABLED, SUBSCRIPTIONS_ENABLED } from "@/lib/commerce";
 import { startSubscriptionCheckout } from "@/lib/subscriptionCheckout";
 import ClubKeyEntry from "@/components/club/ClubKeyEntry";
+import BookPurchaseKeyEntry from "@/components/books/BookPurchaseKeyEntry";
+import GumroadScript from "@/components/catalog/GumroadScript";
 import useClubMembership from "@/hooks/useClubMembership";
 import useClubPlans from "@/hooks/useClubPlans";
+import useBookCurrency from "@/hooks/useBookCurrency";
 
 // Read-Along access control for the book detail page. Checks entitlement
 // server-side via verifyBookAccess and shows the right state:
@@ -27,6 +30,8 @@ export default function ReadAlongAccess({ book, pending = false }) {
   const { checking: clubChecking, verify: verifyClubKey, membershipLost } = useClubMembership({
     autoReverify: true,
   });
+  // Prices in the visitor's own currency (₹ in India, $ everywhere else).
+  const currency = useBookCurrency();
 
   const checkAccess = useCallback(async () => {
     if (!book) return;
@@ -153,6 +158,14 @@ export default function ReadAlongAccess({ book, pending = false }) {
             {checkoutLoading === "subscribe" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crown className="w-4 h-4" />}
             Renew Subscription
           </button>
+        ) : String(book.buy_url || "").trim() ? (
+          <a
+            href={String(book.buy_url).trim()}
+            data-gumroad-overlay-checkout="true"
+            className="gumroad-button inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+          >
+            <CreditCard className="w-4 h-4" /> Buy eBook + Read-Along – {formatDigitalPrice(book, currency)}
+          </a>
         ) : !COMMERCE_ENABLED ? (
           <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
             <Lock className="w-4 h-4" /> Single book purchases open soon
@@ -165,7 +178,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             {checkoutLoading === "buy" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-            Buy · {formatDigitalPrice(book)}
+            Buy · {formatDigitalPrice(book, currency)}
           </button>
         )}
         {book.subscriptionEligible !== false && !expired && SUBSCRIPTIONS_ENABLED && (
@@ -197,6 +210,10 @@ export default function ReadAlongAccess({ book, pending = false }) {
           onActivated={checkAccess}
         />
       </div>
+      <div className="mt-3">
+        <BookPurchaseKeyEntry book={book} isSignedIn={isAuthenticated} onUnlocked={checkAccess} />
+      </div>
+      {String(book.buy_url || "").trim() ? <GumroadScript /> : null}
     </div>
   );
 }

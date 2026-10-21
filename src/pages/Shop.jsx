@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
+import useGumroadOverlay from "@/hooks/useGumroadOverlay";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import ShopCard from "@/components/shop/ShopCard";
@@ -25,15 +26,9 @@ export default function Shop() {
   const [ratings, setRatings] = useState({});
   const [stats, setStats] = useState(null);
 
-  // Load the Gumroad overlay script once.
-  useEffect(() => {
-    if (document.querySelector("script[data-gumroad]")) return;
-    const s = document.createElement("script");
-    s.src = "https://gumroad.com/js/gumroad.js";
-    s.async = true;
-    s.setAttribute("data-gumroad", "");
-    document.body.appendChild(s);
-  }, []);
+  // The Gumroad overlay powers the Shop's Buy buttons. They are real links as well, so a
+  // click still opens Gumroad checkout if the overlay never loads.
+  useGumroadOverlay(products.map((p) => p.buy_url));
 
   // Load every published product, in the order the catalogue sets (sortOrder).
   useEffect(() => {

@@ -3,7 +3,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
-import GumroadScript from "@/components/catalog/GumroadScript";
+import useGumroadOverlay from "@/hooks/useGumroadOverlay";
 import ClubPlans from "@/components/club/ClubPlans";
 import ClubFaq from "@/components/club/ClubFaq";
 import ClubKeyEntry from "@/components/club/ClubKeyEntry";
@@ -16,12 +16,15 @@ export default function ReadAlongClub() {
   const { user } = useAuth();
   const plans = useClubPlans();
   const { isActive, checking, verify } = useClubMembership();
+  // Every plan button is a real Gumroad link; this keeps the overlay in step with them.
+  useGumroadOverlay(
+    [plans.monthly, plans.semi, plans.yearly].filter((p) => p.gumroad).map((p) => p.url)
+  );
 
   if (loading) return <PageLoader />;
 
   return (
     <PageShell setting={setting}>
-      <GumroadScript />
       <div className="container-pad mx-auto max-w-pad py-12">
         <header className="max-w-3xl">
           <span className="inline-flex items-center px-3 py-1 rounded-full bg-accent/15 text-accent text-xs font-bold uppercase tracking-wide">

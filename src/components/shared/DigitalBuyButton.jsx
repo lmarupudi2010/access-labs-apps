@@ -22,14 +22,13 @@ export default function DigitalBuyButton({ product, className = "" }) {
   const state =
     rows === null ? "checking" : owned(product.id) ? "owned" : pending(product.id) ? "pending" : "buy";
   const external = String(product.buy_url || "").trim();
-  // Name exactly the figure the catalogue shows and the server charges — `price_usd` first,
-  // then the older fields — so the button can never quote a different price.
+  // Name exactly the figure the catalogue shows and the server charges: the product's
+  // price_usd (then the older price field), so the button can never quote another price.
   const usdPrice = Number(product.price_usd);
   const legacyPrice = Number(product.price);
   const price =
     (Number.isFinite(usdPrice) && usdPrice > 0 ? `$${usdPrice.toFixed(2)}` : "") ||
     (Number.isFinite(legacyPrice) && legacyPrice > 0 ? `$${legacyPrice.toFixed(2)}` : "") ||
-    String(product.price_label || "").trim() ||
     "Buy";
 
   // The webhook that marks a purchase paid usually lands within seconds of the buyer's return.
@@ -128,7 +127,14 @@ export default function DigitalBuyButton({ product, className = "" }) {
 
   if (external) {
     return (
-      <a href={external} className={`${base} gumroad-button bg-primary text-primary-foreground hover:bg-primary/90 ${className}`}>
+      <a
+        href={external}
+        target="_blank"
+        rel="noopener"
+        data-gumroad-overlay-checkout="true"
+        data-testid="buy-button"
+        className={`${base} gumroad-button bg-primary text-primary-foreground hover:bg-primary/90 ${className}`}
+      >
         Buy on Gumroad <ArrowRight className="w-4 h-4" />
       </a>
     );

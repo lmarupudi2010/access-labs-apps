@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { COUNTRIES } from "@/config/safetyFillForms";
+import { usePreviewCountry } from "@/lib/previewMode";
 
 // The visitor's country for the Family Safety Printables — detected from the
 // browser locale + timezone only (no IP lookup, nothing stored server-side),
@@ -112,6 +113,8 @@ function detectCode(list) {
 }
 
 export default function useCountryContext() {
+  // While an admin previews as a visitor, the previewed country replaces the visitor's own.
+  const previewCountry = usePreviewCountry();
   const [records, setRecords] = useState(null);
   const [code, setCodeState] = useState("OTHER");
   // English only: the safety section always reads the English sheets, so no
@@ -167,8 +170,10 @@ export default function useCountryContext() {
     if (list.length) setCodeState(detectCode(list));
   }, [list]);
 
+  const activeCode = previewCountry || code;
+
   const current = useMemo(() => {
-    const base = list.find((c) => c.code === code) || list.find((c) => c.code === "OTHER") || list[0] || null;
+    const base = list.find((c) => c.code === activeCode) || list.find((c) => c.code === "OTHER") || list[0] || null;
     if (!base) return null;
     if (base.code === "OTHER") {
       const nums = [];
@@ -189,7 +194,7 @@ export default function useCountryContext() {
       };
     }
     return base;
-  }, [list, code, otherOverrides]);
+  }, [list, activeCode, otherOverrides]);
 
   const setCode = (c) => {
     setCodeState(c);
@@ -200,7 +205,7 @@ export default function useCountryContext() {
   return {
     loading: records === null,
     countries: list,
-    code,
+    code: activeCode,
     setCode,
     current,
     paperSize: current?.paperSize || "a4",

@@ -7,6 +7,7 @@ import { hasText } from "@/lib/homeUtils";
 import NavDropdown from "@/components/home/NavDropdown";
 import MobileNavGroups from "@/components/home/MobileNavGroups";
 import { buildNavGroups } from "@/components/home/navMenu";
+import PreviewModeToggle, { PreviewBanner } from "@/components/admin/PreviewModeToggle";
 
 export default function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
@@ -70,6 +71,8 @@ export default function SiteHeader() {
           )}
         </nav>
 
+        <PreviewModeToggle />
+
         <form onSubmit={submitSearch} className="hidden md:flex items-center relative w-40">
           <Search className="w-4 h-4 absolute left-3 text-muted-foreground pointer-events-none" />
           <input
@@ -101,6 +104,8 @@ export default function SiteHeader() {
           {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
       </div>
+
+      <PreviewBanner />
 
       {open && (
         <div className="lg:hidden glass border-b border-border">

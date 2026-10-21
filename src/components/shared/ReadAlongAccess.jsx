@@ -9,7 +9,8 @@ import { COMMERCE_ENABLED, SUBSCRIPTIONS_ENABLED } from "@/lib/commerce";
 import { startSubscriptionCheckout } from "@/lib/subscriptionCheckout";
 import ClubKeyEntry from "@/components/club/ClubKeyEntry";
 import BookPurchaseKeyEntry from "@/components/books/BookPurchaseKeyEntry";
-import GumroadScript from "@/components/catalog/GumroadScript";
+import { usePreviewCountry } from "@/lib/previewMode";
+import useGumroadOverlay from "@/hooks/useGumroadOverlay";
 import useClubMembership from "@/hooks/useClubMembership";
 import useClubPlans from "@/hooks/useClubPlans";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
@@ -32,6 +33,10 @@ export default function ReadAlongAccess({ book, pending = false }) {
   });
   // Prices in the visitor's own currency (₹ in India, $ everywhere else).
   const currency = useVisitorCurrency();
+  // An admin previewing as a visitor sees the locked state a customer sees.
+  const previewCountry = usePreviewCountry();
+  // The book's Buy button is a real Gumroad link; this keeps the overlay in step with it.
+  useGumroadOverlay(book?.buy_url);
 
   const checkAccess = useCallback(async () => {
     if (!book) return;
@@ -41,13 +46,16 @@ export default function ReadAlongAccess({ book, pending = false }) {
     }
     setState("checking");
     try {
-      const res = await base44.functions.invoke("verifyBookAccess", { bookId: book.id });
+      const res = await base44.functions.invoke("verifyBookAccess", {
+        bookId: book.id,
+        previewVisitor: !!previewCountry,
+      });
       setLockReason(res.data && res.data.reason);
       setState(res.data && res.data.hasAccess ? "accessible" : "locked");
     } catch {
       setState("locked");
     }
-  }, [book]);
+  }, [book, previewCountry]);
 
   useEffect(() => {
     checkAccess();
@@ -141,7 +149,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
             ? "Your All Access subscription has ended. Renew to keep reading — your progress is saved."
             : "Buy this book or subscribe to unlock the read-along experience."}
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 [&>*]:w-full [&>*]:justify-center [&>*]:min-h-[44px] sm:[&>*]:w-auto">
         <Link
           to="/club"
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground font-semibold hover:bg-accent/90 transition-colors"
@@ -161,7 +169,10 @@ export default function ReadAlongAccess({ book, pending = false }) {
         ) : String(book.buy_url || "").trim() ? (
           <a
             href={String(book.buy_url).trim()}
+            target="_blank"
+            rel="noopener"
             data-gumroad-overlay-checkout="true"
+            data-testid="buy-button"
             className="gumroad-button inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
           >
             <CreditCard className="w-4 h-4" /> Buy eBook + Read-Along – {formatDigitalPrice(book, currency)}
@@ -213,7 +224,6 @@ export default function ReadAlongAccess({ book, pending = false }) {
       <div className="mt-3">
         <BookPurchaseKeyEntry book={book} isSignedIn={isAuthenticated} onUnlocked={checkAccess} />
       </div>
-      {String(book.buy_url || "").trim() ? <GumroadScript /> : null}
     </div>
   );
 }

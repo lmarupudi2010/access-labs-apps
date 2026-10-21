@@ -5,6 +5,9 @@
 
 export async function checkBookAccess(base44, user, bookId, options = {}) {
   const allowUnpublishedPreview = options && options.allowUnpublishedPreview === true;
+  // The admin "view as visitor" preview: the owner's own unlock is skipped so the page
+  // renders exactly as a customer sees it. A caller can only hide its own admin access.
+  const previewVisitor = options && options.previewVisitor === true;
   let book;
   try {
     book = await base44.entities.Book.get(bookId);
@@ -15,7 +18,7 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
     return { hasAccess: false, accessType: null, reason: "not_found", book: null };
   }
   // Admins have unrestricted access to all books, published or not.
-  if (user && user.role === "admin") {
+  if (!previewVisitor && user && user.role === "admin") {
     return { hasAccess: true, accessType: "admin", reason: "admin_access", book };
   }
   // A book that is not published must not have its record attached to a denied
@@ -36,16 +39,19 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
     return { hasAccess: false, accessType: null, reason: "auth_required", book };
   }
   // (a) Active Read-Along Club membership — a Gumroad licence verified by verifyClubKey.
-  try {
-    const clubRows = await base44.entities.ClubMember.filter({
-      user_email: user.email,
-      status: "active",
-    });
-    if (clubRows && clubRows.length > 0) {
-      return { hasAccess: true, accessType: "club", reason: "active_club", book };
+  // Skipped while previewing as a visitor, so the Club lock stays visible.
+  if (!previewVisitor) {
+    try {
+      const clubRows = await base44.entities.ClubMember.filter({
+        user_email: user.email,
+        status: "active",
+      });
+      if (clubRows && clubRows.length > 0) {
+        return { hasAccess: true, accessType: "club", reason: "active_club", book };
+      }
+    } catch {
+      /* ignore — treat as no Club membership */
     }
-  } catch {
-    /* ignore — treat as no Club membership */
   }
   // (b) A direct book purchase, unlocked with the book's own Gumroad purchase key.
   try {

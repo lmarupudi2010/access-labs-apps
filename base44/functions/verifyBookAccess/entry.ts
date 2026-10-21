@@ -8,7 +8,11 @@ export default async function(req) {
     const body = await req.json().catch(() => ({}));
     const bookId = body.bookId;
     if (!bookId) return Response.json({ error: 'bookId required' }, { status: 400 });
-    const result = await checkBookAccess(base44, user, bookId);
+    const result = await checkBookAccess(base44, user, bookId, {
+      // Set by the admin "View as visitor" toggle: it only ever hides the caller's own
+      // admin unlock, never grants access.
+      previewVisitor: body.previewVisitor === true,
+    });
     return Response.json({
       hasAccess: result.hasAccess,
       accessType: result.accessType,

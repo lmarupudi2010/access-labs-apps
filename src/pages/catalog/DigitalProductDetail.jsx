@@ -10,7 +10,7 @@ import { hasText } from "@/lib/homeUtils";
 import { isFreeProduct, productMeta } from "@/lib/digitalProducts";
 import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
 import DigitalProductActions from "@/components/catalog/DigitalProductActions";
-import GumroadScript from "@/components/catalog/GumroadScript";
+import useGumroadOverlay from "@/hooks/useGumroadOverlay";
 import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { applySeo } from "@/lib/seo";
@@ -26,6 +26,9 @@ export default function DigitalProductDetail() {
   const [product, setProduct] = useState(null);
   const [status, setStatus] = useState("loading");
   const [activeImage, setActiveImage] = useState(null);
+
+  // The product's Buy button is a real Gumroad link; this keeps the overlay in step with it.
+  useGumroadOverlay(product?.buy_url);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +68,6 @@ export default function DigitalProductDetail() {
 
   return (
     <PageShell setting={setting}>
-      <GumroadScript />
       <article className="container-pad mx-auto max-w-pad py-10">
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>

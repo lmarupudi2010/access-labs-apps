@@ -23,7 +23,7 @@ const YEARLY_ITEMS = [
 ];
 
 // Each plan's button fills the card on a phone and sits inline from the sm breakpoint up.
-const ACTION = "w-full sm:w-auto justify-center";
+const ACTION = "w-full sm:w-auto justify-center min-h-[44px]";
 
 function PlanAction({ plan }) {
   if (!plan.url) {
@@ -39,8 +39,11 @@ function PlanAction({ plan }) {
     return (
       <a
         href={plan.url}
-        className={`${ACTION} gumroad-button inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors`}
+        target="_blank"
+        rel="noopener"
         data-gumroad-overlay-checkout="true"
+        data-testid="buy-button"
+        className={`${ACTION} gumroad-button inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors`}
       >
         Join the Club – {plan.short}
       </a>

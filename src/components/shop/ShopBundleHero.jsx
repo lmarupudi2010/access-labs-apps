@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, ShieldCheck, Apple, Layers, ArrowRight } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
+import { formatUsd } from "@/lib/digitalProducts";
 
 // Four-pillar hero for the Shop page: merchandise the unique advantage that
 // stories, safety, nutrition, and printables all live in one place — no
@@ -15,7 +16,7 @@ export default function ShopBundleHero({ stats, bundle }) {
     { Icon: Layers, label: "Free printables", value: stats?.printables != null ? `${stats.printables}+` : null, to: "/Catalog/Printables" },
   ];
   const buy = String(bundle?.buy_url || "").trim();
-  const priceLabel = String(bundle?.price_label || "").trim();
+  const priceLabel = formatUsd(bundle?.price_usd);
 
   return (
     <section className="rounded-3xl bg-gradient-to-br from-primary/10 via-card to-accent/10 border border-border p-6 md:p-10 soft-shadow">
@@ -57,6 +58,10 @@ export default function ShopBundleHero({ stats, bundle }) {
               <a
                 className="gumroad-button inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
                 href={buy}
+                target="_blank"
+                rel="noopener"
+                data-gumroad-overlay-checkout="true"
+                data-testid="buy-button"
               >
                 Get the bundle <ArrowRight className="w-4 h-4" />
               </a>

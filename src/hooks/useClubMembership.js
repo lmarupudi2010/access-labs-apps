@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
+import { usePreviewCountry } from "@/lib/previewMode";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -9,13 +10,16 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 // member opens a read-along — `membershipLost` flips true if it is no longer active.
 export default function useClubMembership({ autoReverify = false } = {}) {
   const { user, isAuthenticated } = useAuth();
+  const preview = usePreviewCountry();
   const [member, setMember] = useState(null);
   const [loading, setLoading] = useState(true);
   const [checking, setChecking] = useState(false);
   const [membershipLost, setMembershipLost] = useState(false);
 
   const load = useCallback(async () => {
-    if (!isAuthenticated || !user?.email) {
+    // An admin previewing as a visitor sees no Club status — exactly the locked state a
+    // customer without a membership sees.
+    if (preview || !isAuthenticated || !user?.email) {
       setMember(null);
       setLoading(false);
       return null;
@@ -31,7 +35,7 @@ export default function useClubMembership({ autoReverify = false } = {}) {
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated, user?.email]);
+  }, [isAuthenticated, user?.email, preview]);
 
   useEffect(() => {
     load();

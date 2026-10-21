@@ -9,7 +9,7 @@ import NotifyMeLink from "@/components/catalog/NotifyMeLink";
 // The controls for a digital product, used by both the catalogue card and the
 // product page: free download, Gumroad buy (overlay checkout) or coming-soon + notify.
 // On a phone each control fills the card's width, so it is a comfortable tap target.
-const ACTION = "w-full sm:w-auto justify-center";
+const ACTION = "w-full sm:w-auto justify-center min-h-[44px]";
 
 export default function DigitalProductActions({ product }) {
   const free = isFreeProduct(product);
@@ -18,7 +18,7 @@ export default function DigitalProductActions({ product }) {
   const hasDownload = hasText(product?.downloadUrl);
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         {free && hasDownload && (
           <a
@@ -42,8 +42,11 @@ export default function DigitalProductActions({ product }) {
         {buyable && (
           <a
             href={product.buy_url}
-            className={`${ACTION} gumroad-button inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
+            target="_blank"
+            rel="noopener"
             data-gumroad-overlay-checkout="true"
+            data-testid="buy-button"
+            className={`${ACTION} gumroad-button inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
           >
             Buy – {formatUsd(product.price_usd)}
           </a>

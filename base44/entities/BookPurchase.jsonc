@@ -1,0 +1,65 @@
+{
+  "name": "BookPurchase",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Email of the signed-in family this book purchase belongs to. Only that family and admins can read a row."
+    },
+    "book_id": {
+      "type": "string",
+      "description": "The Book this purchase unlocks."
+    },
+    "license_key": {
+      "type": "string",
+      "description": "The book's Gumroad licence key from the buyer's receipt email, kept server-side so the purchase can be re-checked."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "inactive",
+      "description": "active = the key verified against this book's Gumroad product and the purchase is not refunded, charged back or cancelled; inactive = locked again."
+    },
+    "last_checked": {
+      "type": "string",
+      "description": "ISO timestamp of the last licence check."
+    }
+  },
+  "required": [
+    "user_email",
+    "book_id",
+    "license_key"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.user_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

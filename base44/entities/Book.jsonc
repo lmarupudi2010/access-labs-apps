@@ -76,6 +76,14 @@
     "buyUrl": {
       "type": "string"
     },
+    "buy_url": {
+      "type": "string",
+      "description": "Gumroad checkout link for this book's eBook + Read-Along. When set, the book page offers 'Buy eBook + Read-Along' through the Gumroad overlay; when empty the purchase button stays as an unavailable placeholder."
+    },
+    "gumroad_product_id": {
+      "type": "string",
+      "description": "Gumroad product id for this book's eBook, used to verify a buyer's purchase key on the book page. When empty, purchase keys cannot be verified for this book."
+    },
     "amazon_url": {
       "type": "string",
       "description": "Link to the paperback on Amazon. When empty, the Buy button is hidden entirely."

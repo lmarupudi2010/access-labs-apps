@@ -33,10 +33,19 @@
       "format": "long",
       "description": "Optional reading tip a parent shares with other families \u2014 how they read this title with their child, shown as a highlighted 'Parent tip' in the review list"
     },
+    "user_id": {
+      "type": "string",
+      "description": "App user who wrote the review. Written only by the submitReview function. A review without one (sample or seeded) is hidden on book and product pages and never counted in the rating average or review count."
+    },
+    "is_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the reader's access was confirmed server-side (read-along finished, or a purchase / Club key verified). Shown as the 'Verified reader' tag. Only the submitReview function may set this true."
+    },
     "isApproved": {
       "type": "boolean",
       "default": false,
-      "description": "Only an admin can set this true. The create rule refuses any submission that tries to arrive pre-approved."
+      "description": "Only an admin can set this true. Reviews are written by the submitReview function, which always saves them unapproved."
     }
   },
   "required": [
@@ -46,12 +55,12 @@
     "reviewerName"
   ],
   "rls": {
+    "read": null,
     "create": {
-      "data.isApproved": {
-        "$ne": true
+      "user_condition": {
+        "role": "admin"
       }
     },
-    "read": null,
     "update": {
       "user_condition": {
         "role": "admin"

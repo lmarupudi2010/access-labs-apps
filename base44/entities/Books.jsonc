@@ -128,6 +128,11 @@
       "type": "boolean",
       "default": false,
       "description": "Computed: true only if missing_files empty AND version_match AND open_high_issues=0 AND readalong_ready"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
     }
   },
   "required": [

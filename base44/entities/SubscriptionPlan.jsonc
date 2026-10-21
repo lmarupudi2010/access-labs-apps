@@ -36,6 +36,11 @@
     "features": {
       "type": "string",
       "description": "Human-readable feature summary shown on the site"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
     }
   },
   "required": [

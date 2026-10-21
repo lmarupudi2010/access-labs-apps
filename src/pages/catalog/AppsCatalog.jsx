@@ -3,12 +3,19 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import CatalogLayout from "@/components/catalog/CatalogLayout";
-import { APP_BANDS } from "@/components/catalog/FilterSidebar";
+import { APP_BANDS, APP_BANDS_USD } from "@/components/catalog/FilterSidebar";
 import { AppCard } from "@/components/catalog/CatalogCards";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import AuthorSection from "@/components/home/AuthorSection";
 
 export default function AppsCatalog() {
   const { setting, loading } = useSiteSetting();
+  // One currency per visitor (₹ in India, $ elsewhere): the price filter reads and
+  // matches the very same stored price the card shows — no conversion either way.
+  const currency = useVisitorCurrency();
+  const inIndia = currency === "INR";
+  const priceOf = (app) => (inIndia ? app.price : app.price_usd);
+
   if (loading) return <PageLoader />;
   return (
     <PageShell setting={setting}>
@@ -16,9 +23,9 @@ export default function AppsCatalog() {
         entityName="App"
         title="Our Apps"
         sectionLabel="Apps"
-        priceBandsConfig={APP_BANDS}
-        priceAccessor={(a) => a.price}
-        freeAccessor={(a) => a.price === 0}
+        priceBandsConfig={inIndia ? APP_BANDS : APP_BANDS_USD}
+        priceAccessor={priceOf}
+        freeAccessor={(a) => priceOf(a) === 0}
         nameAccessor={(a) => a.name}
         valueFilters={[
           { key: "theme", label: "Theme", accessor: (a) => a.themes, splitOn: "," },

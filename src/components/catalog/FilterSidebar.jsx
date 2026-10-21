@@ -14,6 +14,15 @@ export const APP_BANDS = [
   { id: "1000+", label: "Over ₹1000", match: (p) => p > 1000 },
 ];
 
+// App cards show one currency (₹ in India, $ elsewhere), so the price filter offers the
+// bands of that same currency and reads the same stored price the card displays.
+export const APP_BANDS_USD = [
+  { id: "free", label: "Free", match: (p, free) => free || p === 0 },
+  { id: "u5", label: "Under $5", match: (p) => p > 0 && p < 5 },
+  { id: "5-10", label: "$5 – $10", match: (p) => p >= 5 && p <= 10 },
+  { id: "10+", label: "Over $10", match: (p) => p > 10 },
+];
+
 export const DIGITAL_BANDS = [
   { id: "free", label: "Free", match: (p, free) => free || p === 0 },
   { id: "paid", label: "Paid", match: (p, free) => !free },

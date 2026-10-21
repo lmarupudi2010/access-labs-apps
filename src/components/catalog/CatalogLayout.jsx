@@ -48,6 +48,7 @@ export default function CatalogLayout({
   showPrice = true,
   priceBandsConfig = PRICE_BANDS,
   topSlot,
+  listFooter,
 }) {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -282,6 +283,7 @@ export default function CatalogLayout({
                   <div key={item.id} className="h-full">{renderCard(item)}</div>
                 ))}
               </div>
+              {typeof listFooter === "function" && listFooter(shown)}
               {visible < filtered.length && (
                 <div className="mt-10 text-center">
                   <button

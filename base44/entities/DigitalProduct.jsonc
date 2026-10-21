@@ -21,13 +21,9 @@
       "type": "number",
       "default": 0
     },
-    "price_label": {
-      "type": "string",
-      "description": "Display price string shown on the card, e.g. '$19.99'."
-    },
     "price_usd": {
       "type": "number",
-      "description": "Price in US dollars. Leave empty for a free product."
+      "description": "The product's price in US dollars \u2014 the only price shown on the card and the amount the checkout charges. Leave empty for a free product."
     },
     "compare_at_usd": {
       "type": "number",
@@ -43,7 +39,7 @@
     },
     "buy_url": {
       "type": "string",
-      "description": "Gumroad (or other) checkout link. When empty, no Buy button is rendered and the item is not shown on the Shop page."
+      "description": "Gumroad checkout link. Leave empty until the product is ready to sell; the card then shows 'Coming soon' with a notify-me button instead of a Buy button."
     },
     "status": {
       "type": "string",

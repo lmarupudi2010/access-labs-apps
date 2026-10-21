@@ -24,6 +24,11 @@
       "type": "boolean",
       "default": false,
       "description": "True when the visitor explicitly agreed to receive the free weekly printable by email. Required by the submitNewsletter function \u2014 no record is written without it."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
     }
   },
   "required": [

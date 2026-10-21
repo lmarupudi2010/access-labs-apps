@@ -179,6 +179,11 @@
     "clubGumroadProductId": {
       "type": "string",
       "description": "Gumroad product id (or ids, separated by commas) the Club keys are checked against when a member enters their key. Add one id per plan (monthly, semi-annual, yearly)."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
     }
   },
   "required": [],

@@ -74,6 +74,11 @@
       "type": "string",
       "format": "date",
       "description": "ISO date the numbers were last checked. The admin dashboard flags countries where this is missing or older than 12 months."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
     }
   },
   "required": [

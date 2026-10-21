@@ -31,6 +31,11 @@
       "type": "string",
       "default": "ai",
       "description": "How the entry was produced. 'ai' = written by the describeWord function; a hand-written entry may use another value."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
     }
   },
   "required": [

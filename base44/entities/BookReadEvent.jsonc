@@ -29,6 +29,11 @@
     "language": {
       "type": "string",
       "description": "Reader language in use at the time of the event, e.g. 'en' or 'hi'"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
     }
   },
   "required": [

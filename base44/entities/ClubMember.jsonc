@@ -26,6 +26,11 @@
     "last_checked": {
       "type": "string",
       "description": "ISO timestamp of the last licence check. A key older than 7 days is re-checked when the member opens a read-along."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
     }
   },
   "required": [

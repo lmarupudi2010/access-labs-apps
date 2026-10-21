@@ -9,6 +9,11 @@
     "product_title": {
       "type": "string",
       "description": "Title of the digital product they are waiting for."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
     }
   },
   "required": [

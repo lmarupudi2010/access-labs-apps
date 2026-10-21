@@ -26,6 +26,11 @@
     "reported_by_email": {
       "type": "string",
       "description": "Email of the signed-in visitor who reported it. Empty when a signed-out visitor reported it."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
     }
   },
   "required": [

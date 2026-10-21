@@ -38,6 +38,11 @@
       "type": "number",
       "default": 0,
       "description": "Number of failed attempts against the current reset code"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
     }
   },
   "required": [

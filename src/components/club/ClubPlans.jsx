@@ -8,6 +8,13 @@ const MONTHLY_ITEMS = [
   "New stories as they arrive",
 ];
 
+const SEMI_ANNUAL_ITEMS = [
+  "Everything in Monthly",
+  "One payment every six months",
+  "A little less than paying monthly",
+  "Cancel any time",
+];
+
 const YEARLY_ITEMS = [
   "Everything in Monthly",
   "Two months free",
@@ -46,16 +53,24 @@ function PlanAction({ plan }) {
   );
 }
 
-// The two Read-Along Club plans: monthly and yearly.
+// The three Read-Along Club tiers: monthly, semi-annual and yearly.
 export default function ClubPlans({ plans }) {
   return (
-    <section className="grid gap-6 md:grid-cols-2 max-w-3xl">
+    <section className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-5xl">
       <PricingTierCard
         eyebrow="Monthly"
         priceLabel={plans.monthly.amount}
         cadence={plans.monthly.cadence}
         items={MONTHLY_ITEMS}
         action={<PlanAction plan={plans.monthly} />}
+      />
+      <PricingTierCard
+        eyebrow="Semi-annual"
+        priceLabel={plans.semi.amount}
+        cadence={plans.semi.cadence}
+        note={plans.semi.note}
+        items={SEMI_ANNUAL_ITEMS}
+        action={<PlanAction plan={plans.semi} />}
       />
       <PricingTierCard
         eyebrow="Yearly"

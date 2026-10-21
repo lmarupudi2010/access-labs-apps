@@ -109,3 +109,64 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   }
   return { hasAccess: false, accessType: null, reason: "no_entitlement", book };
 }
+
+// ── Review eligibility ───────────────────────────────────────────────────────────
+// Which verified-access records a reader holds, returned as plain labels. The review
+// gate uses this: only a verified reader may post a review, and the `is_verified` flag
+// on the saved review is set from this evidence, never from anything the browser sends.
+// Pass `base44.asServiceRole` (the checks are scoped by the caller's own id and email,
+// and only labels leave this function) together with the signed-in user.
+export async function reviewerEvidence(base44, user) {
+  const evidence = [];
+  if (!user) return evidence;
+
+  // The trusted owner keeps a way to post a review themselves.
+  if (user.role === "admin") evidence.push("admin");
+
+  const email = String(user.email || "").toLowerCase();
+
+  // (a) Active Read-Along Club membership — a Gumroad licence verified by verifyClubKey.
+  try {
+    const club = await base44.entities.ClubMember.filter({
+      user_email: user.email,
+      status: "active",
+    });
+    if (club && club.length > 0) evidence.push("club");
+  } catch {
+    /* ignore — treat as no Club membership */
+  }
+
+  // (b) A book bought with its own Gumroad purchase key.
+  try {
+    const bookPurchases = await base44.entities.BookPurchase.filter({
+      user_email: user.email,
+      status: "active",
+    });
+    if (bookPurchases && bookPurchases.length > 0) evidence.push("book_purchase");
+  } catch {
+    /* ignore — treat as no book purchase */
+  }
+
+  // (c) A paid platform purchase — digital products and subscriptions.
+  try {
+    const purchases = await base44.entities.Base44Purchase.filter({ status: "paid" });
+    const paid = (purchases || []).some(
+      (p) =>
+        p.appUserId === user.id ||
+        (!!email && String(p.buyerEmail || "").toLowerCase() === email)
+    );
+    if (paid) evidence.push("purchase");
+  } catch {
+    /* ignore — treat as no purchase */
+  }
+
+  // (d) A completed read-along.
+  try {
+    const finished = await base44.entities.FinishedBook.filter({ created_by_id: user.id });
+    if (finished && finished.length > 0) evidence.push("finished_read_along");
+  } catch {
+    /* ignore — treat as nothing finished */
+  }
+
+  return evidence;
+}

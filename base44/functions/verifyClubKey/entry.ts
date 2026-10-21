@@ -40,8 +40,8 @@ export default async function (req) {
       return Response.json({ active: false, status: 'inactive', reason: 'not_configured' });
     }
 
-    // The monthly and yearly memberships are separate Gumroad products, so try each
-    // configured product id and stop at the first key that verifies.
+    // The monthly, semi-annual and yearly memberships are separate Gumroad products, so
+    // try each configured product id and stop at the first key that verifies.
     let purchase = null;
     for (const productId of productIds) {
       const response = await fetch(GUMROAD_VERIFY_URL, {

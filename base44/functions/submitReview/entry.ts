@@ -1,79 +1,53 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { checkBookAccess } from '../../shared/entitlements.ts';
+import { reviewerEvidence } from '../../shared/entitlements.ts';
 
 // Writes a review for a signed-in reader. It runs here rather than in the browser so
-// `user_id` and `is_verified` are trustworthy: eligibility is decided from the app's own
-// access records, never from anything the client sends.
+// `user_id` and `is_verified` are trustworthy.
 //
-// Verification evidence:
-//   Book           — the read-along was finished, or the reader holds a verified purchase
-//                    (book purchase key, Club key, active entitlement or subscription).
-//   DigitalProduct — a paid purchase of that product by this reader.
-//   Anything else  — sign-in only, so the review is saved unverified.
-const VERIFIED_BOOK_ACCESS = ['purchase', 'club', 'subscription', 'admin'];
-
-async function finishedReadAlong(base44, userId, bookId) {
-  const rows = await base44.asServiceRole.entities.FinishedBook.filter({
-    bookId,
-    created_by_id: userId,
-  });
-  return !!(rows && rows.length);
-}
-
-async function paidForProduct(base44, user, productId) {
-  const purchases = await base44.asServiceRole.entities.Base44Purchase.filter({
-    productId,
-    status: 'paid',
-  });
-  const email = String(user.email || '').toLowerCase();
-  return (purchases || []).some(
-    (p) =>
-      p.appUserId === user.id ||
-      (!!email && String(p.buyerEmail || '').toLowerCase() === email)
-  );
-}
-
+// ONLY VERIFIED READERS MAY POST. A reader counts as verified when they hold one of the
+// app's own access records: an active Read-Along Club membership (a Gumroad licence
+// verified by verifyClubKey), a verified book purchase, a paid digital purchase or
+// subscription, or a finished read-along. Every accepted review is therefore saved with
+// is_verified true; the flag is decided here and can never come from the client.
+//
+// `{ check: true }` asks only whether the caller may review, so the form can stay
+// hidden from readers who are not eligible yet.
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch(() => null);
     if (!user) {
-      return Response.json({ ok: false, message: 'Please sign in to write a review.' });
+      return Response.json({ ok: false, verified: false, message: 'Please sign in to write a review.' });
     }
 
     const payload = (await req.json().catch(() => ({}))) || {};
+
+    // Service-role reads scoped to this reader; only labels leave this function.
+    const evidence = await reviewerEvidence(base44.asServiceRole, user);
+    const verified = evidence.length > 0;
+
+    if (payload.check === true) {
+      return Response.json({ ok: true, verified });
+    }
+
+    if (!verified) {
+      console.log('submitReview: not a verified reader user=' + user.id);
+      return Response.json({
+        ok: false,
+        verified: false,
+        message:
+          'Reviews come from verified readers. Join the Read-Along Club, or add the purchase key from your receipt, and you can review right away.',
+      });
+    }
+
     const targetType = String(payload.targetType || '').trim();
     const targetId = String(payload.targetId || '').trim();
     const rating = Number(payload.rating);
     if (!targetType || !targetId || !Number.isFinite(rating) || rating < 1 || rating > 5) {
       return Response.json(
-        { ok: false, message: 'Please choose a rating from 1 to 5 stars.' },
+        { ok: false, verified, message: 'Please choose a rating from 1 to 5 stars.' },
         { status: 400 }
       );
-    }
-
-    let verified = false;
-
-    if (targetType === 'Book') {
-      const finished = await finishedReadAlong(base44, user.id, targetId);
-      const access = finished ? null : await checkBookAccess(base44, user, targetId);
-      verified = finished || VERIFIED_BOOK_ACCESS.includes(access && access.accessType);
-      if (!verified) {
-        return Response.json({
-          ok: false,
-          message:
-            'Reviews come from readers who have finished this read-along or verified a purchase. Finish the read-along, or add your purchase or Club key, and you can review it.',
-        });
-      }
-    } else if (targetType === 'DigitalProduct') {
-      verified = await paidForProduct(base44, user, targetId);
-      if (!verified) {
-        return Response.json({
-          ok: false,
-          message:
-            'Reviews come from families who own this product. Your review opens as soon as your payment is confirmed.',
-        });
-      }
     }
 
     const review = await base44.asServiceRole.entities.Review.create({
@@ -85,13 +59,16 @@ export default async function (req) {
       body: String(payload.body || '').trim(),
       readingTip: String(payload.readingTip || '').trim(),
       user_id: user.id,
-      is_verified: verified,
+      is_verified: true,
       isApproved: false,
     });
 
-    return Response.json({ ok: true, review });
+    console.log(
+      'submitReview: saved review=' + review.id + ' user=' + user.id + ' evidence=' + evidence.join(',')
+    );
+    return Response.json({ ok: true, verified: true, review });
   } catch (error) {
-    console.error('submitReview: failed', error);
+    console.log('submitReview: failed ' + (error && error.message));
     return Response.json(
       { ok: false, message: 'Could not save your review. Please try again.' },
       { status: 500 }

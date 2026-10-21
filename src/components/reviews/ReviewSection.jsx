@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { StarDisplay } from "@/components/reviews/StarRating";
 import ReviewList from "@/components/reviews/ReviewList";
 import ReviewForm from "@/components/reviews/ReviewForm";
+import { reviewSummary } from "@/lib/reviewStats";
 
 // hideWhenEmpty: for pages that must not show an empty reviews block. While no
 // approved review exists, the list/counts are omitted entirely and only the
@@ -32,9 +33,10 @@ export default function ReviewSection({ targetType, targetId, hideWhenEmpty = fa
     fetchReviews();
   }, [fetchReviews]);
 
-  const avg = reviews.length ? reviews.reduce((s, r) => s + (r.rating || 0), 0) / reviews.length : 0;
+  // Seeded reviews carry no linked account, so they are hidden and left out of the count.
+  const { list: visibleReviews, average: avg } = reviewSummary(reviews);
 
-  if (hideWhenEmpty && !loading && reviews.length === 0) {
+  if (hideWhenEmpty && !loading && visibleReviews.length === 0) {
     return (
       <section className="mt-14">
         <div className="max-w-xl">
@@ -55,11 +57,11 @@ export default function ReviewSection({ targetType, targetId, hideWhenEmpty = fa
     <section className="mt-14">
       <div className="flex flex-wrap items-center gap-3 mb-6">
         <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">Reviews</h2>
-        {reviews.length > 0 && (
+        {visibleReviews.length > 0 && (
           <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
             <StarDisplay value={avg} />
             <span className="font-semibold text-foreground">{avg.toFixed(1)}</span>
-            <span>· {reviews.length} {reviews.length === 1 ? "review" : "reviews"}</span>
+            <span>· {visibleReviews.length} {visibleReviews.length === 1 ? "review" : "reviews"}</span>
           </span>
         )}
       </div>
@@ -68,7 +70,7 @@ export default function ReviewSection({ targetType, targetId, hideWhenEmpty = fa
           {loading ? (
             <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
           ) : (
-            <ReviewList reviews={reviews} />
+            <ReviewList reviews={visibleReviews} />
           )}
         </div>
         <ReviewForm targetType={targetType} targetId={targetId} onSubmitted={fetchReviews} />

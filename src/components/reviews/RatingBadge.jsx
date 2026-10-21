@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { StarDisplay } from "@/components/reviews/StarRating";
+import { reviewSummary } from "@/lib/reviewStats";
 
 export default function RatingBadge({ targetType, targetId }) {
   const [data, setData] = useState(null);
@@ -11,12 +12,9 @@ export default function RatingBadge({ targetType, targetId }) {
       try {
         const rows = await base44.entities.Review.filter({ targetType, targetId, isApproved: true });
         if (cancelled) return;
-        if (rows && rows.length) {
-          const avg = rows.reduce((s, r) => s + (r.rating || 0), 0) / rows.length;
-          setData({ avg, count: rows.length });
-        } else {
-          setData(null);
-        }
+        // Reviews with no linked account are hidden and left out of the average/count.
+        const summary = reviewSummary(rows);
+        setData(summary.count ? { avg: summary.average, count: summary.count } : null);
       } catch {
         if (!cancelled) setData(null);
       }

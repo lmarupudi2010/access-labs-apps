@@ -1,0 +1,52 @@
+{
+  "name": "ReviewReport",
+  "type": "object",
+  "properties": {
+    "review_id": {
+      "type": "string",
+      "description": "The Review record the visitor reported."
+    },
+    "target_type": {
+      "type": "string",
+      "description": "What the reported review was about: Book, DigitalProduct, App, Printable or SafetyPrintable."
+    },
+    "target_id": {
+      "type": "string",
+      "description": "The book or product the reported review was written for."
+    },
+    "reviewer_name": {
+      "type": "string",
+      "description": "Name shown on the reported review, kept here so it can be found even if the review is deleted."
+    },
+    "reason": {
+      "type": "string",
+      "format": "long",
+      "description": "What the visitor said was wrong with the review. Optional."
+    },
+    "reported_by_email": {
+      "type": "string",
+      "description": "Email of the signed-in visitor who reported it. Empty when a signed-out visitor reported it."
+    }
+  },
+  "required": [
+    "review_id"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

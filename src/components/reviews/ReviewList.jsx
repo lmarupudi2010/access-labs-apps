@@ -1,7 +1,8 @@
 import React from "react";
-import { Lightbulb } from "lucide-react";
+import { Lightbulb, BadgeCheck } from "lucide-react";
 import { format } from "date-fns";
 import { StarDisplay } from "@/components/reviews/StarRating";
+import ReportReviewLink from "@/components/reviews/ReportReviewLink";
 import { hasText } from "@/lib/homeUtils";
 
 export default function ReviewList({ reviews }) {
@@ -22,7 +23,14 @@ export default function ReviewList({ reviews }) {
                 {(r.reviewerName || "A").charAt(0).toUpperCase()}
               </span>
               <div>
-                <div className="font-semibold text-foreground text-sm">{r.reviewerName}</div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-semibold text-foreground text-sm">{r.reviewerName}</span>
+                  {r.is_verified && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
+                      <BadgeCheck className="w-3 h-3" /> Verified reader
+                    </span>
+                  )}
+                </div>
                 {r.created_date && (
                   <div className="text-xs text-muted-foreground">{format(new Date(r.created_date), "MMM d, yyyy")}</div>
                 )}
@@ -40,6 +48,9 @@ export default function ReviewList({ reviews }) {
               <p className="mt-1 text-sm text-foreground/85 leading-relaxed">{r.readingTip}</p>
             </div>
           )}
+          <div className="mt-3 flex justify-end">
+            <ReportReviewLink review={r} />
+          </div>
         </div>
       ))}
     </div>

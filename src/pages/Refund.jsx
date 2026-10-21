@@ -1,4 +1,5 @@
 import React from "react";
+import { applySeo } from "@/lib/seo";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
@@ -66,6 +67,14 @@ const sections = [
 ];
 
 export default function Refund() {
+  React.useEffect(() => {
+    applySeo({
+      title: "Refund policy",
+      description:
+        "How refunds work for digital downloads and club memberships, and how to ask for one.",
+      path: "/refund",
+    });
+  }, []);
   const { setting, loading } = useSiteSetting();
   if (loading) return <PageLoader />;
   return (

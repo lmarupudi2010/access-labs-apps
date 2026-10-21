@@ -1,4 +1,5 @@
 import React from "react";
+import { applySeo } from "@/lib/seo";
 import { useHomeData } from "@/hooks/useHomeData";
 import SiteHeader from "@/components/home/SiteHeader";
 import Hero from "@/components/home/Hero";
@@ -22,6 +23,14 @@ import ContactSection from "@/components/home/ContactSection";
 import SiteFooter from "@/components/home/SiteFooter";
 
 export default function Home() {
+  React.useEffect(() => {
+    applySeo({
+      title: "Family safety, children's books & printables",
+      description:
+        "Picture books, country-aware family safety sheets and dietitian-authored menus for ages 3 to 12, all in one calm, ad-free place.",
+      path: "/",
+    });
+  }, []);
   const { setting, apps, books, digital, printables, posts, publishedBookCount, safetyPrintableCount, weeklyMenuCount, printableCount, hasRealRatings, loading } = useHomeData();
 
   if (loading) {

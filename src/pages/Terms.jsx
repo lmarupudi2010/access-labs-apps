@@ -1,4 +1,5 @@
 import React from "react";
+import { applySeo } from "@/lib/seo";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
@@ -89,6 +90,14 @@ const sections = [
 ];
 
 export default function Terms() {
+  React.useEffect(() => {
+    applySeo({
+      title: "Terms of use",
+      description:
+        "The terms that apply when you use our site, create an account or buy a download from us.",
+      path: "/terms",
+    });
+  }, []);
   const { setting, loading } = useSiteSetting();
   if (loading) return <PageLoader />;
   return (

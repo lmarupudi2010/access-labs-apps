@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { applySeo } from "@/lib/seo";
 import { Link } from "react-router-dom";
 import { Heart, Users, Sparkles, ArrowRight, BookOpen, Mail, Quote } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -11,6 +12,14 @@ import BookCard from "@/components/shared/BookCard";
 const FEATURE_ICONS = [Heart, Users, Sparkles];
 
 export default function Author() {
+  React.useEffect(() => {
+    applySeo({
+      title: "Namu Marupudi, children's author",
+      description:
+        "Meet Namu Marupudi: more than 120 original children's books that build emotional intelligence and social awareness for ages 3 to 12.",
+      path: "/Author",
+    });
+  }, []);
   const { setting, loading } = useSiteSetting();
   const [books, setBooks] = useState([]);
   const [booksCount, setBooksCount] = useState(null);

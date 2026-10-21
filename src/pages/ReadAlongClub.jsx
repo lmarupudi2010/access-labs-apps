@@ -1,4 +1,5 @@
 import React from "react";
+import { applySeo } from "@/lib/seo";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
@@ -12,6 +13,14 @@ import useClubMembership from "@/hooks/useClubMembership";
 
 // The Read-Along Club: every story read aloud for one small monthly price.
 export default function ReadAlongClub() {
+  React.useEffect(() => {
+    applySeo({
+      title: "Read-Along Club membership",
+      description:
+        "Monthly, six-month or yearly: one membership unlocks the read-along edition of every book in the library.",
+      path: "/club",
+    });
+  }, []);
   const { setting, loading } = useSiteSetting();
   const { user } = useAuth();
   const plans = useClubPlans();

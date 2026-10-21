@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { applySeo } from "@/lib/seo";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -8,6 +9,14 @@ import PageLoader from "@/components/layout/PageLoader";
 import PostCard from "@/components/shared/PostCard";
 
 export default function BlogList() {
+  React.useEffect(() => {
+    applySeo({
+      title: "Blog: reading, safety & nutrition notes",
+      description:
+        "Short, practical notes for parents and teachers on reading aloud together, family safety and everyday nutrition.",
+      path: "/Blogs",
+    });
+  }, []);
   const { setting, loading: settingLoading } = useSiteSetting();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);

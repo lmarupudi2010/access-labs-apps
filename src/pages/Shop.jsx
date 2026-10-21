@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { applySeo } from "@/lib/seo";
 import { Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -18,6 +19,14 @@ import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 // the product's own Gumroad link when it has one) and download once paid.
 // The free-chart email section stays hidden until a free-chart URL is set.
 export default function Shop() {
+  React.useEffect(() => {
+    applySeo({
+      title: "Shop: eBooks, read-along editions & printables",
+      description:
+        "Instant downloads for ages 5 to 8: eBooks, read-along editions and printable activity packs, with founding pricing on All Access Books.",
+      path: "/Shop",
+    });
+  }, []);
   const { setting, loading } = useSiteSetting();
   // A buyer returning from Base44 Payments lands here with ?paid=1 — show the receipt toast.
   useCheckoutReturn();

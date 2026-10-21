@@ -1,4 +1,5 @@
 import React from "react";
+import { applySeo } from "@/lib/seo";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
@@ -9,6 +10,14 @@ import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import AuthorSection from "@/components/home/AuthorSection";
 
 export default function AppsCatalog() {
+  React.useEffect(() => {
+    applySeo({
+      title: "Family safety & wellbeing apps",
+      description:
+        "SafeCircle, Nutri Plan, Health Plan and the rest of our family apps: what each one does, what it costs, and how to get started.",
+      path: "/Catalog/Apps",
+    });
+  }, []);
   const { setting, loading } = useSiteSetting();
   // One currency per visitor (₹ in India, $ elsewhere): the price filter reads and
   // matches the very same stored price the card shows — no conversion either way.

@@ -1,4 +1,5 @@
 import React from "react";
+import { applySeo } from "@/lib/seo";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
@@ -91,6 +92,14 @@ const sections = [
 ];
 
 export default function Privacy() {
+  React.useEffect(() => {
+    applySeo({
+      title: "Privacy policy",
+      description:
+        "What we collect (an email address with your consent, nothing about your child), how it is used, and how to have it removed.",
+      path: "/privacy",
+    });
+  }, []);
   const { setting, loading } = useSiteSetting();
   if (loading) return <PageLoader />;
   return (

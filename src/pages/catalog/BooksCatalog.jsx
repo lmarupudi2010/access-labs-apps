@@ -1,4 +1,5 @@
 import React from "react";
+import { applySeo } from "@/lib/seo";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
@@ -8,6 +9,14 @@ import AuthorSection from "@/components/home/AuthorSection";
 import AiBookRecommendations from "@/components/catalog/AiBookRecommendations";
 
 export default function BooksCatalog() {
+  React.useEffect(() => {
+    applySeo({
+      title: "Books & guides catalogue",
+      description:
+        "Every original title with its age range, themes and reading level, plus the parent guides that pair with our stories.",
+      path: "/Catalog/Books",
+    });
+  }, []);
   const { setting, loading } = useSiteSetting();
   if (loading) return <PageLoader />;
   return (

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { applySeo } from "@/lib/seo";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChevronRight, Search, SlidersHorizontal, X, BookOpen } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -16,6 +17,14 @@ const FILTER_KEYS = ["age", "theme", "length", "series"];
 // reading length and series. Active filters live in the URL so a filtered view
 // can be shared as a link.
 export default function BooksLibrary() {
+  React.useEffect(() => {
+    applySeo({
+      title: "Children's book library & read-along stories",
+      description:
+        "Browse original picture books and chapter books by theme, age and reading length, with read-along narration for ages 3 to 12.",
+      path: "/books",
+    });
+  }, []);
   const { setting, loading: settingLoading } = useSiteSetting();
   const [params, setParams] = useSearchParams();
   const [books, setBooks] = useState([]);

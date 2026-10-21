@@ -19,6 +19,7 @@ import GuidePage from './pages/GuidePage';
 import SafetyCorner from './pages/SafetyCorner';
 import NutritionCorner from './pages/NutritionCorner';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
+import DigitalProductDetail from './pages/catalog/DigitalProductDetail';
 import PrintablesCatalog from './pages/catalog/PrintablesCatalog';
 import FillPrintable from './pages/FillPrintable';
 import SafetyPrintables from './pages/SafetyPrintables';
@@ -139,6 +140,7 @@ const AuthenticatedApp = () => {
       <Route path="/read/:slug" element={<ReadShortLink />} />
       <Route path="/read-along-library" element={<ReadAlongLibrary />} />
       <Route path="/Catalog/Digital" element={<DigitalCatalog />} />
+      <Route path="/Catalog/Digital/:id" element={<DigitalProductDetail />} />
       <Route path="/Catalog/Printables" element={<PrintablesCatalog />} />
       <Route path="/Catalog/Printables/:id" element={<PrintableDetail />} />
       <Route path="/Blogs" element={<BlogList />} />

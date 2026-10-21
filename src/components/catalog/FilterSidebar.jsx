@@ -16,7 +16,7 @@ export const APP_BANDS = [
 
 export const DIGITAL_BANDS = [
   { id: "free", label: "Free", match: (p, free) => free || p === 0 },
-  { id: "paid", label: "Paid", match: (p, free) => !free && p > 0 },
+  { id: "paid", label: "Paid", match: (p, free) => !free },
 ];
 
 export function bandMatches(bandId, price, free) {

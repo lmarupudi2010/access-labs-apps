@@ -42,6 +42,7 @@ export default function CatalogLayout({
   priceAccessor,
   freeAccessor,
   nameAccessor,
+  defaultSort,
   renderCard,
   searchFields,
   showPrice = true,
@@ -117,13 +118,10 @@ export default function CatalogLayout({
       if (priceBands.length > 0) {
         const p = priceAccessor(item);
         const free = freeAccessor(item);
-        const matched =
-          p == null
-            ? false
-            : priceBands.some((id) => {
-                const b = priceBandsConfig.find((c) => c.id === id);
-                return b ? b.match(p, free) : false;
-              });
+        const matched = priceBands.some((id) => {
+          const b = priceBandsConfig.find((c) => c.id === id);
+          return b ? b.match(p, free) : false;
+        });
         if (!matched) return false;
       }
       for (const f of valueFilters) {
@@ -147,10 +145,11 @@ export default function CatalogLayout({
         sorted.sort((a, b) => (priceAccessor(b) ?? -Infinity) - (priceAccessor(a) ?? -Infinity));
         break;
       default:
+        if (defaultSort) sorted.sort(defaultSort);
         break;
     }
     return sorted;
-  }, [records, priceBands, selectedValues, sort, searchQuery, searchFields, priceAccessor, freeAccessor, nameAccessor, valueFilters]);
+  }, [records, priceBands, selectedValues, sort, searchQuery, searchFields, priceAccessor, freeAccessor, nameAccessor, valueFilters, defaultSort]);
 
   const shown = filtered.slice(0, visible);
   const itemNoun = sectionLabel.toLowerCase();

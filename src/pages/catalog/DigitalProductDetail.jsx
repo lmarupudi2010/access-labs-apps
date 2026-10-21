@@ -1,0 +1,181 @@
+import React, { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { ChevronRight, ArrowLeft, FileText, Check } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useSiteSetting } from "@/hooks/useSiteSetting";
+import PageShell from "@/components/layout/PageShell";
+import PageLoader from "@/components/layout/PageLoader";
+import { Image } from "@/components/ui/image";
+import { hasText } from "@/lib/homeUtils";
+import { isFreeProduct, productMeta } from "@/lib/digitalProducts";
+import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
+import DigitalProductActions from "@/components/catalog/DigitalProductActions";
+import GumroadScript from "@/components/catalog/GumroadScript";
+import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
+import { applySeo } from "@/lib/seo";
+
+const LICENSE_LINE =
+  "For personal, family and single-classroom use. Please don\u2019t resell or share the files.";
+
+// A single digital product: preview gallery, price, what's inside, the buy /
+// download controls and related products.
+export default function DigitalProductDetail() {
+  const { id } = useParams();
+  const { setting, loading: settingLoading } = useSiteSetting();
+  const [product, setProduct] = useState(null);
+  const [status, setStatus] = useState("loading");
+  const [activeImage, setActiveImage] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setStatus("loading");
+      try {
+        const found = await base44.entities.DigitalProduct.get(id);
+        if (cancelled) return;
+        if (!found || !found.isPublished) {
+          setStatus("notfound");
+          return;
+        }
+        const gallery = found.preview_images || [];
+        setProduct(found);
+        setActiveImage(found.imageUrl || gallery[0] || null);
+        setStatus("found");
+        applySeo({
+          title: found.title,
+          description: found.description,
+          image: found.imageUrl,
+          path: `/Catalog/Digital/${found.id}`,
+        });
+      } catch {
+        if (!cancelled) setStatus("notfound");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (settingLoading || status === "loading") return <PageLoader />;
+
+  const previews = (product?.preview_images || []).slice(0, 4);
+  const highlights = product?.highlights || [];
+  const meta = productMeta(product || {});
+
+  return (
+    <PageShell setting={setting}>
+      <GumroadScript />
+      <article className="container-pad mx-auto max-w-pad py-10">
+        <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
+          <Link to="/" className="hover:text-primary">Home</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <Link to="/Catalog/Digital" className="hover:text-primary">Digital Products</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <span className="text-foreground font-medium truncate max-w-[200px]">{product?.title}</span>
+        </nav>
+
+        {status === "notfound" || !product ? (
+          <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+            <h1 className="text-2xl font-extrabold text-foreground">Product not found</h1>
+            <Link to="/Catalog/Digital" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+              <ArrowLeft className="w-4 h-4" /> Back to digital products
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="grid md:grid-cols-2 gap-8">
+              <div>
+                <div className="rounded-2xl overflow-hidden bg-muted soft-shadow h-80 md:h-[26rem]">
+                  {activeImage ? (
+                    <Image
+                      src={activeImage}
+                      alt={product.title}
+                      className="w-full h-full object-cover"
+                      fittingType="fill"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
+                      <FileText className="w-12 h-12" strokeWidth={1.5} />
+                    </div>
+                  )}
+                </div>
+                {previews.length > 0 && (
+                  <div className="mt-4 grid grid-cols-4 gap-3">
+                    {previews.map((src) => (
+                      <button
+                        key={src}
+                        type="button"
+                        onClick={() => setActiveImage(src)}
+                        aria-label="Show this preview"
+                        className={`rounded-xl overflow-hidden h-20 border-2 transition-colors ${
+                          activeImage === src ? "border-primary" : "border-transparent hover:border-primary/40"
+                        }`}
+                      >
+                        <Image src={src} alt="" className="w-full h-full object-cover" fittingType="fill" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                {hasText(product.badge) && (
+                  <span className="inline-block px-3 py-1 rounded-full bg-accent text-accent-foreground text-xs font-bold">
+                    {product.badge}
+                  </span>
+                )}
+                <h1 className="mt-3 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
+                  {product.title}
+                </h1>
+                <div className="mt-4">
+                  {isFreeProduct(product) ? (
+                    <span className="text-3xl font-extrabold text-primary">Free</span>
+                  ) : (
+                    <DigitalPriceChip product={product} size="lg" />
+                  )}
+                </div>
+                {meta.length > 0 && (
+                  <p className="mt-3 text-sm text-muted-foreground">{meta.join(" · ")}</p>
+                )}
+                <div className="mt-6">
+                  <DigitalProductActions product={product} />
+                </div>
+                <p className="mt-5 text-xs text-muted-foreground">{LICENSE_LINE}</p>
+                {hasText(product.description) && (
+                  <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                    {product.description}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {highlights.length > 0 && (
+              <section className="mt-12">
+                <h2 className="font-display text-2xl font-extrabold text-foreground mb-5">What&rsquo;s inside</h2>
+                <ul className="grid sm:grid-cols-2 gap-3">
+                  {highlights.slice(0, 4).map((line) => (
+                    <li
+                      key={line}
+                      className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4 text-sm text-foreground/80"
+                    >
+                      <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            <YouMayAlsoLike currentId={product.id} />
+
+            <div className="mt-10">
+              <Link to="/Catalog/Digital" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+                <ArrowLeft className="w-4 h-4" /> Back to all digital products
+              </Link>
+            </div>
+          </>
+        )}
+      </article>
+    </PageShell>
+  );
+}

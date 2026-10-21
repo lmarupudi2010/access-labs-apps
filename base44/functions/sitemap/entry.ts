@@ -3,9 +3,9 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 // Public XML sitemap: static pages plus every published book, series,
 // printable, guide and safety printable. Safety printables get per-language
 // hreflang alternates (xhtml:link) so each language version is indexed.
-// Served from /functions/sitemap (aliased by /sitemap.xml) and referenced by
-// robots.txt. The canonical origin is hard-coded so every <loc> is on the
-// public domain no matter which host reaches the function.
+// Served from /functions/sitemap and declared in robots.txt next to the page
+// sitemap at /sitemap.xml. The canonical origin is hard-coded so every <loc> is
+// on the public domain no matter which host reaches the function.
 function escapeXml(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")

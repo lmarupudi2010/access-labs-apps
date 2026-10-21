@@ -8,28 +8,6 @@
     "description": {
       "type": "string"
     },
-    "price": {
-      "type": "number",
-      "default": 0
-    },
-    "isFree": {
-      "type": "boolean",
-      "default": true
-    },
-    "imageUrl": {
-      "type": "string"
-    },
-    "downloadUrl": {
-      "type": "string"
-    },
-    "sortOrder": {
-      "type": "number",
-      "default": 0
-    },
-    "isPublished": {
-      "type": "boolean",
-      "default": true
-    },
     "category": {
       "type": "string",
       "enum": [
@@ -39,38 +17,113 @@
       ],
       "description": "Catalog category for the Shop page: eBook, Printable, or Bundle."
     },
+    "price": {
+      "type": "number",
+      "default": 0
+    },
+    "price_label": {
+      "type": "string",
+      "description": "Display price string shown on the card, e.g. '$19.99'."
+    },
+    "price_usd": {
+      "type": "number",
+      "description": "Price in US dollars. Leave empty for a free product."
+    },
+    "compare_at_usd": {
+      "type": "number",
+      "description": "Optional 'was' price in US dollars, shown struck through beside price_usd on bundles and sale items. Leave empty when there is no comparison price."
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD"
+    },
+    "isFree": {
+      "type": "boolean",
+      "default": true
+    },
     "buy_url": {
       "type": "string",
       "description": "Gumroad (or other) checkout link. When empty, no Buy button is rendered and the item is not shown on the Shop page."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "free",
+        "on_sale",
+        "coming_soon"
+      ],
+      "description": "Card state for this product: free = no charge; on_sale = available to buy now; coming_soon = shown but not yet purchasable. A product with no price is free; a priced product starts as coming_soon."
+    },
+    "age_range": {
+      "type": "string",
+      "description": "Who the product is for, e.g. 'Ages 5-8' or 'Whole family'."
+    },
+    "page_count": {
+      "type": "number",
+      "description": "Number of pages in the downloadable file."
+    },
+    "file_format": {
+      "type": "string",
+      "description": "What the buyer receives and how it prints, e.g. 'PDF, fillable, US Letter'."
+    },
+    "highlights": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "string"
+      },
+      "description": "Up to four short bullet points shown on the product card."
+    },
+    "preview_images": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "string"
+      },
+      "description": "Up to four preview image URLs (inside pages, samples) shown in the gallery on the product card page."
+    },
+    "badge": {
+      "type": "string",
+      "description": "Optional ribbon shown on the card, e.g. 'Best value' or 'New'."
+    },
+    "imageUrl": {
+      "type": "string"
+    },
+    "downloadUrl": {
+      "type": "string"
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "Private storage URI for the downloadable file. Never exposed to the client."
+    },
+    "sortOrder": {
+      "type": "number",
+      "default": 0
+    },
+    "sort_order": {
+      "type": "number",
+      "description": "Display order for the digital catalogue. Empty sorts last."
     },
     "is_featured": {
       "type": "boolean",
       "default": false,
       "description": "True for the Shop page's featured item \u2014 shown first, larger, with a 'Best value' ribbon."
     },
-    "currency": {
-      "type": "string",
-      "default": "USD"
-    },
-    "file_uri": {
-      "type": "string",
-      "description": "Private storage URI for the downloadable file. Never exposed to the client."
-    },
-    "price_label": {
-      "type": "string",
-      "description": "Display price string shown on the card, e.g. '$19.99'."
+    "isPublished": {
+      "type": "boolean",
+      "default": true
     }
   },
   "required": [
     "title"
   ],
   "rls": {
+    "read": null,
     "create": {
       "user_condition": {
         "role": "admin"
       }
     },
-    "read": null,
     "update": {
       "user_condition": {
         "role": "admin"

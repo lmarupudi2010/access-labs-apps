@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
-import { Check, Trash2, RotateCcw, Loader2, Star, BookOpen, Smartphone, FileText, Pencil, ShieldCheck, BadgeCheck, Flag } from "lucide-react";
+import { Check, Trash2, RotateCcw, Loader2, Star, BookOpen, Smartphone, FileText, Pencil, ShieldCheck, BadgeCheck, Flag, X } from "lucide-react";
 import { format } from "date-fns";
 import { hasText } from "@/lib/homeUtils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -31,6 +31,8 @@ export default function AdminReviews() {
   const [editBody, setEditBody] = useState("");
   const [editTip, setEditTip] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deletingReview, setDeletingReview] = useState(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
 
   const fetchAll = async () => {
     setLoading(true);
@@ -66,8 +68,12 @@ export default function AdminReviews() {
   const approved = reviews.filter((r) => r.isApproved);
   const list = tab === "pending" ? pending : approved;
   const reviewById = {};
+  const reportCount = {};
   reviews.forEach((r) => {
     reviewById[r.id] = r;
+  });
+  reports.forEach((rep) => {
+    reportCount[rep.review_id] = (reportCount[rep.review_id] || 0) + 1;
   });
 
   const dismissReport = async (rep) => {
@@ -76,6 +82,27 @@ export default function AdminReviews() {
       setReports((p) => p.filter((x) => x.id !== rep.id));
     } catch (e) {
       toast({ title: "Failed to dismiss", description: e.message, variant: "destructive" });
+    }
+  };
+
+  // Deleting a reported review clears the reports that pointed at it too.
+  const deleteReportedReview = async () => {
+    if (!deletingReview) return;
+    setDeletingBusy(true);
+    try {
+      const linked = reports.filter((x) => x.review_id === deletingReview.id);
+      for (const rep of linked) {
+        await base44.entities.ReviewReport.delete(rep.id);
+      }
+      await base44.entities.Review.delete(deletingReview.id);
+      setReviews((p) => p.filter((x) => x.id !== deletingReview.id));
+      setReports((p) => p.filter((x) => x.review_id !== deletingReview.id));
+      toast({ title: "Review deleted" });
+      setDeletingReview(null);
+    } catch (e) {
+      toast({ title: "Failed to delete", description: e.message, variant: "destructive" });
+    } finally {
+      setDeletingBusy(false);
     }
   };
 
@@ -212,14 +239,26 @@ export default function AdminReviews() {
                           <p className="text-sm text-muted-foreground mt-1">This review is no longer on the site.</p>
                         )}
                       </div>
-                      <button
-                        onClick={() => dismissReport(rep)}
-                        className="p-2 rounded-lg hover:bg-muted text-foreground/70 hover:text-destructive shrink-0"
-                        aria-label="Dismiss report"
-                        title="Dismiss report"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {reported && (
+                          <button
+                            onClick={() => setDeletingReview(reported)}
+                            className="p-2 rounded-lg hover:bg-muted text-destructive"
+                            aria-label="Delete review"
+                            title="Delete this review"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => dismissReport(rep)}
+                          className="p-2 rounded-lg hover:bg-muted text-foreground/70"
+                          aria-label="Dismiss report"
+                          title="Dismiss the report and keep the review"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
@@ -257,6 +296,15 @@ export default function AdminReviews() {
                         <span className="text-xs text-muted-foreground">
                           {r.created_date ? format(new Date(r.created_date), "MMM d, yyyy") : ""}
                         </span>
+                        {reportCount[r.id] > 0 && (
+                          <button
+                            onClick={() => setTab("reports")}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-xs font-bold"
+                            title="See the reports for this review"
+                          >
+                            <Flag className="w-3.5 h-3.5" /> Reported ({reportCount[r.id]})
+                          </button>
+                        )}
                         {r.is_verified ? (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
                             <BadgeCheck className="w-3.5 h-3.5" /> Verified reader
@@ -383,6 +431,38 @@ export default function AdminReviews() {
               className="px-4 py-2 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
             >
               {saving ? "Saving..." : "Save"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!deletingReview} onOpenChange={(o) => !o && setDeletingReview(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete this review?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {deletingReview?.title || deletingReview?.body || "This review"} by{" "}
+            {deletingReview?.reviewerName || "a reader"} will be removed from{" "}
+            {names[deletingReview?.targetId] || deletingReview?.targetType}, along with{" "}
+            {reportCount[deletingReview?.id] === 1 ? "its report" : "its reports"}. This cannot be
+            undone.
+          </p>
+          <DialogFooter className="gap-2">
+            <button
+              type="button"
+              onClick={() => setDeletingReview(null)}
+              className="px-4 py-2 rounded-xl text-sm font-semibold bg-card border border-border text-foreground/70 hover:bg-muted"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={deleteReportedReview}
+              disabled={deletingBusy}
+              className="px-4 py-2 rounded-xl text-sm font-semibold bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-60"
+            >
+              {deletingBusy ? "Deleting..." : "Delete review"}
             </button>
           </DialogFooter>
         </DialogContent>

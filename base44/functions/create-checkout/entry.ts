@@ -31,6 +31,16 @@ function resolveAppUrl(req: Request): string {
   );
 }
 
+// The amount to charge for a one-off digital download. It must be the SAME figure the site
+// displays: the catalogue's price chip, sort and savings badge all read `price_usd`, so a buyer
+// is never shown one price and charged another. `price` is the older field, honoured only when
+// `price_usd` is empty. Never trust a price sent by the client.
+function downloadPrice(record: any): number {
+  const display = Number(record?.price_usd);
+  if (Number.isFinite(display) && display > 0) return display;
+  return Number(record?.price) || 0;
+}
+
 Deno.serve(async (req: Request) => {
   try {
     if (req.method !== "POST") {
@@ -92,7 +102,7 @@ Deno.serve(async (req: Request) => {
     if (!plan) {
       try {
         const record = await base44.asServiceRole.entities.DigitalProduct.get(productId);
-        if (record && record.isPublished && !record.isFree && Number(record.price) > 0) {
+        if (record && record.isPublished && !record.isFree && downloadPrice(record) > 0) {
           // Never charge for a download this app cannot actually hand over: a public file is
           // fine, and a private one has to be signable by THIS app. A file left over from
           // another app's private storage fails here and the buyer keeps their money.
@@ -146,7 +156,7 @@ Deno.serve(async (req: Request) => {
       console.error("create-checkout: SiteSetting read failed, using default prices", err);
     }
     let planName = "All Access Books";
-    let unitPrice = plan ? plan.fallback : Number(download?.price) || 0;
+    let unitPrice = plan ? plan.fallback : downloadPrice(download);
     let currency = "USD";
     if (!plan && download) {
       // The download's own record is the source of truth for its title and price.

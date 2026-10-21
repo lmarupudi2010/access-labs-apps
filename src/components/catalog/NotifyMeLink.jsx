@@ -33,7 +33,7 @@ export default function NotifyMeLink({ productTitle }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-xs font-semibold text-primary underline underline-offset-2 hover:text-accent transition-colors"
+        className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-primary/30 text-primary text-xs font-semibold text-center hover:bg-primary/10 transition-colors"
       >
         Notify me
       </button>
@@ -52,12 +52,12 @@ export default function NotifyMeLink({ productTitle }) {
           }}
           placeholder="you@email.com"
           aria-label="Email address"
-          className="w-44 px-3 py-2 rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+          className="w-full sm:w-44 px-3 py-2 rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
         />
         <button
           type="submit"
           disabled={state === "saving"}
-          className="px-3 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-60 transition-colors"
+          className="w-full sm:w-auto px-3 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-60 transition-colors"
         >
           {state === "saving" ? "Saving…" : "Notify me"}
         </button>

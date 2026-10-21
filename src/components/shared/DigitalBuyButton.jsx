@@ -22,9 +22,15 @@ export default function DigitalBuyButton({ product, className = "" }) {
   const state =
     rows === null ? "checking" : owned(product.id) ? "owned" : pending(product.id) ? "pending" : "buy";
   const external = String(product.buy_url || "").trim();
+  // Name exactly the figure the catalogue shows and the server charges — `price_usd` first,
+  // then the older fields — so the button can never quote a different price.
+  const usdPrice = Number(product.price_usd);
+  const legacyPrice = Number(product.price);
   const price =
+    (Number.isFinite(usdPrice) && usdPrice > 0 ? `$${usdPrice.toFixed(2)}` : "") ||
+    (Number.isFinite(legacyPrice) && legacyPrice > 0 ? `$${legacyPrice.toFixed(2)}` : "") ||
     String(product.price_label || "").trim() ||
-    (Number.isFinite(Number(product.price)) ? `$${Number(product.price).toFixed(2)}` : "Buy");
+    "Buy";
 
   // The webhook that marks a purchase paid usually lands within seconds of the buyer's return.
   useEffect(() => {

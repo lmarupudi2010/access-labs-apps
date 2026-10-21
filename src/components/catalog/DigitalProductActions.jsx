@@ -8,6 +8,9 @@ import NotifyMeLink from "@/components/catalog/NotifyMeLink";
 
 // The controls for a digital product, used by both the catalogue card and the
 // product page: free download, Gumroad buy (overlay checkout) or coming-soon + notify.
+// On a phone each control fills the card's width, so it is a comfortable tap target.
+const ACTION = "w-full sm:w-auto justify-center";
+
 export default function DigitalProductActions({ product }) {
   const free = isFreeProduct(product);
   const buyable = product?.status === "on_sale" && hasText(product?.buy_url);
@@ -22,7 +25,7 @@ export default function DigitalProductActions({ product }) {
             href={product.downloadUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 transition-colors"
+            className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 transition-colors`}
           >
             <Download className="w-4 h-4" /> Get It Free
           </a>
@@ -30,7 +33,7 @@ export default function DigitalProductActions({ product }) {
         {free && isFillable(product) && (
           <Link
             to={`/fill-printable/${product.id}`}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-primary/30 text-primary text-sm font-semibold hover:bg-primary/10 transition-colors"
+            className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-primary/30 text-primary text-sm font-semibold hover:bg-primary/10 transition-colors`}
           >
             <Pencil className="w-4 h-4" /> Fill online
           </Link>
@@ -39,7 +42,7 @@ export default function DigitalProductActions({ product }) {
         {buyable && (
           <a
             href={product.buy_url}
-            className="gumroad-button inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+            className={`${ACTION} gumroad-button inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
             data-gumroad-overlay-checkout="true"
           >
             Buy – {formatUsd(product.price_usd)}
@@ -49,7 +52,7 @@ export default function DigitalProductActions({ product }) {
         {comingSoon && (
           <span
             aria-disabled="true"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed"
+            className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed`}
           >
             Coming soon
           </span>

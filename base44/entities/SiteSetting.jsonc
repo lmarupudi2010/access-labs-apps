@@ -124,18 +124,28 @@
     },
     "clubMonthlyPrice": {
       "type": "number",
-      "default": 4.99,
-      "description": "Read-Along Club monthly price in US dollars, shown on the Club page."
+      "default": 9.99,
+      "description": "Read-Along Club monthly price in US dollars, shown as the monthly tier on the Club page."
+    },
+    "clubSemiAnnualPrice": {
+      "type": "number",
+      "default": 55,
+      "description": "Read-Along Club semi-annual price in US dollars, shown as the six-month tier on the Club page."
     },
     "clubYearlyPrice": {
       "type": "number",
-      "default": 39,
-      "description": "Read-Along Club yearly price in US dollars, shown on the Club page."
+      "default": 99.99,
+      "description": "Read-Along Club yearly price in US dollars, shown as the yearly tier on the Club page."
     },
     "clubIndiaMonthlyPrice": {
       "type": "number",
       "default": 149,
       "description": "Read-Along Club monthly price in rupees, shown to visitors in India."
+    },
+    "clubIndiaSemiAnnualPrice": {
+      "type": "number",
+      "default": 549,
+      "description": "Read-Along Club semi-annual price in rupees, shown to visitors in India."
     },
     "clubIndiaYearlyPrice": {
       "type": "number",
@@ -146,6 +156,10 @@
       "type": "string",
       "description": "Gumroad membership link for the Club's monthly plan. While empty, the monthly button shows 'Coming soon'."
     },
+    "clubGumroadSemiAnnualUrl": {
+      "type": "string",
+      "description": "Gumroad membership link for the Club's semi-annual plan. While empty, the semi-annual button shows 'Coming soon'."
+    },
     "clubGumroadYearlyUrl": {
       "type": "string",
       "description": "Gumroad membership link for the Club's yearly plan. While empty, the yearly button shows 'Coming soon'."
@@ -154,13 +168,17 @@
       "type": "string",
       "description": "Razorpay link for the Club's monthly plan in India. Used only when both Razorpay links are set; otherwise Indian visitors see the USD plans."
     },
+    "clubRazorpaySemiAnnualUrl": {
+      "type": "string",
+      "description": "Razorpay link for the Club's semi-annual plan in India. Used only when both Razorpay links are set; otherwise Indian visitors see the USD plans."
+    },
     "clubRazorpayYearlyUrl": {
       "type": "string",
       "description": "Razorpay link for the Club's yearly plan in India. Used only when both Razorpay links are set; otherwise Indian visitors see the USD plans."
     },
     "clubGumroadProductId": {
       "type": "string",
-      "description": "Gumroad product id (or ids, separated by commas) the Club keys are checked against when a member enters their key."
+      "description": "Gumroad product id (or ids, separated by commas) the Club keys are checked against when a member enters their key. Add one id per plan (monthly, semi-annual, yearly)."
     }
   },
   "required": [],

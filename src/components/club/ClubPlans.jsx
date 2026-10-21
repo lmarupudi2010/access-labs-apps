@@ -22,10 +22,15 @@ const YEARLY_ITEMS = [
   "Cancel any time",
 ];
 
+// Each plan's button fills the card on a phone and sits inline from the sm breakpoint up.
+const ACTION = "w-full sm:w-auto justify-center";
+
 function PlanAction({ plan }) {
   if (!plan.url) {
     return (
-      <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
+      <span
+        className={`${ACTION} inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-muted text-muted-foreground font-semibold cursor-not-allowed`}
+      >
         Coming soon
       </span>
     );
@@ -34,7 +39,7 @@ function PlanAction({ plan }) {
     return (
       <a
         href={plan.url}
-        className="gumroad-button inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+        className={`${ACTION} gumroad-button inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors`}
         data-gumroad-overlay-checkout="true"
       >
         Join the Club – {plan.short}
@@ -46,7 +51,7 @@ function PlanAction({ plan }) {
       href={plan.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+      className={`${ACTION} inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors`}
     >
       Join the Club – {plan.short}
     </a>

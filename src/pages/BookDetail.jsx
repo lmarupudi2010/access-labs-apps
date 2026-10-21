@@ -23,6 +23,7 @@ import { recordView } from "@/lib/recommendations";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
 import PaperbackButton from "@/components/shared/PaperbackButton";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
+import { applySeo, bookJsonLd } from "@/lib/seo";
 
 export default function BookDetail() {
   const { id } = useParams();
@@ -59,6 +60,27 @@ export default function BookDetail() {
       cancelled = true;
     };
   }, [id]);
+
+  // Each book gets its own title, description and Book schema. The library
+  // shows the same book at its slug URL, so that URL is the canonical one
+  // whenever the book has a slug — the two pages never compete in search.
+  useEffect(() => {
+    if (status !== "found" || !book) return;
+    const summary =
+      book.short_description ||
+      book.description ||
+      `${book.title}${hasText(book.author) ? ` by ${book.author}` : ""}: a read-along story${
+        hasText(book.ageRange) ? ` for ${book.ageRange}` : ""
+      } with narration, vocabulary and thinking questions.`;
+    applySeo({
+      title: book.title,
+      description: summary,
+      image: book.coverImageUrl,
+      path: book.slug ? `/books/${book.slug}` : `/Catalog/Books/${book.id}`,
+      type: "book",
+      jsonLd: bookJsonLd(book),
+    });
+  }, [status, book]);
 
   if (settingLoading || status === "loading") return <PageLoader />;
 

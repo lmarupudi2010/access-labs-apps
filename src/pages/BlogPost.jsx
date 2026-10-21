@@ -10,6 +10,7 @@ import PostCard from "@/components/shared/PostCard";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { applySeo } from "@/lib/seo";
 
 const CATEGORY_TONE = {
   Health: "bg-primary/10 text-primary",
@@ -18,6 +19,11 @@ const CATEGORY_TONE = {
   Parenting: "bg-accent/15 text-accent-foreground",
   Learning: "bg-primary/10 text-primary",
 };
+
+// The post body is stored as HTML — flatten it for the meta description.
+function plainText(html) {
+  return String(html || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
 
 export default function BlogPost() {
   const { slug } = useParams();
@@ -56,6 +62,19 @@ export default function BlogPost() {
       cancelled = true;
     };
   }, [slug]);
+
+  // Each post gets its own title, description and canonical instead of
+  // inheriting the site-wide defaults.
+  useEffect(() => {
+    if (status !== "found" || !post) return;
+    applySeo({
+      title: post.title,
+      description: post.excerpt || plainText(post.body),
+      image: post.coverImageUrl,
+      path: `/Blogs/${post.slug || post.id}`,
+      type: "article",
+    });
+  }, [status, post]);
 
   if (settingLoading || status === "loading") return <PageLoader />;
 

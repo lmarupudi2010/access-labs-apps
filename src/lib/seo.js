@@ -9,6 +9,10 @@ const SITE_NAME = "Access Labs Apps";
 const SITE_URL = "https://accesslabsapps.com";
 const DEFAULT_IMAGE =
   "https://static.wixstatic.com/media/12d367_4f26ccd17f8f4e3a8958306ea08c2332~mv2.png";
+// Used when a page has no description of its own, so a client-side route change
+// never leaves the previous page's description in the document head.
+const DEFAULT_DESCRIPTION =
+  "Family safety tools, picture books and printable activities for the modern home, with read-along narration for ages 3 to 12.";
 
 function upsertMeta(selector, attrs) {
   let el = document.head.querySelector(selector);
@@ -72,22 +76,22 @@ export function applySeo({ title, description, image, path, type = "website", js
   if (typeof document === "undefined") return;
   const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
   const url = canonicalUrl(path || window.location.pathname);
-  const desc = (description || "").slice(0, 300);
+  const desc = (description || DEFAULT_DESCRIPTION).slice(0, 300);
   const img = absolute(image) || DEFAULT_IMAGE;
 
   document.title = fullTitle;
-  if (desc) upsertMeta('meta[name="description"]', { name: "description", content: desc });
+  upsertMeta('meta[name="description"]', { name: "description", content: desc });
   upsertLink("canonical", url);
 
   upsertMeta('meta[property="og:title"]', { property: "og:title", content: fullTitle });
-  if (desc) upsertMeta('meta[property="og:description"]', { property: "og:description", content: desc });
+  upsertMeta('meta[property="og:description"]', { property: "og:description", content: desc });
   upsertMeta('meta[property="og:type"]', { property: "og:type", content: type });
   upsertMeta('meta[property="og:url"]', { property: "og:url", content: url });
   upsertMeta('meta[property="og:image"]', { property: "og:image", content: img });
   upsertMeta('meta[property="og:site_name"]', { property: "og:site_name", content: SITE_NAME });
   upsertMeta('meta[name="twitter:card"]', { name: "twitter:card", content: "summary_large_image" });
   upsertMeta('meta[name="twitter:title"]', { name: "twitter:title", content: fullTitle });
-  if (desc) upsertMeta('meta[name="twitter:description"]', { name: "twitter:description", content: desc });
+  upsertMeta('meta[name="twitter:description"]', { name: "twitter:description", content: desc });
   upsertMeta('meta[name="twitter:image"]', { name: "twitter:image", content: img });
 
   const existing = document.getElementById("page-jsonld");

@@ -16,6 +16,7 @@ import TagChips from "@/components/shared/TagChips";
 import AppWaitlistButton from "@/components/shared/AppWaitlistButton";
 import { appPriceLabel } from "@/lib/appPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import { applySeo } from "@/lib/seo";
 
 export default function AppDetail() {
   const { id } = useParams();
@@ -44,6 +45,17 @@ export default function AppDetail() {
       cancelled = true;
     };
   }, [id]);
+
+  // Each app gets its own title and description for search results.
+  useEffect(() => {
+    if (status !== "found" || !app) return;
+    applySeo({
+      title: app.name,
+      description: app.tagline || app.description,
+      image: app.imageUrl,
+      path: `/Catalog/Apps/${app.id}`,
+    });
+  }, [status, app]);
 
   const currency = useVisitorCurrency();
   const priceLabel = appPriceLabel(app, currency);

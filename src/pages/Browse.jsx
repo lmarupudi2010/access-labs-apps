@@ -7,6 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { hasText } from "@/lib/homeUtils";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
+import { applySeo } from "@/lib/seo";
 
 function splitThemes(v) {
   return String(v || "")
@@ -56,6 +57,16 @@ export default function Browse() {
   const [books, setBooks] = useState([]);
   const [printables, setPrintables] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
+
+  // Browse is a public landing page — give it its own title and description.
+  useEffect(() => {
+    applySeo({
+      title: "Browse books and printables by theme and age",
+      description:
+        "Find the right story or printable in a click: browse every title by theme and age range, with read-along narration for ages 3 to 12.",
+      path: "/Browse",
+    });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

@@ -1,0 +1,51 @@
+{
+  "name": "Plans",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "monthly_usd": {
+      "type": "number"
+    },
+    "six_month_usd": {
+      "type": "number"
+    },
+    "yearly_usd": {
+      "type": "number"
+    },
+    "monthly_inr": {
+      "type": "number"
+    },
+    "yearly_inr": {
+      "type": "number"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "gumroad_monthly_url": {
+      "type": "string"
+    },
+    "gumroad_yearly_url": {
+      "type": "string"
+    },
+    "razorpay_monthly_url": {
+      "type": "string"
+    },
+    "razorpay_yearly_url": {
+      "type": "string"
+    },
+    "badge": {
+      "type": "string"
+    },
+    "sort_order": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

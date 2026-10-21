@@ -6,13 +6,12 @@ import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 import { formatDigitalPrice } from "@/lib/bookPricing";
 import { COMMERCE_ENABLED, SUBSCRIPTIONS_ENABLED } from "@/lib/commerce";
-import { startSubscriptionCheckout } from "@/lib/subscriptionCheckout";
 import ClubKeyEntry from "@/components/club/ClubKeyEntry";
 import BookPurchaseKeyEntry from "@/components/books/BookPurchaseKeyEntry";
 import { usePreviewCountry } from "@/lib/previewMode";
 import useGumroadOverlay from "@/hooks/useGumroadOverlay";
 import useClubMembership from "@/hooks/useClubMembership";
-import useClubPlans from "@/hooks/useClubPlans";
+import usePlans from "@/hooks/usePlans";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 
 // Read-Along access control for the book detail page. Checks entitlement
@@ -27,7 +26,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
   const [state, setState] = useState("checking"); // checking | accessible | locked | disabled | pending
   const [lockReason, setLockReason] = useState(null);
   const [checkoutLoading, setCheckoutLoading] = useState(null); // 'buy' | 'subscribe' | null
-  const club = useClubPlans();
+  const { primary: clubPlan } = usePlans();
   const { checking: clubChecking, verify: verifyClubKey, membershipLost } = useClubMembership({
     autoReverify: true,
   });
@@ -61,27 +60,18 @@ export default function ReadAlongAccess({ book, pending = false }) {
     checkAccess();
   }, [checkAccess]);
 
-  const startCheckout = async (type) => {
+  const startBookCheckout = async () => {
     if (!isAuthenticated) {
       base44.auth.redirectToLogin(window.location.pathname);
       return;
     }
-    setCheckoutLoading(type);
+    setCheckoutLoading("buy");
     try {
-      if (type === "buy") {
-        const res = await base44.functions.invoke("createBookCheckout", { bookId: book.id });
-        if (res.data && res.data.url) {
-          window.location.href = res.data.url;
-        } else {
-          toast({ title: "Couldn't start checkout", variant: "destructive" });
-        }
+      const res = await base44.functions.invoke("createBookCheckout", { bookId: book.id });
+      if (res.data && res.data.url) {
+        window.location.href = res.data.url;
       } else {
-        const url = await startSubscriptionCheckout();
-        if (url) {
-          window.location.href = url;
-        } else {
-          toast({ title: "Couldn't start checkout", variant: "destructive" });
-        }
+        toast({ title: "Couldn't start checkout", variant: "destructive" });
       }
     } catch (e) {
       const errMsg = (e && e.response && e.response.data && e.response.data.error) || "Checkout failed";
@@ -154,18 +144,16 @@ export default function ReadAlongAccess({ book, pending = false }) {
           to="/club"
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground font-semibold hover:bg-accent/90 transition-colors"
         >
-          <Headphones className="w-4 h-4" /> Join the Club – {club.monthly.short}
+          <Headphones className="w-4 h-4" /> Join the Club
+          {clubPlan && clubPlan.monthlyShort ? ` – ${clubPlan.monthlyShort}` : ""}
         </Link>
         {expired && SUBSCRIPTIONS_ENABLED ? (
-          <button
-            type="button"
-            onClick={() => startCheckout("subscribe")}
-            disabled={checkoutLoading !== null}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+          <Link
+            to="/club"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
           >
-            {checkoutLoading === "subscribe" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crown className="w-4 h-4" />}
-            Renew Subscription
-          </button>
+            <Crown className="w-4 h-4" /> Renew Subscription
+          </Link>
         ) : String(book.buy_url || "").trim() ? (
           <a
             href={String(book.buy_url).trim()}
@@ -184,7 +172,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
         ) : (
           <button
             type="button"
-            onClick={() => startCheckout("buy")}
+            onClick={startBookCheckout}
             disabled={checkoutLoading !== null}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
@@ -193,15 +181,12 @@ export default function ReadAlongAccess({ book, pending = false }) {
           </button>
         )}
         {book.subscriptionEligible !== false && !expired && SUBSCRIPTIONS_ENABLED && (
-          <button
-            type="button"
-            onClick={() => startCheckout("subscribe")}
-            disabled={checkoutLoading !== null}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-foreground/90 text-background font-semibold hover:bg-foreground transition-colors disabled:opacity-50"
+          <Link
+            to="/club"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-foreground/90 text-background font-semibold hover:bg-foreground transition-colors"
           >
-            {checkoutLoading === "subscribe" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Crown className="w-4 h-4" />}
-            Subscribe
-          </button>
+            <Crown className="w-4 h-4" /> Subscribe
+          </Link>
         )}
         {!isAuthenticated && (
           <Link

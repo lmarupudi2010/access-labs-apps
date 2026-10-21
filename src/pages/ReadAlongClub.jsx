@@ -8,7 +8,7 @@ import useGumroadOverlay from "@/hooks/useGumroadOverlay";
 import ClubPlans from "@/components/club/ClubPlans";
 import ClubFaq from "@/components/club/ClubFaq";
 import ClubKeyEntry from "@/components/club/ClubKeyEntry";
-import useClubPlans from "@/hooks/useClubPlans";
+import usePlans from "@/hooks/usePlans";
 import useClubMembership from "@/hooks/useClubMembership";
 
 // The Read-Along Club: every story read aloud for one small monthly price.
@@ -23,14 +23,16 @@ export default function ReadAlongClub() {
   }, []);
   const { setting, loading } = useSiteSetting();
   const { user } = useAuth();
-  const plans = useClubPlans();
+  const { plans, loading: plansLoading } = usePlans();
   const { isActive, checking, verify } = useClubMembership();
-  // Every plan button is a real Gumroad link; this keeps the overlay in step with them.
+  // Every dollar plan button is a real Gumroad link; this keeps the overlay in step with them.
   useGumroadOverlay(
-    [plans.monthly, plans.semi, plans.yearly].filter((p) => p.gumroad).map((p) => p.url)
+    plans.flatMap((plan) =>
+      plan.terms.filter((term) => term.provider === "gumroad" && term.url).map((term) => term.url)
+    )
   );
 
-  if (loading) return <PageLoader />;
+  if (loading || plansLoading) return <PageLoader />;
 
   return (
     <PageShell setting={setting}>

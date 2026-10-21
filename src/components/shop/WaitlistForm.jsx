@@ -42,7 +42,7 @@ export default function WaitlistForm({ planTier, source = "shop_pricing" }) {
   if (done) {
     return (
       <p className="mt-3 text-sm font-semibold text-primary">
-        You're on the list — we'll email you when founding pricing opens.
+        You're on the list — we'll email you when it opens.
       </p>
     );
   }

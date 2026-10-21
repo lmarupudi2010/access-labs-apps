@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { applySeo } from "@/lib/seo";
-import { Sparkles } from "lucide-react";
+import { Sparkles, ArrowRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import useGumroadOverlay from "@/hooks/useGumroadOverlay";
@@ -10,7 +11,7 @@ import ShopCard from "@/components/shop/ShopCard";
 import FreeChartSignup from "@/components/shop/FreeChartSignup";
 import ShopTrustBand from "@/components/shop/ShopTrustBand";
 import ShopBundleHero from "@/components/shop/ShopBundleHero";
-import ShopPricingSection from "@/components/shop/ShopPricingSection";
+
 import { hasText } from "@/lib/homeUtils";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 
@@ -23,7 +24,7 @@ export default function Shop() {
     applySeo({
       title: "Shop: eBooks, read-along editions & printables",
       description:
-        "Instant downloads for ages 5 to 8: eBooks, read-along editions and printable activity packs, with founding pricing on All Access Books.",
+        "Instant downloads for ages 5 to 8: eBooks, read-along editions and printable activity packs, plus Read-Along Club membership.",
       path: "/Shop",
     });
   }, []);
@@ -138,12 +139,22 @@ export default function Shop() {
       </section>
 
       <section className="container-pad mx-auto max-w-pad pb-16">
-        <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground mb-2">Simple, honest pricing</h2>
-        <p className="text-muted-foreground mb-6 max-w-2xl">
-          Most of our catalog is free. The All Access subscription unlocks every book and read-along feature;
-          individual paid downloads are listed above.
-        </p>
-        <ShopPricingSection setting={setting} counts={stats} />
+        <div className="rounded-3xl bg-card border border-border p-6 md:p-10 soft-shadow flex flex-wrap items-center justify-between gap-5">
+          <div className="max-w-2xl">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground">
+              Read-Along Club
+            </h2>
+            <p className="mt-2 text-muted-foreground">
+              One membership unlocks the read-along edition of every book, ad-free, plus a new printable every month.
+            </p>
+          </div>
+          <Link
+            to="/club"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+          >
+            See the plans <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
       </section>
 
       <FreeChartSignup />

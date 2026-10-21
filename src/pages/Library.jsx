@@ -1,15 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Crown, CreditCard, Loader2, Library as LibraryIcon, CheckCircle2, Headphones, Wand2, Plus } from "lucide-react";
+import { BookOpen, Crown, Library as LibraryIcon, CheckCircle2, Headphones, Wand2, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import LibraryBookCard from "@/components/library/LibraryBookCard";
-import { useToast } from "@/components/ui/use-toast";
 import { SUBSCRIPTIONS_ENABLED } from "@/lib/commerce";
-import { startSubscriptionCheckout } from "@/lib/subscriptionCheckout";
 
 // Signed-in reader's library: Continue Reading, My Books (purchases),
 // Completed, and Available Through Subscription. Purchases stay visible
@@ -17,9 +15,7 @@ import { startSubscriptionCheckout } from "@/lib/subscriptionCheckout";
 export default function Library() {
   const { isAuthenticated } = useAuth();
   const { setting, loading: settingLoading } = useSiteSetting();
-  const { toast } = useToast();
   const [data, setData] = useState(null);
-  const [subLoading, setSubLoading] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -95,19 +91,6 @@ export default function Library() {
   const subAvailable = data.books
     .filter((b) => b.subscriptionEligible !== false && !ownedIds.has(b.id))
     .sort((a, b) => a.title.localeCompare(b.title));
-
-  const startSubscribe = async () => {
-    setSubLoading(true);
-    try {
-      const url = await startSubscriptionCheckout();
-      if (url) window.location.href = url;
-      else toast({ title: "Couldn't start checkout", variant: "destructive" });
-    } catch (e) {
-      toast({ title: (e && e.response && e.response.data && e.response.data.error) || "Checkout failed", variant: "destructive" });
-    } finally {
-      setSubLoading(false);
-    }
-  };
 
   const Section = ({ title, children, empty }) => (
     <section className="mt-10">
@@ -220,26 +203,21 @@ export default function Library() {
                     </p>
                     <p className="text-sm text-muted-foreground">Unlock every subscription-eligible book for one monthly price.</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={startSubscribe}
-                    disabled={subLoading}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+                  <Link
+                    to="/club"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
                   >
-                    {subLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-                    Subscribe
-                  </button>
+                    <Crown className="w-4 h-4" /> Subscribe
+                  </Link>
                 </div>
               )}
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
                 {subAvailable.map((book) =>
                   cardFor(book, {
                     unavailable: !hasActiveSub,
-                    // Subscription cards offer a real subscribe action now that
-                    // Base44 Payments is connected; per-book buying is still off.
+                    // Subscribe actions choose a plan on the Club page; per-book buying is still off.
                     actionLabel: hasActiveSub ? "Read Along" : SUBSCRIPTIONS_ENABLED ? "Subscribe to Unlock" : "View Book",
-                    actionTo: hasActiveSub ? `/read-along/${book.id}` : SUBSCRIPTIONS_ENABLED ? null : `/Catalog/Books/${book.id}`,
-                    onAction: !hasActiveSub && SUBSCRIPTIONS_ENABLED ? startSubscribe : null,
+                    actionTo: hasActiveSub ? `/read-along/${book.id}` : SUBSCRIPTIONS_ENABLED ? "/club" : `/Catalog/Books/${book.id}`,
                     actionIcon: hasActiveSub ? Headphones : Crown,
                     actionVariant: hasActiveSub ? "primary" : "muted",
                   })

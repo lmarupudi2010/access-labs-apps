@@ -4,6 +4,7 @@ import { hasText } from "@/lib/homeUtils";
 import PricingTierCard from "@/components/shop/PricingTierCard";
 import FoundingPricingBanner from "@/components/shop/FoundingPricingBanner";
 import AllAccessButton from "@/components/shared/AllAccessButton";
+import WaitlistForm from "@/components/shop/WaitlistForm";
 
 // The Shop page's pricing section: the always-free card first, then the two subscription
 // tiers read from the SubscriptionPlan records (tier all_access and family_club). Tier 1's
@@ -94,11 +95,14 @@ export default function ShopPricingSection({ setting, counts }) {
             note={tier1Annual ? `Annual option: ${tier1Annual}/year` : null}
             items={tier1Items}
             action={
-              <AllAccessButton
-                plan="monthly"
-                label={`Start ${tier1Name}`}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
-              />
+              <div>
+                <AllAccessButton
+                  plan="monthly"
+                  label={`Start ${tier1Name}`}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+                />
+                <WaitlistForm planTier="all_access" />
+              </div>
             }
           />
         )}
@@ -111,12 +115,15 @@ export default function ShopPricingSection({ setting, counts }) {
             note={tier2Annual ? `Annual option: ${tier2Annual}/year` : null}
             items={tier2Items}
             action={
-              <AllAccessButton
-                tier="family_club"
-                plan="monthly"
-                label={`Start ${tier2Name}`}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
-              />
+              <div>
+                <AllAccessButton
+                  tier="family_club"
+                  plan="monthly"
+                  label={`Start ${tier2Name}`}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+                />
+                <WaitlistForm planTier="family_club" />
+              </div>
             }
             highlight
             ribbon="Best value"

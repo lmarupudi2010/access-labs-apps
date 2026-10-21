@@ -1,0 +1,39 @@
+{
+  "name": "WaitlistSignup",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "description": "Email address of the visitor who asked to be told when this plan opens."
+    },
+    "plan_tier": {
+      "type": "string",
+      "description": "The subscription tier they want: all_access or family_club."
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the signup came from, e.g. shop_pricing."
+    }
+  },
+  "required": [
+    "email"
+  ],
+  "rls": {
+    "create": {},
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

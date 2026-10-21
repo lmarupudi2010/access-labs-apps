@@ -377,7 +377,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   }
 
   if (pagesApi.pages.length === 0) {
-    return <ReaderEmptyScreen onExit={onExit} />;
+    return <ReaderEmptyScreen book={book} onExit={onExit} />;
   }
 
   // Start / cover screen with mode selection (Read to Me / Read by Myself).

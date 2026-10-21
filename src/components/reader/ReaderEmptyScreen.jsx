@@ -1,21 +1,56 @@
-import React from "react";
-import { ArrowLeft, BookOpen } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { Image } from "@/components/ui/image";
 
-export default function ReaderEmptyScreen({ onExit }) {
+// Shown by the reader when a book has no book pages yet — its read-along content
+// is still being prepared. The book's own cover, title and blurb keep the page
+// recognisable, and no empty page flipper is mounted behind it.
+export default function ReaderEmptyScreen({ book, onExit }) {
+  const [blurb, setBlurb] = useState("");
+
+  // The reader only carries a thin book summary, so the blurb is read from the
+  // record itself — and only while this state is on screen.
+  useEffect(() => {
+    if (!book?.id) return;
+    let cancelled = false;
+    base44.entities.Book.get(book.id)
+      .then((full) => {
+        if (cancelled || !full) return;
+        setBlurb(full.short_description || full.description || full.long_description || "");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [book?.id]);
+
+  const title = book?.title || "This story";
+
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center text-center px-4 bg-background">
-      <BookOpen className="w-12 h-12 text-muted-foreground/40 mb-4" strokeWidth={1.5} />
-      <h1 className="text-2xl font-extrabold text-foreground">Story coming soon</h1>
-      <p className="mt-2 text-muted-foreground max-w-md">
-        The pages for this book aren't ready yet. Please check back soon.
-      </p>
-      <button
-        type="button"
-        onClick={onExit}
-        className="mt-6 inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" /> Back to book
-      </button>
+    <div className="reader-shell min-h-screen flex items-center justify-center px-4 py-16">
+      <div className="reader-paper reader-paper-grain rounded-3xl w-full max-w-lg p-6 md:p-8 text-center">
+        {book?.coverImageUrl && (
+          <Image
+            src={book.coverImageUrl}
+            alt={title}
+            className="mx-auto w-36 md:w-40 aspect-[3/4] rounded-xl overflow-hidden soft-shadow"
+            fittingType="fill"
+          />
+        )}
+        <h1 className="mt-5 text-2xl font-extrabold text-foreground">{title}</h1>
+        {blurb && <p className="mt-2 text-muted-foreground">{blurb}</p>}
+        <p className="mt-4 font-semibold text-foreground">
+          Read-along for this story is coming soon.
+        </p>
+        <button
+          type="button"
+          onClick={onExit}
+          className="mt-6 inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back to book
+        </button>
+      </div>
     </div>
   );
 }

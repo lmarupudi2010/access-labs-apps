@@ -1,10 +1,12 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
+import LegalDraftBanner from "@/components/legal/LegalDraftBanner";
 
 export default function LegalPage({ title, lastUpdated, intro, sections }) {
   return (
     <div className="container-pad mx-auto max-w-pad py-10">
+      <LegalDraftBanner />
       <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
         <Link to="/" className="hover:text-primary">Home</Link>
         <ChevronRight className="w-3.5 h-3.5" />

@@ -54,7 +54,7 @@ export default function SeriesStrip() {
                 {hasText(s.cover_image) ? (
                   <Image
                     src={s.cover_image}
-                    alt={s.name}
+                    alt={`${s.name} preview`}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     fittingType="fill"
                   />

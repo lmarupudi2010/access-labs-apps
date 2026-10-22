@@ -17,7 +17,7 @@ export default function SafetyPrintableCard({ item }) {
         {item.preview_image ? (
           <Image
             src={item.preview_image}
-            alt={item.title}
+            alt={`${item.title} preview`}
             className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
             fittingType="fill"
             loading="lazy"

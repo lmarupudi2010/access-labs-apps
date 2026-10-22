@@ -200,7 +200,7 @@ export default function WeeklyFreePrintable() {
 
         <div className="relative min-h-[260px] bg-muted">
           {hasText(image) ? (
-            <Image src={image} alt={item?.title || "Free printable"} className="w-full h-full object-cover" fittingType="fill" />
+            <Image src={image} alt={`${item?.title || "Free printable"} preview`} className="w-full h-full object-cover" fittingType="fill" />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-primary bg-gradient-to-br from-accent/20 via-primary/10 to-accent/10">
               <FileText className="w-14 h-14" strokeWidth={1.5} />

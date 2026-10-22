@@ -107,7 +107,7 @@ export default function BookDetail() {
             <div className="grid md:grid-cols-[280px_1fr] gap-8">
               <div className="rounded-2xl overflow-hidden bg-muted soft-shadow h-80 md:h-96">
                 {book.coverImageUrl ? (
-                  <Image src={book.coverImageUrl} alt={book.title} className="w-full h-full object-cover" fittingType="fill" />
+                  <Image src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} className="w-full h-full object-cover" fittingType="fill" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
                     <BookOpen className="w-12 h-12" strokeWidth={1.5} />

@@ -85,7 +85,7 @@ export default function AppDetail() {
             <div className="grid md:grid-cols-[280px_1fr] gap-8">
               <div className="rounded-2xl overflow-hidden bg-muted soft-shadow h-44 md:h-56">
                 {app.imageUrl ? (
-                  <Image src={app.imageUrl} alt={app.name} className="w-full h-full object-cover" fittingType="fill" />
+                  <Image src={app.imageUrl} alt={`${app.name} preview`} className="w-full h-full object-cover" fittingType="fill" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
                     <Smartphone className="w-12 h-12" strokeWidth={1.5} />

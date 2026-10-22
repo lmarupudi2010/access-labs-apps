@@ -66,7 +66,7 @@ export default function SafetyPrintables() {
     applySeo({
       title: "Family Safety Printables — free to print and fill in",
       description:
-        "Free safety printables for families: emergency contact sheets, safe-adult worksheets, fire escape plans and conversation cards. Print at home, or fill in the browser — nothing you type leaves your device.",
+        "Free family safety printables: emergency contact sheets, safe-adult worksheets, fire escape plans and conversation cards, to print or fill in.",
       path: "/safety-printables",
       type: "website",
     });

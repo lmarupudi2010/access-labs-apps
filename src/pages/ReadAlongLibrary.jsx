@@ -136,7 +136,14 @@ export default function ReadAlongLibrary() {
   if (settingLoading) return <PageLoader />;
 
   return (
-    <PageShell setting={setting}>
+    <PageShell
+      setting={setting}
+      seo={{
+        title: "Read-along library",
+        description:
+          "Every book with read-along narration in one place. Pick a title and listen, or read it yourself.",
+      }}
+    >
       <div className="container-pad mx-auto max-w-pad py-10">
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>

@@ -19,7 +19,7 @@ export default function BookHeroPanel({ book }) {
         {book.coverImageUrl ? (
           <Image
             src={book.coverImageUrl}
-            alt={book.title}
+            alt={`Cover of ${book.title} by Namu Marupudi`}
             className="w-full h-full object-contain"
             fittingType="fit"
           />

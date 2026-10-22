@@ -12,7 +12,7 @@ export default function ReaderStartScreen({ book, pageCount, onModeSelect }) {
       <div className="max-w-md w-full animate-fade-up">
         <div className="reader-paper reader-paper-grain overflow-hidden aspect-[4/3] flex items-center justify-center mb-8 p-3">
           {book?.coverImageUrl ? (
-            <Image src={book.coverImageUrl} alt={book.title} className="w-full h-full rounded" fittingType="fit" />
+            <Image src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} className="w-full h-full rounded" fittingType="fit" />
           ) : (
             <BookOpen className="w-16 h-16 text-[#5C6B6A]/40" strokeWidth={1.5} />
           )}

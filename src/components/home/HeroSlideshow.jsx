@@ -121,7 +121,7 @@ export default function HeroSlideshow() {
               aria-hidden={!active}
             >
               {s.image ? (
-                <Image src={s.image} alt={s.title} className="w-full h-full object-cover" fittingType="fill" />
+                <Image src={s.image} alt={`${s.title} preview`} className="w-full h-full object-cover" fittingType="fill" />
               ) : (
                 <div className="w-full h-full bg-muted flex items-center justify-center">
                   <Icon className="w-16 h-16 text-muted-foreground/30" strokeWidth={1.5} />

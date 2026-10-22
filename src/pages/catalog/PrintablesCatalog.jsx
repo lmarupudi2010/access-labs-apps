@@ -19,7 +19,7 @@ export default function PrintablesCatalog() {
     applySeo({
       title: "Free Printables",
       description:
-        "Free printable worksheets, activity sheets and family resources for ages 3–10 — colouring, vocabulary, writing, feelings and safety. No email needed to download.",
+        "Free printable worksheets and family resources for ages 3–10: colouring, vocabulary, writing, feelings and safety. No email needed to download.",
       path: "/Catalog/Printables",
     });
   }, []);

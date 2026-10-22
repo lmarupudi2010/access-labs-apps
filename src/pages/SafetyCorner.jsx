@@ -68,7 +68,7 @@ export default function SafetyCorner() {
     applySeo({
       title: "Family Safety Corner",
       description:
-        "Safety stories, printable resources and grown-up guides — screen-time agreements, emergency contacts cards, my safe adults, online safety and stranger awareness. No tracking, no child data.",
+        "Safety stories, printable resources and grown-up guides: screen-time agreements, emergency contacts cards, online safety and stranger awareness.",
       path: "/safety",
     });
   }, []);

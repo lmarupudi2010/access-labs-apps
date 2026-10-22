@@ -32,7 +32,14 @@ export default function ReadyBooks() {
   if (loading || books === null) return <PageLoader />;
 
   return (
-    <PageShell setting={setting}>
+    <PageShell
+      setting={setting}
+      seo={{
+        title: "Ready to read books",
+        description:
+          "Books ready to open right now: pick a title and start reading, with narration and page-by-page text.",
+      }}
+    >
       <div className="container-pad mx-auto max-w-pad py-12">
         <div className="flex items-center gap-2 text-primary font-semibold text-sm mb-2">
           <Headphones className="w-4 h-4" /> Previews
@@ -59,7 +66,7 @@ export default function ReadyBooks() {
               >
                 <div className="relative h-56 bg-muted overflow-hidden">
                   {b.coverImageUrl ? (
-                    <Image src={b.coverImageUrl} alt={b.title} className="w-full h-full" fittingType="fill" />
+                    <Image src={b.coverImageUrl} alt={`Cover of ${b.title} by Namu Marupudi`} className="w-full h-full" fittingType="fill" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
                       <BookOpen className="w-10 h-10" strokeWidth={1.5} />

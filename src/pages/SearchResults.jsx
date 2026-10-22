@@ -22,7 +22,7 @@ function AppResultCard({ app }) {
     >
       <div className="w-20 h-20 rounded-xl bg-muted overflow-hidden shrink-0">
         {app.imageUrl ? (
-          <Image src={app.imageUrl} alt={app.name} className="w-full h-full object-cover" fittingType="fill" />
+          <Image src={app.imageUrl} alt={`${app.name} preview`} className="w-full h-full object-cover" fittingType="fill" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
             <Smartphone className="w-7 h-7" strokeWidth={1.5} />
@@ -46,7 +46,7 @@ function PrintableResultCard({ p }) {
     >
       <div className="w-20 h-20 rounded-xl bg-muted overflow-hidden shrink-0">
         {p.imageUrl ? (
-          <Image src={p.imageUrl} alt={p.title} className="w-full h-full object-cover" fittingType="fill" />
+          <Image src={p.imageUrl} alt={`${p.title} preview`} className="w-full h-full object-cover" fittingType="fill" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
             <FileText className="w-7 h-7" strokeWidth={1.5} />
@@ -101,7 +101,14 @@ export default function SearchResults() {
   if (settingLoading) return <PageLoader />;
 
   return (
-    <PageShell setting={setting}>
+    <PageShell
+      setting={setting}
+      seo={{
+        title: "Search books, apps and printables",
+        description:
+          "Search our picture books, family safety tools and free printables by title, theme or age — everything in one place.",
+      }}
+    >
       <article className="container-pad mx-auto max-w-pad py-10">
         <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary mb-5">
           <ArrowLeft className="w-4 h-4" /> Back home

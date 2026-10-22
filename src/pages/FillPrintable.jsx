@@ -107,7 +107,14 @@ export default function FillPrintable() {
   const total = form ? allFields(form).length : 0;
 
   return (
-    <PageShell setting={setting}>
+    <PageShell
+      setting={setting}
+      seo={{
+        title: "Fill in a printable online",
+        description:
+          "Open any printable in your browser, type your answers, then download the finished PDF or print it. Nothing you type leaves your device.",
+      }}
+    >
       <div className="fill-page container-pad mx-auto max-w-3xl py-10">
         <Link
           to="/Catalog/Digital"

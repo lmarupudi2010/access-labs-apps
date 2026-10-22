@@ -23,7 +23,7 @@ export default function StorybookCard({ book, progress }) {
         {book.coverImageUrl ? (
           <Image
             src={book.coverImageUrl}
-            alt={book.title}
+            alt={`Cover of ${book.title}`}
             className="w-full h-full group-hover:scale-[1.02] transition-transform duration-500"
             fittingType="fit"
           />

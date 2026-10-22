@@ -14,6 +14,18 @@ const DEFAULT_IMAGE =
 const DEFAULT_DESCRIPTION =
   "Family safety tools, picture books and printable activities for the modern home, with read-along narration for ages 3 to 12.";
 
+// Every meta description is kept under 155 characters — longer text is cut
+// short by search engines anyway. The cut lands on a word boundary so it never
+// ends mid-word, whatever the source (a page's own copy or a product record).
+const DESCRIPTION_LIMIT = 155;
+function clampDescription(text) {
+  const value = String(text || "").trim();
+  if (value.length <= DESCRIPTION_LIMIT) return value;
+  const cut = value.slice(0, DESCRIPTION_LIMIT);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trim();
+}
+
 function upsertMeta(selector, attrs) {
   let el = document.head.querySelector(selector);
   if (!el) {
@@ -76,7 +88,7 @@ export function applySeo({ title, description, image, path, type = "website", js
   if (typeof document === "undefined") return;
   const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
   const url = canonicalUrl(path || window.location.pathname);
-  const desc = (description || DEFAULT_DESCRIPTION).slice(0, 300);
+  const desc = clampDescription(description || DEFAULT_DESCRIPTION);
   const img = absolute(image) || DEFAULT_IMAGE;
 
   document.title = fullTitle;
@@ -138,5 +150,35 @@ export function bookJsonLd(book) {
     audience,
     offers: offer,
     publisher: { "@type": "Organization", name: "Access Labs Apps" },
+  };
+}
+
+// schema.org Product for a catalogue item — name, image, price, currency and
+// availability, with the checkout link when the item is on sale. Values come
+// from the stored record only.
+export function productJsonLd(product) {
+  const paid = product.isFree === false || Number(product.price_usd) > 0;
+  const price = paid ? Number(product.price_usd || 0).toFixed(2) : "0";
+  const availability =
+    product.status === "coming_soon"
+      ? "https://schema.org/PreOrder"
+      : paid && !product.buy_url
+        ? "https://schema.org/OutOfStock"
+        : "https://schema.org/InStock";
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.title,
+    description: product.description || undefined,
+    image: product.imageUrl || undefined,
+    category: product.category || undefined,
+    offers: {
+      "@type": "Offer",
+      price,
+      priceCurrency: product.currency || "USD",
+      availability,
+      url: product.buy_url || product.downloadUrl || undefined,
+    },
   };
 }

@@ -179,7 +179,7 @@ export default function SafetyPrintableDetail() {
             {record.preview_image ? (
               <Image
                 src={record.preview_image}
-                alt={record.title}
+                alt={`${record.title} preview`}
                 className="w-full h-auto object-contain"
                 fittingType="fit"
               />

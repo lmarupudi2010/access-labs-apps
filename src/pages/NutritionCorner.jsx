@@ -50,7 +50,7 @@ export default function NutritionCorner() {
     applySeo({
       title: "Nutrition Corner — Dietitian Advice for Kids",
       description:
-        "Free dietitian advice for children aged 3 to 12 — recommended diets, nutritional values, and the benefits of each, as printable guides. Whole-food, age-banded guidance for growing kids.",
+        "Dietitian advice for children aged 3 to 12: recommended diets, nutritional values and what each nutrient does, as printable guides.",
       path: "/nutrition",
     });
   }, []);

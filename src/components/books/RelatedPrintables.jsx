@@ -46,7 +46,7 @@ export default function RelatedPrintables({ bookId }) {
             >
               <Link to={`/Catalog/Printables/${item.id}`} className="block h-40 bg-muted overflow-hidden">
                 {image ? (
-                  <Image src={image} alt={item.title} className="w-full h-full object-cover" fittingType="fill" />
+                  <Image src={image} alt={`${item.title} preview`} className="w-full h-full object-cover" fittingType="fill" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-primary bg-gradient-to-br from-accent/15 via-primary/10 to-accent/10">
                     <FileText className="w-9 h-9" strokeWidth={1.5} />

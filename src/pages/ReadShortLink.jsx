@@ -51,7 +51,13 @@ export default function ReadShortLink() {
   if (settingLoading || status === "loading") return <PageLoader />;
 
   return (
-    <PageShell setting={setting}>
+    <PageShell
+      setting={setting}
+      seo={{
+        title: "Opening your book",
+        description: "Taking you to the book you asked for.",
+      }}
+    >
       <div className="container-pad mx-auto max-w-pad py-16">
         <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-10 md:p-12 text-center">
           <BookOpen className="w-10 h-10 mx-auto text-primary/40" strokeWidth={1.5} />

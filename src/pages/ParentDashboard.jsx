@@ -154,7 +154,7 @@ export default function ParentDashboard() {
                       {book.coverImageUrl ? (
                         <Image
                           src={book.coverImageUrl}
-                          alt={book.title}
+                          alt={`Cover of ${book.title} by Namu Marupudi`}
                           className="w-full h-full"
                           fittingType="fill"
                         />

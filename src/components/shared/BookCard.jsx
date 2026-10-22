@@ -14,7 +14,7 @@ export default function BookCard({ book }) {
         {book.coverImageUrl ? (
           <Image
             src={book.coverImageUrl}
-            alt={book.title}
+            alt={`Cover of ${book.title} by Namu Marupudi`}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             fittingType="fill"
           />

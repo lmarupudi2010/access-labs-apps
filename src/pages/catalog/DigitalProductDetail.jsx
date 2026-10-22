@@ -13,7 +13,7 @@ import DigitalProductActions from "@/components/catalog/DigitalProductActions";
 import useGumroadOverlay from "@/hooks/useGumroadOverlay";
 import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
 import ReviewSection from "@/components/reviews/ReviewSection";
-import { applySeo } from "@/lib/seo";
+import { applySeo, productJsonLd } from "@/lib/seo";
 
 const LICENSE_LINE =
   "For personal, family and single-classroom use. Please don\u2019t resell or share the files.";
@@ -50,6 +50,7 @@ export default function DigitalProductDetail() {
           description: found.description,
           image: found.imageUrl,
           path: `/Catalog/Digital/${found.id}`,
+          jsonLd: productJsonLd(found),
         });
       } catch {
         if (!cancelled) setStatus("notfound");
@@ -92,7 +93,7 @@ export default function DigitalProductDetail() {
                   {activeImage ? (
                     <Image
                       src={activeImage}
-                      alt={product.title}
+                      alt={`${product.title} preview`}
                       className="w-full h-full object-cover"
                       fittingType="fill"
                     />

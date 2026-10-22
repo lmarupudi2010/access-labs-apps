@@ -137,7 +137,7 @@ export default function BookSpreadGallery({ bookId, bookTitle, galleryImages }) 
           >
             <img
               src={active.illustrationUrl}
-              alt="Illustrated spread"
+              alt={`${bookTitle || "Story"} — illustration`}
               className="max-h-[70vh] w-full rounded-xl object-contain"
             />
             {active.text && (

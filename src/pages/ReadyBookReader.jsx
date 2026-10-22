@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { useAuth } from "@/lib/AuthContext";
 import { getProgress } from "@/lib/readerProgress";
 import PageShell from "@/components/layout/PageShell";
+import { applySeo } from "@/lib/seo";
 import PageLoader from "@/components/layout/PageLoader";
 import PageReader from "@/components/reader/PageReader";
 import HtmlReader from "@/components/reader/HtmlReader";
@@ -71,6 +72,15 @@ export default function ReadyBookReader() {
       cancelled = true;
     };
   }, [bookId, user?.id]);
+
+  // The reader is a public page, so it carries its own title and description.
+  useEffect(() => {
+    applySeo({
+      title: "Read a book",
+      description:
+        "Read this book page by page in your browser, with narration and text that follows along.",
+    });
+  }, []);
 
   if (loading || status === "loading") return <PageLoader />;
 

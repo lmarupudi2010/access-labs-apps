@@ -143,7 +143,7 @@ export default function PrintableDetail() {
                 {printable.imageUrl ? (
                   <Image
                     src={printable.imageUrl}
-                    alt={printable.title}
+                    alt={`${printable.title} preview`}
                     className="w-full h-full object-cover"
                     fittingType="fill"
                   />

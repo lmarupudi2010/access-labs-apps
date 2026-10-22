@@ -1,8 +1,20 @@
-import React from "react";
+import React, { useEffect } from "react";
 import SiteHeader from "@/components/home/SiteHeader";
 import SiteFooter from "@/components/home/SiteFooter";
+import { applySeo } from "@/lib/seo";
 
-export default function PageShell({ setting, children, mainClassName }) {
+// The shared page frame. A page that has no SEO of its own passes `seo`, and
+// the shell then sets its title, description and canonical for the route — so
+// every page carries a title of its own and none of them repeat.
+export default function PageShell({ setting, children, mainClassName, seo }) {
+  const title = seo?.title;
+  const description = seo?.description;
+  const path = seo?.path;
+
+  useEffect(() => {
+    if (title) applySeo({ title, description, path });
+  }, [title, description, path]);
+
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <SiteHeader />

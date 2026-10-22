@@ -60,7 +60,7 @@ export default function RelatedItems({ entityName, category, currentId }) {
               {item[imageKey] ? (
                 <Image
                   src={item[imageKey]}
-                  alt={item[titleKey]}
+                  alt={`${item[titleKey]} preview`}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   fittingType="fill"
                 />

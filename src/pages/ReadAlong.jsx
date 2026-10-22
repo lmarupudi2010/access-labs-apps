@@ -6,6 +6,7 @@ import { getProgress } from "@/lib/readerProgress";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
+import { applySeo } from "@/lib/seo";
 import PageLoader from "@/components/layout/PageLoader";
 import PageReader from "@/components/reader/PageReader";
 import ClubKeyEntry from "@/components/club/ClubKeyEntry";
@@ -153,6 +154,15 @@ export default function ReadAlong() {
       cancelled = true;
     };
   }, [status, bookId, isAuthenticated]);
+
+  // The reader is a public page, so it carries its own title and description.
+  useEffect(() => {
+    applySeo({
+      title: "Read-along narration",
+      description:
+        "Listen and follow along: every page read aloud, with the words highlighted as you go.",
+    });
+  }, []);
 
   if (settingLoading || status === "loading" || status === "checking") {
     return <PageLoader />;

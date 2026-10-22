@@ -40,7 +40,7 @@ export default function About() {
     applySeo({
       title: "About & Trust",
       description:
-        "Who we are, what we collect (an email address with your consent, nothing about your child), and our print imprint — Access Labs Apps, United States and globally.",
+        "Who we are, what we collect (an email address you give us, nothing about your child), and our print imprint — Access Labs Apps.",
       path: "/About",
     });
   }, []);

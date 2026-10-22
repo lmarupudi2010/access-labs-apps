@@ -36,7 +36,7 @@ export default function ShopCard({ product, rating }) {
         {hasText(image) ? (
           <Image
             src={image}
-            alt={product.title}
+            alt={`${product.title} preview`}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             fittingType="fill"
             loading="lazy"

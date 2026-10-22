@@ -16,7 +16,7 @@ export default function DietitianAdviceCard({ item }) {
           {item.imageUrl ? (
             <Image
               src={item.imageUrl}
-              alt={item.title}
+              alt={`${item.title} preview`}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               fittingType="fill"
               loading="lazy"

@@ -16,7 +16,7 @@ function AppCard({ app }) {
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col hover:-translate-y-1 transition-transform duration-300">
       <div className="relative h-44 bg-muted overflow-hidden">
         {app.imageUrl ? (
-          <Image src={app.imageUrl} alt={app.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" fittingType="fill" />
+          <Image src={app.imageUrl} alt={`${app.name} preview`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" fittingType="fill" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
             <Smartphone className="w-10 h-10" strokeWidth={1.5} />

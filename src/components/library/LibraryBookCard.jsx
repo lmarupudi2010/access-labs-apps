@@ -23,7 +23,7 @@ export default function LibraryBookCard({
     <div className="rounded-2xl border border-border bg-card overflow-hidden soft-shadow flex flex-col">
       <Link to={`/Catalog/Books/${book.id}`} className="block aspect-[4/3] bg-muted overflow-hidden">
         {book.coverImageUrl ? (
-          <Image src={book.coverImageUrl} alt={book.title} className="w-full h-full object-cover" fittingType="fill" />
+          <Image src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} className="w-full h-full object-cover" fittingType="fill" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
             <BookOpen className="w-10 h-10" strokeWidth={1.5} />

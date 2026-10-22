@@ -134,6 +134,7 @@ const AuthenticatedApp = () => {
       <Route path="/nutrition" element={<NutritionCorner />} />
       <Route path="/safety-printables" element={<SafetyPrintables />} />
       <Route path="/safety-printables/fill/:formId" element={<SafetyPrintableFill />} />
+      <Route path="/fill-printable/:productId" element={<FillPrintable />} />
       <Route path="/safety-printables/:slug" element={<SafetyPrintableDetail />} />
       <Route path="/ReadyBooks" element={<ReadyBooks />} />
       <Route path="/ReadyBooks/:bookId" element={<ReadyBookReader />} />
@@ -163,7 +164,6 @@ const AuthenticatedApp = () => {
         <Route path="/DigitalAdvisor" element={<DigitalAdvisor />} />
         <Route path="/ReadAlongCompanion" element={<ReadAlongCompanion />} />
         <Route path="/onboarding" element={<Onboarding />} />
-        <Route path="/fill-printable/:productId" element={<FillPrintable />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/Storybooks" element={<Storybooks />} />
         <Route path="/Storybooks/:id" element={<StorybookReader />} />

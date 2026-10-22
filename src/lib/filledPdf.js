@@ -1,7 +1,7 @@
 // The generated filled-PDF sheet: a clean "My <Printable>" record of the
 // family's own entries — not an overlay of the original artwork.
 import { jsPDF } from "jspdf";
-import { filledPdfSections } from "@/lib/printableFill";
+import { filledPdfSections, pdfFileName } from "@/lib/printableFill";
 
 export function buildFilledPdfBlob(form, entries) {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
@@ -61,4 +61,18 @@ export function buildFilledPdfBlob(form, entries) {
   });
 
   return doc.output("blob");
+}
+
+// Hand the sheet straight to the browser as a download. Built entirely on the
+// device — no upload, no account, nothing sent anywhere.
+export function downloadFilledPdfBlob(form, entries) {
+  const blob = buildFilledPdfBlob(form, entries);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = pdfFileName(form);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 3000);
 }

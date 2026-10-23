@@ -8,7 +8,21 @@
     },
     "userId": {
       "type": "string",
-      "description": "The signed-in reader's id (denormalized; mirrors created_by_id). Unset for anonymous sessions, which are not logged."
+      "description": "The signed-in reader's id (denormalized; mirrors created_by_id). Unset for anonymous sessions, which are not logged.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "eventType": {
       "type": "string",

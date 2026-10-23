@@ -90,7 +90,21 @@
     },
     "file_uri": {
       "type": "string",
-      "description": "Private storage URI for the downloadable file. Never exposed to the client."
+      "description": "Private storage URI for the downloadable file. Never exposed to the client.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "sortOrder": {
       "type": "number",

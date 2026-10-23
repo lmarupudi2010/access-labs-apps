@@ -68,9 +68,18 @@ export async function fetchReaderContent(base44, book) {
   // source PDF so the reader can render page images client-side (R2-presigned
   // for intake-stored PDFs, app private storage for anything older). Only
   // minted after access is confirmed; the raw sourcePdfUrl is never returned.
+  // The reference itself is hidden from ordinary reads by a field-level rule,
+  // so it is re-read here with the service role.
+  let sourcePdfRef = book.sourcePdfUrl || null;
+  try {
+    const bookRow = await base44.asServiceRole.entities.Book.get(book.id);
+    if (bookRow && bookRow.sourcePdfUrl) sourcePdfRef = bookRow.sourcePdfUrl;
+  } catch {
+    /* keep the reference the caller's book already carried */
+  }
   let pdfSignedUrl = null;
-  if (book.sourcePdfUrl) {
-    pdfSignedUrl = await signPrivateFileRef(base44, book.sourcePdfUrl, 3600);
+  if (sourcePdfRef) {
+    pdfSignedUrl = await signPrivateFileRef(base44, sourcePdfRef, 3600);
   }
   // Fetch available translations (e.g. Hindi pilot) for this book. The text
   // lives in BookTranslation, parallel to Book.storyText — never overwrites

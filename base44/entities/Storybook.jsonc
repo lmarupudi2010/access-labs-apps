@@ -37,7 +37,22 @@
       "description": "JSON string of AI-generated end-of-book activities (vocabulary, discussion questions, what we learn, parents' notes)"
     },
     "sourcePdfUrl": {
-      "type": "string"
+      "type": "string",
+      "description": "Private storage reference for the storybook's source PDF. Readable only by the record's creator and admins; the reader never needs it, since page text and art are served from the page records.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "importStatus": {
       "type": "string",

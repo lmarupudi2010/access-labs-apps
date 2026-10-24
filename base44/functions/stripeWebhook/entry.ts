@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { secrets } from 'base44:runtime';
+import { secureEquals } from '../../shared/secureCompare.ts';
 
 // Verifies the Stripe webhook signature using Web Crypto (no external SDK needed).
 async function verifyStripeSignature(body, sigHeader, secret) {
@@ -26,7 +27,7 @@ async function verifyStripeSignature(body, sigHeader, secret) {
   const computed = Array.from(new Uint8Array(sigBuf))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
-  return computed === v1;
+  return secureEquals(computed, v1);
 }
 
 export default async function(req) {

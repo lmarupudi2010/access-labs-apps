@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { secrets } from 'base44:runtime';
+import { secureEquals } from '../../shared/secureCompare.ts';
 import { scanIntakePackages } from '../../shared/driveIntake.ts';
 import { ingestPackage } from '../../shared/bookIngest.ts';
 import { ARCHIVED_STATUS } from '../../shared/productionStages.ts';
@@ -54,7 +55,7 @@ export default async function (req) {
       webhookSecret = secrets.get('INTAKE_WEBHOOK_SECRET') || '';
     } catch {}
     if (!isAdmin) {
-      if (!webhookSecret || body.secret !== webhookSecret) {
+      if (!webhookSecret || !(await secureEquals(body.secret, webhookSecret))) {
         return Response.json({ error: 'unauthorized' }, { status: 401 });
       }
     }

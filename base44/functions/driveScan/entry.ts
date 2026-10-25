@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { scanIntakePackages } from '../../shared/driveIntake.ts';
 
 // Admin-only: scan the owner's Google Drive for the final book intake
@@ -18,6 +19,6 @@ export default async function (req) {
     const result = await scanIntakePackages(base44);
     return Response.json(result);
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "driveScan");
   }
 }

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
 // Import a narrated storybook. The client has already extracted pages (text +
@@ -121,6 +122,6 @@ export default async function (req) {
 
     return Response.json({ id: book.id, hasActivities: !!activityContent });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "importStorybook");
   }
 }

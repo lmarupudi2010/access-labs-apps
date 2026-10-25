@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { READY_STATUS } from '../../shared/productionStages.ts';
 
 // Public list of books whose Release stage is "Ready to Publish" in the
@@ -32,6 +33,6 @@ export default async function (req) {
       })),
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "listReadyToPublishBooks");
   }
 }

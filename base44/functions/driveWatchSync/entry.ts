@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { scanIntakePackages } from '../../shared/driveIntake.ts';
 import { ingestPackage } from '../../shared/bookIngest.ts';
 import { ARCHIVED_STATUS } from '../../shared/productionStages.ts';
@@ -79,6 +80,6 @@ export default async function (req) {
 
     return Response.json({ status: 'processed', total: groups.length, ingested, skipped });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "driveWatchSync");
   }
 }

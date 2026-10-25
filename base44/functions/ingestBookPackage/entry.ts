@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { ingestPackage } from '../../shared/bookIngest.ts';
 
 // Admin-only: ingest one Drive book package into the production tracker.
@@ -28,6 +29,6 @@ export default async function (req) {
     });
     return Response.json(result);
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "ingestBookPackage");
   }
 }

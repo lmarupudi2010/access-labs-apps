@@ -15,6 +15,7 @@
 // (order.checkoutId === checkoutSession.id). Skipping this write makes fulfillment impossible.
 
 import { createClientFromRequest } from "npm:@base44/sdk";
+import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 
 const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
 
@@ -87,6 +88,23 @@ Deno.serve(async (req: Request) => {
     // pricing cards display); Family Club is priced from its own SubscriptionPlan record. The
     // client sends only a plan key, so a tampered body can never change what is charged. Every
     // plan here is a recurring subscription.
+    // Throttle per IP before any Wix call or record write. Starting a checkout creates a real
+    // Wix session AND a pending purchase row, so an unthrottled endpoint can be scripted to
+    // generate both without limit. The cap sits far above what one buyer needs, so nobody
+    // shopping normally is ever turned away — and checkout stays open to anonymous buyers.
+    const checkoutAllowed = await checkIpRateLimit(base44, req, {
+      prefix: "checkout",
+      windowMs: 60 * 60 * 1000,
+      max: 30,
+    });
+    if (!checkoutAllowed) {
+      console.error("create-checkout: rate limited");
+      return new Response(
+        JSON.stringify({ error: "Too many checkout attempts from here — please try again later." }),
+        { status: 429 }
+      );
+    }
+
     const PLAN_KEYS: Record<string, { cycle: "MONTH" | "YEAR"; settingField?: string; planTier?: string; fallback: number; label: string }> = {
       all_access_monthly: { cycle: "MONTH", settingField: "subscriptionPrice", fallback: 24.99, label: "monthly" },
       all_access_annual: { cycle: "YEAR", settingField: "subscriptionAnnualPrice", fallback: 200, label: "annual" },

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { recomputeBookState } from '../../shared/intakeAutomations.ts';
 import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
 
@@ -20,6 +21,6 @@ export default async function (req) {
     if (!state) return Response.json({ error: 'book not found', book_id }, { status: 404 });
     return Response.json({ ok: true, ...state });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "recomputeIntakeState");
   }
 }

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
 // AI-driven children's book recommendations.
@@ -101,6 +102,6 @@ Return ONLY books that appear in the list above, using their exact id values. If
       recommendations,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "recommendBooks");
   }
 }

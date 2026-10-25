@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk';
+import { internalError } from "../../shared/internalError.ts";
 import { signPrivateFileRef } from '../../shared/r2Storage.ts';
 
 // Mints the buyer's own link for a paid digital download.
@@ -58,6 +59,6 @@ export default async function (req) {
     return Response.json({ url: signedUrl, file_name: product.title });
   } catch (error) {
     console.error('getDigitalDownloadUrl: unhandled error', error);
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "getDigitalDownloadUrl");
   }
 }

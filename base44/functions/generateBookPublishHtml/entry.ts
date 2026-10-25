@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { internalError } from "../../shared/internalError.ts";
 import {
   generateBookHtml,
   chunkHtml,
@@ -97,6 +98,6 @@ export default async function(req) {
       htmlLength: html.length,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "generateBookPublishHtml");
   }
 }

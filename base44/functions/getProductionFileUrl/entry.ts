@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { pickActive } from '../../shared/productionStages.ts';
 import { signPrivateFileRef } from '../../shared/r2Storage.ts';
 
@@ -34,6 +35,6 @@ export default async function (req) {
       file_version: kind === 'timing' ? stg.secondary_file_version : stg.file_version,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "getProductionFileUrl");
   }
 }

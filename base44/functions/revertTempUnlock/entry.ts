@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { internalError } from "../../shared/internalError.ts";
 import { isPlatformAuthorized } from "../../shared/functionAuth.ts";
 
 // Reverts a temporary book unlock by deleting all BookEntitlement records
@@ -24,6 +25,6 @@ export default async function (req) {
     await base44.asServiceRole.entities.BookEntitlement.deleteMany({ purchaseId: tag });
     return Response.json({ ok: true, deleted: ids.length });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "revertTempUnlock");
   }
 }

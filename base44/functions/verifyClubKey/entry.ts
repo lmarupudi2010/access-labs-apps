@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { internalError } from "../../shared/internalError.ts";
 
 // Verifies a Read-Along Club licence key against Gumroad and records the result for
 // the signed-in family. A key counts as active only when Gumroad says success and the
@@ -90,6 +91,6 @@ export default async function (req) {
     });
   } catch (error) {
     console.log('verifyClubKey error: ' + (error && error.message));
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "verifyClubKey");
   }
 }

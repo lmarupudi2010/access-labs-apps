@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { internalError } from "../../shared/internalError.ts";
 import { secrets } from 'base44:runtime';
 
 // Public asset host(s) the app serves its own files from. Client-side asset
@@ -24,6 +25,6 @@ export default async function (req) {
 
     return Response.json({ hosts });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "getStorageHosts");
   }
 }

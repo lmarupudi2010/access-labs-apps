@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 
 // Secure reading-progress writes. The userId ALWAYS comes from the
 // authenticated request context — never from the payload — and a user may
@@ -72,6 +73,6 @@ export default async function (req) {
 
     return Response.json({ success: true, savedAt: now });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "saveReadingProgress");
   }
 }

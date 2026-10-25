@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { READY_STATUS, pickActive } from '../../shared/productionStages.ts';
 
 function fail(msg, status = 400) {
@@ -63,6 +64,6 @@ export default async function (req) {
     }
     return Response.json({ ready: true, status: READY_STATUS });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "setReleaseStatus");
   }
 }

@@ -2,9 +2,11 @@
 // identity to key on. The bucket key is a hash of the caller's IP address —
 // never the raw address, so no PII is stored — combined with the form prefix.
 //
-// The address is taken from the platform's own connection headers, with
-// X-Forwarded-For read from the RIGHT (the hop the platform proxy appended)
-// rather than the left, which a caller can prepopulate.
+// The address is the caller's own: the CDN edge stamps `true-client-ip` (it
+// overwrites anything a caller sends), falling back to the FIRST
+// X-Forwarded-For hop — the original caller the edge prepended. The platform
+// proxy's own egress address is what cf-connecting-ip / x-real-ip carry, and it
+// rotates between requests, so those are only a last resort.
 //
 // Counters live in the durable RateLimitCounter entity (written with the
 // service role) because invocations may not share a warm isolate; an
@@ -15,18 +17,22 @@ const buckets = new Map<string, { windowStart: number; count: number }>();
 
 function clientIp(req: Request): string {
   const headers = req.headers;
-  // Only the platform-injected connection header is trusted as a direct
-  // client address; x-real-ip and x-client-ip are ordinary client-supplied
-  // headers a script can rotate to bypass the per-IP cap, so they are not
-  // used. Without cf-connecting-ip we fall back to the rightmost
-  // X-Forwarded-For hop (the one the platform proxy appended).
-  const direct = headers.get("cf-connecting-ip");
-  if (direct) return direct.trim();
+  // The edge-stamped client address. Everything else in the chain is a CDN or
+  // platform hop: cf-connecting-ip / x-real-ip carry the platform proxy's
+  // egress, which changes between requests, so keying on those gave every
+  // request its own bucket and the cap never counted anything.
+  const edgeClient = headers.get("true-client-ip");
+  if (edgeClient && edgeClient.trim()) return edgeClient.trim();
+  // Fallback: the first X-Forwarded-For hop — the original caller the edge
+  // prepended, ahead of the CDN and platform proxy hops.
   const forwarded = headers.get("x-forwarded-for");
   if (forwarded) {
     const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean);
-    if (parts.length) return parts[parts.length - 1];
+    if (parts.length) return parts[0];
   }
+  // Last resort: whatever direct address the edge reported.
+  const direct = headers.get("cf-connecting-ip") || headers.get("x-real-ip");
+  if (direct && direct.trim()) return direct.trim();
   return "unknown";
 }
 

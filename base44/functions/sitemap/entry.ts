@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { internalError } from "../../shared/internalError.ts";
 
 // Public XML sitemap: static pages plus every published book, series,
 // printable, guide and safety printable. Safety printables get per-language
@@ -122,6 +123,6 @@ ${urls
       headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" },
     });
   } catch (error) {
-    return Response.json({ error: (error as Error).message }, { status: 500 });
+    return internalError(error, "sitemap");
   }
 }

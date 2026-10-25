@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
 import { fetchReaderContent } from '../../shared/readerContent.ts';
 import { READY_STATUS } from '../../shared/productionStages.ts';
@@ -49,6 +50,6 @@ export default async function (req) {
     const content = await fetchReaderContent(base44, access.book);
     return Response.json({ hasAccess: true, accessType: access.accessType, ...content });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "getReadyBookContent");
   }
 }

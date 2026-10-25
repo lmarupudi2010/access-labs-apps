@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { secrets } from 'base44:runtime';
 import { safeCheckoutUrl } from '../../shared/safeRedirectUrl.ts';
 
@@ -46,6 +47,6 @@ export default async function(req) {
     if (!resp.ok) return Response.json({ error: (session.error && session.error.message) || 'Stripe error' }, { status: 502 });
     return Response.json({ url: session.url });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "createBookCheckout");
   }
 }

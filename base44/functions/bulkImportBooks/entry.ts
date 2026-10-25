@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { internalError } from "../../shared/internalError.ts";
 import { parseCsv } from "../../shared/csvParse.ts";
 
 const MAX_ROWS = 500;
@@ -105,6 +106,6 @@ export default async function (req: Request): Promise<Response> {
 
     return Response.json({ ok: true, created, skipped, totalRows: rows.length });
   } catch (error) {
-    return Response.json({ error: (error as Error).message }, { status: 500 });
+    return internalError(error, "bulkImportBooks");
   }
 }

@@ -15,6 +15,7 @@ export default function WaitlistForm({ planTier, source = "shop_pricing" }) {
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
+  const [website, setWebsite] = useState(""); // honeypot
 
   const submit = async (event) => {
     event.preventDefault();
@@ -26,11 +27,24 @@ export default function WaitlistForm({ planTier, source = "shop_pricing" }) {
     setError(null);
     setSaving(true);
     try {
-      await base44.entities.WaitlistSignup.create({
+      // Saved by the submitWaitlistSignup function, which re-checks the address
+      // on the server and caps repeat sign-ups per visitor — the entity itself
+      // no longer accepts writes straight from the browser.
+      const res = await base44.functions.invoke("submitWaitlistSignup", {
         email: clean,
-        plan_tier: planTier,
+        planTier,
         source,
+        website,
       });
+      const data = res.data || {};
+      if (data.error === "rate_limited") {
+        setError("Too many sign-ups from here just now. Please try again later.");
+        return;
+      }
+      if (data.error) {
+        setError("We couldn't save that just now. Please try again.");
+        return;
+      }
       setDone(true);
     } catch (e) {
       setError("We couldn't save that just now. Please try again.");
@@ -73,6 +87,17 @@ export default function WaitlistForm({ planTier, source = "shop_pricing" }) {
         onChange={(e) => setEmail(e.target.value)}
         placeholder="you@example.com"
         autoComplete="email"
+      />
+      {/* Hidden from people; bots fill it in and the server drops the submission. */}
+      <input
+        type="text"
+        name="website"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="hidden"
       />
       {error && <p className="text-xs font-semibold text-destructive">{error}</p>}
       <button

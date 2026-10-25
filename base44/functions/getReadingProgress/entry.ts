@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 
 // Returns ONLY the current authenticated user's ReadingProgress row for a
 // book. Guests get 403. RLS scopes reads to the owner at the data layer.
@@ -20,6 +21,6 @@ export default async function (req) {
     const progress = Array.isArray(rows) && rows.length ? rows[0] : null;
     return Response.json({ progress });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "getReadingProgress");
   }
 }

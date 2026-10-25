@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
 // The tap-a-word glossary behind the reader: given a word a child tapped and the
@@ -154,6 +155,6 @@ Return the result as JSON matching the provided schema.`;
       cached: false,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "describeWord");
   }
 }

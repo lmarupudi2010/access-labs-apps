@@ -1,27 +1,30 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useAuth } from "@/lib/AuthContext";
 
 // "Report" under a review: writes a ReviewReport row the admin checks in Admin → Reviews.
 export default function ReportReviewLink({ review }) {
-  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const [state, setState] = useState("idle"); // idle | saving | done | error
+  const [website, setWebsite] = useState(""); // honeypot
+  const [state, setState] = useState("idle"); // idle | saving | done | limited | error
 
   const submit = async (e) => {
     e.preventDefault();
     setState("saving");
     try {
-      await base44.entities.ReviewReport.create({
-        review_id: review.id,
-        target_type: review.targetType,
-        target_id: review.targetId,
-        reviewer_name: review.reviewerName || "",
+      // Sent through submitReviewReport, which files the report with the
+      // reporter's own address read from their session and caps repeat reports
+      // per visitor — the entity itself no longer accepts client writes.
+      const res = await base44.functions.invoke("submitReviewReport", {
+        reviewId: review.id,
+        targetType: review.targetType,
+        targetId: review.targetId,
+        reviewerName: review.reviewerName || "",
         reason: reason.trim(),
-        reported_by_email: user?.email || "",
+        website,
       });
-      setState("done");
+      const data = res.data || {};
+      setState(data.error === "rate_limited" ? "limited" : data.error ? "error" : "done");
     } catch {
       setState("error");
     }
@@ -53,6 +56,17 @@ export default function ReportReviewLink({ review }) {
         aria-label="Reason for reporting this review"
         className="w-full px-3 py-2 rounded-xl border border-border bg-card text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
       />
+      {/* Hidden from people; bots fill it in and the server drops the submission. */}
+      <input
+        type="text"
+        name="website"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="hidden"
+      />
       <div className="flex items-center gap-2">
         <button
           type="submit"
@@ -69,6 +83,9 @@ export default function ReportReviewLink({ review }) {
           Cancel
         </button>
       </div>
+      {state === "limited" && (
+        <p className="text-xs text-destructive">Too many reports from here just now &mdash; please try again later.</p>
+      )}
       {state === "error" && <p className="text-xs text-destructive">That didn&rsquo;t send &mdash; please try again.</p>}
     </form>
   );

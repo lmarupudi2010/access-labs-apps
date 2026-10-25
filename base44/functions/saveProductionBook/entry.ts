@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 
 function fail(msg, status = 400) {
   return Response.json({ error: msg }, { status });
@@ -42,6 +43,6 @@ export default async function (req) {
     const updated = await base44.asServiceRole.entities.Book.update(bookId, update);
     return Response.json({ book: updated });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "saveProductionBook");
   }
 }

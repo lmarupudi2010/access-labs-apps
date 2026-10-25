@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { secrets } from 'base44:runtime';
 import { secureEquals } from '../../shared/secureCompare.ts';
 
@@ -131,6 +132,6 @@ export default async function(req) {
 
     return Response.json({ received: true });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "stripeWebhook");
   }
 }

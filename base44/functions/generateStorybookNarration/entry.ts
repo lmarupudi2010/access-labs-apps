@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
 // Generate (or return cached) narration for one storybook page, using the
@@ -114,6 +115,6 @@ export default async function (req) {
       cached: !!(cached && cached[0]),
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "generateStorybookNarration");
   }
 }

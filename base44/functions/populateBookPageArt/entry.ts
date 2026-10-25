@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { internalError } from "../../shared/internalError.ts";
 import { uploadPublicAsset, assetKey } from '../../shared/r2Storage.ts';
 
 // Populate per-page art for books that have none stored yet.
@@ -407,7 +408,7 @@ export default async function (req) {
 
     return Response.json({ ok: true, results });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "populateBookPageArt");
   }
 }
 

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import {
   REQUIRED_FILE_TYPES,
   recomputeBookState,
@@ -63,6 +64,6 @@ export default async function (req) {
       blocking_issues: state.blocking_issues,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "setIntakeBookStatus");
   }
 }

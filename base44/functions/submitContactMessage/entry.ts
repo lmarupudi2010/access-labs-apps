@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { internalError } from "../../shared/internalError.ts";
 import { LIMITS, cleanText, isHoneypotFilled, readJsonBody, validateEmail } from "../../shared/formValidation.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 
@@ -39,6 +40,6 @@ export default async function (req: Request): Promise<Response> {
 
     return Response.json({ ok: true, stored: true });
   } catch (error) {
-    return Response.json({ error: (error as Error).message }, { status: 500 });
+    return internalError(error, "submitContactMessage");
   }
 }

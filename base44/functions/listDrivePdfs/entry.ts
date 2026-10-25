@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 
 // Admin-only: list PDF files in the builder's connected Google Drive (shared
 // connector, drive.readonly). Used by the "Add a storybook" Drive picker so an
@@ -35,6 +36,6 @@ export default async function (req) {
       nextPageToken: data.nextPageToken || null,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "listDrivePdfs");
   }
 }

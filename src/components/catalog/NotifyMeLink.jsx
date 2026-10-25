@@ -6,7 +6,8 @@ import { base44 } from "@/api/base44Client";
 export default function NotifyMeLink({ productTitle }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
-  const [state, setState] = useState("idle"); // idle | saving | done | invalid | error
+  const [website, setWebsite] = useState(""); // honeypot
+  const [state, setState] = useState("idle"); // idle | saving | done | invalid | limited | error
 
   const submit = async (event) => {
     event.preventDefault();
@@ -17,8 +18,16 @@ export default function NotifyMeLink({ productTitle }) {
     }
     setState("saving");
     try {
-      await base44.entities.Subscriber.create({ email: value, product_title: productTitle });
-      setState("done");
+      // Saved by the submitNotifyMe function, which re-checks the address on the
+      // server and caps repeat sign-ups per visitor — the entity itself no longer
+      // accepts writes straight from the browser.
+      const res = await base44.functions.invoke("submitNotifyMe", {
+        email: value,
+        productTitle,
+        website,
+      });
+      const data = res.data || {};
+      setState(data.error === "rate_limited" ? "limited" : data.error ? "error" : "done");
     } catch {
       setState("error");
     }
@@ -62,7 +71,21 @@ export default function NotifyMeLink({ productTitle }) {
           {state === "saving" ? "Saving…" : "Notify me"}
         </button>
       </div>
+      {/* Hidden from people; bots fill it in and the server drops the submission. */}
+      <input
+        type="text"
+        name="website"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="hidden"
+      />
       {state === "invalid" && <p className="text-xs text-destructive">Please check that email address.</p>}
+      {state === "limited" && (
+        <p className="text-xs text-destructive">Too many sign-ups from here just now — please try again later.</p>
+      )}
       {state === "error" && <p className="text-xs text-destructive">That didn&rsquo;t save — please try again.</p>}
     </form>
   );

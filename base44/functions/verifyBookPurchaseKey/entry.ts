@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { internalError } from "../../shared/internalError.ts";
 
 // Verifies a book purchase key against the book's own Gumroad product and records
 // the unlock for the signed-in family. A key counts as active only when Gumroad says
@@ -87,6 +88,6 @@ export default async function (req) {
     });
   } catch (error) {
     console.log('verifyBookPurchaseKey error: ' + (error && error.message));
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "verifyBookPurchaseKey");
   }
 }

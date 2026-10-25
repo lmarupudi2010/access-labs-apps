@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { internalError } from "../../shared/internalError.ts";
 import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
 // Parent Zone PIN: created, verified and reset entirely server-side, so the
@@ -206,6 +207,6 @@ export default async function (req) {
 
     return Response.json({ error: 'unknown_action' }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "parentZonePin");
   }
 }

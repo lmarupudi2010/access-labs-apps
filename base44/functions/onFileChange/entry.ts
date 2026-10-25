@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import {
   syncVersionMismatchIssues,
   recomputeBookState,
@@ -25,6 +26,6 @@ export default async function (req) {
     if (!state) return Response.json({ error: 'book not found', book_id, sync }, { status: 404 });
     return Response.json({ ok: true, ...state, sync });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "onFileChange");
   }
 }

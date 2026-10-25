@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
 import { isValidRecordingFileUri } from '../../shared/recordingFileUri.ts';
 
@@ -67,6 +68,6 @@ export default async function(req) {
     });
     return Response.json({ recording: created });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "saveUserRecording");
   }
 }

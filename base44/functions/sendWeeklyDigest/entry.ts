@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { internalError } from "../../shared/internalError.ts";
 import { isPlatformAuthorized } from "../../shared/functionAuth.ts";
 
 // Sends a weekly reading digest email. Called by a scheduled workflow or
@@ -40,7 +41,7 @@ export default async function (req) {
     const result = await sendDigestToUser(base44, user);
     return Response.json({ ok: true, sentTo: user.email, ...result });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "sendWeeklyDigest");
   }
 }
 

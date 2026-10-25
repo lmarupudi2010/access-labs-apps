@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
 
 // Lookup function: returns cached word-level timings for a book+page+voice.
@@ -68,6 +69,6 @@ export default async function (req) {
       source: record.source || null,
     });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return internalError(error, "getReadAlongTiming");
   }
 }

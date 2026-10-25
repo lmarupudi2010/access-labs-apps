@@ -1,4 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { internalError } from "../../shared/internalError.ts";
+import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 
 const VARIANTS = ["a4_colour", "a4_bw", "letter_colour", "letter_bw"];
 
@@ -23,6 +25,17 @@ export default async function (req: Request): Promise<Response> {
     const url = record[`pdf_${variant}`];
     if (!url) return Response.json({ error: "unavailable" }, { status: 404 });
 
+    // A person downloads a sheet by hand, so a cap this size never blocks one —
+    // but a scripted caller can no longer inflate the published "Downloaded N
+    // times" counters or drive endless service-role writes. Same helper and
+    // budget as recordPrintableDownload.
+    const allowed = await checkIpRateLimit(base44, req, {
+      prefix: "safety_printable",
+      windowMs: 60 * 60 * 1000,
+      max: 120,
+    });
+    if (!allowed) return Response.json({ error: "rate_limited" }, { status: 429 });
+
     const counts: Record<string, number> = { ...(record.variant_downloads || {}) };
     counts[variant] = Number(counts[variant] || 0) + 1;
     const total = Number(record.download_count || 0) + 1;
@@ -34,6 +47,6 @@ export default async function (req: Request): Promise<Response> {
 
     return Response.json({ url, download_count: total, variant_downloads: counts });
   } catch (error) {
-    return Response.json({ error: (error as Error).message }, { status: 500 });
+    return internalError(error, "recordSafetyPrintableDownload");
   }
 }

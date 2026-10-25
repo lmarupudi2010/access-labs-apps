@@ -14,6 +14,7 @@ import BooksCatalog from './pages/catalog/BooksCatalog';
 import BooksLibrary from './pages/BooksLibrary';
 import BookPage from './pages/BookPage';
 import SeriesPage from './pages/SeriesPage';
+import SeriesList from './pages/SeriesList';
 import GuidesList from './pages/GuidesList';
 import GuidePage from './pages/GuidePage';
 import SafetyCorner from './pages/SafetyCorner';
@@ -127,6 +128,7 @@ const AuthenticatedApp = () => {
       <Route path="/Catalog/Books/:id" element={<BookDetail />} />
       <Route path="/books" element={<BooksLibrary />} />
       <Route path="/books/:slug" element={<BookPage />} />
+      <Route path="/series" element={<SeriesList />} />
       <Route path="/series/:slug" element={<SeriesPage />} />
       <Route path="/guides" element={<GuidesList />} />
       <Route path="/guides/:slug" element={<GuidePage />} />

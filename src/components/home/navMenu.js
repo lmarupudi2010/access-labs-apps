@@ -11,7 +11,7 @@ export const navGroups = [
       { label: "Books", to: "/Catalog/Books" },
       { label: "Read-Along Library", to: "/read-along-library" },
       { label: "Previews", to: "/ReadyBooks" },
-      { label: "Series", to: "/series/amazing-animal-adventure" },
+      { label: "Series", to: "/series" },
     ],
   },
   {

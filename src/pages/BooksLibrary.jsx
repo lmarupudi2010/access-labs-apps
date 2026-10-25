@@ -58,21 +58,33 @@ export default function BooksLibrary() {
     query: params.get("q") || "",
   };
 
-  const seriesOptions = useMemo(() => {
-    const fromSeries = seriesNames
-      .filter((s) => s.slug || s.name)
-      .map((s) => ({ value: s.slug || s.name, label: s.name }));
-    const known = new Set(fromSeries.map((o) => o.value));
-    const fromBooks = Array.from(
-      new Set(books.map((b) => b.series).filter((v) => v && !known.has(v)))
-    ).map((v) => ({ value: v, label: v }));
-    return [...fromSeries, ...fromBooks];
-  }, [seriesNames, books]);
+  const seriesOptions = useMemo(
+    () =>
+      seriesNames
+        .filter((s) => s.slug || s.name)
+        .map((s) => ({ value: s.slug || s.name, label: s.name })),
+    [seriesNames]
+  );
 
-  const filtered = useMemo(() => filterBooks(books, state), [
-    books,
-    params.toString(), // eslint-disable-line react-hooks/exhaustive-deps
-  ]);
+  // A book records its series by that series' id, while the filter keeps the
+  // readable slug in the URL — so a selected series is resolved before matching.
+  const seriesIdOf = useMemo(() => {
+    const map = {};
+    seriesNames.forEach((s) => {
+      if (!s.id) return;
+      if (s.slug) map[s.slug] = s.id;
+      if (s.name) map[s.name] = s.id;
+    });
+    return map;
+  }, [seriesNames]);
+
+  const filtered = useMemo(
+    () => filterBooks(books, { ...state, series: state.series.map((v) => seriesIdOf[v] || v) }),
+    [
+      books,
+      params.toString(), // eslint-disable-line react-hooks/exhaustive-deps
+    ]
+  );
 
   const hasActive =
     FILTER_KEYS.some((k) => state[`${{ age: "ages", theme: "themes", length: "lengths", series: "series" }[k]}`].length > 0) ||

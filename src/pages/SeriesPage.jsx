@@ -132,9 +132,12 @@ export default function SeriesPage() {
               </div>
             )}
 
-            <div className="mt-12">
+            <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3">
               <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                 <ArrowLeft className="w-4 h-4" /> Back to the library
+              </Link>
+              <Link to="/series" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+                <Layers className="w-4 h-4" /> All series
               </Link>
             </div>
           </>

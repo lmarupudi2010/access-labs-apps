@@ -73,20 +73,17 @@
     "coverImageUrl": {
       "type": "string"
     },
-    "buyUrl": {
-      "type": "string"
-    },
     "buy_url": {
       "type": "string",
-      "description": "Gumroad checkout link for this book's eBook + Read-Along. When set, the book page offers 'Buy eBook + Read-Along' through the Gumroad overlay; when empty the purchase button stays as an unavailable placeholder."
+      "description": "Digital buy link for this book's eBook + Read-Along. Leave empty to sell through the app's own Base44 Payments checkout."
     },
     "gumroad_product_id": {
       "type": "string",
-      "description": "Gumroad product id for this book's eBook, used to verify a buyer's purchase key on the book page. When empty, purchase keys cannot be verified for this book."
+      "description": "Legacy Gumroad product id, kept for the licence-check path used by old purchases."
     },
     "amazon_url": {
       "type": "string",
-      "description": "Link to the paperback on Amazon. When empty, the Buy button is hidden entirely."
+      "description": "Amazon / KDP listing URL for the paperback. When empty, the paperback button is hidden."
     },
     "category": {
       "type": "string",

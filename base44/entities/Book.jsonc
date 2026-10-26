@@ -93,10 +93,6 @@
       "type": "string",
       "description": "Digital buy link for this book's eBook + Read-Along. Leave empty to sell through the app's own Base44 Payments checkout."
     },
-    "gumroad_product_id": {
-      "type": "string",
-      "description": "Legacy Gumroad product id, kept for the licence-check path used by old purchases."
-    },
     "amazon_url": {
       "type": "string",
       "description": "Amazon / KDP listing URL for the paperback. When empty, the paperback button is hidden."

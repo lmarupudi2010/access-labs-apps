@@ -11,6 +11,9 @@ export function bookCheckoutHref(bookId) {
   return `/Checkout?book=${encodeURIComponent(bookId)}`;
 }
 
-export function planCheckoutHref(planId, term = "monthly") {
-  return `/Checkout?plan=${encodeURIComponent(planId)}&term=${encodeURIComponent(term)}`;
+export function planCheckoutHref(planId, term = "monthly", currency) {
+  const link = `/Checkout?plan=${encodeURIComponent(planId)}&term=${encodeURIComponent(term)}`;
+  // A visitor shown rupee prices carries that currency on the link; /Checkout resolves the
+  // amount from the plan record either way, so this only names the variant they were shown.
+  return currency === "INR" ? `${link}&currency=INR` : link;
 }

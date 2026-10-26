@@ -26,17 +26,21 @@
         "type": "string"
       }
     },
-    "gumroad_monthly_url": {
-      "type": "string"
+    "checkout_monthly_url": {
+      "type": "string",
+      "description": "In-app checkout link for this plan's monthly term, as shown to visitors billed in US dollars: /Checkout?plan=<plan id>&term=monthly. Reference only \u2014 the app builds the link from the plan's own id, so no link can go stale."
     },
-    "gumroad_yearly_url": {
-      "type": "string"
+    "checkout_yearly_url": {
+      "type": "string",
+      "description": "In-app checkout link for this plan's yearly term: /Checkout?plan=<plan id>&term=yearly. Reference only \u2014 the app builds the link from the plan's own id."
     },
-    "razorpay_monthly_url": {
-      "type": "string"
+    "checkout_monthly_inr_url": {
+      "type": "string",
+      "description": "In-app checkout link for this plan's monthly term as shown to visitors in India: /Checkout?plan=<plan id>&term=monthly&currency=INR. Reference only \u2014 the app builds the link from the plan's own id."
     },
-    "razorpay_yearly_url": {
-      "type": "string"
+    "checkout_yearly_inr_url": {
+      "type": "string",
+      "description": "In-app checkout link for this plan's yearly term as shown to visitors in India: /Checkout?plan=<plan id>&term=yearly&currency=INR. Reference only \u2014 the app builds the link from the plan's own id."
     },
     "badge": {
       "type": "string"

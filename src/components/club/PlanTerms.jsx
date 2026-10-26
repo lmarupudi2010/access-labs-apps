@@ -25,7 +25,7 @@ export default function PlanTerms({ plan }) {
               </div>
             </div>
 
-            <Link to={planCheckoutHref(plan.id, term.key)} data-testid="buy-button" className={LINK}>
+            <Link to={planCheckoutHref(plan.id, term.key, term.currency)} data-testid="buy-button" className={LINK}>
               Join <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

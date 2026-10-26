@@ -46,6 +46,7 @@ function termsFor(plan, currency) {
       key: term.key,
       label: term.label,
       price,
+      currency,
       cadence: local.cadence,
       unit: local.unit,
       short: `${price}${local.unit}`,

@@ -1,21 +1,28 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Download, Pencil } from "lucide-react";
+import { Download, Pencil, Wrench } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import { isFillable } from "@/lib/printableFill";
 import { formatUsd, isFreeProduct } from "@/lib/digitalProducts";
 import NotifyMeLink from "@/components/catalog/NotifyMeLink";
+import { productCheckoutHref } from "@/lib/checkoutLinks";
 
-// The controls for a digital product, used by both the catalogue card and the
-// product page: free download, Gumroad buy (overlay checkout) or coming-soon + notify.
+// The controls for a digital product, used by both the catalogue card and the product page:
+// a free download, a Buy button that opens the app's own checkout, a coming-soon label with
+// the notify-me form, or a plain "Product build pending" label.
+// A product marked on_sale is always buyable — the button is built from the record's id, so
+// there is no stored checkout link to keep in step. A record that still carries an external
+// buy_url keeps working as an optional override.
 // On a phone each control fills the card's width, so it is a comfortable tap target.
 const ACTION = "w-full sm:w-auto justify-center min-h-[44px]";
 
 export default function DigitalProductActions({ product }) {
   const free = isFreeProduct(product);
-  const buyable = product?.status === "on_sale" && hasText(product?.buy_url);
-  const comingSoon = !free && !buyable;
+  const onSale = product?.status === "on_sale";
+  const buildPending = product?.status === "build_pending";
+  const comingSoon = !free && !onSale && !buildPending;
   const hasDownload = hasText(product?.downloadUrl);
+  const external = String(product?.buy_url || "").trim();
 
   return (
     <div className="flex flex-col gap-2">
@@ -39,17 +46,34 @@ export default function DigitalProductActions({ product }) {
           </Link>
         )}
 
-        {buyable && (
-          <a
-            href={product.buy_url}
-            target="_blank"
-            rel="noopener"
-            data-gumroad-overlay-checkout="true"
-            data-testid="buy-button"
-            className={`${ACTION} gumroad-button inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
+        {onSale &&
+          (external ? (
+            <a
+              href={external}
+              target="_blank"
+              rel="noopener"
+              data-testid="buy-button"
+              className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
+            >
+              Buy – {formatUsd(product.price_usd)}
+            </a>
+          ) : (
+            <Link
+              to={productCheckoutHref(product.id)}
+              data-testid="buy-button"
+              className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
+            >
+              Buy – {formatUsd(product.price_usd)}
+            </Link>
+          ))}
+
+        {buildPending && (
+          <span
+            aria-disabled="true"
+            className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed`}
           >
-            Buy – {formatUsd(product.price_usd)}
-          </a>
+            <Wrench className="w-4 h-4" /> Product build pending
+          </span>
         )}
 
         {comingSoon && (

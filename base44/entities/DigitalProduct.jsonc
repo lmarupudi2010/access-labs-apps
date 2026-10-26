@@ -39,16 +39,17 @@
     },
     "buy_url": {
       "type": "string",
-      "description": "Gumroad checkout link. Leave empty until the product is ready to sell; the card then shows 'Coming soon' with a notify-me button instead of a Buy button."
+      "description": "Optional external checkout link. Leave empty to sell through the app's own Base44 Payments checkout (the default); set it only to override a single product with an outside link."
     },
     "status": {
       "type": "string",
       "enum": [
         "free",
         "on_sale",
-        "coming_soon"
+        "coming_soon",
+        "build_pending"
       ],
-      "description": "Card state for this product: free = no charge; on_sale = available to buy now; coming_soon = shown but not yet purchasable. A product with no price is free; a priced product starts as coming_soon."
+      "description": "Card state for this product: free = no charge; on_sale = available to buy now through the in-app checkout; coming_soon = shown but not yet purchasable; build_pending = the file is still being built, so the card shows 'Product build pending' with no buy and no notify control. A product with no price is free; a priced product starts as coming_soon."
     },
     "age_range": {
       "type": "string",

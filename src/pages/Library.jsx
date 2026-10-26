@@ -7,7 +7,6 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import LibraryBookCard from "@/components/library/LibraryBookCard";
-import { SUBSCRIPTIONS_ENABLED } from "@/lib/commerce";
 
 // Signed-in reader's library: Continue Reading, My Books (purchases),
 // Completed, and Available Through Subscription. Purchases stay visible
@@ -195,7 +194,7 @@ export default function Library() {
         >
           {subAvailable.length > 0 && (
             <>
-              {!hasActiveSub && SUBSCRIPTIONS_ENABLED && (
+              {!hasActiveSub && (
                 <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-bold text-foreground flex items-center gap-2">
@@ -215,9 +214,9 @@ export default function Library() {
                 {subAvailable.map((book) =>
                   cardFor(book, {
                     unavailable: !hasActiveSub,
-                    // Subscribe actions choose a plan on the Club page; per-book buying is still off.
-                    actionLabel: hasActiveSub ? "Read Along" : SUBSCRIPTIONS_ENABLED ? "Subscribe to Unlock" : "View Book",
-                    actionTo: hasActiveSub ? `/read-along/${book.id}` : SUBSCRIPTIONS_ENABLED ? "/club" : `/Catalog/Books/${book.id}`,
+                    // Subscribe actions choose a plan on the Club page.
+                    actionLabel: hasActiveSub ? "Read Along" : "Subscribe to Unlock",
+                    actionTo: hasActiveSub ? `/read-along/${book.id}` : "/club",
                     actionIcon: hasActiveSub ? Headphones : Crown,
                     actionVariant: hasActiveSub ? "primary" : "muted",
                   })

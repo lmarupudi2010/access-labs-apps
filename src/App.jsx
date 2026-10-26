@@ -9,6 +9,7 @@ import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
 import Home from './pages/Home';
 import Shop from './pages/Shop';
+import Checkout from './pages/Checkout';
 import AppsCatalog from './pages/catalog/AppsCatalog';
 import BooksCatalog from './pages/catalog/BooksCatalog';
 import BooksLibrary from './pages/BooksLibrary';
@@ -122,6 +123,7 @@ const AuthenticatedApp = () => {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/" element={<Home />} />
       <Route path="/Shop" element={<Shop />} />
+      <Route path="/Checkout" element={<Checkout />} />
       <Route path="/Catalog/Apps" element={<AppsCatalog />} />
       <Route path="/Catalog/Apps/:id" element={<AppDetail />} />
       <Route path="/Catalog/Books" element={<BooksCatalog />} />

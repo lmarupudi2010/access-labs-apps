@@ -82,12 +82,16 @@ Deno.serve(async (req: Request) => {
     // ===== APP-SPECIFIC =====
     // Resolve what is being bought AND its price SERVER-SIDE. NEVER trust a price sent by the
     // client — a buyer can tamper the request body and pay any amount. The client sends only a
-    // product identifier; look up the authoritative price here (a Product entity, a config map,
-    // etc.). For a subscription, set `subscriptionInfo` (frequency/interval/billingCycles).
-    // The All Access plans are priced SERVER-SIDE from SiteSetting (the same values the Shop
-    // pricing cards display); Family Club is priced from its own SubscriptionPlan record. The
-    // client sends only a plan key, so a tampered body can never change what is charged. Every
-    // plan here is a recurring subscription.
+    // record identifier: `productId` (a DigitalProduct id, or a legacy All Access plan key),
+    // `bookId` (a Book id) or `planId` + `term` (a Plans record). Every title and price is read
+    // here from that record, so a tampered body can never change what is charged.
+    //
+    // Base44 Payments is the store's ONLY checkout, so all three kinds of purchase run through
+    // this one function. The `productId` stored below is the purchase key the rest of the app
+    // keys on:
+    //   <DigitalProduct id>       one paid download (getDigitalDownloadUrl reads this exact id)
+    //   book:<Book id>            one book's eBook + Read-Along
+    //   plan:<Plans id>:<term>    a Read-Along Club subscription
     // Throttle per IP before any Wix call or record write. Starting a checkout creates a real
     // Wix session AND a pending purchase row, so an unthrottled endpoint can be scripted to
     // generate both without limit. The cap sits far above what one buyer needs, so nobody
@@ -105,19 +109,68 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    // Legacy All Access plan keys. Nothing new is sold this way — the Shop's plans are sold from
+    // their own Plans records below — but they are kept so a checkout already in flight resolves.
     const PLAN_KEYS: Record<string, { cycle: "MONTH" | "YEAR"; settingField?: string; planTier?: string; fallback: number; label: string }> = {
       all_access_monthly: { cycle: "MONTH", settingField: "subscriptionPrice", fallback: 24.99, label: "monthly" },
       all_access_annual: { cycle: "YEAR", settingField: "subscriptionAnnualPrice", fallback: 200, label: "annual" },
       family_club_monthly: { cycle: "MONTH", planTier: "family_club", fallback: 24.99, label: "monthly" },
     };
-    const productId = String(body.productId ?? "all_access_monthly");
-    const plan = PLAN_KEYS[productId];
+    // The club's own Plans records: one billing shape and one price field per term.
+    const TERM_BILLING: Record<string, { cycle: "MONTH" | "YEAR"; interval?: number; field: string; label: string }> = {
+      monthly: { cycle: "MONTH", field: "monthly_usd", label: "monthly" },
+      six_month: { cycle: "MONTH", interval: 6, field: "six_month_usd", label: "six-monthly" },
+      yearly: { cycle: "YEAR", field: "yearly_usd", label: "yearly" },
+    };
 
-    // A productId that is not a plan key is a ONE-OFF digital download: the client sends the
-    // DigitalProduct record id, and the title and price are read from that record below. A
-    // tampered body can therefore neither change the amount nor sell an unpublished or free item.
-    let download: Record<string, unknown> | null = null;
-    if (!plan) {
+    let productId = String(body.productId ?? (body.bookId || body.planId ? "" : "all_access_monthly"));
+    const plan = PLAN_KEYS[productId];
+    let planName = "All Access Books";
+    let unitPrice = plan ? plan.fallback : 0;
+    let currency = "USD";
+    let subscription: { cycle: "MONTH" | "YEAR"; interval?: number; label: string } | null = plan
+      ? { cycle: plan.cycle, label: plan.label }
+      : null;
+
+    if (!plan && body.bookId) {
+      // (a) A Book: title and price come from the book's own record. The read-along IS the
+      // deliverable, so a free, unpublished or read-along-disabled book is not sold here.
+      const bookId = String(body.bookId);
+      const book = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
+      const configured = Number(book?.price) || 0;
+      if (!book || !book.isPublished || book.isFree || book.readAlongEnabled === false) {
+        console.error("create-checkout: book is not sellable", { bookId });
+        return new Response(JSON.stringify({ error: "This book isn't available to buy" }), { status: 400 });
+      }
+      if (!(configured >= 0.5)) {
+        console.error("create-checkout: book has no price", { bookId });
+        return new Response(JSON.stringify({ error: "This book has no price set yet" }), { status: 400 });
+      }
+      productId = `book:${bookId}`;
+      planName = String(book.title || "Book");
+      unitPrice = configured;
+      subscription = null;
+    } else if (!plan && body.planId) {
+      // (b) A club plan: every term's price lives on that plan's own Plans record — the same
+      // record the Shop's pricing cards display.
+      const planId = String(body.planId);
+      const term = TERM_BILLING[String(body.term)] ? String(body.term) : "monthly";
+      const billing = TERM_BILLING[term];
+      const record = await base44.asServiceRole.entities.Plans.get(planId).catch(() => null);
+      const configured = Number(record?.[billing.field]);
+      if (!record || !Number.isFinite(configured) || configured <= 0) {
+        console.error("create-checkout: plan has no price for this term", { planId, term });
+        return new Response(JSON.stringify({ error: "This plan isn't available right now" }), { status: 400 });
+      }
+      productId = `plan:${planId}:${term}`;
+      planName = String(record.name || "Read-Along Club");
+      unitPrice = configured;
+      subscription = { cycle: billing.cycle, interval: billing.interval, label: billing.label };
+    } else if (!plan) {
+      // (c) A ONE-OFF digital download: the client sends the DigitalProduct record id, and the
+      // title and price are read from that record. A tampered body can therefore neither change
+      // the amount nor sell an unpublished or free item.
+      let download: Record<string, unknown> | null = null;
       try {
         const record = await base44.asServiceRole.entities.DigitalProduct.get(productId);
         if (record && record.isPublished && !record.isFree && downloadPrice(record) > 0) {
@@ -156,100 +209,98 @@ Deno.serve(async (req: Request) => {
         // Fail closed on anything we don't sell, rather than falling back to a plan we do.
         return new Response(JSON.stringify({ error: "Unknown product" }), { status: 400 });
       }
+      planName = String(download.title || "Digital download");
+      currency = String(download.currency || "USD").toUpperCase();
+      unitPrice = downloadPrice(download);
     }
 
-    // Founding pricing: the first `foundingPriceLimit` paid subscribers pay the founding rate
-    // for their tier. Keyed by the plan each tier sells; the amounts and the cap live in
-    // SiteSetting — the same source the Shop's founding note quotes.
+    // Legacy All Access pricing, kept only for the legacy plan keys: the amounts live in
+    // SiteSetting, the same source the founding note quotes.
     const FOUNDING_PRICE_FIELDS: Record<string, string> = {
       all_access_monthly: "foundingPriceAllAccess",
       family_club_monthly: "foundingPriceFamilyClub",
     };
-
-    let setting: Record<string, unknown> | null = null;
-    try {
-      const rows = await base44.asServiceRole.entities.SiteSetting.list();
-      setting = (rows && rows[0]) || null;
-    } catch (err) {
-      console.error("create-checkout: SiteSetting read failed, using default prices", err);
-    }
-    let planName = "All Access Books";
-    let unitPrice = plan ? plan.fallback : downloadPrice(download);
-    let currency = "USD";
-    if (!plan && download) {
-      // The download's own record is the source of truth for its title and price.
-      planName = String(download.title || "Digital download");
-      currency = String(download.currency || "USD").toUpperCase();
-    } else if (plan.settingField) {
-      planName = (setting?.subscriptionPlanName as string) || planName;
-      const configured = Number(setting?.[plan.settingField]);
-      if (Number.isFinite(configured) && configured > 0) unitPrice = configured;
-    } else {
-      // Family Club: the plan's own record is the source of truth (the same value the Shop
-      // pricing card shows). Falls back to the map's price if the record can't be read.
-      try {
-        const planRows = await base44.asServiceRole.entities.SubscriptionPlan.filter({
-          tier: plan.planTier,
-          is_active: true,
-        });
-        const record = (planRows ?? [])[0];
-        if (record) {
-          const configured = Number(record.price_inr);
-          if (Number.isFinite(configured) && configured > 0) unitPrice = configured;
-          if (record.plan_name) planName = String(record.plan_name);
-        }
-      } catch (err) {
-        console.error("create-checkout: plan record read failed, using default price", err);
-      }
-    }
-
-    // Founding rate for the first N paid subscribers, counted from real paid subscription
-    // purchases, so a slot can never be claimed twice or reset. If the count can't be read we
-    // charge the standard price — never a discount we can't justify.
-    const foundingField = FOUNDING_PRICE_FIELDS[productId];
-    const foundingLimit = Number(setting?.foundingPriceLimit) || 0;
     let foundingRate = false;
-    if (foundingField && foundingLimit > 0) {
+    let foundingLimit = 0;
+    if (plan) {
+      let setting: Record<string, unknown> | null = null;
       try {
-        const paidSubscribers = await base44.asServiceRole.entities.Base44Purchase.count({
-          status: "paid",
-          productId: { $in: Object.keys(PLAN_KEYS) },
-        });
-        const foundingPrice = Number(setting?.[foundingField]);
-        if (paidSubscribers < foundingLimit && Number.isFinite(foundingPrice) && foundingPrice > 0) {
-          unitPrice = foundingPrice;
-          foundingRate = true;
-        }
+        const rows = await base44.asServiceRole.entities.SiteSetting.list();
+        setting = (rows && rows[0]) || null;
       } catch (err) {
-        console.error("create-checkout: founding price check failed, charging the standard price", err);
+        console.error("create-checkout: SiteSetting read failed, using default prices", err);
+      }
+      if (plan.settingField) {
+        planName = (setting?.subscriptionPlanName as string) || planName;
+        const configured = Number(setting?.[plan.settingField]);
+        if (Number.isFinite(configured) && configured > 0) unitPrice = configured;
+      } else {
+        // Family Club: the plan record is the source of truth for its own price.
+        try {
+          const planRows = await base44.asServiceRole.entities.SubscriptionPlan.filter({
+            tier: plan.planTier,
+            is_active: true,
+          });
+          const record = (planRows ?? [])[0];
+          if (record) {
+            const configured = Number(record.price_inr);
+            if (Number.isFinite(configured) && configured > 0) unitPrice = configured;
+            if (record.plan_name) planName = String(record.plan_name);
+          }
+        } catch (err) {
+          console.error("create-checkout: plan record read failed, using default price", err);
+        }
+      }
+      // Founding rate for the first N paid subscribers, counted from real paid subscription
+      // purchases, so a slot can never be claimed twice or reset. If the count can't be read we
+      // charge the standard price — never a discount we can't justify.
+      const foundingField = FOUNDING_PRICE_FIELDS[productId];
+      foundingLimit = Number(setting?.foundingPriceLimit) || 0;
+      if (foundingField && foundingLimit > 0) {
+        try {
+          const paidSubscribers = await base44.asServiceRole.entities.Base44Purchase.count({
+            status: "paid",
+            productId: { $in: Object.keys(PLAN_KEYS) },
+          });
+          const foundingPrice = Number(setting?.[foundingField]);
+          if (paidSubscribers < foundingLimit && Number.isFinite(foundingPrice) && foundingPrice > 0) {
+            unitPrice = foundingPrice;
+            foundingRate = true;
+          }
+        } catch (err) {
+          console.error("create-checkout: founding price check failed, charging the standard price", err);
+        }
       }
     }
 
     // A plan is a fixed entitlement, so quantity is always 1 — never taken from the body.
     const quantity = 1;
-    const productName = plan
+    const productName = subscription
       ? foundingRate
-        ? `${planName} (founding rate, ${plan.label})`
-        : `${planName} (${plan.label})`
+        ? `${planName} (founding rate, ${subscription.label})`
+        : `${planName} (${subscription.label})`
       : planName;
     const price = unitPrice.toFixed(2);
-    // Recurring item: Wix creates the subscription contract. Auto-renewal stays on
-    // (autoRenewal/billingCycles omitted) until the buyer cancels.
-    // A download is charged once: with no subscriptionInfo, Wix takes a single payment.
-    const subscriptionInfo = plan
+    // Recurring items: Wix creates the subscription contract, auto-renewing until the buyer
+    // cancels. A book or a download is charged once (no subscriptionInfo).
+    const subscriptionInfo = subscription
       ? {
-          subscriptionSettings: { frequency: plan.cycle },
+          subscriptionSettings: {
+            frequency: subscription.cycle,
+            ...(subscription.interval ? { interval: subscription.interval } : {}),
+          },
           title: productName,
           description: foundingRate
-            ? `Founding rate for our first ${foundingLimit} subscribers, billed ${plan.label === "annual" ? "yearly" : "monthly"}`
-            : `${planName}, billed ${plan.label === "annual" ? "yearly" : "monthly"}`,
+            ? `Founding rate for our first ${foundingLimit} subscribers, billed ${subscription.label}`
+            : `${planName}, billed ${subscription.label}`,
         }
       : null;
-    // Real, publicly reachable routes: /Browse reads ?subscribed=1 and shows the
-    // "activating your subscription" state; a download buyer returns to the Shop, which
-    // reads ?paid=1. Both are pages a browsing buyer comes back to.
-    const thankYouPath = plan ? "/Browse?subscribed=1" : "/Shop?paid=1";
-    const postFlowPath = "/Shop";
+    // Every buyer comes back to the app's own checkout page, which confirms the purchase and
+    // offers what was bought. The purchase key travels with them so that page can find the row
+    // written below (Wix has no metadata field to carry it).
+    const forParam = encodeURIComponent(productId);
+    const thankYouPath = `/Checkout?status=success&for=${forParam}`;
+    const postFlowPath = `/Checkout?status=cancelled&for=${forParam}`;
     // ===== END APP-SPECIFIC =====
 
     const total = parseFloat(price) * quantity;

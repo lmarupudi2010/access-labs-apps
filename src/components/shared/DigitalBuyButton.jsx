@@ -1,20 +1,25 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight, Download, Loader2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ArrowRight, Download, Loader2, Wrench } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 import { useMyPurchases } from "@/hooks/useMyPurchases";
-import { fetchDigitalDownload, startDigitalCheckout } from "@/lib/digitalCheckout";
+import { fetchDigitalDownload } from "@/lib/digitalCheckout";
+import { productCheckoutHref } from "@/lib/checkoutLinks";
 
-// The buy (or download) button on a paid digital product.
-//  · Signed out → sign-in first: the file is delivered to a signed-in buyer's account.
-//  · Paid → Download, a short-lived link minted server-side.
-//  · A payment still being confirmed → "Confirming payment…" while we watch for it, so a buyer
-//    who has just paid is never offered the Buy button again.
-// The price is never sent from here: the server reads it from the product record.
+// The paid-product control, used by the Shop grid and the paid product cards: one place decides
+// every state a paid product can be in.
+//   owned                       → Download, a short-lived link minted server-side
+//   pending                     → "Confirming payment…" while the payments webhook lands
+//   on_sale                     → Buy, through the app's own /Checkout
+//   coming_soon / build_pending → the matching label, with no buy button
+// A record that still carries an external buy_url keeps working as an optional override.
+// The price shown is the record's own price_usd — the same figure the server charges.
 export default function DigitalBuyButton({ product, className = "" }) {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const { rows, owned, pending, refresh } = useMyPurchases();
   const [busy, setBusy] = useState(false);
   const watching = useRef(false);
@@ -22,14 +27,13 @@ export default function DigitalBuyButton({ product, className = "" }) {
   const state =
     rows === null ? "checking" : owned(product.id) ? "owned" : pending(product.id) ? "pending" : "buy";
   const external = String(product.buy_url || "").trim();
-  // Name exactly the figure the catalogue shows and the server charges: the product's
-  // price_usd (then the older price field), so the button can never quote another price.
+  const status = String(product.status || "");
   const usdPrice = Number(product.price_usd);
   const legacyPrice = Number(product.price);
   const price =
     (Number.isFinite(usdPrice) && usdPrice > 0 ? `$${usdPrice.toFixed(2)}` : "") ||
     (Number.isFinite(legacyPrice) && legacyPrice > 0 ? `$${legacyPrice.toFixed(2)}` : "") ||
-    "Buy";
+    "";
 
   // The webhook that marks a purchase paid usually lands within seconds of the buyer's return.
   useEffect(() => {
@@ -51,30 +55,13 @@ export default function DigitalBuyButton({ product, className = "" }) {
     };
   }, [state, refresh]);
 
-  const buy = async () => {
+  const buy = () => {
+    // The purchase is saved to the buyer's account, so a signed-out visitor signs in first.
     if (!isAuthenticated) {
       base44.auth.redirectToLogin(window.location.pathname);
       return;
     }
-    setBusy(true);
-    try {
-      const url = await startDigitalCheckout(product.id);
-      if (url) window.location.href = url;
-      else
-        toast({
-          title: "Couldn't start checkout",
-          description: "Please try again in a moment.",
-          variant: "destructive",
-        });
-    } catch (e) {
-      toast({
-        title: (e && e.response && e.response.data && e.response.data.error) || "Checkout failed",
-        description: "Please try again in a moment.",
-        variant: "destructive",
-      });
-    } finally {
-      setBusy(false);
-    }
+    navigate(productCheckoutHref(product.id));
   };
 
   const download = async () => {
@@ -125,17 +112,32 @@ export default function DigitalBuyButton({ product, className = "" }) {
     );
   }
 
+  if (status === "build_pending") {
+    return (
+      <span className={`${base} bg-muted text-muted-foreground cursor-not-allowed ${className}`}>
+        <Wrench className="w-4 h-4" /> Product build pending
+      </span>
+    );
+  }
+
+  if (status !== "on_sale" && !external) {
+    return (
+      <span className={`${base} bg-muted text-muted-foreground cursor-not-allowed ${className}`}>
+        Coming soon
+      </span>
+    );
+  }
+
   if (external) {
     return (
       <a
         href={external}
         target="_blank"
         rel="noopener"
-        data-gumroad-overlay-checkout="true"
         data-testid="buy-button"
-        className={`${base} gumroad-button bg-primary text-primary-foreground hover:bg-primary/90 ${className}`}
+        className={`${base} bg-primary text-primary-foreground hover:bg-primary/90 ${className}`}
       >
-        Buy on Gumroad <ArrowRight className="w-4 h-4" />
+        Buy {price} <ArrowRight className="w-4 h-4" />
       </a>
     );
   }
@@ -144,10 +146,10 @@ export default function DigitalBuyButton({ product, className = "" }) {
     <button
       type="button"
       onClick={buy}
-      disabled={busy}
-      className={`${base} bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 ${className}`}
+      data-testid="buy-button"
+      className={`${base} bg-primary text-primary-foreground hover:bg-primary/90 ${className}`}
     >
-      {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />} Buy {price}
+      <ArrowRight className="w-4 h-4" /> Buy {price}
     </button>
   );
 }

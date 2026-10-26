@@ -1,12 +1,14 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import WaitlistForm from "@/components/shop/WaitlistForm";
+import { planCheckoutHref } from "@/lib/checkoutLinks";
 
 const LINK = "inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors";
 
-// The terms one plan offers in the visitor's own currency. A term whose checkout link
-// for that currency is not set yet shows "Coming soon" with a notify-me form instead
-// of a button that would lead nowhere.
+// The terms one plan offers in the visitor's own currency. Every term subscribes through the
+// app's own checkout, built from the plan record's id and term — there are no provider links to
+// keep in step, so a term that has a price is always joinable, and the amount charged is
+// resolved server-side from this same plan record.
 export default function PlanTerms({ plan }) {
   if (!plan.terms.length) return null;
 
@@ -23,31 +25,10 @@ export default function PlanTerms({ plan }) {
               </div>
             </div>
 
-            {term.url ? (
-              term.provider === "gumroad" ? (
-                <a
-                  href={term.url}
-                  target="_blank"
-                  rel="noopener"
-                  data-gumroad-overlay-checkout="true"
-                  data-testid="buy-button"
-                  className={`gumroad-button ${LINK}`}
-                >
-                  Join <ArrowRight className="w-4 h-4" />
-                </a>
-              ) : (
-                <a href={term.url} target="_blank" rel="noopener noreferrer" className={LINK}>
-                  Join <ArrowRight className="w-4 h-4" />
-                </a>
-              )
-            ) : (
-              <span className="inline-flex items-center px-4 py-2.5 rounded-2xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
-                Coming soon
-              </span>
-            )}
+            <Link to={planCheckoutHref(plan.id, term.key)} data-testid="buy-button" className={LINK}>
+              Join <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
-
-          {!term.url && <WaitlistForm planTier={plan.tier} source="club_plans" />}
         </div>
       ))}
     </div>

@@ -10,7 +10,6 @@ import { hasText } from "@/lib/homeUtils";
 import { isFreeProduct, productMeta } from "@/lib/digitalProducts";
 import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
 import DigitalProductActions from "@/components/catalog/DigitalProductActions";
-import useGumroadOverlay from "@/hooks/useGumroadOverlay";
 import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { applySeo, productJsonLd } from "@/lib/seo";
@@ -27,8 +26,7 @@ export default function DigitalProductDetail() {
   const [status, setStatus] = useState("loading");
   const [activeImage, setActiveImage] = useState(null);
 
-  // The product's Buy button is a real Gumroad link; this keeps the overlay in step with it.
-  useGumroadOverlay(product?.buy_url);
+
 
   useEffect(() => {
     let cancelled = false;

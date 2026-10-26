@@ -3,39 +3,29 @@ import { Link } from "react-router-dom";
 import { Headphones, Lock, Loader2, CreditCard, Crown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
-import { useToast } from "@/components/ui/use-toast";
 import { formatDigitalPrice } from "@/lib/bookPricing";
-import { COMMERCE_ENABLED, SUBSCRIPTIONS_ENABLED } from "@/lib/commerce";
-import ClubKeyEntry from "@/components/club/ClubKeyEntry";
-import BookPurchaseKeyEntry from "@/components/books/BookPurchaseKeyEntry";
 import { usePreviewCountry } from "@/lib/previewMode";
-import useGumroadOverlay from "@/hooks/useGumroadOverlay";
 import useClubMembership from "@/hooks/useClubMembership";
 import usePlans from "@/hooks/usePlans";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import { bookCheckoutHref } from "@/lib/checkoutLinks";
 
-// Read-Along access control for the book detail page. Checks entitlement
-// server-side via verifyBookAccess and shows the right state:
+// Read-Along access control for the book detail page. Checks entitlement server-side via
+// verifyBookAccess and shows the right state:
 //  - external illustrated edition (readAlongUrl) -> opens external link as-is
 //  - readAlongEnabled === false -> "coming soon"
 //  - accessible (free / purchased / subscribed) -> "Read Along" primary button
-//  - locked -> Buy + Subscribe panel (Stripe checkout)
+//  - locked -> Buy this book + Subscribe, both through the app's own Base44 Payments checkout
 export default function ReadAlongAccess({ book, pending = false }) {
   const { isAuthenticated } = useAuth();
-  const { toast } = useToast();
   const [state, setState] = useState("checking"); // checking | accessible | locked | disabled | pending
   const [lockReason, setLockReason] = useState(null);
-  const [checkoutLoading, setCheckoutLoading] = useState(null); // 'buy' | 'subscribe' | null
   const { primary: clubPlan } = usePlans();
-  const { checking: clubChecking, verify: verifyClubKey, membershipLost } = useClubMembership({
-    autoReverify: true,
-  });
+  const { membershipLost } = useClubMembership({ autoReverify: true });
   // Prices in the visitor's own currency (₹ in India, $ everywhere else).
   const currency = useVisitorCurrency();
   // An admin previewing as a visitor sees the locked state a customer sees.
   const previewCountry = usePreviewCountry();
-  // The book's Buy button is a real Gumroad link; this keeps the overlay in step with it.
-  useGumroadOverlay(book?.buy_url);
 
   const checkAccess = useCallback(async () => {
     if (!book) return;
@@ -59,34 +49,6 @@ export default function ReadAlongAccess({ book, pending = false }) {
   useEffect(() => {
     checkAccess();
   }, [checkAccess]);
-
-  const startBookCheckout = async () => {
-    if (!isAuthenticated) {
-      base44.auth.redirectToLogin(window.location.pathname);
-      return;
-    }
-    setCheckoutLoading("buy");
-    try {
-      const res = await base44.functions.invoke("createBookCheckout", { bookId: book.id });
-      if (res.data && res.data.url) {
-        window.location.href = res.data.url;
-      } else {
-        toast({ title: "Couldn't start checkout", variant: "destructive" });
-      }
-    } catch (e) {
-      const errMsg = (e && e.response && e.response.data && e.response.data.error) || "Checkout failed";
-      const stripeMissing = /not configured/i.test(errMsg);
-      toast({
-        title: stripeMissing ? "Payments not set up yet" : "Checkout failed",
-        description: stripeMissing
-          ? "The site owner needs to connect Stripe before purchases can be processed."
-          : errMsg,
-        variant: "destructive",
-      });
-    } finally {
-      setCheckoutLoading(null);
-    }
-  };
 
   if (pending || state === "pending") {
     return (
@@ -126,6 +88,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
   // locked
   const expired = lockReason === "subscription_expired";
   const clubInactive = membershipLost || lockReason === "club_inactive";
+  const priceLabel = formatDigitalPrice(book, currency);
   return (
     <div className="rounded-2xl border border-border bg-muted/40 p-4">
       <div className="flex items-center gap-2 text-foreground font-bold mb-1">
@@ -147,40 +110,23 @@ export default function ReadAlongAccess({ book, pending = false }) {
           <Headphones className="w-4 h-4" /> Join the Club
           {clubPlan && clubPlan.monthlyShort ? ` – ${clubPlan.monthlyShort}` : ""}
         </Link>
-        {expired && SUBSCRIPTIONS_ENABLED ? (
+        {expired ? (
           <Link
             to="/club"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
           >
             <Crown className="w-4 h-4" /> Renew Subscription
           </Link>
-        ) : String(book.buy_url || "").trim() ? (
-          <a
-            href={String(book.buy_url).trim()}
-            target="_blank"
-            rel="noopener"
-            data-gumroad-overlay-checkout="true"
-            data-testid="buy-button"
-            className="gumroad-button inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-          >
-            <CreditCard className="w-4 h-4" /> Buy eBook + Read-Along – {formatDigitalPrice(book, currency)}
-          </a>
-        ) : !COMMERCE_ENABLED ? (
-          <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
-            <Lock className="w-4 h-4" /> Single book purchases open soon
-          </span>
         ) : (
-          <button
-            type="button"
-            onClick={startBookCheckout}
-            disabled={checkoutLoading !== null}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+          <Link
+            to={bookCheckoutHref(book.id)}
+            data-testid="buy-button"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
           >
-            {checkoutLoading === "buy" ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-            Buy · {formatDigitalPrice(book, currency)}
-          </button>
+            <CreditCard className="w-4 h-4" /> Buy this book{priceLabel ? ` – ${priceLabel}` : ""}
+          </Link>
         )}
-        {book.subscriptionEligible !== false && !expired && SUBSCRIPTIONS_ENABLED && (
+        {book.subscriptionEligible !== false && !expired && (
           <Link
             to="/club"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-foreground/90 text-background font-semibold hover:bg-foreground transition-colors"
@@ -197,18 +143,9 @@ export default function ReadAlongAccess({ book, pending = false }) {
           </Link>
         )}
       </div>
-      <div className="mt-4">
-        <ClubKeyEntry
-          isSignedIn={isAuthenticated}
-          isActive={false}
-          checking={clubChecking}
-          verify={verifyClubKey}
-          onActivated={checkAccess}
-        />
-      </div>
-      <div className="mt-3">
-        <BookPurchaseKeyEntry book={book} isSignedIn={isAuthenticated} onUnlocked={checkAccess} />
-      </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        One purchase unlocks this story's Read-Along on your account — nothing to activate.
+      </p>
     </div>
   );
 }

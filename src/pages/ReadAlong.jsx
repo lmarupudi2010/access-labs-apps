@@ -9,7 +9,6 @@ import PageShell from "@/components/layout/PageShell";
 import { applySeo } from "@/lib/seo";
 import PageLoader from "@/components/layout/PageLoader";
 import PageReader from "@/components/reader/PageReader";
-import ClubKeyEntry from "@/components/club/ClubKeyEntry";
 import useClubMembership from "@/hooks/useClubMembership";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
@@ -29,7 +28,7 @@ export default function ReadAlong() {
   const [checkNonce, setCheckNonce] = useState(0);
   // A Club key older than 7 days is re-checked on open; if it is no longer active the
   // reader locks again and the Club page is offered.
-  const { checking: clubChecking, verify: verifyClubKey, membershipLost } = useClubMembership({
+  const { membershipLost } = useClubMembership({
     autoReverify: true,
   });
   // Tracks whether the URL carried an explicit ?page= (Continue Reading / Start
@@ -217,15 +216,6 @@ export default function ReadAlong() {
                 Sign in
               </Link>
             )}
-          </div>
-          <div className="mt-6 text-left">
-            <ClubKeyEntry
-              isSignedIn={isAuthenticated}
-              isActive={false}
-              checking={clubChecking}
-              verify={verifyClubKey}
-              onActivated={() => setCheckNonce((n) => n + 1)}
-            />
           </div>
         </div>
       </PageShell>

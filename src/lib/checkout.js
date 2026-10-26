@@ -1,0 +1,99 @@
+import { base44 } from "@/api/base44Client";
+
+// The in-app checkout, shared by the /Checkout route and its return legs.
+//
+// The browser only ever names WHAT is being bought — a record id or a plan term. The price
+// is resolved server-side by the create-checkout function from the same records the site
+// displays, so a tampered link can neither change the amount nor sell an unpublished item.
+
+export const PLAN_TERMS = ["monthly", "yearly", "six_month"];
+
+const TERM_FIELDS = {
+  monthly: "monthly_usd",
+  yearly: "yearly_usd",
+  six_month: "six_month_usd",
+};
+
+// The purchase key the server stores on Base44Purchase.productId — one form per kind of
+// purchase, so the checkout page can find its own purchase again on the way back.
+export function checkoutRequest(params) {
+  const productId = params.get("product");
+  if (productId) return { payload: { productId }, key: productId, kind: "product", id: productId };
+
+  const bookId = params.get("book");
+  if (bookId) return { payload: { bookId }, key: `book:${bookId}`, kind: "book", id: bookId };
+
+  const planId = params.get("plan");
+  if (planId) {
+    const term = PLAN_TERMS.includes(params.get("term")) ? params.get("term") : "monthly";
+    return { payload: { planId, term }, key: `plan:${planId}:${term}`, kind: "plan", id: planId, term };
+  }
+
+  return null;
+}
+
+export function purchaseDestination(key) {
+  const value = String(key || "");
+  if (value.startsWith("book:")) return { kind: "book", bookId: value.slice(5) };
+  if (value.startsWith("plan:")) {
+    const [, planId, term] = value.split(":");
+    return { kind: "plan", planId, term: term || "monthly" };
+  }
+  return value ? { kind: "product", productId: value } : { kind: "unknown" };
+}
+
+// The return legs carry the purchase key instead of the original query, so the page can still
+// name what was bought (for the summary and the retry link).
+export function requestFromKey(key) {
+  const dest = purchaseDestination(key);
+  if (dest.kind === "book") return { kind: "book", id: dest.bookId, key };
+  if (dest.kind === "plan") return { kind: "plan", id: dest.planId, term: dest.term, key };
+  if (dest.kind === "product") return { kind: "product", id: dest.productId, key };
+  return null;
+}
+
+// What the buyer is about to pay for, for context on the page. Display only: the amount
+// charged is the server's, and always in the payment account's currency.
+export async function loadCheckoutItem(request) {
+  if (!request) return null;
+  try {
+    if (request.kind === "product") {
+      const product = await base44.entities.DigitalProduct.get(request.id);
+      const amount = Number(product.price_usd);
+      return { title: product.title, subtitle: "Digital download", amount: amount > 0 ? `$${amount.toFixed(2)}` : "" };
+    }
+    if (request.kind === "book") {
+      const book = await base44.entities.Book.get(request.id);
+      const amount = Number(book.price);
+      return { title: book.title, subtitle: "eBook + Read-Along", amount: amount > 0 ? `$${amount.toFixed(2)}` : "" };
+    }
+    const plan = await base44.entities.Plans.get(request.id);
+    const amount = Number(plan[TERM_FIELDS[request.term] || TERM_FIELDS.monthly]);
+    return {
+      title: plan.name,
+      subtitle: `Read-Along Club · ${request.term.replace("_", "-")}`,
+      amount: amount > 0 ? `$${amount.toFixed(2)}` : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+// Starts the Base44 Payments checkout session and returns the page to send the buyer to.
+//
+// The session itself is created by our own create-checkout function — this app's payment
+// account is Base44 Payments, whose checkout is a hosted secure page. The SDK's browser
+// payments client can only MOUNT an embedded Stripe/PayPal session and cannot create one,
+// so the buyer is handed to the session's redirect URL; create-checkout has already stored
+// the pending purchase the payments webhook fulfils.
+export async function startCheckout(payload) {
+  const res = await base44.functions.invoke("create-checkout", payload);
+  return (res && res.data && res.data.redirectUrl) || null;
+}
+
+export function checkoutErrorMessage(error) {
+  const message = error && error.response && error.response.data && error.response.data.error;
+  return typeof message === "string" && message.trim()
+    ? message
+    : "We couldn't start checkout. Please try again.";
+}

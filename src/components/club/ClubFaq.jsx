@@ -8,7 +8,7 @@ const FAQ = [
   },
   {
     q: "Can I cancel any time?",
-    a: "Yes. Cancel in one click from the link in your Gumroad receipt email — there's nothing to email us about.",
+    a: "Yes. Reply to your payment receipt and we'll stop the renewal straight away — you keep access until the end of the period you've already paid for.",
   },
   {
     q: "What can we read it on?",

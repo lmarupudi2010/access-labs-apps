@@ -1,15 +1,11 @@
 import React from "react";
 import { applySeo } from "@/lib/seo";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
-import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
-import useGumroadOverlay from "@/hooks/useGumroadOverlay";
 import ClubPlans from "@/components/club/ClubPlans";
 import ClubFaq from "@/components/club/ClubFaq";
-import ClubKeyEntry from "@/components/club/ClubKeyEntry";
 import usePlans from "@/hooks/usePlans";
-import useClubMembership from "@/hooks/useClubMembership";
 
 // The Read-Along Club: every story read aloud for one small monthly price.
 export default function ReadAlongClub() {
@@ -22,15 +18,7 @@ export default function ReadAlongClub() {
     });
   }, []);
   const { setting, loading } = useSiteSetting();
-  const { user } = useAuth();
   const { plans, loading: plansLoading } = usePlans();
-  const { isActive, checking, verify } = useClubMembership();
-  // Every dollar plan button is a real Gumroad link; this keeps the overlay in step with them.
-  useGumroadOverlay(
-    plans.flatMap((plan) =>
-      plan.terms.filter((term) => term.provider === "gumroad" && term.url).map((term) => term.url)
-    )
-  );
 
   if (loading || plansLoading) return <PageLoader />;
 
@@ -52,15 +40,6 @@ export default function ReadAlongClub() {
 
         <div className="mt-10">
           <ClubPlans plans={plans} />
-        </div>
-
-        <div className="mt-10 max-w-xl">
-          <ClubKeyEntry
-            isSignedIn={!!user}
-            isActive={isActive}
-            checking={checking}
-            verify={verify}
-          />
         </div>
 
         <ClubFaq />

@@ -2,33 +2,33 @@ import { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 
-// The Club's plans live in the Plans entity — one record per plan, read in
-// sort_order — so names, prices, features and checkout links can all change without
-// a code change. A visitor in India sees the rupee prices with their Razorpay links;
-// everyone else sees the dollar prices with their Gumroad links. One currency per
-// visitor, never both. A term whose link for that visitor's currency is not set yet
-// is offered as "Coming soon" instead of a buy button that leads nowhere.
-
+// The Club's plans live in the Plans entity — one record per plan, read in sort_order — so
+// names, prices and features all change without a code change. A visitor in India sees the
+// rupee prices, everyone else the dollar prices. One currency per visitor, never both.
+//
+// Every term subscribes through the app's own /Checkout, built from the plan's record id and
+// term, so there are no provider links to keep in step and the price charged is resolved
+// server-side from this same record.
 const TERMS = [
   {
     key: "monthly",
     label: "Monthly",
-    usd: { price: "monthly_usd", url: "gumroad_monthly_url", cadence: "/month", unit: "/mo" },
-    inr: { price: "monthly_inr", url: "razorpay_monthly_url", cadence: "/month", unit: "/mo" },
+    usd: { price: "monthly_usd", cadence: "/month", unit: "/mo" },
+    inr: { price: "monthly_inr", cadence: "/month", unit: "/mo" },
   },
   {
     key: "six_month",
     label: "Six months",
-    // There is no six-month rupee plan, and no six-month checkout link field, so this
-    // term shows the dollar price and stays "Coming soon" until a link is added.
-    usd: { price: "six_month_usd", url: null, cadence: "/6 months", unit: "/6 months" },
+    // There is no six-month rupee price on the plan records, so this term is offered in
+    // dollars only rather than quoting an amount that has no source.
+    usd: { price: "six_month_usd", cadence: "/6 months", unit: "/6 months" },
     inr: null,
   },
   {
     key: "yearly",
     label: "Yearly",
-    usd: { price: "yearly_usd", url: "gumroad_yearly_url", cadence: "/year", unit: "/yr" },
-    inr: { price: "yearly_inr", url: "razorpay_yearly_url", cadence: "/year", unit: "/yr" },
+    usd: { price: "yearly_usd", cadence: "/year", unit: "/yr" },
+    inr: { price: "yearly_inr", cadence: "/year", unit: "/yr" },
   },
 ];
 
@@ -49,8 +49,6 @@ function termsFor(plan, currency) {
       cadence: local.cadence,
       unit: local.unit,
       short: `${price}${local.unit}`,
-      url: local.url ? String(plan[local.url] || "").trim() : "",
-      provider: currency === "INR" ? "razorpay" : "gumroad",
     };
   }).filter(Boolean);
 }

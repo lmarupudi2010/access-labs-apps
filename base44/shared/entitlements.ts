@@ -38,7 +38,8 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   if (!user) {
     return { hasAccess: false, accessType: null, reason: "auth_required", book };
   }
-  // (a) Active Read-Along Club membership — a Gumroad licence verified by verifyClubKey.
+  // (a) Active Read-Along Club membership — written by the payments webhook when a Base44
+  // Payments subscription is paid, so a member unlocks with no key to enter.
   // Skipped while previewing as a visitor, so the Club lock stays visible.
   if (!previewVisitor) {
     try {
@@ -53,7 +54,7 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
       /* ignore — treat as no Club membership */
     }
   }
-  // (b) A direct book purchase, unlocked with the book's own Gumroad purchase key.
+  // (b) A direct book purchase bought before the store moved to Base44 Payments (Gumroad key).
   try {
     const purchases = await base44.entities.BookPurchase.filter({
       user_email: user.email,
@@ -78,6 +79,27 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
     }
   } catch {
     /* ignore — treat as no entitlement */
+  }
+  // (f) A paid Base44 Payments purchase of this book — the app's own checkout stores it as
+  // productId "book:<id>" and the payments webhook marks it paid. Read with the service role
+  // because a purchase made before the buyer signed in is invisible through their own
+  // row-level security: that email match is what lets it unlock once they sign in. Only a
+  // boolean leaves this function.
+  try {
+    const purchasesDb = base44.asServiceRole || base44;
+    const purchases = await purchasesDb.entities.Base44Purchase.filter({
+      productId: `book:${bookId}`,
+      status: "paid",
+    });
+    const email = String(user.email || "").toLowerCase();
+    const owned = (purchases || []).some(
+      (p) => p.appUserId === user.id || (!!email && String(p.buyerEmail || "").toLowerCase() === email)
+    );
+    if (owned) {
+      return { hasAccess: true, accessType: "purchase", reason: "paid_book_purchase", book };
+    }
+  } catch {
+    /* ignore — treat as no paid purchase */
   }
   // (d) Active subscription, only if the book is subscription-eligible.
   if (book.subscriptionEligible !== false) {
@@ -131,7 +153,8 @@ export async function reviewerEvidence(base44, user) {
 
   const email = String(user.email || "").toLowerCase();
 
-  // (a) Active Read-Along Club membership — a Gumroad licence verified by verifyClubKey.
+  // (a) Active Read-Along Club membership — written by the payments webhook on a paid
+  // Base44 Payments subscription.
   try {
     const club = await base44.entities.ClubMember.filter({
       user_email: user.email,

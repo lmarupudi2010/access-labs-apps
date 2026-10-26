@@ -143,42 +143,62 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
   const buyerEmail: string | null = purchase.buyerEmail ?? extractBuyerEmail(order);
 
   // ===== APP-SPECIFIC =====
-  // Grant All Access by writing the subscription row this app's own access check reads
-  // (base44/shared/entitlements.ts filters UserSubscription by userId + status "active").
+  // What "grant access" means for this app, now that Base44 Payments is the only checkout.
+  //
+  //  · A one-off purchase (a digital download, productId = the DigitalProduct id) or a book
+  //    (productId = "book:<id>") needs nothing written here: the paid purchase row IS the
+  //    entitlement, and getDigitalDownloadUrl / the book access check read it directly.
+  //  · A subscription (a legacy All Access plan key, or "plan:<Plans id>:<term>") both opens
+  //    All Access — the UserSubscription row this app's access check reads — and makes the
+  //    buyer a Read-Along Club member with a Base44-issued member key, so a member unlocks
+  //    with no external key to enter.
+  //
   // Runs before the purchase is marked paid, and is idempotent: keyed on the stored
-  // subscription id, so a duplicate Wix delivery cannot create a second subscription and a
-  // re-subscribe reuses the row that is already open.
-  // A one-off download (a DigitalProduct id) grants nothing extra here: the paid purchase row IS
-  // its entitlement, and getDigitalDownloadUrl signs the buyer's link while that row is paid.
-  const SUBSCRIPTION_PRODUCTS = ["all_access_monthly", "all_access_annual", "family_club_monthly"];
-  const isSubscription = SUBSCRIPTION_PRODUCTS.includes(String(purchase.productId));
-  const planName =
-    purchase.productId === "family_club_monthly"
-      ? "Family Club"
-      : purchase.productId === "all_access_annual"
-        ? "All Access Books (annual)"
-        : "All Access Books";
+  // subscription id and on the member row that is already open, so a duplicate Wix delivery
+  // cannot create a second subscription or reset a member's key.
+  const parsedKey = String(purchase.productId || "");
+  const isSubscription =
+    ["all_access_monthly", "all_access_annual", "family_club_monthly"].includes(parsedKey) ||
+    parsedKey.startsWith("plan:");
+  const planName = purchase.productName
+    ? String(purchase.productName)
+    : parsedKey === "all_access_annual"
+      ? "All Access Books (annual)"
+      : "All Access Books";
 
   let targetUserId: string | null = purchase.appUserId ?? null;
-  if (!targetUserId && buyerEmail) {
+  let accountEmail: string | null = purchase.buyerEmail ?? extractBuyerEmail(order);
+  if (!targetUserId && accountEmail) {
     // Bought without being signed in: match the address they paid with to an existing
     // account. User records are invite-only and cannot be created here.
-    const users = await db.entities.User.filter({ email: buyerEmail });
+    const users = await db.entities.User.filter({ email: accountEmail });
     targetUserId = users?.[0]?.id ?? null;
     if (!targetUserId) {
-      console.error("payments-webhook: paid subscription has no matching account", {
+      console.error("payments-webhook: paid purchase has no matching account", {
         purchaseId: purchase.id,
-        buyerEmail,
+        buyerEmail: accountEmail,
       });
+    }
+  }
+  if (targetUserId) {
+    // The account's own email is authoritative for the entitlements: the buyer can edit the
+    // address on the payment page, and that must never move access onto another account.
+    try {
+      const owner = await db.entities.User.get(targetUserId);
+      if (owner?.email) accountEmail = String(owner.email);
+    } catch (err) {
+      console.error("payments-webhook: account email read failed", err);
     }
   }
 
   if (!isSubscription) {
-    console.log("payments-webhook: download purchase paid", {
+    console.log("payments-webhook: one-off purchase paid", {
       purchaseId: purchase.id,
-      productId: purchase.productId,
+      productId: parsedKey,
     });
-  } else if (targetUserId) {
+  }
+
+  if (isSubscription && targetUserId) {
     const alreadyLinked = subscriptionId
       ? await db.entities.UserSubscription.filter({ subscriptionId })
       : [];
@@ -206,6 +226,32 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
         planName,
       });
     }
+  }
+
+  if (isSubscription && accountEmail) {
+    // The club membership the read-along unlocks from. The key is Base44's own and only a
+    // convenience for anyone who wants one; the membership itself is the entitlement.
+    const members = await db.entities.ClubMember.filter({ user_email: accountEmail });
+    const existing = (members ?? [])[0];
+    const payload = {
+      user_email: accountEmail,
+      license_key:
+        existing?.license_key ||
+        `ALC-${crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase()}`,
+      plan: planName,
+      status: "active",
+      last_checked: new Date().toISOString(),
+    };
+    if (existing) {
+      await db.entities.ClubMember.update(existing.id, payload);
+    } else {
+      await db.entities.ClubMember.create(payload);
+    }
+    console.log("payments-webhook: club membership active", {
+      purchaseId: purchase.id,
+      member: accountEmail,
+      plan: planName,
+    });
   }
   // ===== END APP-SPECIFIC =====
 

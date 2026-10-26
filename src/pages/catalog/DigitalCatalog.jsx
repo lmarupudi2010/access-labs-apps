@@ -6,7 +6,6 @@ import PageLoader from "@/components/layout/PageLoader";
 import CatalogLayout from "@/components/catalog/CatalogLayout";
 import { DIGITAL_BANDS } from "@/components/catalog/FilterSidebar";
 import DigitalCatalogCard from "@/components/catalog/DigitalCatalogCard";
-import GumroadOverlay from "@/components/shared/GumroadOverlay";
 import { isFreeProduct } from "@/lib/digitalProducts";
 import AuthorSection from "@/components/home/AuthorSection";
 
@@ -35,11 +34,6 @@ export default function DigitalCatalog() {
         defaultSort={bySortOrder}
         nameAccessor={(d) => d.title}
         renderCard={(d) => <DigitalCatalogCard item={d} />}
-        listFooter={(items) => (
-          <GumroadOverlay
-            urls={items.filter((d) => d.status === "on_sale").map((d) => d.buy_url)}
-          />
-        )}
       />
       <AuthorSection setting={setting} />
     </PageShell>

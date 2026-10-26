@@ -4,7 +4,6 @@ import { applySeo } from "@/lib/seo";
 import { Sparkles, ArrowRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
-import useGumroadOverlay from "@/hooks/useGumroadOverlay";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import ShopCard from "@/components/shop/ShopCard";
@@ -17,8 +16,8 @@ import { fetchCatalogCounts } from "@/lib/catalogCounts";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 
 // Public Shop page: the whole published DigitalProduct catalogue (free printables
-// and paid downloads), in sortOrder. Paid cards sell through Base44 Payments (or
-// the product's own Gumroad link when it has one) and download once paid.
+// and paid downloads), in sortOrder. Paid cards sell through Base44 Payments — the
+// store's only checkout — and download once paid.
 // The free-chart email section stays hidden until a free-chart URL is set.
 export default function Shop() {
   React.useEffect(() => {
@@ -36,10 +35,6 @@ export default function Shop() {
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [ratings, setRatings] = useState({});
   const [stats, setStats] = useState(null);
-
-  // The Gumroad overlay powers the Shop's Buy buttons. They are real links as well, so a
-  // click still opens Gumroad checkout if the overlay never loads.
-  useGumroadOverlay(products.map((p) => p.buy_url));
 
   // Load every published product, in the order the catalogue sets (sortOrder).
   useEffect(() => {

@@ -159,12 +159,16 @@ export function bookJsonLd(book) {
 export function productJsonLd(product) {
   const paid = product.isFree === false || Number(product.price_usd) > 0;
   const price = paid ? Number(product.price_usd || 0).toFixed(2) : "0";
+  // Only what a buyer can actually pay for may be published as in stock: the Buy button is
+  // built from the record, so a product is sellable when it is on sale (or keeps a working
+  // external override), and "coming soon" / "build pending" items are not.
+  const buyable = paid && (product.status === "on_sale" || !!String(product.buy_url || "").trim());
   const availability =
-    product.status === "coming_soon"
+    product.status === "coming_soon" || product.status === "build_pending"
       ? "https://schema.org/PreOrder"
-      : paid && !product.buy_url
-        ? "https://schema.org/OutOfStock"
-        : "https://schema.org/InStock";
+      : buyable
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock";
 
   return {
     "@context": "https://schema.org",

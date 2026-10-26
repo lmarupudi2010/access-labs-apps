@@ -28,8 +28,14 @@ function Stat({ value, label }) {
   );
 }
 
-export default function Hero({ setting, apps, publishedBookCount = 0, hasRealRatings = false }) {
+// Every figure here is read from the live catalogue (useHomeData → catalogCounts),
+// never typed in: the headline numbers always match what the site actually lists.
+// A rating appears only once approved reviews from real accounts exist, and no
+// audience/social-proof figure is shown at all while the catalogue cannot back one.
+export default function Hero({ setting, publishedBookCount = 0, digitalProductCount = 0, rating = null }) {
   const s = setting || {};
+  const hasRealRating = !!rating && rating.count > 0;
+  const ratingValue = hasRealRating ? Number(rating.average).toFixed(1) : "";
 
   return (
     <section id="top" className="container-pad mx-auto max-w-pad pt-12 md:pt-20 pb-20 md:pb-28">
@@ -71,12 +77,9 @@ export default function Hero({ setting, apps, publishedBookCount = 0, hasRealRat
 
           {(() => {
             const stats = [
-              publishedBookCount > 0
-                ? { value: String(publishedBookCount), label: "Stories to Read" }
-                : null,
-              hasText(s.statProducts) ? { value: s.statProducts, label: "Digital Products" } : null,
-              hasText(s.statFamilies) ? { value: s.statFamilies, label: "Families Served" } : null,
-              hasRealRatings && hasText(s.statRating) ? { value: s.statRating, label: "Avg. Rating" } : null,
+              publishedBookCount > 0 ? { value: String(publishedBookCount), label: "Stories to Read" } : null,
+              digitalProductCount > 0 ? { value: String(digitalProductCount), label: "Digital Products" } : null,
+              hasRealRating ? { value: ratingValue, label: "Avg. Reader Rating" } : null,
             ].filter(Boolean);
             if (stats.length === 0) return null;
             return (
@@ -94,17 +97,17 @@ export default function Hero({ setting, apps, publishedBookCount = 0, hasRealRat
         <div className="relative animate-fade-up" style={{ animationDelay: "0.1s" }}>
           <HeroSlideshow />
 
-          {/* Floating: rating — only when genuine rating data exists */}
-          {hasRealRatings && hasText(s.statRating) && (
+          {/* Floating: the real reader rating, once approved reviews exist */}
+          {hasRealRating && (
             <div className="absolute -right-3 md:-right-6 top-8 glass rounded-2xl border border-border/60 soft-shadow p-4 w-48">
               <div className="flex items-center gap-1 text-accent mb-1">
                 {Array.from({ length: 5 }).map((_, i) => (
                   <Star key={i} className="w-4 h-4 fill-current" />
                 ))}
               </div>
-              <div className="font-extrabold text-foreground text-lg leading-tight">{s.statRating}</div>
+              <div className="font-extrabold text-foreground text-lg leading-tight">{ratingValue}</div>
               <div className="text-xs text-muted-foreground mt-0.5">
-                Trusted by {hasText(s.statFamilies) ? s.statFamilies : "—"} users
+                from {rating.count} reader {rating.count === 1 ? "review" : "reviews"}
               </div>
             </div>
           )}

@@ -12,9 +12,6 @@ const GROUPS = [
       { name: "heroHeadline", label: "Hero Headline", type: "text" },
       { name: "heroHighlight", label: "Hero Highlight", type: "text", helper: "Part of the headline to highlight in amber" },
       { name: "heroSubtext", label: "Hero Subtext", type: "textarea" },
-      { name: "statProducts", label: "Stat: Digital Products", type: "text", helper: "Leave empty to hide the stat block" },
-      { name: "statFamilies", label: "Stat: Families Served", type: "text", helper: "Leave empty to hide the stat block" },
-      { name: "statRating", label: "Stat: Avg. Rating", type: "text", helper: "Leave empty to hide the rating card and stat block" },
     ],
   },
   {

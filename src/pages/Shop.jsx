@@ -13,6 +13,7 @@ import ShopTrustBand from "@/components/shop/ShopTrustBand";
 import ShopBundleHero from "@/components/shop/ShopBundleHero";
 
 import { hasText } from "@/lib/homeUtils";
+import { fetchCatalogCounts } from "@/lib/catalogCounts";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 
 // Public Shop page: the whole published DigitalProduct catalogue (free printables
@@ -60,14 +61,11 @@ export default function Shop() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [agg, books, safety, menus, printables] = await Promise.all([
+      const [agg, counts] = await Promise.all([
         base44.entities.Review
           .aggregate({ query: { targetType: "DigitalProduct", isApproved: true }, groupBy: "targetId", avg: "rating" })
           .catch(() => null),
-        base44.entities.Book.count({ isPublished: true }).catch(() => null),
-        base44.entities.SafetyPrintable.count({ status: "published" }).catch(() => null),
-        base44.entities.WeeklyMenu.count({ isPublished: true }).catch(() => null),
-        base44.entities.Printable.count({ isPublished: true }).catch(() => null),
+        fetchCatalogCounts(),
       ]);
       if (cancelled) return;
       const map = {};
@@ -78,10 +76,10 @@ export default function Shop() {
       });
       setRatings(map);
       setStats({
-        books: typeof books === "number" ? books : 0,
-        safety: typeof safety === "number" ? safety : 0,
-        menus: typeof menus === "number" ? menus : 0,
-        printables: typeof printables === "number" ? printables : 0,
+        books: counts.books,
+        safety: counts.safety,
+        menus: counts.menus,
+        printables: counts.printables,
       });
     })();
     return () => { cancelled = true; };

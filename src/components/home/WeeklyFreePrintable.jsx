@@ -96,8 +96,8 @@ export default function WeeklyFreePrintable() {
     }
   };
 
-  const image = item ? item.preview_image || item.imageUrl : "";
-  const file = item ? String(item.pdf_file || item.downloadUrl || "").trim() : "";
+  const image = item ? item.imageUrl : "";
+  const file = item ? String(item.downloadUrl || "").trim() : "";
 
   return (
     <section className="container-pad mx-auto max-w-pad py-16">

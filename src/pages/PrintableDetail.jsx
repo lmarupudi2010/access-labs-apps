@@ -110,7 +110,7 @@ export default function PrintableDetail() {
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
-  const hasFile = hasText(printable?.downloadUrl) || hasText(printable?.pdf_file);
+  const hasFile = hasText(printable?.downloadUrl);
   const hasDietitianContent =
     hasText(printable?.recommended_diet) ||
     hasText(printable?.nutritional_values) ||

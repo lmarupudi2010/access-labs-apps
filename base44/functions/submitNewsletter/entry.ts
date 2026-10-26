@@ -52,7 +52,7 @@ export default async function (req: Request): Promise<Response> {
       stored: !alreadySubscribed,
       alreadySubscribed,
       weeklyPrintable: item
-        ? { id: item.id, title: item.title, url: item.pdf_file || item.downloadUrl || null }
+        ? { id: item.id, title: item.title, url: item.downloadUrl || null }
         : null,
     });
   } catch (error) {

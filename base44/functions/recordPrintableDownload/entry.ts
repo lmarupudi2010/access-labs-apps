@@ -17,7 +17,7 @@ export default async function (req: Request): Promise<Response> {
     const printable = await base44.entities.Printable.get(printableId).catch(() => null);
     if (!printable || !printable.isPublished) return Response.json({ error: "not_found" }, { status: 404 });
 
-    const url = printable.pdf_file || printable.downloadUrl || null;
+    const url = printable.downloadUrl || null;
     if (!url) return Response.json({ error: "no_file" }, { status: 404 });
 
     if (printable.is_weekly_free) {

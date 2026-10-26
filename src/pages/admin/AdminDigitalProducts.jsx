@@ -4,7 +4,8 @@ import EntityManager from "@/components/admin/EntityManager";
 const columns = [
   { key: "imageUrl", label: "Image", type: "image" },
   { key: "title", label: "Title" },
-  { key: "price", label: "Price" },
+  { key: "price_usd", label: "Price (USD)" },
+  { key: "price_inr", label: "Price (INR)" },
   {
     key: "downloadUrl",
     label: "File",
@@ -24,7 +25,8 @@ const fields = [
   { name: "title", label: "Title", type: "text", required: true },
   { name: "description", label: "Description", type: "textarea" },
   { name: "isFree", label: "Free", type: "boolean" },
-  { name: "price", label: "Price", type: "number" },
+  { name: "price_usd", label: "Price (USD)", type: "number" },
+  { name: "price_inr", label: "Price (INR)", type: "number", helper: "Leave empty to show the USD price" },
   { name: "imageUrl", label: "Cover Image", type: "image" },
   { name: "downloadUrl", label: "Free download file", type: "file", helper: "For FREE items: upload the PDF; the field stores its public URL." },
   {
@@ -46,7 +48,7 @@ export default function AdminDigitalProducts() {
         columns={columns}
         fields={fields}
         sortBy="sortOrder"
-        defaultValues={{ isFree: true, price: 0, isPublished: true, sortOrder: 0 }}
+        defaultValues={{ isFree: true, isPublished: true, sortOrder: 0 }}
       />
     </div>
   );

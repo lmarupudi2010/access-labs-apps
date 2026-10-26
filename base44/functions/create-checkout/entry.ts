@@ -34,12 +34,11 @@ function resolveAppUrl(req: Request): string {
 
 // The amount to charge for a one-off digital download. It must be the SAME figure the site
 // displays: the catalogue's price chip, sort and savings badge all read `price_usd`, so a buyer
-// is never shown one price and charged another. `price` is the older field, honoured only when
-// `price_usd` is empty. Never trust a price sent by the client.
+// is never shown one price and charged another. The retired `price` field is no longer
+// read. Never trust a price sent by the client.
 function downloadPrice(record: any): number {
   const display = Number(record?.price_usd);
-  if (Number.isFinite(display) && display > 0) return display;
-  return Number(record?.price) || 0;
+  return Number.isFinite(display) && display > 0 ? display : 0;
 }
 
 Deno.serve(async (req: Request) => {

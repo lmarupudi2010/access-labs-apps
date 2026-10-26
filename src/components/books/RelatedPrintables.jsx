@@ -37,8 +37,8 @@ export default function RelatedPrintables({ bookId }) {
       </h2>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {items.map((item) => {
-          const file = String(item.pdf_file || item.downloadUrl || "").trim();
-          const image = item.preview_image || item.imageUrl;
+          const file = String(item.downloadUrl || "").trim();
+          const image = item.imageUrl;
           return (
             <div
               key={item.id}

@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { Download, Pencil, Wrench } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import { isFillable } from "@/lib/printableFill";
-import { formatUsd, isFreeProduct } from "@/lib/digitalProducts";
+import { formatProductPrice, isFreeProduct } from "@/lib/digitalProducts";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import NotifyMeLink from "@/components/catalog/NotifyMeLink";
 import { productCheckoutHref } from "@/lib/checkoutLinks";
 
@@ -17,6 +18,8 @@ import { productCheckoutHref } from "@/lib/checkoutLinks";
 const ACTION = "w-full sm:w-auto justify-center min-h-[44px]";
 
 export default function DigitalProductActions({ product }) {
+  const currency = useVisitorCurrency();
+  const priceLabel = formatProductPrice(product, currency);
   const free = isFreeProduct(product);
   const onSale = product?.status === "on_sale";
   const buildPending = product?.status === "build_pending";
@@ -55,7 +58,7 @@ export default function DigitalProductActions({ product }) {
               data-testid="buy-button"
               className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
             >
-              Buy – {formatUsd(product.price_usd)}
+              Buy – {priceLabel}
             </a>
           ) : (
             <Link
@@ -63,7 +66,7 @@ export default function DigitalProductActions({ product }) {
               data-testid="buy-button"
               className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
             >
-              Buy – {formatUsd(product.price_usd)}
+              Buy – {priceLabel}
             </Link>
           ))}
 

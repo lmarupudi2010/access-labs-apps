@@ -4,7 +4,8 @@ import { Download, FileText, Pencil, Star } from "lucide-react";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
-import { formatUsd } from "@/lib/digitalProducts";
+import { formatProductPrice } from "@/lib/digitalProducts";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { StarDisplay } from "@/components/reviews/StarRating";
 import { isFillable } from "@/lib/printableFill";
 
@@ -17,8 +18,9 @@ import { isFillable } from "@/lib/printableFill";
 // A review average is shown only when approved reviews back it — no invented
 // rating or review counters.
 export default function ShopCard({ product, rating }) {
+  const currency = useVisitorCurrency();
   const image = String(product.imageUrl || "").trim();
-  const priceLabel = formatUsd(product.price_usd);
+  const priceLabel = formatProductPrice(product, currency);
   const category = String(product.category || "").trim();
   const isFree = product.isFree === true;
 

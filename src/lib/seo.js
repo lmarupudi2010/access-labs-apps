@@ -1,3 +1,5 @@
+import { paperPrice } from "@/lib/bookPricing";
+
 // Per-page titles, descriptions, Open Graph tags and schema.org JSON-LD.
 // index.html is served as-is, so these are applied to the document head at
 // runtime — one place that both the book/series/printable/guide pages use.
@@ -118,7 +120,8 @@ export function applySeo({ title, description, image, path, type = "website", js
 }
 
 // schema.org Book — author, audience age range, and the Amazon offer when the
-// book carries one. Values come from the stored record only.
+// book carries one. Values come from the stored record only; the paperback price
+// is the book's own price_paper_usd, or the standard price when it is empty.
 export function bookJsonLd(book) {
   const offer = book.amazon_url
     ? {
@@ -126,6 +129,7 @@ export function bookJsonLd(book) {
         url: book.amazon_url,
         availability: "https://schema.org/InStock",
         priceCurrency: "USD",
+        price: paperPrice(book).usd.toFixed(2),
         category: "print",
       }
     : undefined;

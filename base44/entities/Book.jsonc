@@ -70,6 +70,22 @@
       "type": "boolean",
       "default": false
     },
+    "price_digital_usd": {
+      "type": "number",
+      "description": "Price of the digital edition (eBook + Read-Along) in US dollars. Leave empty to use the standard $6.99."
+    },
+    "price_digital_inr": {
+      "type": "number",
+      "description": "Price of the digital edition in Indian rupees, shown to visitors in India. Leave empty to use the standard 149."
+    },
+    "price_paper_usd": {
+      "type": "number",
+      "description": "Price of the paperback in US dollars. Leave empty to use the standard $9.99."
+    },
+    "price_paper_inr": {
+      "type": "number",
+      "description": "Price of the paperback in Indian rupees, shown to visitors in India. Leave empty to use the standard 399."
+    },
     "coverImageUrl": {
       "type": "string"
     },

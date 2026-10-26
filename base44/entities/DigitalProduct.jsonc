@@ -19,11 +19,16 @@
     },
     "price": {
       "type": "number",
-      "default": 0
+      "default": 0,
+      "description": "Retired price field. The app reads price_usd (and price_inr for visitors in India) instead, and nothing reads this one any more; it is kept only so existing values are not lost."
     },
     "price_usd": {
       "type": "number",
-      "description": "The product's price in US dollars \u2014 the only price shown on the card and the amount the checkout charges. Leave empty for a free product."
+      "description": "The product's price in US dollars \u2014 the single USD price the app shows and the amount the checkout charges. Leave empty for a free product."
+    },
+    "price_inr": {
+      "type": "number",
+      "description": "Optional price in Indian rupees, shown to visitors in India. Leave empty to show the USD price instead."
     },
     "compare_at_usd": {
       "type": "number",

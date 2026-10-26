@@ -54,18 +54,12 @@
       "description": "Oldest recommended age"
     },
     "imageUrl": {
-      "type": "string"
-    },
-    "preview_image": {
       "type": "string",
-      "description": "Preview image shown on cards and the weekly free printable block"
+      "description": "The printable's image, shown on its cards and in the weekly free printable block. The only image field the app reads."
     },
     "downloadUrl": {
-      "type": "string"
-    },
-    "pdf_file": {
       "type": "string",
-      "description": "Uploaded PDF file URL for the printable"
+      "description": "The printable's PDF file URL. The only file field the app reads."
     },
     "diet_name": {
       "type": "string",

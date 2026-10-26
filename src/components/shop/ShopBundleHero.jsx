@@ -2,13 +2,15 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, ShieldCheck, Apple, Layers, ArrowRight } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
-import { formatUsd } from "@/lib/digitalProducts";
+import { formatProductPrice } from "@/lib/digitalProducts";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 
 // Four-pillar hero for the Shop page: merchandise the unique advantage that
 // stories, safety, nutrition, and printables all live in one place — no
 // competitor spans them. Leads with live content counts and a bundle CTA when
 // a Bundle DigitalProduct with a buy_url exists, otherwise links to each pillar.
 export default function ShopBundleHero({ stats, bundle }) {
+  const currency = useVisitorCurrency();
   const pillars = [
     { Icon: BookOpen, label: "Original books", value: stats?.books != null ? `${stats.books}+` : null, to: "/Catalog/Books" },
     { Icon: ShieldCheck, label: "Safety printables", value: stats?.safety != null ? `${stats.safety}+` : null, to: "/safety-printables" },
@@ -16,7 +18,7 @@ export default function ShopBundleHero({ stats, bundle }) {
     { Icon: Layers, label: "Free printables", value: stats?.printables != null ? `${stats.printables}+` : null, to: "/Catalog/Printables" },
   ];
   const buy = String(bundle?.buy_url || "").trim();
-  const priceLabel = formatUsd(bundle?.price_usd);
+  const priceLabel = formatProductPrice(bundle, currency);
 
   return (
     <section className="rounded-3xl bg-gradient-to-br from-primary/10 via-card to-accent/10 border border-border p-6 md:p-10 soft-shadow">

@@ -11,6 +11,18 @@ export function formatUsd(value) {
   return Number.isFinite(n) ? `$${n.toFixed(2)}` : "";
 }
 
+// The price label in the visitor's own currency: the record's stored rupee price when
+// one is set for a visitor in India, its USD price otherwise. A USD amount is never
+// shown with a rupee sign, and no amount is ever converted.
+export function formatProductPrice(product, currency = "USD") {
+  const inr = product?.price_inr;
+  if (currency === "INR" && inr != null && Number.isFinite(Number(inr))) {
+    return `₹${Math.round(Number(inr)).toLocaleString("en-IN")}`;
+  }
+  const usd = product?.price_usd;
+  return usd == null ? "" : formatUsd(usd);
+}
+
 // What a buyer saves against the comparison price, or null when there is none.
 export function savings(product) {
   const price = Number(product?.price_usd);

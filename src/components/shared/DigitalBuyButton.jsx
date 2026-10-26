@@ -7,6 +7,8 @@ import { useToast } from "@/components/ui/use-toast";
 import { useMyPurchases } from "@/hooks/useMyPurchases";
 import { fetchDigitalDownload } from "@/lib/digitalCheckout";
 import { productCheckoutHref } from "@/lib/checkoutLinks";
+import { formatProductPrice } from "@/lib/digitalProducts";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 
 // The paid-product control, used by the Shop grid and the paid product cards: one place decides
 // every state a paid product can be in.
@@ -15,12 +17,14 @@ import { productCheckoutHref } from "@/lib/checkoutLinks";
 //   on_sale                     → Buy, through the app's own /Checkout
 //   coming_soon / build_pending → the matching label, with no buy button
 // A record that still carries an external buy_url keeps working as an optional override.
-// The price shown is the record's own price_usd — the same figure the server charges.
+// The price shown is the record's own price_usd — the figure the server charges — or the
+// record's rupee price for a visitor in India who has one.
 export default function DigitalBuyButton({ product, className = "" }) {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const { rows, owned, pending, refresh } = useMyPurchases();
+  const currency = useVisitorCurrency();
   const [busy, setBusy] = useState(false);
   const watching = useRef(false);
 
@@ -28,12 +32,7 @@ export default function DigitalBuyButton({ product, className = "" }) {
     rows === null ? "checking" : owned(product.id) ? "owned" : pending(product.id) ? "pending" : "buy";
   const external = String(product.buy_url || "").trim();
   const status = String(product.status || "");
-  const usdPrice = Number(product.price_usd);
-  const legacyPrice = Number(product.price);
-  const price =
-    (Number.isFinite(usdPrice) && usdPrice > 0 ? `$${usdPrice.toFixed(2)}` : "") ||
-    (Number.isFinite(legacyPrice) && legacyPrice > 0 ? `$${legacyPrice.toFixed(2)}` : "") ||
-    "";
+  const price = formatProductPrice(product, currency);
 
   // The webhook that marks a purchase paid usually lands within seconds of the buyer's return.
   useEffect(() => {

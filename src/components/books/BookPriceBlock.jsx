@@ -3,7 +3,9 @@ import { isBookFree, digitalPrice, paperPrice, formatMoney } from "@/lib/bookPri
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 
 // Shows a book's two formats in the one currency the visitor uses (₹ in India,
-// $ everywhere else):
+// $ everywhere else). Each figure comes from the book's own record — its digital and
+// paperback USD/INR price fields — and falls back to the standard price when a field
+// is empty:
 //   Digital    $6.99
 //   Paperback  $9.99
 // `compact` is the two-line card variant; the default is the larger detail-page

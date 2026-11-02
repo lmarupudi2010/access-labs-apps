@@ -132,6 +132,8 @@ const AuthenticatedApp = () => {
       <Route path="/books/:slug" element={<BookPage />} />
       <Route path="/series" element={<SeriesList />} />
       <Route path="/series/:slug" element={<SeriesPage />} />
+      {/* Short printed URL for the Amazing Me series — one implementation, the series page. */}
+      <Route path="/amazing-me" element={<Navigate to="/series/amazing-me" replace />} />
       <Route path="/guides" element={<GuidesList />} />
       <Route path="/guides/:slug" element={<GuidePage />} />
       <Route path="/safety" element={<SafetyCorner />} />

@@ -10,6 +10,7 @@ import { hasText } from "@/lib/homeUtils";
 import { isFreeProduct, productMeta } from "@/lib/digitalProducts";
 import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
 import DigitalProductActions from "@/components/catalog/DigitalProductActions";
+import BundleColoringBooks from "@/components/catalog/BundleColoringBooks";
 import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { applySeo, productJsonLd } from "@/lib/seo";
@@ -64,6 +65,12 @@ export default function DigitalProductDetail() {
   const previews = (product?.preview_images || []).slice(0, 4);
   const highlights = product?.highlights || [];
   const meta = productMeta(product || {});
+  // The complete collection is the series bundle that unlocks every volume —
+  // it is the one that carries the coloring books too.
+  const isCompleteCollection =
+    product?.category === "Book Collection" &&
+    !!product?.series_slug &&
+    (product?.unlock_volumes || []).length === 0;
 
   return (
     <PageShell setting={setting}>
@@ -167,6 +174,8 @@ export default function DigitalProductDetail() {
                 </ul>
               </section>
             )}
+
+            {isCompleteCollection && <BundleColoringBooks />}
 
             <YouMayAlsoLike currentId={product.id} />
 

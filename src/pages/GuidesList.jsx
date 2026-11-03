@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import GuideCard from "@/components/guides/GuideCard";
+import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import { applySeo } from "@/lib/seo";
 
 // Parent & teacher guides — article list at /guides.
@@ -75,6 +76,9 @@ export default function GuidesList() {
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-card border border-border text-foreground/80">
               <FileText className="w-3.5 h-3.5 text-accent-foreground" /> Paired with printables
             </span>
+          </div>
+          <div className="mt-5">
+            <ColoringBooksButton />
           </div>
         </header>
 

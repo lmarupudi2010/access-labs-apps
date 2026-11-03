@@ -7,6 +7,7 @@ import CatalogLayout from "@/components/catalog/CatalogLayout";
 import { BookCard } from "@/components/catalog/CatalogCards";
 import AuthorSection from "@/components/home/AuthorSection";
 import AiBookRecommendations from "@/components/catalog/AiBookRecommendations";
+import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 
 export default function BooksCatalog() {
   React.useEffect(() => {
@@ -36,7 +37,12 @@ export default function BooksCatalog() {
         searchFields={(b) => [b.title, b.themes, b.ageRange, b.readingLevel]}
         renderCard={(b) => <BookCard book={b} />}
         topSlot={({ selectedValues, filtered }) => (
-          <AiBookRecommendations selectedValues={selectedValues} books={filtered} />
+          <>
+            <div className="mb-6">
+              <ColoringBooksButton />
+            </div>
+            <AiBookRecommendations selectedValues={selectedValues} books={filtered} />
+          </>
         )}
       />
       <AuthorSection setting={setting} />

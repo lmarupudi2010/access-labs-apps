@@ -8,6 +8,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookTile from "@/components/books/BookTile";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
+import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import { filterBooks } from "@/lib/bookFilters";
 
 const PAGE_SIZE = 24;
@@ -152,6 +153,9 @@ export default function BooksLibrary() {
         <p className="mt-1 text-sm text-muted-foreground">
           {loading ? "Loading…" : `${filtered.length} ${filtered.length === 1 ? "book" : "books"}`}
         </p>
+        <div className="mt-5">
+          <ColoringBooksButton />
+        </div>
 
         <div className="mt-8 grid lg:grid-cols-[260px_1fr] gap-8">
           <aside className="hidden lg:block">

@@ -37,16 +37,29 @@ export default function Shop() {
   const [stats, setStats] = useState(null);
 
   // Load every published product, in the order the catalogue sets (sortOrder).
+  // The list is paged by the server, so keep asking for the next page until the
+  // whole catalogue is in — otherwise products past the first page never show.
   useEffect(() => {
     let cancelled = false;
-    base44.entities.DigitalProduct
-      .filter({ isPublished: true }, { sort: "sortOrder", limit: 50 })
-      .then((page) => {
-        if (cancelled) return;
-        setProducts(page.items || []);
-      })
-      .catch(() => {})
-      .finally(() => { if (!cancelled) setLoadingProducts(false); });
+    (async () => {
+      try {
+        const items = [];
+        let cursor = null;
+        do {
+          const page = await base44.entities.DigitalProduct.filter(
+            { isPublished: true },
+            { sort: "sortOrder", limit: 50, ...(cursor ? { cursor } : {}) }
+          );
+          items.push(...(page.items || []));
+          cursor = page.next_cursor || null;
+        } while (cursor && !cancelled);
+        if (!cancelled) setProducts(items);
+      } catch {
+        // leave the list as it is
+      } finally {
+        if (!cancelled) setLoadingProducts(false);
+      }
+    })();
     return () => { cancelled = true; };
   }, []);
 
@@ -85,9 +98,16 @@ export default function Shop() {
     [products]
   );
 
+  // The bundle shown in the hero block above is not repeated in the grid — one
+  // product, one card. Everything else renders once, keyed by its record id.
+  const gridProducts = useMemo(
+    () => products.filter((p) => !bundle || p.id !== bundle.id),
+    [products, bundle]
+  );
+
   if (loading) return <PageLoader />;
 
-  const empty = !loadingProducts && products.length === 0;
+  const empty = !loadingProducts && gridProducts.length === 0;
 
   return (
     <PageShell setting={setting}>
@@ -124,7 +144,7 @@ export default function Shop() {
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {products.map((p) => (
+            {gridProducts.map((p) => (
               <ShopCard key={p.id} product={p} rating={ratings[p.id]} />
             ))}
           </div>

@@ -21,6 +21,10 @@
       "type": "number",
       "description": "Position of this book within its series. Used to sort books inside a series."
     },
+    "volume": {
+      "type": "number",
+      "description": "Volume of the series this book belongs to (1-based). The series page groups its books by volume, 15 single-story books per volume."
+    },
     "description": {
       "type": "string"
     },

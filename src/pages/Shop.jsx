@@ -48,7 +48,7 @@ export default function Shop() {
         do {
           const page = await base44.entities.DigitalProduct.filter(
             { isPublished: true },
-            { sort: "sortOrder", limit: 50, ...(cursor ? { cursor } : {}) }
+            { sort: "sortOrder", limit: 200, ...(cursor ? { cursor } : {}) }
           );
           items.push(...(page.items || []));
           cursor = page.next_cursor || null;

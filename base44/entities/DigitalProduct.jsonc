@@ -35,6 +35,10 @@
       "type": "number",
       "description": "Optional 'was' price in US dollars, shown struck through beside price_usd on bundles and sale items. Leave empty when there is no comparison price."
     },
+    "compare_at_inr": {
+      "type": "number",
+      "description": "Optional 'was' price in Indian rupees, shown struck through beside price_inr for visitors in India \u2014 the rupee figure must be the real comparison (e.g. the sum of the individual volumes). Leave empty when there is no rupee comparison price; nothing is converted from the dollar one."
+    },
     "currency": {
       "type": "string",
       "default": "USD"

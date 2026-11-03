@@ -11,24 +11,44 @@ export function formatUsd(value) {
   return Number.isFinite(n) ? `$${n.toFixed(2)}` : "";
 }
 
+// One amount in the currency it belongs to: ₹ whole rupees, $ two decimals.
+export function formatMoney(value, currency = "USD") {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "";
+  return currency === "INR" ? `₹${Math.round(n).toLocaleString("en-IN")}` : `$${n.toFixed(2)}`;
+}
+
 // The price label in the visitor's own currency: the record's stored rupee price when
 // one is set for a visitor in India, its USD price otherwise. A USD amount is never
 // shown with a rupee sign, and no amount is ever converted.
 export function formatProductPrice(product, currency = "USD") {
   const inr = product?.price_inr;
   if (currency === "INR" && inr != null && Number.isFinite(Number(inr))) {
-    return `₹${Math.round(Number(inr)).toLocaleString("en-IN")}`;
+    return formatMoney(inr, "INR");
   }
   const usd = product?.price_usd;
   return usd == null ? "" : formatUsd(usd);
 }
 
-// What a buyer saves against the comparison price, or null when there is none.
-export function savings(product) {
-  const price = Number(product?.price_usd);
-  const compare = Number(product?.compare_at_usd);
-  if (!Number.isFinite(price) || !Number.isFinite(compare) || compare <= price) return null;
-  return Number((compare - price).toFixed(2));
+// The struck-through "was" price, always in the SAME currency as the price beside it.
+// A rupee-saving only exists when the record carries its own rupee comparison price,
+// so an Indian visitor never sees a dollar amount next to a rupee price.
+export function formatComparePrice(product, currency = "USD") {
+  const inr = currency === "INR";
+  const price = Number(inr ? product?.price_inr : product?.price_usd);
+  const compare = Number(inr ? product?.compare_at_inr : product?.compare_at_usd);
+  if (!Number.isFinite(price) || !Number.isFinite(compare) || compare <= price) return "";
+  return formatMoney(compare, inr ? "INR" : "USD");
+}
+
+// What a buyer saves against the comparison price, formatted in the shown currency,
+// or "" when there is none.
+export function savingsLabel(product, currency = "USD") {
+  const inr = currency === "INR";
+  const price = Number(inr ? product?.price_inr : product?.price_usd);
+  const compare = Number(inr ? product?.compare_at_inr : product?.compare_at_usd);
+  if (!Number.isFinite(price) || !Number.isFinite(compare) || compare <= price) return "";
+  return formatMoney(compare - price, inr ? "INR" : "USD");
 }
 
 // ["Ages 5-8", "62 pages", "PDF eBook + Read for Me (HTML)"]

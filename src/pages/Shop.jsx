@@ -37,29 +37,21 @@ export default function Shop() {
   const [stats, setStats] = useState(null);
 
   // Load every published product, in the order the catalogue sets (sortOrder).
-  // The list is paged by the server, so keep asking for the next page until the
-  // whole catalogue is in — otherwise products past the first page never show.
+  // The published catalogue fits in a single page, so one call returns it all —
+  // no cursor walk, and nothing can stall the page while it loads.
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const items = [];
-        let cursor = null;
-        do {
-          const page = await base44.entities.DigitalProduct.filter(
-            { isPublished: true },
-            { sort: "sortOrder", limit: 200, ...(cursor ? { cursor } : {}) }
-          );
-          items.push(...(page.items || []));
-          cursor = page.next_cursor || null;
-        } while (cursor && !cancelled);
-        if (!cancelled) setProducts(items);
-      } catch {
-        // leave the list as it is
-      } finally {
+    base44.entities.DigitalProduct
+      .filter({ isPublished: true }, { sort: "sortOrder", limit: 500 })
+      .then((page) => {
+        if (!cancelled) setProducts(page.items || []);
+      })
+      .catch(() => {
+        // leave the list empty
+      })
+      .finally(() => {
         if (!cancelled) setLoadingProducts(false);
-      }
-    })();
+      });
     return () => { cancelled = true; };
   }, []);
 

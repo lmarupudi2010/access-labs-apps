@@ -69,7 +69,7 @@ export default function Author() {
                 <div className="grid grid-cols-2 gap-4 w-full mt-8">
                   <div className="rounded-2xl bg-primary-foreground/10 p-4">
                     <div className="text-2xl font-extrabold">
-                      {booksCount != null ? `${booksCount}+` : hasText(s.authorBooksCount) ? s.authorBooksCount : <span className="opacity-50">—</span>}
+                      {booksCount != null ? `${booksCount}+` : <span className="opacity-50">—</span>}
                     </div>
                     <div className="text-sm text-primary-foreground/70 mt-0.5">Books Published</div>
                   </div>

@@ -20,7 +20,6 @@ const GROUPS = [
       { name: "authorSectionTitle", label: "Author Section Title", type: "text" },
       { name: "authorName", label: "Author Name", type: "text" },
       { name: "authorRole", label: "Author Role", type: "text" },
-      { name: "authorBooksCount", label: "Books Count", type: "text" },
       { name: "authorAgeRange", label: "Age Range", type: "text" },
       { name: "authorBio", label: "Author Bio", type: "textarea" },
       { name: "authorFeatures", label: "Author Features", type: "textarea", helper: "One per line, format: Title: description" },

@@ -16,6 +16,7 @@
 
 import { createClientFromRequest } from "npm:@base44/sdk";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
+import { resolveBundleBooks } from "../../shared/bundleUnlocks.ts";
 
 const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
 
@@ -192,6 +193,13 @@ Deno.serve(async (req: Request) => {
                 err: String((err as Error)?.message || err),
               });
             }
+          }
+          // A book collection sells READER ACCESS instead of a file: it is sellable when
+          // it actually unlocks at least one published story, so a bundle that points at
+          // an empty volume can never be charged for.
+          if (!deliverable && record.series_slug) {
+            const unlocked = await resolveBundleBooks(base44.asServiceRole, record).catch(() => []);
+            deliverable = unlocked.length > 0;
           }
           if (!deliverable) {
             return new Response(

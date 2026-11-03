@@ -13,7 +13,8 @@
       "enum": [
         "eBook",
         "Printable",
-        "Bundle"
+        "Bundle",
+        "Book Collection"
       ],
       "description": "Catalog category for the Shop page: eBook, Printable, or Bundle."
     },
@@ -111,6 +112,17 @@
           ]
         }
       }
+    },
+    "series_slug": {
+      "type": "string",
+      "description": "For a book collection bundle: the slug of the series whose stories this purchase unlocks in the reader. A bundle with this set needs no download file \u2014 the buyer gets the stories. Leave empty for a file product."
+    },
+    "unlock_volumes": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "Which volumes of that series the bundle unlocks, e.g. [1]. Leave empty to unlock every volume in the series (the complete collection)."
     },
     "sortOrder": {
       "type": "number",

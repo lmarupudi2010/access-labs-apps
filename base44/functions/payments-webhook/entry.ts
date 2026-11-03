@@ -12,6 +12,7 @@
 
 import { createClientFromRequest } from "npm:@base44/sdk";
 import { importSPKI, jwtVerify } from "npm:jose@5.9.6";
+import { grantBundleEntitlements } from "../../shared/bundleUnlocks.ts";
 
 // Wix event types (verbatim from Wix docs).
 const ORDER_APPROVED = "wix.ecom.v1.order_approved";
@@ -196,6 +197,20 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
       purchaseId: purchase.id,
       productId: parsedKey,
     });
+    // A book collection has no file: paying unlocks its stories in the reader, so the
+    // grant here is one active BookEntitlement per story. Throws on failure, which makes
+    // the handler answer 500 and Wix retry — the grant itself is idempotent per purchase.
+    if (targetUserId && !parsedKey.startsWith("book:") && !parsedKey.startsWith("plan:")) {
+      const product = await db.entities.DigitalProduct.get(parsedKey).catch(() => null);
+      if (product && product.series_slug) {
+        const granted = await grantBundleEntitlements(db, product, purchase, targetUserId);
+        console.log("payments-webhook: bundle unlocked stories", {
+          purchaseId: purchase.id,
+          productId: parsedKey,
+          granted,
+        });
+      }
+    }
   }
 
   if (isSubscription && targetUserId) {

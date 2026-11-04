@@ -15,7 +15,7 @@ export default function BookCover({ src, alt, className = "", imgClassName = "",
         <Image
           src={cover}
           alt={alt}
-          className={`w-full h-full ${zoom ? "transition-transform duration-500 group-hover:scale-[1.04]" : ""} ${imgClassName}`}
+          className={`w-full h-full object-contain object-center ${zoom ? "transition-transform duration-500 group-hover:scale-[1.04]" : ""} ${imgClassName}`}
           fittingType="fit"
           quality={95}
           loading="lazy"

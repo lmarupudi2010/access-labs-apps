@@ -111,7 +111,7 @@ export default function ReadAlongLibrary() {
     const q = searchQuery.trim().toLowerCase();
     const band = ageBands.find((b) => b.key === activeBand);
     return books.filter((b) => {
-      if (activeBand === "free" && !(b.isFree || b.price === 0)) return false;
+      if (activeBand === "free" && b.isFree !== true) return false;
       if (band && !ageMatches(b.ageRange, band.range)) return false;
       if (activeTopic && !matchesTopic(b, activeTopic)) return false;
       if (activeCategory && b.category !== activeCategory) return false;

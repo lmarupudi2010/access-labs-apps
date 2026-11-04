@@ -18,7 +18,7 @@ export default function ReadAlongLibraryCard({ book }) {
 
   useEffect(() => {
     if (!book) return;
-    if (book.isFree || book.price === 0) {
+    if (book.isFree === true) {
       setState("accessible");
       return;
     }
@@ -42,14 +42,14 @@ export default function ReadAlongLibraryCard({ book }) {
   return (
     <article className="group relative rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <Link to={linkTo} className="block">
-        <div className="relative aspect-[2/3] bg-muted overflow-hidden">
+        <div className="relative aspect-[3/4] bg-muted overflow-hidden">
           <BookCover
             src={book.coverImageUrl}
             alt={`Cover of ${book.title} by Namu Marupudi`}
             zoom
           />
           {/* Free badge */}
-          {(book.isFree || book.price === 0) && (
+          {book.isFree === true && (
             <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-accent text-accent-foreground text-xs font-bold shadow">
               Free
             </span>

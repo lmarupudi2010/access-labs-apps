@@ -35,17 +35,12 @@ export default function BookTile({ book }) {
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <Link to={bookPath(book)} className="block">
-        <div className="relative aspect-[2/3] bg-muted overflow-hidden">
+        <div className="relative aspect-[3/4] bg-muted overflow-hidden">
           <BookCover
             src={book.coverImageUrl}
             alt={`Cover of ${book.title} by Namu Marupudi`}
             zoom
           />
-          {free && (
-            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-primary backdrop-blur">
-              Free to read
-            </span>
-          )}
           {book.readAlongEnabled && (
             <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/90 text-primary-foreground backdrop-blur">
               <Headphones className="w-3 h-3" /> Read-along

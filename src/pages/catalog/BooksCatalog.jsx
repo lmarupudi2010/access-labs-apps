@@ -32,7 +32,7 @@ export default function BooksCatalog() {
           { key: "theme", label: "Theme", accessor: (b) => b.themes, splitOn: "," },
         ]}
         priceAccessor={(b) => b.price}
-        freeAccessor={(b) => !!b.isFree || b.price === 0}
+        freeAccessor={(b) => b.isFree === true}
         nameAccessor={(b) => b.title}
         searchFields={(b) => [b.title, b.themes, b.ageRange, b.readingLevel]}
         renderCard={(b) => <BookCard book={b} />}

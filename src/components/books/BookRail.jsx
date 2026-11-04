@@ -26,7 +26,7 @@ export default function BookRail({ title, books, viewAllTo, viewAllLabel = "View
       <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
         {books.slice(0, 4).map((book) => (
           <Link key={book.id} to={bookPath(book)} className="group">
-            <div className="aspect-[2/3] rounded-xl overflow-hidden bg-muted border border-border">
+            <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted border border-border">
               <BookCover
                 src={book.coverImageUrl}
                 alt={`Cover of ${book.title} by Namu Marupudi`}

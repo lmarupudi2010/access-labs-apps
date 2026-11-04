@@ -110,7 +110,7 @@ export default function BookDetail() {
         ) : (
           <div className="max-w-4xl mx-auto">
             <div className="grid md:grid-cols-[280px_1fr] gap-8">
-              <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[2/3]">
+              <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[3/4]">
                 <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} />
               </div>
               <div>

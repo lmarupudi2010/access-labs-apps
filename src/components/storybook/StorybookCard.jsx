@@ -19,7 +19,7 @@ export default function StorybookCard({ book, progress }) {
       to={`/Storybooks/${book.id}`}
       className="group block rounded-2xl bg-card border border-border overflow-hidden soft-shadow hover:soft-shadow-lg transition-shadow"
     >
-      <div className="aspect-[2/3] bg-muted overflow-hidden">
+      <div className="aspect-[3/4] bg-muted overflow-hidden">
         <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title}`} zoom />
       </div>
       <div className="p-4">

@@ -15,6 +15,8 @@ import BookReadsCounter from "@/components/books/BookReadsCounter";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
+import ColoringBookActions from "@/components/books/ColoringBookActions";
+import { isColoringBook } from "@/lib/coloringBooks";
 import BookFinishButton from "@/components/progress/BookFinishButton";
 import ContinueReading from "@/components/reader/ContinueReading";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
@@ -31,6 +33,8 @@ export default function BookDetail() {
   const [book, setBook] = useState(null);
   const [status, setStatus] = useState("loading");
   const { pending: checkoutPending } = useCheckoutReturn();
+  // Coloring books are printables — no read-along, no narration, no reading session.
+  const coloring = isColoringBook(book);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,26 +139,37 @@ export default function BookDetail() {
                   {hasText(book.ageRange) && <span>Ages: {book.ageRange}</span>}
                   {hasText(book.readingLevel) && <span>Reading Level: {book.readingLevel}</span>}
                 </div>
-                <div className="mt-6 flex flex-wrap items-center gap-4">
-                  <BookPriceBlock book={book} />
-                  <ReadAlongAccess book={book} pending={checkoutPending} />
-                  <PaperbackButton
-                    book={book}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
-                  />
-                </div>
-                <div className="mt-4">
-                  <BookFinishButton bookId={book.id} bookTitle={book.title} />
-                </div>
-                <div className="mt-4">
-                  <ContinueReading bookId={book.id} />
-                </div>
-                <OfflineBookButton book={book} />
-                <div className="mt-3">
-                  <Link to={`/ReadingSchedule?bookId=${book.id}`} className="inline-flex items-center gap-1.5 text-primary font-semibold hover:underline">
-                    <CalendarPlus className="w-4 h-4" /> Schedule a reading session
-                  </Link>
-                </div>
+                {coloring ? (
+                  <div className="mt-6">
+                    <ColoringBookActions book={book} />
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      A printable coloring book — download the PDF or print it, then color the pages in.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mt-6 flex flex-wrap items-center gap-4">
+                      <BookPriceBlock book={book} />
+                      <ReadAlongAccess book={book} pending={checkoutPending} />
+                      <PaperbackButton
+                        book={book}
+                        className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
+                      />
+                    </div>
+                    <div className="mt-4">
+                      <BookFinishButton bookId={book.id} bookTitle={book.title} />
+                    </div>
+                    <div className="mt-4">
+                      <ContinueReading bookId={book.id} />
+                    </div>
+                    <OfflineBookButton book={book} />
+                    <div className="mt-3">
+                      <Link to={`/ReadingSchedule?bookId=${book.id}`} className="inline-flex items-center gap-1.5 text-primary font-semibold hover:underline">
+                        <CalendarPlus className="w-4 h-4" /> Schedule a reading session
+                      </Link>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 

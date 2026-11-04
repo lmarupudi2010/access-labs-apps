@@ -6,6 +6,7 @@ import { saveProgress } from "@/lib/readerProgress";
 import { awardCompletionBadge } from "@/lib/badges";
 import { logBookReadEvent } from "@/lib/bookReadEvents";
 import { flatSentences } from "@/lib/readerPages";
+import { isColoringBook } from "@/lib/coloringBooks";
 import useReaderPages from "@/hooks/reader/useReaderPages";
 import useReaderPreferences from "@/hooks/reader/useReaderPreferences";
 import useReaderHighlighting from "@/hooks/reader/useReaderHighlighting";
@@ -395,7 +396,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const progressPct = Math.round(((pagesApi.pageIndex + 1) / totalPages) * 100);
   const hasWordTimings = timings.timingsReady || !!(page?.wordTimings && page.wordTimings.length);
   const outgoingPage = flip ? pagesApi.pages[flip.from] : null;
-  const showNarrationControls = mode === "readToMe" || narration.isPlaying || narration.isPaused;
+  // A coloring book has no text to read aloud, so it never offers narration.
+  const silent = isColoringBook(book);
+  const showNarrationControls =
+    !silent && (mode === "readToMe" || narration.isPlaying || narration.isPaused);
   const pdfMedia = pdfSignedUrl
     ? <ReaderPdfPane canvasRef={pdf.canvasRef} loading={pdf.pdfLoading} error={pdf.pdfError} />
     : null;

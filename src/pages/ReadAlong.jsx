@@ -11,6 +11,8 @@ import PageLoader from "@/components/layout/PageLoader";
 import PageReader from "@/components/reader/PageReader";
 import useClubMembership from "@/hooks/useClubMembership";
 import AccessCodeForm from "@/components/reader/AccessCodeForm";
+import ColoringBookPreview from "@/components/books/ColoringBookPreview";
+import { isColoringBook } from "@/lib/coloringBooks";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -79,6 +81,12 @@ export default function ReadAlong() {
           return;
         }
         setBook(data.book);
+        // A coloring book is a printable with nothing to narrate: show the silent
+        // page-flip preview with Download PDF / Print instead of the reader.
+        if (isColoringBook(data.book)) {
+          setStatus("preview");
+          return;
+        }
         if (!data.hasAccess) {
           setLockReason(data.reason || "no_access");
           setStatus("locked");
@@ -177,6 +185,14 @@ export default function ReadAlong() {
             <ArrowLeft className="w-4 h-4" /> Back to books
           </Link>
         </div>
+      </PageShell>
+    );
+  }
+
+  if (status === "preview") {
+    return (
+      <PageShell setting={setting}>
+        <ColoringBookPreview book={book} />
       </PageShell>
     );
   }

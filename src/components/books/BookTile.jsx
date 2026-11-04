@@ -4,6 +4,8 @@ import { BookOpen, Clock, Headphones } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, bookPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
+import ColoringBookActions from "@/components/books/ColoringBookActions";
+import { isColoringBook } from "@/lib/coloringBooks";
 
 // One book in the library grid. The whole tile links to the book page; the
 // "Read for Me" affordance sits beside it (never nested inside the link).
@@ -73,12 +75,16 @@ export default function BookTile({ book }) {
         )}
 
         <div className="mt-auto pt-4">
-          <Link
-            to={bookPath(book)}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
-          >
-            <Headphones className="w-4 h-4" /> Read for Me
-          </Link>
+          {isColoringBook(book) ? (
+            <ColoringBookActions book={book} compact />
+          ) : (
+            <Link
+              to={bookPath(book)}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
+            >
+              <Headphones className="w-4 h-4" /> Read for Me
+            </Link>
+          )}
         </div>
       </div>
     </article>

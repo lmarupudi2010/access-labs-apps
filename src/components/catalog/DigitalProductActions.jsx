@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Download, Pencil, Wrench } from "lucide-react";
+import { Download, Pencil, Wrench, Printer } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import { isFillable } from "@/lib/printableFill";
 import { formatProductPrice, isFreeProduct } from "@/lib/digitalProducts";
@@ -26,6 +26,33 @@ export default function DigitalProductActions({ product }) {
   const comingSoon = !free && !onSale && !buildPending;
   const hasDownload = hasText(product?.downloadUrl);
   const external = String(product?.buy_url || "").trim();
+  const coloring = String(product?.category || "").trim().toLowerCase() === "coloring book";
+
+  // A coloring book is a printable: download it or print it — there is nothing to read aloud.
+  if (coloring && free && hasDownload) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <a
+          href={product.downloadUrl}
+          download
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
+        >
+          <Download className="w-4 h-4" /> Download PDF
+        </a>
+        <a
+          href={product.downloadUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Opens the PDF ready to print"
+          className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border text-foreground text-sm font-semibold hover:border-primary/40 transition-colors`}
+        >
+          <Printer className="w-4 h-4" /> Print
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-2">

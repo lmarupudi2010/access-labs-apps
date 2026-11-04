@@ -6,6 +6,8 @@ import { Image } from "@/components/ui/image";
 import SectionHeading from "@/components/home/SectionHeading";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, bookPath, readingMinutes } from "@/lib/bookFilters";
+import ColoringBookActions from "@/components/books/ColoringBookActions";
+import { isColoringBook } from "@/lib/coloringBooks";
 
 // Featured stories carousel. Uses the books marked featured; when fewer than a
 // few are marked, it tops up from the published catalogue so the row is never
@@ -85,12 +87,18 @@ export default function FeaturedBooksCarousel() {
                     </span>
                   )}
                 </div>
-                <Link
-                  to={bookPath(book)}
-                  className="mt-auto pt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
-                >
-                  <Headphones className="w-4 h-4" /> Read for Me
-                </Link>
+                {isColoringBook(book) ? (
+                  <div className="mt-auto pt-4">
+                    <ColoringBookActions book={book} compact />
+                  </div>
+                ) : (
+                  <Link
+                    to={bookPath(book)}
+                    className="mt-auto pt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
+                  >
+                    <Headphones className="w-4 h-4" /> Read for Me
+                  </Link>
+                )}
               </div>
             </article>
           ))}

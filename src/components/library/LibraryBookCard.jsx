@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { BookOpen, CheckCircle2, Crown } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import ColoringBookActions from "@/components/books/ColoringBookActions";
+import { isColoringBook } from "@/lib/coloringBooks";
 
 // A compact card for the Library page. Shows cover, title, progress bar,
 // completed badge, and a single primary action supplied by the page.
@@ -60,7 +62,9 @@ export default function LibraryBookCard({
         )}
 
         <div className="mt-4 pt-3 border-t border-border mt-auto">
-          {onAction ? (
+          {isColoringBook(book) ? (
+            <ColoringBookActions book={book} compact />
+          ) : onAction ? (
             <button
               type="button"
               onClick={onAction}

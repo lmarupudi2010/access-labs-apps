@@ -5,6 +5,8 @@ import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, readAlongPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
 import PaperbackButton from "@/components/shared/PaperbackButton";
+import ColoringBookActions from "@/components/books/ColoringBookActions";
+import { isColoringBook } from "@/lib/coloringBooks";
 
 // Book page hero: cover, title, badges, themes, the Read for Me button into the
 // existing /read-along/{id} reader, and the Amazon paperback link (hidden while
@@ -12,6 +14,8 @@ import PaperbackButton from "@/components/shared/PaperbackButton";
 export default function BookHeroPanel({ book }) {
   const tags = themeTags(book);
   const minutes = readingMinutes(book);
+  // Coloring books are printables: no read-along, no narration, just the file.
+  const coloring = isColoringBook(book);
 
   return (
     <div className="grid md:grid-cols-[300px_1fr] gap-8 md:gap-12 items-start">
@@ -72,22 +76,35 @@ export default function BookHeroPanel({ book }) {
           </div>
         )}
 
-        <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Link
-            to={readAlongPath(book)}
-            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
-          >
-            <Headphones className="w-5 h-5" /> Read for Me
-          </Link>
-          <PaperbackButton
-            book={book}
-            withPrice
-            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
-          />
-        </div>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Read for Me opens the full-screen reader with narration; titles with read-along timing also highlight the words as they are read.
-        </p>
+        {coloring ? (
+          <>
+            <div className="mt-7">
+              <ColoringBookActions book={book} />
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">
+              A printable coloring book: download the PDF or send it straight to your printer — then color the pages in.
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link
+                to={readAlongPath(book)}
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
+              >
+                <Headphones className="w-5 h-5" /> Read for Me
+              </Link>
+              <PaperbackButton
+                book={book}
+                withPrice
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
+              />
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Read for Me opens the full-screen reader with narration; titles with read-along timing also highlight the words as they are read.
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

@@ -4,6 +4,8 @@ import { Headphones } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
+import ColoringBookActions from "@/components/books/ColoringBookActions";
+import { isColoringBook } from "@/lib/coloringBooks";
 
 // Compact purchase / owned state for catalog book cards. A locked book is bought through the
 // app's own Base44 Payments checkout, and the purchase unlocks the read-along on the buyer's
@@ -14,7 +16,7 @@ export default function BookCardPurchase({ book }) {
   const [state, setState] = useState("checking"); // checking | accessible | locked
 
   useEffect(() => {
-    if (!book) return;
+    if (!book || isColoringBook(book)) return;
     if (book.isFree) {
       setState("accessible");
       return;
@@ -34,6 +36,11 @@ export default function BookCardPurchase({ book }) {
       cancelled = true;
     };
   }, [book]);
+
+  // A coloring book is a printable: download or print it, never read it aloud.
+  if (isColoringBook(book)) {
+    return <ColoringBookActions book={book} compact />;
+  }
 
   if (state === "checking") {
     return (

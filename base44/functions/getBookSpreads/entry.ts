@@ -21,7 +21,19 @@ export default async function(req: Request): Promise<Response> {
     // Enforce the same entitlement gate as getBookReaderContent: rejects
     // unpublished books and non-entitled callers.
     const access = await checkBookAccess(base44, user, bookId);
-    if (!access.hasAccess) {
+
+    // Coloring books are free printable activity books: their illustrated pages are
+    // the preview itself (no story text to protect), so they are readable without an
+    // entitlement. Every other book still needs the normal entitlement gate.
+    let allowed = access.hasAccess;
+    if (!allowed) {
+      const book = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
+      allowed =
+        !!book &&
+        book.isPublished !== false &&
+        String(book.category || "").trim().toLowerCase() === "coloring book";
+    }
+    if (!allowed) {
       return Response.json({ error: "access denied" }, { status: 403 });
     }
 

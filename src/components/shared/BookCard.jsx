@@ -6,6 +6,7 @@ import { hasText } from "@/lib/homeUtils";
 import ReadAlongButton from "@/components/shared/ReadAlongButton";
 import BookCardPurchase from "@/components/shared/BookCardPurchase";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
+import { isColoringBook } from "@/lib/coloringBooks";
 
 export default function BookCard({ book }) {
   return (
@@ -37,9 +38,11 @@ export default function BookCard({ book }) {
           <BookPriceBlock book={book} compact />
           <BookCardPurchase book={book} />
         </div>
-        <div className="mt-3">
-          <ReadAlongButton bookId={book.id} compact />
-        </div>
+        {!isColoringBook(book) && (
+          <div className="mt-3">
+            <ReadAlongButton bookId={book.id} compact />
+          </div>
+        )}
       </div>
     </article>
   );

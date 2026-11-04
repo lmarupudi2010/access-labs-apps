@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Download, FileText, Pencil, Star } from "lucide-react";
+import { Download, FileText, Pencil, Printer, Star } from "lucide-react";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
@@ -23,6 +23,8 @@ export default function ShopCard({ product, rating }) {
   const priceLabel = formatProductPrice(product, currency);
   const category = String(product.category || "").trim();
   const isFree = product.isFree === true;
+  // A coloring book is a printable: the card offers the file itself, never a read-along.
+  const coloring = category.toLowerCase() === "coloring book";
 
   return (
     <div className="group relative rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full">
@@ -84,14 +86,28 @@ export default function ShopCard({ product, rating }) {
           {isFree ? (
             <>
               {hasText(product.downloadUrl) ? (
-                <a
-                  href={product.downloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 transition-colors"
-                >
-                  <Download className="w-4 h-4" /> Get It Free
-                </a>
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={product.downloadUrl}
+                    download
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 transition-colors"
+                  >
+                    <Download className="w-4 h-4" /> {coloring ? "Download PDF" : "Get It Free"}
+                  </a>
+                  {coloring && (
+                    <a
+                      href={product.downloadUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="Opens the PDF ready to print"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border text-foreground text-sm font-semibold hover:border-primary/40 transition-colors"
+                    >
+                      <Printer className="w-4 h-4" /> Print
+                    </a>
+                  )}
+                </div>
               ) : (
                 <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed">
                   Coming Soon

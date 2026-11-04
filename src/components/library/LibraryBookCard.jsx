@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, CheckCircle2, Crown } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
@@ -23,14 +24,8 @@ export default function LibraryBookCard({
   const to = actionTo || `/read-along/${book.id}`;
   return (
     <div className="rounded-2xl border border-border bg-card overflow-hidden soft-shadow flex flex-col">
-      <Link to={`/Catalog/Books/${book.id}`} className="block aspect-[4/3] bg-muted overflow-hidden">
-        {book.coverImageUrl ? (
-          <Image src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} className="w-full h-full object-cover" fittingType="fill" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
-            <BookOpen className="w-10 h-10" strokeWidth={1.5} />
-          </div>
-        )}
+      <Link to={`/Catalog/Books/${book.id}`} className="block aspect-[2/3] bg-muted overflow-hidden">
+        <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} />
       </Link>
       <div className="p-4 flex flex-col flex-1">
         <div className="flex items-start justify-between gap-2">

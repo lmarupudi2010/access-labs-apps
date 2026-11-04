@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
+import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import RatingBadge from "@/components/reviews/RatingBadge";
@@ -109,14 +110,8 @@ export default function BookDetail() {
         ) : (
           <div className="max-w-4xl mx-auto">
             <div className="grid md:grid-cols-[280px_1fr] gap-8">
-              <div className="rounded-2xl overflow-hidden bg-muted soft-shadow h-80 md:h-96">
-                {book.coverImageUrl ? (
-                  <Image src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} className="w-full h-full object-cover" fittingType="fill" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-                    <BookOpen className="w-12 h-12" strokeWidth={1.5} />
-                  </div>
-                )}
+              <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[2/3]">
+                <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} />
               </div>
               <div>
                 {hasText(book.category) && (

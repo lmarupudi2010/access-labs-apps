@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Lock, Headphones } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import { formatDigitalPrice } from "@/lib/bookPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
@@ -41,19 +42,12 @@ export default function ReadAlongLibraryCard({ book }) {
   return (
     <article className="group relative rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <Link to={linkTo} className="block">
-        <div className="relative h-56 bg-muted overflow-hidden">
-          {book.coverImageUrl ? (
-            <Image
-              src={book.coverImageUrl}
-              alt={`Cover of ${book.title} by Namu Marupudi`}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              fittingType="fill"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-              <BookOpen className="w-10 h-10" strokeWidth={1.5} />
-            </div>
-          )}
+        <div className="relative aspect-[2/3] bg-muted overflow-hidden">
+          <BookCover
+            src={book.coverImageUrl}
+            alt={`Cover of ${book.title} by Namu Marupudi`}
+            zoom
+          />
           {/* Free badge */}
           {(book.isFree || book.price === 0) && (
             <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-accent text-accent-foreground text-xs font-bold shadow">

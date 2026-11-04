@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Play } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import BookCover from "@/components/shared/BookCover";
 
 // Card for an imported storybook in the library grid. Shows cover, title,
 // page count, and a Continue/Read affordance. Optional progress bar from the
@@ -19,19 +19,8 @@ export default function StorybookCard({ book, progress }) {
       to={`/Storybooks/${book.id}`}
       className="group block rounded-2xl bg-card border border-border overflow-hidden soft-shadow hover:soft-shadow-lg transition-shadow"
     >
-      <div className="aspect-[4/3] bg-muted overflow-hidden">
-        {book.coverImageUrl ? (
-          <Image
-            src={book.coverImageUrl}
-            alt={`Cover of ${book.title}`}
-            className="w-full h-full group-hover:scale-[1.02] transition-transform duration-500"
-            fittingType="fit"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <BookOpen className="w-12 h-12 text-muted-foreground/30" strokeWidth={1.5} />
-          </div>
-        )}
+      <div className="aspect-[2/3] bg-muted overflow-hidden">
+        <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title}`} zoom />
       </div>
       <div className="p-4">
         <h3 className="font-extrabold text-foreground line-clamp-2 leading-tight">

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Clock, Headphones } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, bookPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
@@ -34,21 +35,12 @@ export default function BookTile({ book }) {
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <Link to={bookPath(book)} className="block">
-        <div className="relative h-56 bg-muted overflow-hidden">
-          {book.coverImageUrl ? (
-            <Image
-              src={book.coverImageUrl}
-              alt={`Cover of ${book.title} by Namu Marupudi`}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              fittingType="fill"
-              loading="lazy"
-              decoding="async"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-              <BookOpen className="w-10 h-10" strokeWidth={1.5} />
-            </div>
-          )}
+        <div className="relative aspect-[2/3] bg-muted overflow-hidden">
+          <BookCover
+            src={book.coverImageUrl}
+            alt={`Cover of ${book.title} by Namu Marupudi`}
+            zoom
+          />
           {free && (
             <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-primary backdrop-blur">
               Free to read

@@ -87,6 +87,7 @@ function SpreadPage({
               alt={`Illustration for page ${pageIndex + 1}`}
               className="w-full h-full object-contain object-center rounded-lg"
               fittingType="fit"
+              quality={95}
             />
           )}
           {author && (

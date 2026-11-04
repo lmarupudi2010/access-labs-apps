@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, bookPath } from "@/lib/bookFilters";
 
@@ -26,19 +26,13 @@ export default function BookRail({ title, books, viewAllTo, viewAllLabel = "View
       <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
         {books.slice(0, 4).map((book) => (
           <Link key={book.id} to={bookPath(book)} className="group">
-            <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted border border-border">
-              {book.coverImageUrl ? (
-                <Image
-                  src={book.coverImageUrl}
-                  alt={`Cover of ${book.title} by Namu Marupudi`}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  fittingType="fill"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-                  <BookOpen className="w-8 h-8" strokeWidth={1.5} />
-                </div>
-              )}
+            <div className="aspect-[2/3] rounded-xl overflow-hidden bg-muted border border-border">
+              <BookCover
+                src={book.coverImageUrl}
+                alt={`Cover of ${book.title} by Namu Marupudi`}
+                zoom
+                imgClassName="group-hover:scale-[1.04]"
+              />
             </div>
             <h3 className="mt-3 text-sm font-bold text-foreground leading-snug group-hover:text-primary transition-colors line-clamp-2">
               {book.title}

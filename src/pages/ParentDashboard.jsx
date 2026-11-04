@@ -17,6 +17,7 @@ import MyPrintables from "@/components/dashboard/MyPrintables";
 import AllAccessPanel from "@/components/dashboard/AllAccessPanel";
 import { getBadgeStats, computeReadingStreak } from "@/lib/badges";
 import { Image } from "@/components/ui/image";
+import BookCover from "@/components/shared/BookCover";
 
 export default function ParentDashboard() {
   const { setting, loading } = useSiteSetting();
@@ -150,18 +151,7 @@ export default function ParentDashboard() {
                     className="flex items-center gap-4 p-3 rounded-2xl bg-card border border-border hover:soft-shadow transition-all"
                   >
                     <div className="w-14 h-14 rounded-xl overflow-hidden bg-muted flex-shrink-0">
-                      {book.coverImageUrl ? (
-                        <Image
-                          src={book.coverImageUrl}
-                          alt={`Cover of ${book.title} by Namu Marupudi`}
-                          className="w-full h-full"
-                          fittingType="fill"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center">
-                          <BookOpen className="w-5 h-5 text-muted-foreground/40" />
-                        </div>
-                      )}
+                      <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-bold text-foreground truncate">{book.title}</h3>

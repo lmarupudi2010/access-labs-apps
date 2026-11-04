@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { BookOpen, ChevronLeft, ChevronRight, Clock, Headphones } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
+import BookCover from "@/components/shared/BookCover";
 import SectionHeading from "@/components/home/SectionHeading";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, bookPath, readingMinutes } from "@/lib/bookFilters";
@@ -59,19 +60,8 @@ export default function FeaturedBooksCarousel() {
               key={book.id}
               className="snap-start shrink-0 w-[240px] sm:w-[260px] rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col"
             >
-              <Link to={bookPath(book)} className="block h-56 bg-muted overflow-hidden">
-                {book.coverImageUrl ? (
-                  <Image
-                    src={book.coverImageUrl}
-                    alt={`Cover of ${book.title} by Namu Marupudi`}
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
-                    fittingType="fill"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-                    <BookOpen className="w-10 h-10" strokeWidth={1.5} />
-                  </div>
-                )}
+              <Link to={bookPath(book)} className="block aspect-[2/3] bg-muted overflow-hidden">
+                <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} />
               </Link>
               <div className="p-4 flex flex-col flex-1">
                 <Link to={bookPath(book)}>

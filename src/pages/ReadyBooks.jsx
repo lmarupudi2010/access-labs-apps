@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { hasText } from "@/lib/homeUtils";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
+import BookCover from "@/components/shared/BookCover";
 import { Image } from "@/components/ui/image";
 
 export default function ReadyBooks() {
@@ -64,14 +65,8 @@ export default function ReadyBooks() {
                 to={`/ReadyBooks/${b.id}`}
                 className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col hover:-translate-y-1 transition-transform duration-300"
               >
-                <div className="relative h-56 bg-muted overflow-hidden">
-                  {b.coverImageUrl ? (
-                    <Image src={b.coverImageUrl} alt={`Cover of ${b.title} by Namu Marupudi`} className="w-full h-full" fittingType="fill" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-                      <BookOpen className="w-10 h-10" strokeWidth={1.5} />
-                    </div>
-                  )}
+                <div className="relative aspect-[2/3] bg-muted overflow-hidden">
+                  <BookCover src={b.coverImageUrl} alt={`Cover of ${b.title} by Namu Marupudi`} zoom />
                 </div>
                 <div className="p-4 flex flex-col flex-1">
                   <h3 className="font-bold text-foreground leading-tight group-hover:text-primary transition-colors">

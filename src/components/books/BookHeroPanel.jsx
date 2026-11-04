@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Clock, Headphones, GraduationCap } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, readAlongPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
 import PaperbackButton from "@/components/shared/PaperbackButton";
@@ -19,19 +19,8 @@ export default function BookHeroPanel({ book }) {
 
   return (
     <div className="grid md:grid-cols-[300px_1fr] gap-8 md:gap-12 items-start">
-      <div className="rounded-2xl overflow-hidden bg-muted soft-shadow h-96">
-        {book.coverImageUrl ? (
-          <Image
-            src={book.coverImageUrl}
-            alt={`Cover of ${book.title} by Namu Marupudi`}
-            className="w-full h-full object-contain"
-            fittingType="fit"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-            <BookOpen className="w-12 h-12" strokeWidth={1.5} />
-          </div>
-        )}
+      <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[2/3]">
+        <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} />
       </div>
 
       <div>

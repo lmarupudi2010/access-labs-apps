@@ -4,7 +4,7 @@ import ActivitySheetCard from "@/components/printables/ActivitySheetCard";
 // The free activity-sheet gallery at the top of the Printables page. Shows the
 // activity packs that already have a thumbnail and a file ready to download;
 // the week's gated free printable is left out because it asks for an email.
-export default function ActivitySheetGallery({ records, limit = 6 }) {
+export default function ActivitySheetGallery({ records, limit = 12 }) {
   const items = (records || [])
     .filter((p) => /activ/i.test(p.category || "") && p.downloadUrl && !p.is_weekly_free)
     .slice(0, limit);

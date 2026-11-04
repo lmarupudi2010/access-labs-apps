@@ -32,15 +32,18 @@ export default function ActivitySheetCard({ item }) {
 
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
-      <Link to={`/Catalog/Printables/${item.id}`} className="relative block h-44 overflow-hidden bg-muted">
+      <Link
+        to={`/Catalog/Printables/${item.id}`}
+        className="relative block aspect-[3/4] overflow-hidden bg-muted/60 border-b border-border"
+      >
         {item.imageUrl ? (
           <Image
             src={item.imageUrl}
             alt={`${item.title} preview`}
-            fittingType="fill"
+            fittingType="fit"
             loading="lazy"
             decoding="async"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-full object-contain p-2 group-hover:scale-[1.03] transition-transform duration-500"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-accent/15 via-primary/10 to-accent/10 text-primary">

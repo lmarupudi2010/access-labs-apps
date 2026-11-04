@@ -6,17 +6,22 @@ import AuthorCard from "@/components/home/AuthorCard";
 
 const ICONS = [Heart, Users, Sparkles];
 
-// The two authors, each with their own entry. Copy is fixed here so neither
-// card can drift from the other.
+// The section's existing author portrait, used for Namu's card.
+const AUTHOR_PORTRAIT_URL =
+  "https://media.base44.com/images/public/6aac5b702d3cebcc19353126/673b5984f_IMG_3532.jpeg";
+
+const AUTHOR_SUBTITLE = "Children's Literature Author";
+
+// Two separate author entries — never merged into one name or paragraph.
 const AUTHORS = [
   {
-    monogram: "NM",
+    photoUrl: AUTHOR_PORTRAIT_URL,
     name: "Namu Marupudi",
     description:
       "Namu Marupudi is dedicated to creating children's literature that nurtures emotional intelligence, social awareness, and character development. With a growing collection of age-appropriate books in publication, Namu's work helps children navigate complex emotions and social situations through relatable characters and meaningful narratives.",
   },
   {
-    monogram: "RM",
+    initials: "RM",
     name: "Rao Marupudi",
     description:
       "Rao Marupudi writes the Amazing Me value stories by age, from Amazing Little Me for three-year-olds through Twelve: Ready for Anything for age twelve, together with the Twelve: Ready for Anything collection for ages 10 to 13 and the printable colouring and activity workbooks. Each book is built around one value, so a child can finish a story and talk about it with a parent or teacher.",
@@ -37,8 +42,10 @@ export default function AuthorSection({ setting }) {
         {AUTHORS.map((author) => (
           <AuthorCard
             key={author.name}
-            monogram={author.monogram}
+            photoUrl={author.photoUrl}
+            initials={author.initials}
             name={author.name}
+            subtitle={AUTHOR_SUBTITLE}
             description={author.description}
           />
         ))}

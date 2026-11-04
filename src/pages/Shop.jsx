@@ -10,6 +10,8 @@ import ShopCard from "@/components/shop/ShopCard";
 import FreeChartSignup from "@/components/shop/FreeChartSignup";
 import ShopTrustBand from "@/components/shop/ShopTrustBand";
 import ShopBundleHero from "@/components/shop/ShopBundleHero";
+import ShopCollection from "@/components/shop/ShopCollection";
+import { buildShopCollections } from "@/lib/shopCollections";
 
 import { hasText } from "@/lib/homeUtils";
 import { fetchCatalogCounts } from "@/lib/catalogCounts";
@@ -32,6 +34,7 @@ export default function Shop() {
   // A buyer returning from Base44 Payments lands here with ?paid=1 — show the receipt toast.
   useCheckoutReturn();
   const [products, setProducts] = useState([]);
+  const [books, setBooks] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [ratings, setRatings] = useState({});
   const [stats, setStats] = useState(null);
@@ -58,6 +61,30 @@ export default function Shop() {
         // leave the list as it is
       } finally {
         if (!cancelled) setLoadingProducts(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Published stories, so the curated shelves below can hold books beside the
+  // coloring packs. Paged like the product list — nothing is cut off.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const items = [];
+        let cursor = null;
+        do {
+          const page = await base44.entities.Book.filter(
+            { isPublished: true },
+            { sort: "sortOrder", limit: 200, ...(cursor ? { cursor } : {}) }
+          );
+          items.push(...(page.items || []));
+          cursor = page.next_cursor || null;
+        } while (cursor && !cancelled);
+        if (!cancelled) setBooks(items);
+      } catch {
+        // the shelves then simply show the coloring packs
       }
     })();
     return () => { cancelled = true; };
@@ -105,6 +132,13 @@ export default function Shop() {
     [products, bundle]
   );
 
+  // The two curated shelves (Holiday Favorites, Safety Essentials) — relevance is
+  // read from the live catalogue, so a newly published story or pack joins on its own.
+  const collections = useMemo(
+    () => buildShopCollections({ books, products: gridProducts }),
+    [books, gridProducts]
+  );
+
   if (loading) return <PageLoader />;
 
   const empty = !loadingProducts && gridProducts.length === 0;
@@ -132,6 +166,12 @@ export default function Shop() {
       <section className="container-pad mx-auto max-w-pad pb-10">
         <ShopBundleHero stats={stats} bundle={bundle} />
       </section>
+
+      {collections.map((collection) => (
+        <section key={collection.key} className="container-pad mx-auto max-w-pad pb-12">
+          <ShopCollection collection={collection} />
+        </section>
+      ))}
 
       <section className="container-pad mx-auto max-w-pad pb-16">
         {loadingProducts ? (

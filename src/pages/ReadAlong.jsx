@@ -10,6 +10,7 @@ import { applySeo } from "@/lib/seo";
 import PageLoader from "@/components/layout/PageLoader";
 import PageReader from "@/components/reader/PageReader";
 import useClubMembership from "@/hooks/useClubMembership";
+import AccessCodeForm from "@/components/reader/AccessCodeForm";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -217,6 +218,7 @@ export default function ReadAlong() {
               </Link>
             )}
           </div>
+          <AccessCodeForm onRedeemed={() => setCheckNonce((n) => n + 1)} />
         </div>
       </PageShell>
     );

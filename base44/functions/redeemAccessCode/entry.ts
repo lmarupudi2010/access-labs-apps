@@ -1,0 +1,156 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { internalError } from "../../shared/internalError.ts";
+import { checkCallerRateLimit } from "../../shared/callerRateLimit.ts";
+
+// Redeems an access code (or password) for the signed-in reader and writes them a
+// time-limited BookEntitlement for every book the code covers. The code itself is
+// admin-only data, read here with the service role; nothing about the code — not its
+// value, not its limits — is returned to the browser beyond what was granted.
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function normalizeCode(raw: unknown): string {
+  return String(raw || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, "");
+}
+
+export default async function (req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me().catch(() => null);
+    const body = await req.json().catch(() => ({}));
+    const code = normalizeCode(body.code);
+
+    if (!code) {
+      return Response.json(
+        { ok: false, reason: "code_required", message: "Enter the code you were given." },
+        { status: 400 }
+      );
+    }
+    if (!user) {
+      return Response.json(
+        {
+          ok: false,
+          reason: "auth_required",
+          message: "Sign in first, then enter your code — your access is saved to your account.",
+        },
+        { status: 401 }
+      );
+    }
+
+    const allowed = await checkCallerRateLimit(base44, user.id, {
+      prefix: "redeem_access_code",
+      windowMs: 10 * 60 * 1000,
+      max: 12,
+    });
+    if (!allowed) {
+      return Response.json(
+        {
+          ok: false,
+          reason: "too_many_attempts",
+          message: "Too many attempts. Please wait a few minutes and try again.",
+        },
+        { status: 429 }
+      );
+    }
+
+    const db = base44.asServiceRole;
+    const found = await db.entities.AccessCode.filter({ code }, null, 20);
+    const record = (found || []).find((c) => normalizeCode(c.code) === code) || null;
+
+    if (!record) {
+      return Response.json(
+        { ok: false, reason: "invalid_code", message: "That code isn't valid. Check it and try again." },
+        { status: 404 }
+      );
+    }
+    if (record.is_active === false) {
+      return Response.json(
+        { ok: false, reason: "code_inactive", message: "That code is no longer active." },
+        { status: 403 }
+      );
+    }
+    if (record.expires_at) {
+      const end = new Date(`${String(record.expires_at).slice(0, 10)}T23:59:59Z`).getTime();
+      if (Number.isFinite(end) && end < Date.now()) {
+        return Response.json(
+          { ok: false, reason: "code_expired", message: "That code has expired." },
+          { status: 403 }
+        );
+      }
+    }
+    const maxUses = Number(record.max_uses || 0);
+    if (maxUses > 0 && Number(record.times_used || 0) >= maxUses) {
+      return Response.json(
+        { ok: false, reason: "code_exhausted", message: "That code has already been used the maximum number of times." },
+        { status: 403 }
+      );
+    }
+
+    // Which books this code unlocks.
+    let bookIds: string[] = [];
+    if (record.grants === "one_book") {
+      if (record.bookId) bookIds = [String(record.bookId)];
+    } else {
+      const published = await db.entities.Book.filter({ isPublished: true }, null, 500);
+      bookIds = (published || [])
+        .filter((b) => !b.isFree && b.readAlongEnabled !== false)
+        .map((b) => b.id);
+    }
+    if (bookIds.length === 0) {
+      return Response.json(
+        { ok: false, reason: "no_books", message: "That code isn't linked to any book yet." },
+        { status: 409 }
+      );
+    }
+
+    const days = Number(record.duration_days || 0);
+    const now = new Date();
+    const expiresAt = days > 0 ? new Date(now.getTime() + days * DAY_MS).toISOString() : null;
+
+    // Skip books the reader can already open, so a second redemption never stacks.
+    const existing = await db.entities.BookEntitlement.filter({ userId: user.id }, null, 500);
+    const alreadyHave = new Set(
+      (existing || [])
+        .filter(
+          (e) =>
+            e.status === "active" &&
+            (!e.accessExpiration || new Date(e.accessExpiration).getTime() > now.getTime())
+        )
+        .map((e) => e.bookId)
+    );
+
+    const rows = bookIds
+      .filter((bookId) => !alreadyHave.has(bookId))
+      .map((bookId) => ({
+        userId: user.id,
+        bookId,
+        accessType: "purchase",
+        purchaseId: `code:${record.id}`,
+        status: "active",
+        purchaseDate: now.toISOString(),
+        ...(expiresAt ? { accessExpiration: expiresAt } : {}),
+      }));
+
+    if (rows.length > 0) {
+      await db.entities.BookEntitlement.bulkCreate(rows);
+    }
+
+    await db.entities.AccessCode.update(record.id, {
+      times_used: Number(record.times_used || 0) + 1,
+      last_redeemed_at: now.toISOString(),
+    });
+
+    return Response.json({
+      ok: true,
+      granted: rows.length,
+      already_had: bookIds.length - rows.length,
+      books: bookIds.length,
+      expires_at: expiresAt,
+      duration_days: days > 0 ? days : null,
+    });
+  } catch (error) {
+    return internalError(error, "redeemAccessCode");
+  }
+}

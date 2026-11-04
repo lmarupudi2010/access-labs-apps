@@ -23,6 +23,7 @@ import {
   Users,
   Download,
   Upload,
+  KeyRound,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -41,6 +42,7 @@ const NAV = [
   { to: "/Admin/Printables", label: "Printables", Icon: Printer },
   { to: "/Admin/SafetyPrintables", label: "Safety Printables", Icon: ShieldCheck },
   { to: "/Admin/Countries", label: "Countries", Icon: Globe },
+  { to: "/Admin/AccessCodes", label: "Access Codes", Icon: KeyRound },
   { to: "/Admin/BlogPosts", label: "Blog Posts", Icon: Newspaper },
   { to: "/Admin/Messages", label: "Messages", Icon: Mail },
   { to: "/Admin/Reviews", label: "Reviews", Icon: Star },

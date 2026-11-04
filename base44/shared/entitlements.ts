@@ -67,14 +67,19 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   } catch {
     /* ignore — treat as no book purchase */
   }
-  // (c) Active purchase entitlement for this book.
+  // (c) Active purchase entitlement for this book. A code-granted "try" entitlement
+  // carries an accessExpiration, and once that day passes it no longer opens the book.
   try {
     const entitlements = await base44.entities.BookEntitlement.filter({
       userId: user.id,
       bookId,
       status: "active",
     });
-    if (entitlements && entitlements.length > 0) {
+    const nowMs = Date.now();
+    const usable = (entitlements || []).some(
+      (e) => !e.accessExpiration || new Date(e.accessExpiration).getTime() >= nowMs
+    );
+    if (usable) {
       return { hasAccess: true, accessType: "purchase", reason: "active_entitlement", book };
     }
   } catch {

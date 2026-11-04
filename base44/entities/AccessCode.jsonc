@@ -1,0 +1,92 @@
+{
+  "name": "AccessCode",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "The code or password a reader types to unlock books, e.g. TRYALL2026. Matched case-insensitively."
+    },
+    "label": {
+      "type": "string",
+      "description": "Who or what this code is for, e.g. 'Reviewer \u2014 Book Riot'. Only admins ever see it."
+    },
+    "grants": {
+      "type": "string",
+      "enum": [
+        "all_books",
+        "one_book"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "default": "all_books",
+      "description": "all_books = the reader unlocks every published paid book; one_book = only the book named in bookId."
+    },
+    "bookId": {
+      "type": "string",
+      "description": "For a one_book code: the Book record it unlocks."
+    },
+    "duration_days": {
+      "type": "number",
+      "description": "How many days the unlock lasts from the moment it is redeemed. Leave empty for access that does not expire."
+    },
+    "max_uses": {
+      "type": "number",
+      "description": "How many readers may redeem this code. Leave empty for no limit."
+    },
+    "times_used": {
+      "type": "number",
+      "default": 0,
+      "description": "How many readers have redeemed it so far. Kept by the redeem function."
+    },
+    "last_redeemed_at": {
+      "type": "string",
+      "description": "ISO timestamp of the most recent redemption."
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Last day the code can be redeemed (the whole day counts). Leave empty for a code that never expires."
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Switch off to stop a code being redeemed without deleting it."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional reminder for yourself, e.g. where the code was shared."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -58,10 +58,10 @@ export default function PrintablesCatalog() {
                   </Link>
                 </div>
               )}
-              <ActivitySheetGallery records={records} />
             </>
           );
         }}
+        headerSlot={({ records }) => <ActivitySheetGallery records={records} />}
         valueFilters={[
           {
             key: "age",

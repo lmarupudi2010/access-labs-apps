@@ -48,6 +48,7 @@ export default function CatalogLayout({
   showPrice = true,
   priceBandsConfig = PRICE_BANDS,
   topSlot,
+  headerSlot,
   listFooter,
 }) {
   const [records, setRecords] = useState([]);
@@ -199,6 +200,9 @@ export default function CatalogLayout({
       <p className="mt-2 text-muted-foreground">
         {loading ? "Loading…" : `${records.length} ${records.length === 1 ? itemNoun.replace(/s$/, "") : itemNoun} available`}
       </p>
+
+      {typeof headerSlot === "function" &&
+        headerSlot({ selectedValues, records, filtered, loading, hasActiveFilters })}
 
       <div className="mt-8 grid lg:grid-cols-[260px_1fr] gap-8">
         <aside className="hidden lg:block">

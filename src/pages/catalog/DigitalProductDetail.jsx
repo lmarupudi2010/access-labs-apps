@@ -11,6 +11,7 @@ import { isFreeProduct, productMeta } from "@/lib/digitalProducts";
 import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
 import DigitalProductActions from "@/components/catalog/DigitalProductActions";
 import BundleColoringBooks from "@/components/catalog/BundleColoringBooks";
+import ProductPagePreviews from "@/components/catalog/ProductPagePreviews";
 import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { applySeo, productJsonLd } from "@/lib/seo";
@@ -63,6 +64,7 @@ export default function DigitalProductDetail() {
   if (settingLoading || status === "loading") return <PageLoader />;
 
   const previews = (product?.preview_images || []).slice(0, 4);
+  const pagePreviews = product?.page_previews || [];
   const highlights = product?.highlights || [];
   const meta = productMeta(product || {});
   // The complete collection is the series bundle that unlocks every volume —
@@ -174,6 +176,8 @@ export default function DigitalProductDetail() {
                 </ul>
               </section>
             )}
+
+            <ProductPagePreviews pages={pagePreviews} title={product.title} />
 
             {isCompleteCollection && <BundleColoringBooks />}
 

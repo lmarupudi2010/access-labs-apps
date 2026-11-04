@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Download, FileText, Pencil, Printer, Star } from "lucide-react";
+import { Download, Eye, FileText, Pencil, Printer, Star } from "lucide-react";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
@@ -34,7 +34,11 @@ export default function ShopCard({ product, rating }) {
         </span>
       )}
 
-      <div className="relative bg-muted overflow-hidden aspect-square">
+      <Link
+        to={`/Catalog/Digital/${product.id}`}
+        aria-label={`View ${product.title}`}
+        className="relative block bg-muted overflow-hidden aspect-square"
+      >
         {hasText(image) ? (
           <Image
             src={image}
@@ -49,7 +53,7 @@ export default function ShopCard({ product, rating }) {
             <FileText className="w-10 h-10 text-primary/40" strokeWidth={1.5} />
           </div>
         )}
-      </div>
+      </Link>
 
       <div className="p-5 md:p-6 flex flex-col flex-1">
         {hasText(category) && (
@@ -63,7 +67,20 @@ export default function ShopCard({ product, rating }) {
           </div>
         )}
 
-        <h3 className="mt-2 font-bold text-foreground leading-tight text-lg">{product.title}</h3>
+        <h3 className="mt-2 font-bold text-foreground leading-tight text-lg">
+          <Link to={`/Catalog/Digital/${product.id}`} className="hover:text-primary transition-colors">
+            {product.title}
+          </Link>
+        </h3>
+
+        {product.page_previews?.length > 0 && (
+          <Link
+            to={`/Catalog/Digital/${product.id}`}
+            className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+          >
+            <Eye className="w-3.5 h-3.5" /> See all {product.page_previews.length} pages
+          </Link>
+        )}
 
         {rating && rating.count > 0 && (
           <div className="mt-1.5 flex items-center gap-2">

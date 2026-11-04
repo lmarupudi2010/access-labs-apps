@@ -89,6 +89,13 @@
       },
       "description": "Up to four preview image URLs (inside pages, samples) shown in the gallery on the product card page."
     },
+    "page_previews": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Optional: every inside page of the product as an image URL, in page order. Rendered as the page-by-page preview grid on the product page. Leave empty to show no grid."
+    },
     "badge": {
       "type": "string",
       "description": "Optional ribbon shown on the card, e.g. 'Best value' or 'New'."

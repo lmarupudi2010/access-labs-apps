@@ -1,4 +1,5 @@
 import React from "react";
+import { categoryLabel } from "@/lib/categoryLabels";
 
 export const PRICE_BANDS = [
   { id: "free", label: "Free", match: (p, free) => free || p === 0 },
@@ -91,7 +92,7 @@ export default function FilterSidebar({
                   onChange={() => onToggleValue(f.key, opt)}
                   className="w-4 h-4 rounded accent-[hsl(var(--primary))]"
                 />
-                <span className="text-sm text-foreground/80">{opt}</span>
+                <span className="text-sm text-foreground/80">{categoryLabel(opt)}</span>
               </label>
             ))}
           </div>

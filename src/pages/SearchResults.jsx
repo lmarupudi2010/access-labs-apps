@@ -8,6 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import BookCard from "@/components/shared/BookCard";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import { categoryLabel } from "@/lib/categoryLabels";
 
 function matches(item, q, fields) {
   const needle = q.toLowerCase();
@@ -55,7 +56,7 @@ function PrintableResultCard({ p }) {
       </div>
       <div className="min-w-0">
         <h3 className="font-bold text-foreground truncate">{p.title}</h3>
-        {hasText(p.category) && <p className="text-sm text-muted-foreground">{p.category}</p>}
+        {hasText(p.category) && <p className="text-sm text-muted-foreground">{categoryLabel(p.category)}</p>}
         <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary">Printable</span>
       </div>
     </Link>

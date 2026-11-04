@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { hasText } from "@/lib/homeUtils";
+import { categoryLabel } from "@/lib/categoryLabels";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { applySeo } from "@/lib/seo";
 
@@ -141,7 +142,7 @@ export default function Browse() {
                 <Card
                   key={t}
                   to={`/Catalog/Books?theme=${encodeURIComponent(t)}`}
-                  title={t}
+                  title={categoryLabel(t)}
                   count={themeMap[t]}
                   countLabel={themeMap[t] === 1 ? "book" : "books"}
                   icon={BookOpen}

@@ -1,0 +1,17 @@
+// Visitor-facing wording for category values stored in the catalogue.
+//
+// The stored values are unchanged — a DigitalProduct or Book keeps its category
+// and theme exactly as saved ("Coloring Book"), so filtering, counts and the
+// coloring-book download/print actions keep working. Only the label shown on
+// screen comes from this map. To revert, delete the entry.
+const CATEGORY_LABELS = {
+  "coloring book": "Coloring Activity Workbooks",
+  "coloring books": "Coloring Activity Workbooks",
+};
+
+// The label to display for a stored category or theme value.
+export function categoryLabel(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  return CATEGORY_LABELS[text.toLowerCase()] || text;
+}

@@ -18,6 +18,7 @@ import ShareButtons from "@/components/shared/ShareButtons";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
+import { categoryLabel } from "@/lib/categoryLabels";
 import BookFinishButton from "@/components/progress/BookFinishButton";
 import ContinueReading from "@/components/reader/ContinueReading";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
@@ -116,7 +117,7 @@ export default function BookDetail() {
               <div>
                 {hasText(book.category) && (
                   <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
-                    {book.category}
+                    {categoryLabel(book.category)}
                   </span>
                 )}
                 <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight">{book.title}</h1>

@@ -5,6 +5,7 @@ import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { formatProductPrice, productCategoryLabel } from "@/lib/digitalProducts";
+import { categoryLabel } from "@/lib/categoryLabels";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { StarDisplay } from "@/components/reviews/StarRating";
 import { isFillable } from "@/lib/printableFill";
@@ -21,10 +22,11 @@ export default function ShopCard({ product, rating }) {
   const currency = useVisitorCurrency();
   const image = String(product.imageUrl || "").trim();
   const priceLabel = formatProductPrice(product, currency);
-  const category = productCategoryLabel(product);
+  const storedCategory = productCategoryLabel(product);
+  const category = categoryLabel(storedCategory);
   const isFree = product.isFree === true;
   // A coloring book is a printable: the card offers the file itself, never a read-along.
-  const coloring = category.toLowerCase() === "coloring book";
+  const coloring = storedCategory.toLowerCase() === "coloring book";
 
   return (
     <div className="group relative rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full">

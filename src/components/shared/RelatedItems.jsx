@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { BookOpen, Smartphone, FileText, ArrowRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
+import { categoryLabel } from "@/lib/categoryLabels";
 
 const CONFIG = {
   Book: { route: "/Catalog/Books", imageKey: "coverImageUrl", titleKey: "title", Icon: BookOpen },
@@ -73,7 +74,7 @@ export default function RelatedItems({ entityName, category, currentId }) {
             <div className="p-4">
               {item.category && (
                 <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary mb-2">
-                  {item.category}
+                  {categoryLabel(item.category)}
                 </span>
               )}
               <h3 className="font-bold text-foreground leading-snug line-clamp-2">{item[titleKey]}</h3>

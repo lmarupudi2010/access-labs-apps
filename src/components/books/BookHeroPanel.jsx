@@ -7,6 +7,7 @@ import { ageText, readAlongPath, readingMinutes, themeLabel, themeTags } from "@
 import PaperbackButton from "@/components/shared/PaperbackButton";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
+import { categoryLabel } from "@/lib/categoryLabels";
 
 // Book page hero: cover, title, badges, themes, the Read for Me button into the
 // existing /read-along/{id} reader, and the Amazon paperback link (hidden while
@@ -26,7 +27,7 @@ export default function BookHeroPanel({ book }) {
       <div>
         {hasText(book.category) && (
           <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
-            {book.category}
+            {categoryLabel(book.category)}
           </span>
         )}
         <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight text-balance">

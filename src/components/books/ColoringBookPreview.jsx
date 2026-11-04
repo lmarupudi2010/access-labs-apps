@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { applySeo } from "@/lib/seo";
+import { categoryLabel } from "@/lib/categoryLabels";
 
 // A silent look inside a coloring book: the illustrated spreads turn page by
 // page (illustration left, caption right) with no narration, no audio controls
@@ -63,7 +64,7 @@ export default function ColoringBookPreview({ book }) {
 
       <div className="max-w-2xl">
         <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold">
-          <Palette className="w-3.5 h-3.5" /> Coloring book
+          <Palette className="w-3.5 h-3.5" /> {categoryLabel("Coloring Book")}
         </span>
         <h1 className="mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground text-balance">
           {book.title}

@@ -1,5 +1,6 @@
 import React from "react";
 import { Search } from "lucide-react";
+import { categoryLabel } from "@/lib/categoryLabels";
 import {
   Select,
   SelectContent,
@@ -93,7 +94,7 @@ export default function ReadAlongFilters({
               <SelectItem value={ALL_TOPICS}>All types</SelectItem>
               {categories.map((category) => (
                 <SelectItem key={category} value={category}>
-                  {category}
+                  {categoryLabel(category)}
                 </SelectItem>
               ))}
             </SelectContent>

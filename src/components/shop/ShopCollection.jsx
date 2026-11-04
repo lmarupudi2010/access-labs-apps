@@ -2,6 +2,7 @@ import React from "react";
 import ShopCollectionCard from "@/components/shop/ShopCollectionCard";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { formatProductPrice, productCategoryLabel } from "@/lib/digitalProducts";
+import { categoryLabel } from "@/lib/categoryLabels";
 import { formatDigitalPrice, isBookFree } from "@/lib/bookPricing";
 
 // One curated shelf in the Shop: a short heading, a line of context, and the
@@ -17,7 +18,7 @@ export default function ShopCollection({ collection }) {
           to={`/Catalog/Digital/${product.id}`}
           image={product.imageUrl}
           title={product.title}
-          kicker={productCategoryLabel(product)}
+          kicker={categoryLabel(productCategoryLabel(product))}
           price={product.status === "free" ? "Free" : formatProductPrice(product, currency)}
           kind="product"
         />

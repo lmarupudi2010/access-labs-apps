@@ -7,6 +7,7 @@ import {
   THEME_ORDER,
   themeLabel,
 } from "@/lib/bookFilters";
+import { categoryLabel } from "@/lib/categoryLabels";
 
 function Group({ title, children }) {
   return (
@@ -60,7 +61,7 @@ export default function LibraryFilterPanel({ state, onToggle, onClear, hasActive
         {CATEGORY_ORDER.map((c) => (
           <Check
             key={c}
-            label={c}
+            label={categoryLabel(c)}
             checked={state.categories.includes(c)}
             onChange={() => onToggle("category", c)}
           />

@@ -31,7 +31,7 @@ export default function Home() {
       path: "/",
     });
   }, []);
-  const { setting, apps, books, digital, printables, posts, publishedBookCount, productCount, safetyPrintableCount, weeklyMenuCount, printableCount, rating, loading } = useHomeData();
+  const { setting, apps, books, digital, printables, posts, publishedBookCount, productCount, safetyPrintableCount, weeklyMenuCount, printableCount, pageCount, rating, loading } = useHomeData();
 
   if (loading) {
     return (
@@ -47,7 +47,7 @@ export default function Home() {
       <main>
         <Hero setting={setting} publishedBookCount={publishedBookCount} digitalProductCount={productCount} rating={rating} />
         <TrustBar setting={setting} />
-        <ContentTotals bookCount={publishedBookCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} />
+        <ContentTotals bookCount={publishedBookCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} pageCount={pageCount} />
         <PillarsBundle bookCount={publishedBookCount} printableCount={printableCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} />
         <FeaturedBooksCarousel />
         <SeriesStrip />

@@ -91,7 +91,7 @@ Deno.serve(async (req: Request) => {
     // keys on:
     //   <DigitalProduct id>       one paid download (getDigitalDownloadUrl reads this exact id)
     //   book:<Book id>            one book's eBook + Read-Along
-    //   plan:<Plans id>:<term>    a Read-Along Club subscription
+    //   plan:<Plans id>:<term>    a membership subscription
     // Throttle per IP before any Wix call or record write. Starting a checkout creates a real
     // Wix session AND a pending purchase row, so an unthrottled endpoint can be scripted to
     // generate both without limit. The cap sits far above what one buyer needs, so nobody
@@ -163,7 +163,7 @@ Deno.serve(async (req: Request) => {
         return new Response(JSON.stringify({ error: "This plan isn't available right now" }), { status: 400 });
       }
       productId = `plan:${planId}:${term}`;
-      planName = String(record.name || "Read-Along Club");
+      planName = String(record.name || "Membership");
       unitPrice = configured;
       subscription = { cycle: billing.cycle, interval: billing.interval, label: billing.label };
     } else if (!plan) {
@@ -242,7 +242,7 @@ Deno.serve(async (req: Request) => {
         const configured = Number(setting?.[plan.settingField]);
         if (Number.isFinite(configured) && configured > 0) unitPrice = configured;
       } else {
-        // Family Club: the plan record is the source of truth for its own price.
+        // Family Plus: the plan record is the source of truth for its own price.
         try {
           const planRows = await base44.asServiceRole.entities.SubscriptionPlan.filter({
             tier: plan.planTier,

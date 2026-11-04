@@ -1,0 +1,61 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { cleanText, isHoneypotFilled, readJsonBody, validateEmail } from "../../shared/formValidation.ts";
+import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
+import { internalError } from "../../shared/internalError.ts";
+
+// Waitlist signup for an app (the form on /Apps/<id>). The only public write
+// path for AppWaitlist: the address is re-validated server-side, the app name
+// comes from the App record itself rather than the browser, a honeypot drops
+// bots, and each IP is capped. The entity stays admin-only.
+export default async function (req: Request): Promise<Response> {
+  try {
+    const body = await readJsonBody(req);
+    if (!body) return Response.json({ error: "invalid_request" }, { status: 400 });
+
+    if (isHoneypotFilled(body)) return Response.json({ ok: true, stored: false });
+
+    const email = validateEmail(body.email);
+    if (!email) return Response.json({ error: "invalid_email" }, { status: 400 });
+
+    const appId = cleanText(body.appId, 60);
+    if (!appId) return Response.json({ error: "invalid_request" }, { status: 400 });
+
+    const ageRaw = Number(body.childAge);
+    const childAge = Number.isFinite(ageRaw) && ageRaw > 0 && ageRaw <= 18 ? Math.round(ageRaw) : null;
+    const source = cleanText(body.source, 40) || "app_page";
+
+    const base44 = createClientFromRequest(req);
+    const allowed = await checkIpRateLimit(base44, req, {
+      prefix: "app_waitlist",
+      windowMs: 60 * 60 * 1000,
+      max: 10,
+    });
+    if (!allowed) return Response.json({ error: "rate_limited" }, { status: 429 });
+
+    const app = await base44.asServiceRole.entities.App
+      .get(appId)
+      .catch((e: any) => (e?.status === 404 ? null : Promise.reject(e)));
+    if (!app) return Response.json({ error: "not_found" }, { status: 404 });
+
+    const existing = await base44.asServiceRole.entities.AppWaitlist.filter(
+      { email, appId },
+      null,
+      1
+    );
+    const alreadyRegistered = !!(existing && existing.length);
+    if (!alreadyRegistered) {
+      await base44.asServiceRole.entities.AppWaitlist.create({
+        email,
+        appId,
+        appName: cleanText(app.name, 120),
+        child_age: childAge,
+        source,
+      });
+    }
+
+    return Response.json({ ok: true, stored: !alreadyRegistered, alreadyRegistered });
+  } catch (error) {
+    console.error("submitAppWaitlist failed", error);
+    return internalError(error, "submitAppWaitlist");
+  }
+}

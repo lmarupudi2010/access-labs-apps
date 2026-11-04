@@ -15,6 +15,7 @@ export function useHomeData() {
     safetyPrintableCount: 0,
     weeklyMenuCount: 0,
     printableCount: 0,
+    pageCount: 0,
     rating: { average: 0, count: 0 },
   });
   const [loading, setLoading] = useState(true);
@@ -45,6 +46,7 @@ export function useHomeData() {
         safetyPrintableCount: counts.safety,
         weeklyMenuCount: counts.menus,
         printableCount: counts.printables,
+        pageCount: counts.pages,
         rating: counts.rating,
       });
       setLoading(false);

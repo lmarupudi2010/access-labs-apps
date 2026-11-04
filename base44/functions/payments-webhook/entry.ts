@@ -151,7 +151,7 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
   //    entitlement, and getDigitalDownloadUrl / the book access check read it directly.
   //  · A subscription (a legacy All Access plan key, or "plan:<Plans id>:<term>") both opens
   //    All Access — the UserSubscription row this app's access check reads — and makes the
-  //    buyer a Read-Along Club member with a Base44-issued member key, so a member unlocks
+  //    buyer a member with a Base44-issued member key, so a member unlocks
   //    with no external key to enter.
   //
   // Runs before the purchase is marked paid, and is idempotent: keyed on the stored

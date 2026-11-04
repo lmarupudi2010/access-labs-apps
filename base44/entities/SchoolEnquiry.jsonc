@@ -1,0 +1,58 @@
+{
+  "name": "SchoolEnquiry",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the teacher or school contact asking for a quote."
+    },
+    "school": {
+      "type": "string",
+      "description": "School or setting the enquiry is for."
+    },
+    "email": {
+      "type": "string",
+      "description": "Reply-to address for the quote."
+    },
+    "class_size": {
+      "type": "string",
+      "description": "How many children the licence would cover, as the teacher wrote it."
+    },
+    "message": {
+      "type": "string",
+      "format": "long",
+      "description": "Anything else the school told us: year groups, invoice needs, timing."
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the enquiry came from, e.g. for_schools."
+    }
+  },
+  "required": [
+    "name",
+    "school",
+    "email"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

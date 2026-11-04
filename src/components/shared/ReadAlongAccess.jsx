@@ -97,7 +97,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
       </div>
       <p className="text-sm text-muted-foreground mb-3">
         {clubInactive
-          ? "Your Read-Along Club membership is no longer active. Rejoin to keep listening — your progress is saved."
+          ? "Your membership is no longer active. Rejoin to keep listening — your progress is saved."
           : expired
             ? "Your All Access subscription has ended. Renew to keep reading — your progress is saved."
             : "Buy this book or subscribe to unlock the read-along experience."}
@@ -107,7 +107,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
           to="/club"
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground font-semibold hover:bg-accent/90 transition-colors"
         >
-          <Headphones className="w-4 h-4" /> Join the Club
+          <Headphones className="w-4 h-4" /> See membership plans
           {clubPlan && clubPlan.monthlyShort ? ` – ${clubPlan.monthlyShort}` : ""}
         </Link>
         {expired ? (

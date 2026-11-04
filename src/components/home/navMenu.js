@@ -18,7 +18,7 @@ export const navGroups = [
     label: "Shop",
     links: [
       { label: "Shop", to: "/Shop" },
-      { label: "Read-Along Club", to: "/club" },
+      { label: "Membership", to: "/club" },
       { label: "Printables", to: "/Catalog/Printables" },
       { label: "Digital Products", to: "/Catalog/Digital" },
     ],
@@ -36,6 +36,7 @@ export const navGroups = [
     label: "Learn",
     links: [
       { label: "Parent & Teacher Guides", to: "/guides" },
+      { label: "For Schools", to: "/ForSchools" },
       { label: "Family Safety Corner", to: "/safety" },
       { label: "Nutrition Corner", to: "/nutrition" },
       { label: "Blogs", to: "/Blogs" },

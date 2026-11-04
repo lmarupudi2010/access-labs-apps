@@ -18,6 +18,16 @@ export function formatMoney(value, currency = "USD") {
   return currency === "INR" ? `₹${Math.round(n).toLocaleString("en-IN")}` : `$${n.toFixed(2)}`;
 }
 
+// The catalogue label for a product. A record with no category is a printable —
+// except The Parent Guides Collection, which is a parent guide.
+export function productCategoryLabel(product) {
+  const category = String(product?.category || "").trim();
+  if (category) return category;
+  const title = String(product?.title || "").trim().toLowerCase();
+  if (title === "the parent guides collection") return "Parent Guide";
+  return "Printable";
+}
+
 // The price label in the visitor's own currency: the record's stored rupee price when
 // one is set for a visitor in India, its USD price otherwise. A USD amount is never
 // shown with a rupee sign, and no amount is ever converted.

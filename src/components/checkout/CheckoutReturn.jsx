@@ -147,7 +147,7 @@ export default function CheckoutReturn({ status, purchaseKey }) {
         {dest.kind === "plan" && (
           <>
             <p className="mt-2 text-sm text-muted-foreground">
-              Your Read-Along Club membership is active — every book's read-along is unlocked, with no key to enter.
+              Your membership is active — every book's read-along is unlocked, with no key to enter.
             </p>
             <Link to="/Library" className={`mt-4 ${LINK} bg-accent text-accent-foreground hover:bg-accent/90`}>
               Start reading

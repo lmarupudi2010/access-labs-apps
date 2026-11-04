@@ -1,0 +1,51 @@
+{
+  "name": "AppWaitlist",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "description": "Email address of the visitor who asked to be told when this app opens."
+    },
+    "appId": {
+      "type": "string",
+      "description": "The App record the visitor joined the waitlist for."
+    },
+    "appName": {
+      "type": "string",
+      "description": "Denormalized app name, so the admin list reads without extra lookups."
+    },
+    "child_age": {
+      "type": "number",
+      "description": "Optional age the visitor entered for their child. Never required."
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the signup came from, e.g. app_page."
+    }
+  },
+  "required": [
+    "email"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

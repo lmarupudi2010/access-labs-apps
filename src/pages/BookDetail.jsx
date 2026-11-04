@@ -153,6 +153,8 @@ export default function BookDetail() {
                       <ReadAlongAccess book={book} pending={checkoutPending} />
                       <PaperbackButton
                         book={book}
+                        always
+                        withPrice
                         className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
                       />
                     </div>

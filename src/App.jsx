@@ -40,6 +40,7 @@ import ReadAlongCompanion from './pages/ReadAlongCompanion';
 import Onboarding from './pages/Onboarding';
 import Settings from './pages/Settings';
 import AppDetail from './pages/AppDetail';
+import ForSchools from './pages/ForSchools';
 import BlogList from './pages/BlogList';
 import BlogPost from './pages/BlogPost';
 import About from './pages/About';
@@ -127,6 +128,10 @@ const AuthenticatedApp = () => {
       <Route path="/Checkout" element={<Checkout />} />
       <Route path="/Catalog/Apps" element={<AppsCatalog />} />
       <Route path="/Catalog/Apps/:id" element={<AppDetail />} />
+      {/* The app pages every CTA points at: /Apps and one page per app. */}
+      <Route path="/Apps" element={<AppsCatalog />} />
+      <Route path="/Apps/:id" element={<AppDetail />} />
+      <Route path="/ForSchools" element={<ForSchools />} />
       <Route path="/Catalog/Books" element={<BooksCatalog />} />
       <Route path="/Catalog/Books/:id" element={<BookDetail />} />
       <Route path="/books" element={<BooksLibrary />} />

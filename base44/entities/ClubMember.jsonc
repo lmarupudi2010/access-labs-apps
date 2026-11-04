@@ -4,15 +4,15 @@
   "properties": {
     "user_email": {
       "type": "string",
-      "description": "Email of the signed-in family this Club membership belongs to. Only the member and admins can read a row."
+      "description": "Email of the signed-in family this membership belongs to. Only the member and admins can read a row."
     },
     "license_key": {
       "type": "string",
-      "description": "The Read-Along Club licence key from the Gumroad receipt email, kept server-side so the membership can be re-checked."
+      "description": "The membership licence key from the receipt email, kept server-side so the membership can be re-checked."
     },
     "plan": {
       "type": "string",
-      "description": "Which Club plan the key belongs to, as reported by Gumroad (e.g. Monthly or Yearly)."
+      "description": "Which membership tier the key belongs to, as reported by the payment provider (e.g. Reader or Family Plus)."
     },
     "status": {
       "type": "string",

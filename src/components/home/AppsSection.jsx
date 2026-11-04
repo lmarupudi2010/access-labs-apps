@@ -14,7 +14,7 @@ function AppCard({ app }) {
 
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col hover:-translate-y-1 transition-transform duration-300">
-      <div className="relative h-44 bg-muted overflow-hidden">
+      <Link to={`/Apps/${app.id}`} className="relative block h-44 bg-muted overflow-hidden">
         {app.imageUrl ? (
           <Image src={app.imageUrl} alt={`${app.name} preview`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" fittingType="fill" />
         ) : (
@@ -22,10 +22,12 @@ function AppCard({ app }) {
             <Smartphone className="w-10 h-10" strokeWidth={1.5} />
           </div>
         )}
-      </div>
+      </Link>
       <div className="p-6 flex flex-col flex-1">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-xl font-bold text-foreground">{app.name}</h3>
+          <Link to={`/Apps/${app.id}`}>
+            <h3 className="text-xl font-bold text-foreground hover:text-primary transition-colors">{app.name}</h3>
+          </Link>
           {price && (
             <span className="text-sm font-bold text-primary whitespace-nowrap">{price}</span>
           )}
@@ -34,10 +36,10 @@ function AppCard({ app }) {
           <p className="mt-2 text-sm text-muted-foreground line-clamp-3 flex-1">{app.description}</p>
         )}
         <Link
-          to="/Catalog/Apps"
+          to={`/Apps/${app.id}`}
           className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
         >
-          Learn More
+          Get Started
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
         </Link>
       </div>
@@ -52,7 +54,7 @@ export default function AppsSection({ setting, apps }) {
       <SectionHeading
         title={setting?.appsSectionTitle}
         viewAllLabel="View All Apps"
-        viewAllTo="/Catalog/Apps"
+        viewAllTo="/Apps"
       />
       {list.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center text-muted-foreground">

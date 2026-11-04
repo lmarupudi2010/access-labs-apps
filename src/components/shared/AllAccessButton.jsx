@@ -5,7 +5,7 @@ import { Crown } from "lucide-react";
 // The site's subscribe button. Every plan — and every payment link — lives on the
 // Club page, so this sends the visitor there to choose one.
 export default function AllAccessButton({
-  label = "Join the Club",
+  label = "See membership plans",
   className,
 }) {
   return (

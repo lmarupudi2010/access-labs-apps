@@ -1,5 +1,12 @@
 import React from "react";
-import { AGE_BANDS, LENGTH_BANDS, THEME_ORDER, themeLabel } from "@/lib/bookFilters";
+import {
+  AGE_BANDS,
+  CATEGORY_ORDER,
+  LENGTH_BANDS,
+  PRICE_FILTERS,
+  THEME_ORDER,
+  themeLabel,
+} from "@/lib/bookFilters";
 
 function Group({ title, children }) {
   return (
@@ -24,8 +31,8 @@ function Check({ label, checked, onChange }) {
   );
 }
 
-// Age · theme · reading length · series, all checkbox groups mirroring the
-// catalogue's existing filter styling.
+// Age · category · price · theme · reading length · series, all checkbox groups
+// mirroring the catalogue's existing filter styling.
 export default function LibraryFilterPanel({ state, onToggle, onClear, hasActive, seriesOptions }) {
   return (
     <div className="space-y-8">
@@ -45,6 +52,28 @@ export default function LibraryFilterPanel({ state, onToggle, onClear, hasActive
             label={b.label}
             checked={state.ages.includes(b.id)}
             onChange={() => onToggle("age", b.id)}
+          />
+        ))}
+      </Group>
+
+      <Group title="Category">
+        {CATEGORY_ORDER.map((c) => (
+          <Check
+            key={c}
+            label={c}
+            checked={state.categories.includes(c)}
+            onChange={() => onToggle("category", c)}
+          />
+        ))}
+      </Group>
+
+      <Group title="Price">
+        {PRICE_FILTERS.map((b) => (
+          <Check
+            key={b.id}
+            label={b.label}
+            checked={state.prices.includes(b.id)}
+            onChange={() => onToggle("price", b.id)}
           />
         ))}
       </Group>

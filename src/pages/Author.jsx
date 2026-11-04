@@ -16,7 +16,7 @@ export default function Author() {
     applySeo({
       title: "Namu Marupudi, children's author",
       description:
-        "Meet Namu Marupudi: more than 120 original children's books that build emotional intelligence and social awareness for ages 3 to 12.",
+        "Meet Namu Marupudi: original children's books that build emotional intelligence and social awareness for ages 3 to 12.",
       path: "/Author",
     });
   }, []);

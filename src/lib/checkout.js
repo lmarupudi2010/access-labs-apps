@@ -71,7 +71,7 @@ export async function loadCheckoutItem(request) {
     const amount = Number(plan[TERM_FIELDS[request.term] || TERM_FIELDS.monthly]);
     return {
       title: plan.name,
-      subtitle: `Read-Along Club · ${request.term.replace("_", "-")}`,
+      subtitle: `Membership · ${request.term.replace("_", "-")}`,
       amount: amount > 0 ? `$${amount.toFixed(2)}` : "",
     };
   } catch {

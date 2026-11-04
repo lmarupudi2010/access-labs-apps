@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-// Reviews come from verified readers only — a Read-Along Club member, a family who
+// Reviews come from verified readers only — a member, a family who
 // bought a title, or a reader who finished a read-along. The server decides that and
 // sets the verified flag, so this form never writes a review itself.
 export default function ReviewForm({ targetType, targetId, onSubmitted }) {
@@ -128,14 +128,14 @@ export default function ReviewForm({ targetType, targetId, onSubmitted }) {
           <BadgeCheck className="w-5 h-5 text-primary" /> Reviews come from verified readers
         </h3>
         <p className="text-sm text-muted-foreground">
-          Join the Read-Along Club, or add the purchase key from your receipt, and you can review
+          Join a membership plan, or add the purchase key from your receipt, and you can review
           this right away.
         </p>
         <Link
           to="/club"
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
         >
-          Join the Club
+          See membership plans
         </Link>
       </div>
     );

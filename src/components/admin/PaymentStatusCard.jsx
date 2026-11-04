@@ -12,7 +12,7 @@ export default function PaymentStatusCard() {
       <div>
         <p className="font-semibold text-foreground text-sm">Base44 Payments — the only checkout</p>
         <p className="text-xs text-muted-foreground mt-1">
-          Every purchase in the store — digital downloads, single books and Read-Along Club plans —
+          Every purchase in the store — digital downloads, single books and membership plans —
           runs through Base44 Payments. Manage transactions, refunds, payouts and account
           verification in the Base44 dashboard under Overview → Payments → Manage.
         </p>

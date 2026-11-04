@@ -24,7 +24,7 @@ export default function Shop() {
     applySeo({
       title: "Shop: eBooks, read-along editions & printables",
       description:
-        "Instant downloads for ages 5 to 8: eBooks, read-along editions and printable activity packs, plus Read-Along Club membership.",
+        "Instant downloads for ages 5 to 8: eBooks, read-along editions and printable activity packs, plus a read-along membership.",
       path: "/Shop",
     });
   }, []);
@@ -155,7 +155,7 @@ export default function Shop() {
         <div className="rounded-3xl bg-card border border-border p-6 md:p-10 soft-shadow flex flex-wrap items-center justify-between gap-5">
           <div className="max-w-2xl">
             <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground">
-              Read-Along Club
+              Read-along membership
             </h2>
             <p className="mt-2 text-muted-foreground">
               One membership unlocks the read-along edition of every book, ad-free, plus a new printable every month.

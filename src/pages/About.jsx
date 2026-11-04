@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { fetchCatalogCounts } from "@/lib/catalogCounts";
 import { Heart, ShieldCheck, Leaf, Sparkles } from "lucide-react";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -36,6 +37,11 @@ const IMPRINT = "Published by Access Labs Apps · United States and globally";
 
 export default function About() {
   const { setting, loading } = useSiteSetting();
+  // Live totals, so the page never quotes a number the catalogue cannot back.
+  const [totals, setTotals] = useState(null);
+  useEffect(() => {
+    fetchCatalogCounts().then(setTotals).catch(() => {});
+  }, []);
   React.useEffect(() => {
     applySeo({
       title: "About & Trust",
@@ -102,6 +108,25 @@ export default function About() {
             </Link>
           </div>
         </section>
+
+        {totals && (
+          <section className="mt-14 grid grid-cols-2 md:grid-cols-3 gap-4">
+            {[
+              { value: totals.books, label: "Published stories" },
+              { value: totals.products, label: "Digital products" },
+              { value: totals.pages, label: "Illustrated story pages" },
+            ]
+              .filter((stat) => stat.value > 0)
+              .map((stat) => (
+                <div key={stat.label} className="rounded-2xl bg-card border border-border p-6 text-center">
+                  <div className="font-display text-3xl font-extrabold text-foreground">
+                    {stat.value.toLocaleString()}
+                  </div>
+                  <div className="mt-1 text-sm text-muted-foreground">{stat.label}</div>
+                </div>
+              ))}
+          </section>
+        )}
 
         <section className="mt-14">
           <h2 className="font-display text-2xl font-extrabold text-foreground">Print editions</h2>

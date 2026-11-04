@@ -15,7 +15,7 @@ export default function AppsCatalog() {
       title: "Family safety & wellbeing apps",
       description:
         "SafeCircle, Nutri Plan, Health Plan and the rest of our family apps: what each one does, what it costs, and how to get started.",
-      path: "/Catalog/Apps",
+      path: "/Apps",
     });
   }, []);
   const { setting, loading } = useSiteSetting();
@@ -36,6 +36,7 @@ export default function AppsCatalog() {
         priceAccessor={priceOf}
         freeAccessor={(a) => priceOf(a) === 0}
         nameAccessor={(a) => a.name}
+        searchFields={(a) => [a.name, a.tagline, a.description, a.themes, a.category]}
         valueFilters={[
           { key: "theme", label: "Theme", accessor: (a) => a.themes, splitOn: "," },
         ]}

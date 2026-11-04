@@ -13,7 +13,7 @@ import DetailSections from "@/components/shared/DetailSections";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import TagChips from "@/components/shared/TagChips";
-import AppWaitlistButton from "@/components/shared/AppWaitlistButton";
+import AppWaitlistForm from "@/components/apps/AppWaitlistForm";
 import { appPriceLabel } from "@/lib/appPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { applySeo } from "@/lib/seo";
@@ -53,12 +53,16 @@ export default function AppDetail() {
       title: app.name,
       description: app.tagline || app.description,
       image: app.imageUrl,
-      path: `/Catalog/Apps/${app.id}`,
+      path: `/Apps/${app.id}`,
     });
   }, [status, app]);
 
   const currency = useVisitorCurrency();
   const priceLabel = appPriceLabel(app, currency);
+  // Only a real outside link is offered here: the record's own /Apps/<id> path
+  // or a "#" is never rendered as a call to action.
+  const rawCta = String(app?.ctaUrl || "").trim();
+  const externalCta = /^https?:\/\//i.test(rawCta) ? rawCta : "";
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
@@ -68,7 +72,7 @@ export default function AppDetail() {
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link to="/Catalog/Apps" className="hover:text-primary">Apps</Link>
+          <Link to="/Apps" className="hover:text-primary">Apps</Link>
           <ChevronRight className="w-3.5 h-3.5" />
           <span className="text-foreground font-medium truncate max-w-[200px]">{app?.name}</span>
         </nav>
@@ -76,7 +80,7 @@ export default function AppDetail() {
         {status === "notfound" || !app ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
             <h1 className="text-2xl font-extrabold text-foreground">App not found</h1>
-            <Link to="/Catalog/Apps" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+            <Link to="/Apps" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
               <ArrowLeft className="w-4 h-4" /> Back to apps
             </Link>
           </div>
@@ -96,24 +100,19 @@ export default function AppDetail() {
                 <h1 className="text-3xl md:text-4xl font-extrabold text-foreground leading-tight">{app.name}</h1>
                 {hasText(app.tagline) && <p className="mt-2 text-lg text-muted-foreground">{app.tagline}</p>}
                 <div className="mt-2"><RatingBadge targetType="App" targetId={app.id} /></div>
-                <div className="mt-5 flex items-center gap-4">
-                  <span className="text-2xl font-extrabold text-primary">{priceLabel}</span>
-                  {hasText(app.ctaUrl) ? (
+                <div className="mt-5 flex flex-wrap items-center gap-4">
+                  {hasText(priceLabel) && (
+                    <span className="text-2xl font-extrabold text-primary">{priceLabel}</span>
+                  )}
+                  {externalCta && (
                     <a
-                      href={app.ctaUrl}
+                      href={externalCta}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
                     >
-                      Learn More
+                      Open {app.name}
                     </a>
-                  ) : (
-                    <div className="flex flex-col items-start gap-2">
-                      <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
-                        Coming soon
-                      </span>
-                      <AppWaitlistButton appName={app.name} />
-                    </div>
                   )}
                 </div>
                 {hasText(app.description) && (
@@ -128,6 +127,10 @@ export default function AppDetail() {
             </div>
 
             <div className="mt-8">
+              <AppWaitlistForm app={app} />
+            </div>
+
+            <div className="mt-6">
               <ShareButtons title={app.name} />
             </div>
 
@@ -137,7 +140,7 @@ export default function AppDetail() {
             <RelatedItems entityName="App" category={app.category} currentId={app.id} />
 
             <div className="mt-10">
-              <Link to="/Catalog/Apps" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+              <Link to="/Apps" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                 <ArrowLeft className="w-4 h-4" /> Back to all apps
               </Link>
             </div>

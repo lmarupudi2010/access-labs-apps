@@ -5,7 +5,7 @@ import { reviewerEvidence } from '../../shared/entitlements.ts';
 // `user_id` and `is_verified` are trustworthy.
 //
 // ONLY VERIFIED READERS MAY POST. A reader counts as verified when they hold one of the
-// app's own access records: an active Read-Along Club membership (a Gumroad licence
+// app's own access records: an active membership (a Gumroad licence
 // verified by verifyClubKey), a verified book purchase, a paid digital purchase or
 // subscription, or a finished read-along. Every accepted review is therefore saved with
 // is_verified true; the flag is decided here and can never come from the client.
@@ -36,7 +36,7 @@ export default async function (req) {
         ok: false,
         verified: false,
         message:
-          'Reviews come from verified readers. Join the Read-Along Club, or add the purchase key from your receipt, and you can review right away.',
+          'Reviews come from verified readers. Join a membership plan, or add the purchase key from your receipt, and you can review right away.',
       });
     }
 

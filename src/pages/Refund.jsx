@@ -9,7 +9,7 @@ const sections = [
   {
     heading: "1. Overview",
     paragraphs: [
-      "We want you to feel confident in every purchase from Access Labs Apps. This Refund Policy explains when a refund is available and how to ask for one. It applies to downloads and Read-Along Club memberships bought on accesslabsapps.com.",
+      "We want you to feel confident in every purchase from Access Labs Apps. This Refund Policy explains when a refund is available and how to ask for one. It applies to downloads and memberships bought on accesslabsapps.com.",
       "Nothing in this policy takes away any right you have under the consumer law that applies where you live.",
     ],
   },
@@ -27,9 +27,9 @@ const sections = [
     ],
   },
   {
-    heading: "4. Read-Along Club Subscriptions",
+    heading: "4. Membership Subscriptions",
     paragraphs: [
-      "You can cancel your Club membership at any time, from the link in your payment receipt or by writing to us. Cancelling stops future renewals, and your access continues to the end of the period you have already paid for.",
+      "You can cancel your membership at any time, from the link in your payment receipt or by writing to us. Cancelling stops future renewals, and your access continues to the end of the period you have already paid for.",
       "We do not give partial refunds for the unused part of a billing period. If you were charged in error, or charged twice, write to us and we will put it right.",
     ],
   },

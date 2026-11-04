@@ -214,7 +214,7 @@ export default function Library() {
                 {subAvailable.map((book) =>
                   cardFor(book, {
                     unavailable: !hasActiveSub,
-                    // Subscribe actions choose a plan on the Club page.
+                    // Subscribe actions choose a plan on the membership page.
                     actionLabel: hasActiveSub ? "Read Along" : "Subscribe to Unlock",
                     actionTo: hasActiveSub ? `/read-along/${book.id}` : "/club",
                     actionIcon: hasActiveSub ? Headphones : Crown,

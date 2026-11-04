@@ -17,7 +17,7 @@ function matches(item, q, fields) {
 function AppResultCard({ app }) {
   return (
     <Link
-      to={`/Catalog/Apps/${app.id}`}
+      to={`/Apps/${app.id}`}
       className="group flex gap-4 rounded-2xl bg-card border border-border soft-shadow p-4 hover:-translate-y-0.5 transition-transform"
     >
       <div className="w-20 h-20 rounded-xl bg-muted overflow-hidden shrink-0">

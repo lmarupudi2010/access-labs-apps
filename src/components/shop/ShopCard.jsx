@@ -4,7 +4,7 @@ import { Download, FileText, Pencil, Printer, Star } from "lucide-react";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
-import { formatProductPrice } from "@/lib/digitalProducts";
+import { formatProductPrice, productCategoryLabel } from "@/lib/digitalProducts";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { StarDisplay } from "@/components/reviews/StarRating";
 import { isFillable } from "@/lib/printableFill";
@@ -21,7 +21,7 @@ export default function ShopCard({ product, rating }) {
   const currency = useVisitorCurrency();
   const image = String(product.imageUrl || "").trim();
   const priceLabel = formatProductPrice(product, currency);
-  const category = String(product.category || "").trim();
+  const category = productCategoryLabel(product);
   const isFree = product.isFree === true;
   // A coloring book is a printable: the card offers the file itself, never a read-along.
   const coloring = category.toLowerCase() === "coloring book";

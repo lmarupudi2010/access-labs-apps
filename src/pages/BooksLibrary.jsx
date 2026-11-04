@@ -9,20 +9,31 @@ import PageLoader from "@/components/layout/PageLoader";
 import BookTile from "@/components/books/BookTile";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
-import { filterBooks } from "@/lib/bookFilters";
+import { BOOK_SORTS, filterBooks, sortBooks } from "@/lib/bookFilters";
 
 const PAGE_SIZE = 24;
-const FILTER_KEYS = ["age", "theme", "length", "series"];
 
-// The public book library: every published title, filterable by age, theme,
-// reading length and series. Active filters live in the URL so a filtered view
+// Every filter key in the URL and the state bucket it fills.
+const BUCKETS = {
+  age: "ages",
+  theme: "themes",
+  length: "lengths",
+  series: "series",
+  category: "categories",
+  price: "prices",
+};
+const FILTER_KEYS = Object.keys(BUCKETS);
+
+// The public book library: every published title, searchable as you type and
+// filterable by age, category, price, theme, reading length and series, with a
+// sort control for the grid. Active filters live in the URL so a filtered view
 // can be shared as a link.
 export default function BooksLibrary() {
   React.useEffect(() => {
     applySeo({
       title: "Children's book library & read-along stories",
       description:
-        "Browse original picture books and chapter books by theme, age and reading length, with read-along narration for ages 3 to 12.",
+        "Browse original picture books and chapter books by theme, age, category and price, with read-along narration for ages 3 to 12.",
       path: "/books",
     });
   }, []);
@@ -33,6 +44,7 @@ export default function BooksLibrary() {
   const [loading, setLoading] = useState(true);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sort, setSort] = useState("newest");
 
   useEffect(() => {
     let cancelled = false;
@@ -56,6 +68,8 @@ export default function BooksLibrary() {
     themes: params.getAll("theme"),
     lengths: params.getAll("length"),
     series: params.getAll("series"),
+    categories: params.getAll("category"),
+    prices: params.getAll("price"),
     query: params.get("q") || "",
   };
 
@@ -79,17 +93,36 @@ export default function BooksLibrary() {
     return map;
   }, [seriesNames]);
 
+  // Books carry their series by id; the readable name is attached here so the
+  // search box can match a series title as well as its books.
+  const booksWithSeries = useMemo(() => {
+    if (!seriesNames.length) return books;
+    const nameOf = {};
+    seriesNames.forEach((s) => {
+      if (s.id) nameOf[s.id] = s.name || "";
+    });
+    return books.map((book) => ({ ...book, seriesName: nameOf[book.series] || "" }));
+  }, [books, seriesNames]);
+
   const filtered = useMemo(
-    () => filterBooks(books, { ...state, series: state.series.map((v) => seriesIdOf[v] || v) }),
+    () =>
+      sortBooks(
+        filterBooks(booksWithSeries, {
+          ...state,
+          series: state.series.map((v) => seriesIdOf[v] || v),
+        }),
+        sort
+      ),
     [
-      books,
-      params.toString(), // eslint-disable-line react-hooks/exhaustive-deps
+      booksWithSeries,
+      seriesIdOf,
+      sort,
+      params.toString(),
     ]
   );
 
   const hasActive =
-    FILTER_KEYS.some((k) => state[`${{ age: "ages", theme: "themes", length: "lengths", series: "series" }[k]}`].length > 0) ||
-    state.query.trim() !== "";
+    FILTER_KEYS.some((k) => state[BUCKETS[k]].length > 0) || state.query.trim() !== "";
 
   const writeParams = (key, values) => {
     const next = new URLSearchParams(params);
@@ -100,8 +133,7 @@ export default function BooksLibrary() {
   };
 
   const onToggle = (key, value) => {
-    const bucket = { age: "ages", theme: "themes", length: "lengths", series: "series" }[key];
-    const current = state[bucket];
+    const current = state[BUCKETS[key]];
     writeParams(key, current.includes(value) ? current.filter((v) => v !== value) : [...current, value]);
   };
 
@@ -169,25 +201,47 @@ export default function BooksLibrary() {
                 type="text"
                 value={state.query}
                 onChange={(e) => onQuery(e.target.value)}
-                placeholder="Search by title, theme, or author…"
+                placeholder="Search by title, author, series, theme or age…"
                 aria-label="Search the library"
                 className="w-full pl-11 pr-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
 
-            <div className="flex items-center justify-between gap-3 mb-6">
-              <button
-                onClick={() => setDrawerOpen(true)}
-                className="lg:hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-card text-sm font-semibold"
-              >
-                <SlidersHorizontal className="w-4 h-4" /> Filters
-                {hasActive && <span className="w-2 h-2 rounded-full bg-accent" />}
-              </button>
-              {hasActive && (
-                <button onClick={clearAll} className="text-sm font-semibold text-primary hover:text-accent">
-                  Clear filters
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setDrawerOpen(true)}
+                  className="lg:hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-card text-sm font-semibold"
+                >
+                  <SlidersHorizontal className="w-4 h-4" /> Filters
+                  {hasActive && <span className="w-2 h-2 rounded-full bg-accent" />}
                 </button>
-              )}
+                {hasActive && (
+                  <button onClick={clearAll} className="text-sm font-semibold text-primary hover:text-accent">
+                    Clear filters
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <label htmlFor="library-sort" className="text-sm text-muted-foreground hidden sm:block">
+                  Sort by
+                </label>
+                <select
+                  id="library-sort"
+                  value={sort}
+                  onChange={(e) => {
+                    setSort(e.target.value);
+                    setVisible(PAGE_SIZE);
+                  }}
+                  className="px-4 py-2.5 rounded-xl border border-border bg-card text-sm font-medium text-foreground outline-none focus:border-primary cursor-pointer"
+                >
+                  {BOOK_SORTS.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {loading ? (

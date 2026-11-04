@@ -33,7 +33,7 @@ const sections = [
   {
     heading: "5. Payments",
     paragraphs: [
-      "Paid downloads and Read-Along Club memberships are sold through our payment providers. Gumroad acts as the merchant of record for purchases made in US dollars, and Razorpay handles purchases made in Indian rupees (INR). The provider named at checkout is the seller of record for your order, and its own terms of service and privacy policy also apply to that purchase.",
+      "Paid downloads and memberships are sold through our payment providers. Gumroad acts as the merchant of record for purchases made in US dollars, and Razorpay handles purchases made in Indian rupees (INR). The provider named at checkout is the seller of record for your order, and its own terms of service and privacy policy also apply to that purchase.",
       "Prices are charged in the currency shown to you at checkout and include any taxes we are required to add. Where a provider is the merchant of record, your receipt and any payment dispute are handled through that provider.",
     ],
   },
@@ -46,9 +46,9 @@ const sections = [
     ],
   },
   {
-    heading: "7. Access Keys and Club Membership",
+    heading: "7. Access Keys and Membership",
     paragraphs: [
-      "Purchased books and Read-Along Club memberships are unlocked with a licence key from your receipt. Keys are personal to the buyer. If a purchase is refunded, cancelled or charged back, or a key is shared beyond your household, access may be withdrawn.",
+      "Purchased books and memberships are unlocked with a licence key from your receipt. Keys are personal to the buyer. If a purchase is refunded, cancelled or charged back, or a key is shared beyond your household, access may be withdrawn.",
     ],
   },
   {

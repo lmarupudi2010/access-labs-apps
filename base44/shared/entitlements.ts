@@ -38,9 +38,9 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   if (!user) {
     return { hasAccess: false, accessType: null, reason: "auth_required", book };
   }
-  // (a) Active Read-Along Club membership — written by the payments webhook when a Base44
+  // (a) Active membership — written by the payments webhook when a Base44
   // Payments subscription is paid, so a member unlocks with no key to enter.
-  // Skipped while previewing as a visitor, so the Club lock stays visible.
+  // Skipped while previewing as a visitor, so the membership lock stays visible.
   if (!previewVisitor) {
     try {
       const clubRows = await base44.entities.ClubMember.filter({
@@ -158,7 +158,7 @@ export async function reviewerEvidence(base44, user) {
 
   const email = String(user.email || "").toLowerCase();
 
-  // (a) Active Read-Along Club membership — written by the payments webhook on a paid
+  // (a) Active membership — written by the payments webhook on a paid
   // Base44 Payments subscription.
   try {
     const club = await base44.entities.ClubMember.filter({

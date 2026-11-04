@@ -16,9 +16,9 @@ const sections = [
   {
     heading: "2. What We Collect",
     paragraphs: [
-      "Your account email address, if you create an account. It is how you sign in, and it is what links your purchases, Club membership and saved sheets to you.",
+      "Your account email address, if you create an account. It is how you sign in, and it is what links your purchases, your membership and saved sheets to you.",
       "Your email address, if you join our newsletter or ask for the free printable of the week. We ask for your consent at the moment you sign up, and every email we send includes an unsubscribe link.",
-      "Purchase and licence keys. When you buy a book or join the Read-Along Club, the licence key from your receipt is stored against your account so we can confirm your access, and lock it again if the purchase is refunded or cancelled. We never see or store your card number — see section 6 on payments.",
+      "Purchase and licence keys. When you buy a book or join a membership, the licence key from your receipt is stored against your account so we can confirm your access, and lock it again if the purchase is refunded or cancelled. We never see or store your card number — see section 6 on payments.",
       "What you write to us, if you use the contact form: your name, your email address and your message.",
       "Your own saved content, only when you are signed in and choose to save it: filled-in printable sheets, reading progress, reader preferences, and any storybook you upload. This is visible only to you and to our administrators.",
       "That is the complete list. There is no field anywhere on this site for a child's name, age, birthday, photograph, school or location, and we never ask for one.",
@@ -46,7 +46,7 @@ const sections = [
   {
     heading: "6. Payments",
     paragraphs: [
-      "Paid downloads and Read-Along Club memberships are processed by Gumroad, which acts as the merchant of record for purchases in US dollars, and by Razorpay for payments made in Indian rupees (INR).",
+      "Paid downloads and memberships are processed by Gumroad, which acts as the merchant of record for purchases in US dollars, and by Razorpay for payments made in Indian rupees (INR).",
       "Your card or bank details are entered on their secure checkout pages and are never shared with us. We receive only confirmation that the payment succeeded, which product was bought, and the licence key that unlocks it. The payment provider's own privacy policy governs the payment details you give them.",
     ],
   },

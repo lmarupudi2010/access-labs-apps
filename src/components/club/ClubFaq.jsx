@@ -39,7 +39,7 @@ export default function ClubFaq() {
             <Link to="/refund" className="font-semibold text-primary hover:underline">
               Read our refund policy
             </Link>{" "}
-            — if the Club isn&rsquo;t right for your family, just ask.
+            — if the membership isn&rsquo;t right for your family, just ask.
           </dd>
         </div>
       </dl>

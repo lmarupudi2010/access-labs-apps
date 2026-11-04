@@ -4,6 +4,8 @@
 // free-text `themes` are mapped onto the canonical list so no title is ever
 // filtered out of the library.
 
+import { digitalPrice, isBookFree } from "@/lib/bookPricing";
+
 export const THEME_ORDER = [
   "kindness",
   "sharing",
@@ -49,6 +51,39 @@ export const AGE_BANDS = [
   { id: "5-6", label: "Ages 5–6", min: 5, max: 6 },
   { id: "7-8", label: "Ages 7–8", min: 7, max: 8 },
   { id: "9-10", label: "Ages 9–10", min: 9, max: 10 },
+];
+
+export const CATEGORY_ORDER = [
+  "Picture Book",
+  "Chapter Book",
+  "Coloring Book",
+  "Book Collection",
+  "Anthology",
+  "Guide",
+];
+
+// Price bands for the library grid. They read the same digital price the card
+// shows (the read-along edition), and "Collections" is a book that belongs to a
+// series.
+export const PRICE_FILTERS = [
+  { id: "free", label: "Free", match: (book) => isBookFree(book) },
+  { id: "under5", label: "Under $5", match: (book) => !isBookFree(book) && digitalPrice(book).usd < 5 },
+  {
+    id: "5-10",
+    label: "$5 – $10",
+    match: (book) => {
+      if (isBookFree(book)) return false;
+      const price = digitalPrice(book).usd;
+      return price >= 5 && price <= 10;
+    },
+  },
+  { id: "collections", label: "Collections", match: (book) => String(book?.series || "").trim() !== "" },
+];
+
+export const BOOK_SORTS = [
+  { id: "newest", label: "Newest" },
+  { id: "price-asc", label: "Price: Low to High" },
+  { id: "az", label: "A – Z" },
 ];
 
 export const LENGTH_BANDS = [
@@ -111,7 +146,10 @@ function matchesAny(list, ids) {
 }
 
 // Filter a list of books. Empty selections mean "no restriction".
-export function filterBooks(books, { ages = [], themes = [], lengths = [], series = [], query = "" } = {}) {
+export function filterBooks(
+  books,
+  { ages = [], themes = [], lengths = [], series = [], categories = [], prices = [], query = "" } = {}
+) {
   const q = query.trim().toLowerCase();
   const selectedAges = ages
     .map((id) => AGE_BANDS.find((b) => b.id === id))
@@ -128,6 +166,11 @@ export function filterBooks(books, { ages = [], themes = [], lengths = [], serie
       if (!overlaps) return false;
     }
     if (themes.length && !matchesAny(themeTags(book), themes)) return false;
+    if (categories.length && !categories.includes(String(book.category || ""))) return false;
+    if (prices.length) {
+      const bands = prices.map((id) => PRICE_FILTERS.find((b) => b.id === id)).filter(Boolean);
+      if (bands.length && !bands.some((band) => band.match(book))) return false;
+    }
     if (selectedLengths.length) {
       const minutes = readingMinutes(book);
       if (!minutes) return false;
@@ -142,6 +185,9 @@ export function filterBooks(books, { ages = [], themes = [], lengths = [], serie
       const haystack = [
         book.title,
         book.author,
+        book.category,
+        book.series,
+        book.seriesName,
         book.themes,
         book.ageRange,
         book.description,
@@ -155,6 +201,24 @@ export function filterBooks(books, { ages = [], themes = [], lengths = [], serie
     }
     return true;
   });
+}
+
+// Grid order: newest first by default, or by price / title.
+export function sortBooks(books, sort = "newest") {
+  const list = [...books];
+  if (sort === "price-asc") {
+    return list.sort(
+      (a, b) =>
+        digitalPrice(a).usd - digitalPrice(b).usd ||
+        String(a.title || "").localeCompare(String(b.title || ""))
+    );
+  }
+  if (sort === "az") {
+    return list.sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+  }
+  return list.sort(
+    (a, b) => new Date(b.created_date || 0).getTime() - new Date(a.created_date || 0).getTime()
+  );
 }
 
 // Sort books inside a series by series_number, then title.

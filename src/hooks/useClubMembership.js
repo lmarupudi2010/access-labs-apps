@@ -5,7 +5,7 @@ import { usePreviewCountry } from "@/lib/previewMode";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-// The signed-in family's Read-Along Club membership. Reads only the caller's own row
+// The signed-in family's membership. Reads only the caller's own row
 // (nobody can see another family's key) and re-checks a key older than 7 days when the
 // member opens a read-along — `membershipLost` flips true if it is no longer active.
 export default function useClubMembership({ autoReverify = false } = {}) {
@@ -57,7 +57,7 @@ export default function useClubMembership({ autoReverify = false } = {}) {
   );
 
   // One re-check per stale key per session: the stamp stops a key that stays stale
-  // (for example before the Club's product id is configured) from looping.
+  // (for example before the membership product id is configured) from looping.
   const [recheckedFor, setRecheckedFor] = useState(null);
 
   useEffect(() => {

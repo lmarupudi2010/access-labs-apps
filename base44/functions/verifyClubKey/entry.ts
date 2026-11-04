@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from "../../shared/internalError.ts";
 
-// Verifies a Read-Along Club member key.
+// Verifies a membership member key.
 //
 // Since the store moved to Base44 Payments, a paid subscription writes the member's
 // ClubMember row itself, so the membership works with no key at all and this function is the

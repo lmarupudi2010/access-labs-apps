@@ -30,7 +30,7 @@ export default function ReadAlong() {
   // Bumped once a Club key is activated, so the access check runs again in place.
   const [checkNonce, setCheckNonce] = useState(0);
   // A Club key older than 7 days is re-checked on open; if it is no longer active the
-  // reader locks again and the Club page is offered.
+  // reader locks again and the membership page is offered.
   const { membershipLost } = useClubMembership({
     autoReverify: true,
   });
@@ -209,7 +209,7 @@ export default function ReadAlong() {
             {lockReason === "auth_required"
               ? "Sign in to access your library."
               : lockReason === "club_inactive"
-                ? "Your Read-Along Club membership is no longer active. Rejoin on the Club page to keep listening."
+                ? "Your membership is no longer active. Rejoin on the membership page to keep listening."
                 : "Buy this book or subscribe to unlock the read-along experience."}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -217,7 +217,7 @@ export default function ReadAlong() {
               to="/club"
               className="px-5 py-3 rounded-xl bg-accent text-accent-foreground font-semibold hover:bg-accent/90 transition-colors"
             >
-              Read-Along Club
+              Membership plans
             </Link>
             <Link
               to={`/Catalog/Books/${book.id}`}

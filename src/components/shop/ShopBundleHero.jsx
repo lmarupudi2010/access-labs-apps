@@ -12,10 +12,10 @@ import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 export default function ShopBundleHero({ stats, bundle }) {
   const currency = useVisitorCurrency();
   const pillars = [
-    { Icon: BookOpen, label: "Original books", value: stats?.books != null ? `${stats.books}+` : null, to: "/Catalog/Books" },
-    { Icon: ShieldCheck, label: "Safety printables", value: stats?.safety != null ? `${stats.safety}+` : null, to: "/safety-printables" },
+    { Icon: BookOpen, label: "Original books", value: stats?.books != null ? `${stats.books}` : null, to: "/Catalog/Books" },
+    { Icon: ShieldCheck, label: "Safety printables", value: stats?.safety != null ? `${stats.safety}` : null, to: "/safety-printables" },
     { Icon: Apple, label: "Age-banded menus", value: stats?.menus != null ? `${stats.menus}` : null, to: "/nutrition" },
-    { Icon: Layers, label: "Free printables", value: stats?.printables != null ? `${stats.printables}+` : null, to: "/Catalog/Printables" },
+    { Icon: Layers, label: "Free printables", value: stats?.printables != null ? `${stats.printables}` : null, to: "/Catalog/Printables" },
   ];
   const buy = String(bundle?.buy_url || "").trim();
   const priceLabel = formatProductPrice(bundle, currency);

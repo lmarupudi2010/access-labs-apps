@@ -9,6 +9,7 @@ import { Image } from "@/components/ui/image";
 import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import ReviewSection from "@/components/reviews/ReviewSection";
+import ParentTestimonials from "@/components/reviews/ParentTestimonials";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import DetailSections from "@/components/shared/DetailSections";
 import BookSpreadGallery from "@/components/books/BookSpreadGallery";
@@ -186,6 +187,8 @@ export default function BookDetail() {
 
             <DetailSections specs={book.specs} />
             <ReviewSection targetType="Book" targetId={book.id} />
+
+            <ParentTestimonials excludeType="Book" excludeId={book.id} />
 
             <RelatedItems entityName="Book" category={book.category} currentId={book.id} />
 

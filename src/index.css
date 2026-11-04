@@ -35,6 +35,8 @@
     --font-body: "Nunito", ui-sans-serif, system-ui, sans-serif;
     --font-display: "Baloo 2", ui-rounded, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    /* Deep green used for the author monograms (#2D5A53). */
+    --author-ink: 171 33% 26%;
   }
 }
 

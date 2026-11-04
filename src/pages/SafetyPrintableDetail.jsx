@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ChevronRight, FileText, KeyRound, Pencil } from "lucide-react";
 import { base44 } from "@/api/base44Client";

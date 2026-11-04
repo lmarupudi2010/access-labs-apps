@@ -7,7 +7,6 @@ import {
   Award,
   Calendar,
   ChevronRight,
-  TrendingUp,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";

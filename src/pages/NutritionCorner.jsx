@@ -8,7 +8,6 @@ import PageLoader from "@/components/layout/PageLoader";
 import DietitianAdviceCard from "@/components/nutrition/DietitianAdviceCard";
 import WeeklyMenuSection from "@/components/nutrition/WeeklyMenuSection";
 import { applySeo } from "@/lib/seo";
-import { hasText } from "@/lib/homeUtils";
 
 // Nutrition Corner — dietitian advice for children aged 3 to 12, delivered as
 // free printables. Each guide covers the recommended diet, its nutritional

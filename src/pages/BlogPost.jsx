@@ -7,6 +7,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import PostCard from "@/components/shared/PostCard";
+import BlogNewsletterSignup from "@/components/blog/BlogNewsletterSignup";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { sanitizeHtml } from "@/lib/sanitize";
@@ -132,6 +133,9 @@ export default function BlogPost() {
               />
             )}
             <div className="mt-10">
+              <BlogNewsletterSignup />
+            </div>
+            <div className="mt-8">
               <Link to="/Blogs" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                 <ArrowLeft className="w-4 h-4" /> Back to all posts
               </Link>

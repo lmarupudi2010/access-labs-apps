@@ -7,6 +7,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import PostCard from "@/components/shared/PostCard";
+import BlogNewsletterSignup from "@/components/blog/BlogNewsletterSignup";
 
 export default function BlogList() {
   React.useEffect(() => {
@@ -73,6 +74,10 @@ export default function BlogList() {
               ))}
             </div>
           )}
+        </div>
+
+        <div className="mt-14 max-w-3xl">
+          <BlogNewsletterSignup />
         </div>
       </div>
     </PageShell>

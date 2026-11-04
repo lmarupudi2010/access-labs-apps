@@ -8,8 +8,9 @@ import { hasText } from "@/lib/homeUtils";
 // backend function, which re-validates the address, requires the consent tick,
 // checks the honeypot and rate limits per IP — the entity itself no longer
 // accepts client writes.
-export default function NewsletterSignup() {
+export default function NewsletterSignup({ variant = "dark", showHeading = true }) {
   const { toast } = useToast();
+  const light = variant === "light";
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(""); // honeypot
@@ -59,17 +60,21 @@ export default function NewsletterSignup() {
 
   return (
     <div className="mt-6">
-      <div className="flex items-center gap-2 text-background/90 font-semibold">
-        <Mail className="w-4 h-4" />
-        <span>Family Newsletter</span>
-      </div>
-      <p className="mt-1.5 text-sm text-background/60 max-w-sm">
-        Get the free printable of the week, plus new books and apps. Email address only — never
-        anything about your child.
-      </p>
+      {showHeading && (
+        <>
+          <div className={`flex items-center gap-2 font-semibold ${light ? "text-foreground" : "text-background/90"}`}>
+            <Mail className="w-4 h-4" />
+            <span>Family Newsletter</span>
+          </div>
+          <p className={`mt-1.5 text-sm max-w-sm ${light ? "text-muted-foreground" : "text-background/60"}`}>
+            Get the free printable of the week, plus new books and apps. Email address only — never
+            anything about your child.
+          </p>
+        </>
+      )}
 
       {done ? (
-        <p className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-background/90">
+        <p className={`mt-3 inline-flex items-center gap-2 text-sm font-semibold ${light ? "text-foreground" : "text-background/90"}`}>
           <Check className="w-4 h-4" /> You're on the list. Thank you!
         </p>
       ) : (
@@ -81,7 +86,11 @@ export default function NewsletterSignup() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@family.com"
               aria-label="Email address"
-              className="flex-1 min-w-0 px-4 py-2.5 rounded-xl bg-background/10 text-background placeholder:text-background/40 border border-background/15 focus:outline-none focus:ring-2 focus:ring-primary"
+              className={`flex-1 min-w-0 px-4 py-2.5 rounded-xl border focus:outline-none focus:ring-2 focus:ring-primary ${
+                light
+                  ? "bg-card text-foreground placeholder:text-muted-foreground border-border"
+                  : "bg-background/10 text-background placeholder:text-background/40 border-background/15"
+              }`}
             />
             <button
               type="submit"
@@ -91,12 +100,12 @@ export default function NewsletterSignup() {
               <Send className="w-4 h-4" /> <span className="hidden sm:inline">Subscribe</span>
             </button>
           </div>
-          <label className="flex items-start gap-2.5 text-xs text-background/70">
+          <label className={`flex items-start gap-2.5 text-xs ${light ? "text-muted-foreground" : "text-background/70"}`}>
             <input
               type="checkbox"
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5 w-4 h-4 rounded border-background/30 accent-coral"
+              className={`mt-0.5 w-4 h-4 rounded accent-coral ${light ? "border-border" : "border-background/30"}`}
             />
             <span>Yes, email me the free weekly printable. I can unsubscribe any time.</span>
           </label>

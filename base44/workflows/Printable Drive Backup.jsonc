@@ -1,0 +1,41 @@
+{
+  "name": "Printable Drive Backup",
+  "description": "Copies every new activity sheet into the dedicated Google Drive backup folder.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Printable",
+      "events": [
+        "create",
+        "update"
+      ]
+    },
+    "condition": "${ (((.trigger.data.category // \"\") | IN(\"Activity Sheets\", \"Activity Packs\")) or .trigger.data.skill == \"activity sheet\") and (.trigger.data.drive_file_id // \"\") == \"\" }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "printable_drive_backup",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "back_up_sheet": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "backupPrintableToDrive",
+            "args": {
+              "printableId": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Back up activity sheet",
+            "description": "Copy the PDF into Google Drive"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -20,6 +20,7 @@
       "enum": [
         "Worksheets",
         "Activity Sheets",
+        "Activity Packs",
         "Coloring Pages",
         "Planners",
         "Checklists",
@@ -38,6 +39,7 @@
         "feelings",
         "safety",
         "nutrition",
+        "social-emotional learning",
         "activity sheet"
       ],
       "description": "Skill the printable practises, used for filtering in the printables catalogue"
@@ -60,6 +62,18 @@
     "downloadUrl": {
       "type": "string",
       "description": "The printable's PDF file URL. The only file field the app reads."
+    },
+    "drive_file_id": {
+      "type": "string",
+      "description": "Google Drive file id of this sheet's automatic backup. Set by the Drive backup function; empty until the copy is made, and empty for printables that are not activity sheets."
+    },
+    "drive_backup_url": {
+      "type": "string",
+      "description": "Link to the backed-up copy in the dedicated Google Drive folder, for opening it from Drive."
+    },
+    "drive_backed_up_at": {
+      "type": "string",
+      "description": "ISO timestamp of the last successful backup to Google Drive."
     },
     "diet_name": {
       "type": "string",

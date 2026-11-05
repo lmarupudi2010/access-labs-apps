@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, ShieldCheck, Lock, EyeOff, Ban, HeartPulse } from "lucide-react";
+import { ChevronRight, ShieldCheck, Lock, EyeOff, Ban, HeartPulse, Phone } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -107,7 +107,13 @@ export default function SafetyCorner() {
           </div>
         </header>
 
-        <div className="mt-6">
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link
+            to="/emergency-contacts"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors soft-shadow"
+          >
+            <Phone className="w-4 h-4" /> Make your family contact list
+          </Link>
           <Link
             to="/sick-day-planner"
             className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 transition-colors soft-shadow"

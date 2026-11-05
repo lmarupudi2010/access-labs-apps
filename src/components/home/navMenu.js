@@ -38,6 +38,7 @@ export const navGroups = [
       { label: "Parent & Teacher Guides", to: "/guides" },
       { label: "For Schools", to: "/ForSchools" },
       { label: "Family Safety Corner", to: "/safety" },
+      { label: "Emergency Contact Lists", to: "/emergency-contacts" },
       { label: "Nutrition Corner", to: "/nutrition" },
       { label: "Blogs", to: "/Blogs" },
       { label: "About & Trust", to: "/About" },

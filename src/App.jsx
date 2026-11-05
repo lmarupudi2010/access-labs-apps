@@ -19,6 +19,7 @@ import SeriesList from './pages/SeriesList';
 import GuidesList from './pages/GuidesList';
 import GuidePage from './pages/GuidePage';
 import SafetyCorner from './pages/SafetyCorner';
+import EmergencyContacts from './pages/EmergencyContacts';
 import NutritionCorner from './pages/NutritionCorner';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
 import DigitalProductDetail from './pages/catalog/DigitalProductDetail';
@@ -143,6 +144,7 @@ const AuthenticatedApp = () => {
       <Route path="/guides" element={<GuidesList />} />
       <Route path="/guides/:slug" element={<GuidePage />} />
       <Route path="/safety" element={<SafetyCorner />} />
+      <Route path="/emergency-contacts" element={<EmergencyContacts />} />
       <Route path="/nutrition" element={<NutritionCorner />} />
       <Route path="/safety-printables" element={<SafetyPrintables />} />
       <Route path="/safety-printables/fill/:formId" element={<SafetyPrintableFill />} />

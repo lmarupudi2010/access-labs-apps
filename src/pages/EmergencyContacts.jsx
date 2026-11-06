@@ -9,6 +9,7 @@ import ContactListEditor from "@/components/emergency/ContactListEditor";
 import ContactPreview from "@/components/emergency/ContactPreview";
 import useCountryContext from "@/hooks/useCountryContext";
 import {
+  EMERGENCY_SLOTS,
   FAMILY_FIELDS,
   NOTES_FIELDS,
   buildContactCard,
@@ -84,11 +85,10 @@ export default function EmergencyContacts() {
 
   const chooseCountry = (code) => {
     ctx.setCode(code);
+    const next = ctx.countries.find((c) => c.code === code);
     setValues((prev) => {
       const updated = { ...prev };
-      const allKeys = new Set(ctx.countries.flatMap((c) => c.numbers.map((n) => n.key)));
-      for (const key of allKeys) updated[key] = "";
-      const next = ctx.countries.find((c) => c.code === code);
+      for (const slot of EMERGENCY_SLOTS) updated[slot.key] = "";
       for (const number of next?.numbers || []) updated[number.key] = number.value;
       return updated;
     });
@@ -100,10 +100,9 @@ export default function EmergencyContacts() {
   };
 
   const clearAll = () => {
-    setValues({
-      ...BLANK_VALUES,
-      ...Object.fromEntries(country.numbers.map((number) => [number.key, number.value])),
-    });
+    const seeded = Object.fromEntries(EMERGENCY_SLOTS.map((slot) => [slot.key, ""]));
+    for (const number of country.numbers) seeded[number.key] = number.value;
+    setValues({ ...BLANK_VALUES, ...seeded });
     setContacts(newContacts(3));
     setError("");
     setNote("Cleared — nothing was saved.");
@@ -121,7 +120,7 @@ export default function EmergencyContacts() {
       blob: buildSafetyPdf({
         form: built.form,
         values: built.printValues,
-        country,
+        country: { ...country, numbers: emergencyShown },
         paper,
         mode,
       }),
@@ -166,18 +165,22 @@ export default function EmergencyContacts() {
 
   if (settingLoading) return <PageLoader />;
 
-  const emergencyFields = country.numbers.map((number) => ({
-    key: number.key,
-    label: number.label,
-    type: "text",
-    placeholder: number.value || "Type the number",
-  }));
-  const emergencyShown = ctx.emergencyNumbers
-    .map((number) => ({
-      ...number,
-      value: (values[number.key] || number.value || "").trim(),
-    }))
-    .filter((number) => number.value);
+  // Always the same six slots, prefilled from the chosen country, so a family
+  // can type numbers for a country we have none listed for.
+  const emergencyFields = EMERGENCY_SLOTS.map((slot) => {
+    const fromCountry = country.numbers.find((number) => number.key === slot.key);
+    return {
+      key: slot.key,
+      label: slot.label,
+      type: "text",
+      placeholder: fromCountry?.value || slot.placeholder,
+    };
+  });
+  const emergencyShown = EMERGENCY_SLOTS.map((slot) => ({
+    key: slot.key,
+    label: slot.label,
+    value: (values[slot.key] || "").trim(),
+  })).filter((number) => number.value);
 
   return (
     <PageShell setting={setting}>
@@ -235,26 +238,24 @@ export default function EmergencyContacts() {
             </section>
 
             <section className="sg-fieldbox">
-              {emergencyFields.length > 0 ? (
-                <div className="sg-group">
-                  <h2>In an emergency, call</h2>
-                  <div className="sg-fields">
-                    {emergencyFields.map((field) => (
-                      <FillField
-                        key={`${country.code}-${field.key}`}
-                        field={field}
-                        value={values[field.key] || ""}
-                        onChange={handleChange}
-                      />
-                    ))}
-                  </div>
-                  {country.numbers.length === 0 ? (
-                    <p className="sg-hint">
-                      No emergency numbers are listed for this country yet — type yours in above.
-                    </p>
-                  ) : null}
+              <div className="sg-group">
+                <h2>In an emergency, call</h2>
+                <div className="sg-fields">
+                  {emergencyFields.map((field) => (
+                    <FillField
+                      key={field.key}
+                      field={field}
+                      value={values[field.key] || ""}
+                      onChange={handleChange}
+                    />
+                  ))}
                 </div>
-              ) : null}
+                <p className="sg-hint">
+                  {country.numbers.length
+                    ? `Filled in for ${country.label}. Change any number to the local one you would dial.`
+                    : `We don't have numbers listed for ${country.label} yet — type the ones you would dial.`}
+                </p>
+              </div>
 
               <div className="sg-group">
                 <h2>Your family</h2>

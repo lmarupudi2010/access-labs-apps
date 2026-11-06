@@ -32,6 +32,17 @@ export const NOTES_FIELDS = [
   },
 ];
 
+// The emergency numbers the sheet carries. Always the same slots, so a family
+// can type their own even when the selected country has none listed.
+export const EMERGENCY_SLOTS = [
+  { key: "emergency_general", label: "Emergency (general)", placeholder: "e.g. 911" },
+  { key: "emergency_police", label: "Police", placeholder: "e.g. 911" },
+  { key: "emergency_fire", label: "Fire", placeholder: "e.g. 911" },
+  { key: "emergency_ambulance", label: "Ambulance", placeholder: "e.g. 911" },
+  { key: "child_helpline", label: "Child helpline (optional)", placeholder: "If your country has one" },
+  { key: "poison_line", label: "Poison help (optional)", placeholder: "If your country has one" },
+];
+
 export const CONTACT_LIMIT = 10;
 
 export function newContacts(count = 3) {

@@ -8,6 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import BookTile from "@/components/books/BookTile";
 import PrintableCard from "@/components/shared/PrintableCard";
 import GuideCard from "@/components/guides/GuideCard";
+import TimelySafetySection from "@/components/safety/TimelySafetySection";
 import { applySeo } from "@/lib/seo";
 
 // Family Safety Corner — a content hub, deliberately NOT a tracking app.
@@ -19,7 +20,7 @@ const SAFETY_THEMES = ["safety", "courage", "feelings", "kindness"];
 
 const PROMISES = [
   { Icon: EyeOff, text: "No location tracking" },
-  { Icon: Ban, text: "No SOS or alert features" },
+  { Icon: Ban, text: "No SOS button or tracking alerts" },
   { Icon: Lock, text: "No child data collected" },
   { Icon: ShieldCheck, text: "No ads, no third-party trackers" },
 ];
@@ -68,7 +69,7 @@ export default function SafetyCorner() {
     applySeo({
       title: "Family Safety Corner",
       description:
-        "Safety stories, printable resources and grown-up guides: screen-time agreements, emergency contacts cards, online safety and stranger awareness.",
+        "Timely seasonal safety tips and emergency numbers for your country, plus safety stories, printables and grown-up guides on online safety and stranger awareness.",
       path: "/safety",
     });
   }, []);
@@ -121,6 +122,8 @@ export default function SafetyCorner() {
             <HeartPulse className="w-4 h-4" /> Open the Sick Day Care Planner
           </Link>
         </div>
+
+        <TimelySafetySection />
 
         <section className="mt-14">
           <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground">

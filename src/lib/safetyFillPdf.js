@@ -84,11 +84,12 @@ export function buildSafetyPdf({ form, values = {}, country, paper = "a4", mode 
 
   const wrap = (text, width) => doc.splitTextToSize(String(text || ""), width);
 
-  const write = (lines, x, y, size, style, rgb) => {
+  const write = (lines, x, y, size, style, rgb, align) => {
     doc.setFont("helvetica", style);
     doc.setFontSize(size);
     doc.setTextColor(rgb[0], rgb[1], rgb[2]);
-    doc.text(lines, x, y);
+    if (align) doc.text(lines, x, y, { align });
+    else doc.text(lines, x, y);
   };
 
   const heading = (text, y, size = HEADING, rgb = TEAL) => {
@@ -206,6 +207,14 @@ export function buildSafetyPdf({ form, values = {}, country, paper = "a4", mode 
         const value = String(values[f.key] || "").trim();
         if (!value) continue;
         if (cy > limit) break;
+        if (form.cardCompact) {
+          // Compact card: one line per entry, the number flush right, so more
+          // people and the emergency number all fit on a 54 mm card.
+          write(f.label, x + 12, cy, BODY - 3, "normal", tint([110, 120, 120], mono));
+          write(value, x + CARD_W - 12, cy, BODY - 2, "bold", textInk, "right");
+          cy += BODY * 1.5;
+          continue;
+        }
         write(f.label, x + 12, cy, BODY - 2, "normal", tint([110, 120, 120], mono));
         const lines = wrap(value, CARD_W - 24);
         write(lines, x + 12, cy + BODY, BODY, "bold", textInk);

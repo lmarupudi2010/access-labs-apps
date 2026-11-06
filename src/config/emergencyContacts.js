@@ -2,6 +2,11 @@
 // print forms built from them — a full fridge sheet and a wallet-size bag card.
 // Everything is derived in the browser at print time; nothing here is stored,
 // uploaded or sent anywhere.
+//
+// Both builders return `{ form, printValues }`: the form shape that
+// buildSafetyPdf (src/lib/safetyFillPdf.js) draws, and the value map it reads.
+// The family's own contacts live in a list, so their numbers are copied into
+// printValues under the keys the printed rows use.
 
 export const FAMILY_FIELDS = [
   { key: "family_name", label: "Family name", placeholder: "The Sharma family" },
@@ -52,53 +57,82 @@ export function namedContacts(contacts) {
   );
 }
 
-// ── Print forms ────────────────────────────────────────────────────────────
-// Both shapes feed buildSafetyPdf (src/lib/safetyFillPdf.js): "sheet" prints a
-// full page of label/value rows, "cards" prints cut-out cards.
+// Labels sit in a fixed-width column on paper, so keep them from running long.
+function shorten(text, max) {
+  const value = String(text || "").trim();
+  return value.length > max ? value.slice(0, max) : value;
+}
+
+// ── Full fridge sheet ──────────────────────────────────────────────────────
 
 export function buildContactSheet({ values, contacts }) {
-  const rows = contacts.map((contact, index) => ({
-    key: `contact_${index + 1}`,
-    label: contactLabel(contact) || "Name and number",
-  }));
+  const printValues = { ...values };
+
+  const rows = contacts.map((contact, index) => {
+    const key = `contact_${index + 1}`;
+    printValues[key] = (contact.phone || "").trim();
+    return { key, label: shorten(contactLabel(contact), 30) || "Name and number" };
+  });
+
   const familyName = (values.family_name || "").trim();
 
   return {
-    id: "family-contact-list",
-    title: familyName ? `${familyName} — Emergency Contacts` : "Our Family Emergency Contacts",
-    blurb:
-      "Everyone we would need to reach in an emergency, and the numbers to call first. Keep a copy on the fridge.",
-    ages: "All ages",
-    layout: "sheet",
-    countryNumbers: true,
-    sections: [
-      { title: "Our family", icon: "home", fields: FAMILY_FIELDS },
-      { title: "People we call", icon: "phone", fields: rows },
-      { title: "Good to know", icon: "cross", fields: NOTES_FIELDS },
-    ],
+    form: {
+      id: "family-contact-list",
+      title: familyName ? `${familyName} — Emergency Contacts` : "Our Family Emergency Contacts",
+      blurb:
+        "Everyone we would need to reach in an emergency, and the numbers to call first. Keep a copy on the fridge.",
+      ages: "All ages",
+      layout: "sheet",
+      countryNumbers: true,
+      sections: [
+        { title: "Our family", icon: "home", fields: FAMILY_FIELDS },
+        { title: "People we call", icon: "phone", fields: rows },
+        { title: "Good to know", icon: "cross", fields: NOTES_FIELDS },
+      ],
+    },
+    printValues,
   };
 }
 
-export function buildContactCard({ values, contacts }) {
-  const rows = namedContacts(contacts)
-    .slice(0, 6)
-    .map((contact, index) => ({
-      key: `contact_${index + 1}`,
-      label: contactLabel(contact) || "Contact",
-    }));
+// ── Wallet-size bag card ───────────────────────────────────────────────────
+// Compact rows: the emergency numbers first, then up to three people, each on
+// one line with the number flush right. Two identical cards are printed, to
+// fold or cut out.
+
+export function buildContactCard({ values, contacts, emergency = [] }) {
+  const numbers = emergency.slice(0, 2);
+  const people = namedContacts(contacts).slice(0, 3);
+  const printValues = {};
+  const fields = [];
+
+  numbers.forEach((number, index) => {
+    const key = `card_emergency_${index + 1}`;
+    printValues[key] = (number.value || "").trim();
+    fields.push({ key, label: shorten(number.label, 20) });
+  });
+
+  people.forEach((person, index) => {
+    const key = `card_contact_${index + 1}`;
+    printValues[key] = (person.phone || "").trim();
+    fields.push({ key, label: shorten(contactLabel(person), 22) || "Contact" });
+  });
+
   const familyName = (values.family_name || "").trim();
 
   return {
-    id: "family-contact-card",
-    title: "Family Emergency Contacts — Bag Card",
-    blurb:
-      "Fold or cut out and keep in a school bag, a purse or a nappy bag.",
-    ages: "All ages",
-    layout: "cards",
-    countryNumbers: true,
-    // The card heading is drawn on one line, so keep it short enough to fit.
-    cardTitle: (familyName || "Our family contacts").slice(0, 24),
-    sections: [{ title: "People we call", icon: "phone", fields: rows }],
-    cardFields: rows.map((row) => row.key),
+    form: {
+      id: "family-contact-card",
+      title: "Family Emergency Contacts — Bag Card",
+      blurb: "Fold or cut out and keep in a school bag, a purse or a nappy bag.",
+      ages: "All ages",
+      layout: "cards",
+      cardCompact: true,
+      countryNumbers: false,
+      cardTitle: (familyName || "Our family contacts").slice(0, 24),
+      sections: [{ title: "People we call", icon: "phone", fields }],
+      cardFields: fields.map((field) => field.key),
+    },
+    printValues,
   };
 }

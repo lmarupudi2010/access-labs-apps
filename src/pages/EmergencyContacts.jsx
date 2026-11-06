@@ -109,12 +109,23 @@ export default function EmergencyContacts() {
     setNote("Cleared — nothing was saved.");
   };
 
+  // Both builders hand back the form and the value map it reads, so the family's
+  // own contact numbers land in the rows they belong to.
   const buildPdf = () => {
-    const form =
+    const built =
       format === "bag"
-        ? buildContactCard({ values, contacts })
+        ? buildContactCard({ values, contacts, emergency: emergencyShown })
         : buildContactSheet({ values, contacts });
-    return { form, blob: buildSafetyPdf({ form, values, country, paper, mode }) };
+    return {
+      form: built.form,
+      blob: buildSafetyPdf({
+        form: built.form,
+        values: built.printValues,
+        country,
+        paper,
+        mode,
+      }),
+    };
   };
 
   const download = () => {

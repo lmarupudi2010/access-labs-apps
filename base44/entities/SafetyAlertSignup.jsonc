@@ -1,0 +1,76 @@
+{
+  "name": "SafetyAlertSignup",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "description": "Email address of the grown-up who opted in. Normalised to lower case by the submitSafetyAlertSignup function."
+    },
+    "country_code": {
+      "type": "string",
+      "description": "ISO code of the country whose seasons and hazards this family wants to hear about (e.g. US, IN, GB). OTHER when the visitor picked no listed country."
+    },
+    "country_label": {
+      "type": "string",
+      "description": "Denormalised country name, so the admin list reads without extra lookups."
+    },
+    "hemisphere": {
+      "type": "string",
+      "enum": [
+        "north",
+        "south"
+      ],
+      "default": "north",
+      "description": "Hemisphere of that country, so each seasonal tip goes out at the right time of year."
+    },
+    "region": {
+      "type": "string",
+      "description": "Broad region label (e.g. South Asia, Europe), used to pick region-specific alerts."
+    },
+    "wants_alerts": {
+      "type": "boolean",
+      "default": true,
+      "description": "True when the family asked for timely safety alerts (a heatwave, a local hazard, a product recall)."
+    },
+    "wants_seasonal_tips": {
+      "type": "boolean",
+      "default": true,
+      "description": "True when the family asked for seasonal preparedness tips."
+    },
+    "consent": {
+      "type": "boolean",
+      "default": false,
+      "description": "True only when the visitor ticked the consent box. No record is written without it."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional description, up to 1000 characters."
+    }
+  },
+  "required": [
+    "email"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

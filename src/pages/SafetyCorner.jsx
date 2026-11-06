@@ -9,6 +9,7 @@ import BookTile from "@/components/books/BookTile";
 import PrintableCard from "@/components/shared/PrintableCard";
 import GuideCard from "@/components/guides/GuideCard";
 import TimelySafetySection from "@/components/safety/TimelySafetySection";
+import SafetyAlertsSignup from "@/components/safety/SafetyAlertsSignup";
 import { applySeo } from "@/lib/seo";
 
 // Family Safety Corner — a content hub, deliberately NOT a tracking app.
@@ -124,6 +125,8 @@ export default function SafetyCorner() {
         </div>
 
         <TimelySafetySection />
+
+        <SafetyAlertsSignup />
 
         <section className="mt-14">
           <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground">

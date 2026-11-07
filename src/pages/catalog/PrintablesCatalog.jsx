@@ -36,7 +36,7 @@ export default function PrintablesCatalog() {
         priceAccessor={() => 0}
         freeAccessor={() => true}
         nameAccessor={(p) => p.title}
-        searchFields={(p) => [p.title, p.description, p.themes, p.ageRange]}
+        searchFields={(p) => [p.title, p.category, p.description, p.themes, p.ageRange]}
         topSlot={({ records }) => {
           const weekly = (records || []).find((p) => p.is_weekly_free);
           return (

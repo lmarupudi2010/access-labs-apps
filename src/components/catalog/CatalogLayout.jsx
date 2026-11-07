@@ -223,7 +223,7 @@ export default function CatalogLayout({
                   setSearchQuery(e.target.value);
                   setVisible(PAGE_SIZE);
                 }}
-                placeholder="Search by title, theme, or age range…"
+                placeholder="Search by title or category…"
                 className="w-full pl-11 pr-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>

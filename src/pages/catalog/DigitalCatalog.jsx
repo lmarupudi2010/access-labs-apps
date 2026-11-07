@@ -33,6 +33,7 @@ export default function DigitalCatalog() {
         freeAccessor={(d) => isFreeProduct(d)}
         defaultSort={bySortOrder}
         nameAccessor={(d) => d.title}
+        searchFields={(d) => [d.title, d.category, d.description]}
         renderCard={(d) => <DigitalCatalogCard item={d} />}
       />
       <AuthorSection setting={setting} />

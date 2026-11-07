@@ -34,7 +34,7 @@ export default function BooksCatalog() {
         priceAccessor={(b) => b.price}
         freeAccessor={(b) => b.isFree === true}
         nameAccessor={(b) => b.title}
-        searchFields={(b) => [b.title, b.themes, b.ageRange, b.readingLevel]}
+        searchFields={(b) => [b.title, b.category, b.themes, b.ageRange, b.readingLevel]}
         renderCard={(b) => <BookCard book={b} />}
         topSlot={({ selectedValues, filtered }) => (
           <>

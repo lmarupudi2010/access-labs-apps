@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { Quote } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { StarDisplay } from "@/components/reviews/StarRating";
+import TestimonialCard from "@/components/reviews/TestimonialCard";
 
-// Site-wide parent social proof on a book page: approved reviews of the safety
-// apps and books, shown as quote cards with their star rating. The book's own
-// reviews stay in its ReviewSection, so those are skipped here. Quietly hidden
-// until at least one approved quote exists.
-export default function ParentTestimonials({ excludeType, excludeId, limit = 3 }) {
+// Parent testimonials built from our own approved 4-5 star reviews of the books
+// and family safety tools. Used on the home page (teal stacked column) and on
+// book detail pages (light card grid), where the title's own reviews stay in
+// its ReviewSection and are excluded here. Quietly hidden when none qualify.
+export default function ParentTestimonials({
+  variant = "detail",
+  excludeType,
+  excludeId,
+  limit = 3,
+}) {
   const [items, setItems] = useState([]);
 
   useEffect(() => {
@@ -23,7 +27,23 @@ export default function ParentTestimonials({ excludeType, excludeId, limit = 3 }
           .filter((r) => !(r.targetType === excludeType && r.targetId === excludeId))
           .filter((r) => typeof r.body === "string" && r.body.trim().length > 40)
           .slice(0, limit);
-        if (!cancelled) setItems(list);
+
+        // Name the book or app each quote is about, so the proof is concrete.
+        const bookIds = [...new Set(list.filter((r) => r.targetType === "Book" && r.targetId).map((r) => r.targetId))];
+        const appIds = [...new Set(list.filter((r) => r.targetType === "App" && r.targetId).map((r) => r.targetId))];
+        const titles = {};
+        const [books, apps] = await Promise.all([
+          bookIds.length
+            ? base44.entities.Book.filter({ id: { $in: bookIds } }, { limit: 50 }).catch(() => null)
+            : null,
+          appIds.length
+            ? base44.entities.App.filter({ id: { $in: appIds } }, { limit: 50 }).catch(() => null)
+            : null,
+        ]);
+        for (const b of books?.items || []) titles[b.id] = b.title;
+        for (const a of apps?.items || []) titles[a.id] = a.name;
+
+        if (!cancelled) setItems(list.map((r) => ({ review: r, sourceTitle: titles[r.targetId] || "" })));
       } catch {
         if (!cancelled) setItems([]);
       }
@@ -35,30 +55,40 @@ export default function ParentTestimonials({ excludeType, excludeId, limit = 3 }
 
   if (!items.length) return null;
 
+  const isHome = variant === "home";
+
   return (
-    <section className="mt-10">
-      <h2 className="text-2xl font-extrabold text-foreground mb-2">What Parents Say</h2>
-      <p className="text-muted-foreground mb-6">
-        Families using our safety apps and books, in their own words.
+    <section
+      id={isHome ? "reviews" : undefined}
+      className={isHome ? "container-pad mx-auto max-w-pad py-20 scroll-mt-24" : "mt-10"}
+    >
+      <h2
+        className={
+          isHome
+            ? "text-3xl md:text-4xl font-extrabold text-foreground text-balance"
+            : "text-2xl font-extrabold text-foreground mb-2"
+        }
+      >
+        What Parents Say
+      </h2>
+      <p className={isHome ? "mt-3 max-w-2xl text-muted-foreground" : "text-muted-foreground mb-6"}>
+        Families sharing their experiences with our books and family safety tools.
       </p>
-      <div className="grid md:grid-cols-3 gap-6">
-        {items.map((r) => (
-          <figure
-            key={r.id}
-            className="flex h-full flex-col rounded-2xl border border-border bg-card p-6 soft-shadow"
-          >
-            <Quote className="w-6 h-6 text-accent mb-3" aria-hidden="true" />
-            <StarDisplay value={r.rating} className="mb-3" />
-            <blockquote className="flex-1 text-foreground/85 leading-relaxed">
-              {r.body.trim()}
-            </blockquote>
-            <figcaption className="mt-4 pt-4 border-t border-border">
-              <span className="font-semibold text-foreground">{r.reviewerName}</span>
-              <span className="block text-sm text-muted-foreground">
-                {r.targetType === "App" ? "Parent · safety app" : "Parent · book"}
-              </span>
-            </figcaption>
-          </figure>
+
+      <div
+        className={
+          isHome
+            ? "mt-10 flex flex-col gap-6 max-w-3xl"
+            : "grid md:grid-cols-3 gap-6"
+        }
+      >
+        {items.map(({ review, sourceTitle }) => (
+          <TestimonialCard
+            key={review.id}
+            review={review}
+            sourceTitle={sourceTitle}
+            variant={isHome ? "home" : "detail"}
+          />
         ))}
       </div>
     </section>

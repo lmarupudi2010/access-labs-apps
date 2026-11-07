@@ -14,20 +14,30 @@
 // instruction, stay. A long 1,2,3… run starting at 1 is the page's own number line, not a
 // leaked answer key, so that one row is left intact.
 //
-// PAGING — records are read with BookPage.list('-created_date', 500, skip), adding 500 to
-// skip until a page returns fewer than 500 rows, with no fixed cap. This API version
-// silently ignores `skip` and hands back the same first page, which would loop forever, so
-// a page that yields no unseen row switches the scan to cursor paging to reach the rest.
-// `debug.totalScanned` proves the whole table was covered.
-//
-// DIAGNOSTICS — `debug` reports how many rows were read, how many pageText values contain
-// the phrase, the first three matching tails, the first three scanned tails, and a
-// self-check that runs both fixers over the two reference strings, so a zero result can be
-// read at a glance.
+// SCANNING — read each requested book directly with BookPage.filter({ bookId }).
+// No pagination: each book has a small set of pages. The fallback covers the 16
+// coloring books, and perBook reports actual pages read and successfully changed.
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
-const PAGE_SIZE = 500;
+const DEFAULT_BOOK_IDS = [
+  '6aea8d6e2855bd2cb3b11e7c',
+  '6aea8d6e2855bd2cb3b11e76',
+  '6aea8d6e2855bd2cb3b11e77',
+  '6aea8d6e2855bd2cb3b11e7b',
+  '6aea8d6e2855bd2cb3b11e7a',
+  '6aea8d6e2855bd2cb3b11e79',
+  '6aea8d6e2855bd2cb3b11e75',
+  '6aea8d6e2855bd2cb3b11e78',
+  '6aea01f7ecb7a6ef58319527',
+  '6aea01eeecb7a6ef58319519',
+  '6aea01eeecb7a6ef58319517',
+  '6aea01eaecb7a6ef58319510',
+  '6aea01eaecb7a6ef5831950e',
+  '6aea01e4ecb7a6ef583194fd',
+  '6aea01e4ecb7a6ef583194fb',
+  '6aea01dbecb7a6ef583194e3',
+];
 const WRITE_BATCH = 40;
 const PAUSE_MS = 1500;
 
@@ -107,33 +117,25 @@ export default async function (req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
 
+    const payload = await req.json().catch(() => ({}));
+    const bookIds = Array.from(new Set(
+      Array.isArray(payload?.bookIds) && payload.bookIds.length ? payload.bookIds : DEFAULT_BOOK_IDS
+    ));
+    const perBook = bookIds.map((bookId) => ({ bookId, pagesScanned: 0, changed: [] }));
     const errors = [];
     const pending = [];
     const samples = [];
-    const seen = new Set();
-    const firstThreeMatches = [];
-    const firstThreeScanTails = [];
-
+    let scanned = 0;
+    let booksProcessed = 0;
     let fix1Changed = 0;
     let fix2Changed = 0;
-    let pagesContainingFindPhrase = 0;
     let fix1Samples = 0;
     let fix2Samples = 0;
 
     const collect = (rows: any[]) => {
       for (const rec of rows) {
-        if (seen.has(rec.id)) continue;
-        seen.add(rec.id);
-
+        scanned++;
         const text = typeof rec.pageText === 'string' ? rec.pageText : '';
-        if (firstThreeScanTails.length < 3) firstThreeScanTails.push(tail(text));
-
-        if (text.toLowerCase().indexOf(CROSS_SELL_PHRASE) !== -1) {
-          pagesContainingFindPhrase++;
-          if (firstThreeMatches.length < 3) {
-            firstThreeMatches.push({ bookId: rec.bookId, pageNumber: rec.pageNumber, tail: tail(text) });
-          }
-        }
 
         let next = text;
         let touchedFix1 = false;
@@ -186,59 +188,20 @@ export default async function (req) {
       }
     };
 
-    // 1. Read every BookPage: skip paging, continuing on a cursor if the API ignores skip.
-    let skip = 0;
-    let useCursor = false;
-    let cursor;
-    let paging = true;
-
-    while (paging) {
-      if (!useCursor) {
-        const page = await base44.asServiceRole.entities.BookPage.list('-created_date', PAGE_SIZE, skip);
-        // The positional form hands back a plain array of records, not { items }.
-        const rows = Array.isArray(page) ? page : page?.items || [];
-        if (!rows.length) break;
-
-        const unseen = rows.filter((r) => !seen.has(r.id));
-        if (!unseen.length) {
-          useCursor = true;
-          cursor = undefined;
-          continue;
+    // 1. One unpaginated filter per book, with at most six independent reads at once.
+    for (let i = 0; i < perBook.length; i += 6) {
+      const books = perBook.slice(i, i + 6);
+      const results = await Promise.allSettled(books.map(async (book) => {
+        const rows = await base44.asServiceRole.entities.BookPage.filter({ bookId: book.bookId });
+        book.pagesScanned = rows.length;
+        collect(rows);
+        booksProcessed++;
+      }));
+      results.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          errors.push({ bookId: books[index].bookId, message: result.reason?.message || String(result.reason) });
         }
-
-        collect(rows);
-        skip += PAGE_SIZE;
-        if (rows.length < PAGE_SIZE) paging = false;
-      } else {
-        const page = await base44.asServiceRole.entities.BookPage.list({
-          sort: '-created_date',
-          limit: PAGE_SIZE,
-          cursor,
-        });
-        const rows = Array.isArray(page) ? page : page?.items || [];
-        if (!rows.length) break;
-        collect(rows);
-        if (Array.isArray(page) || !page.has_more || !page.next_cursor) paging = false;
-        else cursor = page.next_cursor;
-      }
-    }
-
-    // 1b. Coverage sweep. Ordering by created_date can drop a row that shares a timestamp
-    // with the page boundary above, so walk once more by id and pick up anything unseen.
-    let sweepCursor;
-    let sweeping = true;
-
-    while (sweeping) {
-      const page = await base44.asServiceRole.entities.BookPage.list({
-        sort: 'id',
-        limit: PAGE_SIZE,
-        cursor: sweepCursor,
       });
-      const rows = Array.isArray(page) ? page : page?.items || [];
-      if (!rows.length) break;
-      collect(rows);
-      if (Array.isArray(page) || !page.has_more || !page.next_cursor) sweeping = false;
-      else sweepCursor = page.next_cursor;
     }
 
     // 2. Write back in batches with a pause between them.
@@ -266,57 +229,20 @@ export default async function (req) {
       if (i + WRITE_BATCH < pending.length) await sleep(PAUSE_MS);
     }
 
-    // 3. Group the changed pages by book, with titles.
-    const bookIds = Array.from(new Set(written.map((w) => w.bookId).filter(Boolean)));
-    const titles = new Map();
-
-    for (let i = 0; i < bookIds.length; i += 200) {
-      const chunk = bookIds.slice(i, i + 200);
-      try {
-        const res = await base44.asServiceRole.entities.Book.filter({ id: { $in: chunk } }, { limit: 200 });
-        for (const book of res?.items || []) titles.set(book.id, book.title || '');
-      } catch (lookupError) {
-        errors.push({ message: `book titles: ${lookupError.message}` });
-      }
+    // 3. Include every requested book, even when none of its pages needed changes.
+    const statsByBook = new Map(perBook.map((book) => [book.bookId, book]));
+    for (const page of written) {
+      statsByBook.get(page.bookId)?.changed.push(page.pageNumber);
     }
-
-    const grouped = new Map();
-    for (const w of written) {
-      const key = w.bookId || '';
-      if (!grouped.has(key)) grouped.set(key, []);
-      if (typeof w.pageNumber === 'number') grouped.get(key).push(w.pageNumber);
-    }
-
-    const changedBooks = Array.from(grouped.entries()).map(([bookId, pages]) => ({
-      bookId,
-      title: titles.get(bookId) || '',
-      pages: pages.sort((a, b) => a - b),
-    }));
-
-    // Proof that the matchers work, independent of what is currently stored.
-    const selfCheckInputs = [
-      '<p>More Coloring Books Mazes and Dot-to-Dots Activity Book 24 mazes and dot-to-dot pictures for ages 5 to 7. Find them all at Yummy Fruits and Vegetables Coloring Book created by Rao Marupudi</p>',
-      '<p>Count and Match Count each group. Draw a line to the matching number. 2 4 1 5 3</p>',
-    ];
-    const selfCheck = selfCheckInputs.map((input) => ({
-      input,
-      fix1: fixCrossSell(input),
-      fix2: fixAnswerRun(input),
-    }));
+    for (const book of perBook) book.changed.sort((a, b) => a - b);
 
     return Response.json({
-      scanned: seen.size,
+      scanned,
+      booksProcessed,
       fix1Changed,
       fix2Changed,
-      changedBooks,
+      perBook,
       samples,
-      debug: {
-        totalScanned: seen.size,
-        pagesContainingFindPhrase,
-        firstThreeMatches,
-        firstThreePageTextTails: firstThreeScanTails,
-        selfCheck,
-      },
       errors,
     });
   } catch (error) {

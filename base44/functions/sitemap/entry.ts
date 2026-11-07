@@ -51,6 +51,7 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/safety-printables", lastmod: today, priority: "0.9" },
       { loc: "/guides", lastmod: today, priority: "0.8" },
       { loc: "/safety", lastmod: today, priority: "0.8" },
+      { loc: "/emergency-contacts", lastmod: today, priority: "0.8" },
       { loc: "/About", lastmod: today, priority: "0.5" },
       { loc: "/Contact", lastmod: today, priority: "0.5" },
       { loc: "/Blogs", lastmod: today, priority: "0.4" },

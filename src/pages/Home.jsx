@@ -20,7 +20,7 @@ import RecommendedByAge from "@/components/home/RecommendedByAge";
 import RecommendedForYou from "@/components/home/RecommendedForYou";
 import BlogSection from "@/components/home/BlogSection";
 import AuthorSection from "@/components/home/AuthorSection";
-import ParentTestimonials from "@/components/reviews/ParentTestimonials";
+import FeaturedTrustGallery from "@/components/home/FeaturedTrustGallery";
 import ContactSection from "@/components/home/ContactSection";
 import SiteFooter from "@/components/home/SiteFooter";
 
@@ -65,7 +65,7 @@ export default function Home() {
         <RecommendedForYou />
         <BlogSection setting={setting} posts={posts} />
         <AuthorSection setting={setting} />
-        <ParentTestimonials variant="home" limit={4} />
+        <FeaturedTrustGallery />
         <ContactSection setting={setting} />
       </main>
       <SiteFooter setting={setting} />

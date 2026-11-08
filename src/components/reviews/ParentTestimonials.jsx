@@ -55,6 +55,28 @@ export default function ParentTestimonials({
 
   if (!items.length) return null;
 
+  // Compact stacked column for placing the quotes beside other content.
+  if (variant === "column") {
+    return (
+      <div>
+        <h3 className="text-2xl font-extrabold text-foreground text-balance">What parents say</h3>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Families sharing their experience with our books and family safety tools.
+        </p>
+        <div className="mt-6 flex flex-col gap-5">
+          {items.map(({ review, sourceTitle }) => (
+            <TestimonialCard
+              key={review.id}
+              review={review}
+              sourceTitle={sourceTitle}
+              variant="home"
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   const isHome = variant === "home";
 
   return (

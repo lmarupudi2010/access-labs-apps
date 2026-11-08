@@ -128,7 +128,12 @@ Deno.serve(async (req: Request) => {
     let planName = "All Access Books";
     let unitPrice = plan ? plan.fallback : 0;
     let currency = "USD";
-    let subscription: { cycle: "MONTH" | "YEAR"; interval?: number; label: string } | null = plan
+    let subscription: {
+      cycle: "MONTH" | "YEAR";
+      interval?: number;
+      label: string;
+      trialDays?: number;
+    } | null = plan
       ? { cycle: plan.cycle, label: plan.label }
       : null;
 
@@ -165,7 +170,16 @@ Deno.serve(async (req: Request) => {
       productId = `plan:${planId}:${term}`;
       planName = String(record.name || "Membership");
       unitPrice = configured;
-      subscription = { cycle: billing.cycle, interval: billing.interval, label: billing.label };
+      // The plan's own trial length drives the subscription's free-trial period. The card is
+      // collected at checkout and the first charge happens when the trial ends; the recurring
+      // price above is what Wix charges from then on.
+      const trialDays = Math.max(0, Math.floor(Number(record.trial_days) || 0));
+      subscription = {
+        cycle: billing.cycle,
+        interval: billing.interval,
+        label: billing.label,
+        ...(trialDays > 0 ? { trialDays } : {}),
+      };
     } else if (!plan) {
       // (c) A ONE-OFF digital download: the client sends the DigitalProduct record id, and the
       // title and price are read from that record. A tampered body can therefore neither change
@@ -295,11 +309,18 @@ Deno.serve(async (req: Request) => {
           subscriptionSettings: {
             frequency: subscription.cycle,
             ...(subscription.interval ? { interval: subscription.interval } : {}),
+            // A plan with trial_days starts with a card-required free trial: Base44 Payments
+            // collects the card now and charges the first payment when the trial ends.
+            ...(subscription.trialDays
+              ? { freeTrialPeriod: { frequency: "DAY", interval: subscription.trialDays } }
+              : {}),
           },
           title: productName,
-          description: foundingRate
-            ? `Founding rate for our first ${foundingLimit} subscribers, billed ${subscription.label}`
-            : `${planName}, billed ${subscription.label}`,
+          description: subscription.trialDays
+            ? `${planName}: ${subscription.trialDays}-day free trial, then billed ${subscription.label}`
+            : foundingRate
+              ? `Founding rate for our first ${foundingLimit} subscribers, billed ${subscription.label}`
+              : `${planName}, billed ${subscription.label}`,
         }
       : null;
     // Every buyer comes back to the app's own checkout page, which confirms the purchase and

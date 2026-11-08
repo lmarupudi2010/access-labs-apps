@@ -20,6 +20,10 @@
     "yearly_inr": {
       "type": "number"
     },
+    "trial_days": {
+      "type": "number",
+      "description": "Free-trial length in days for this plan (0 or empty = no trial). create-checkout sends it to Base44 Payments as the subscription's free-trial period, so the card is collected at checkout and the first charge happens when the trial ends."
+    },
     "features": {
       "type": "array",
       "items": {

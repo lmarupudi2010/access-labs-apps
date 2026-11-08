@@ -10,6 +10,8 @@ import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
 import Home from './pages/Home';
 import Shop from './pages/Shop';
+import Membership from './pages/Membership';
+import Account from './pages/Account';
 import Checkout from './pages/Checkout';
 import AppsCatalog from './pages/catalog/AppsCatalog';
 import BooksCatalog from './pages/catalog/BooksCatalog';
@@ -61,6 +63,7 @@ import ResetPassword from './pages/ResetPassword';
 import ConfirmSubscription from './pages/ConfirmSubscription';
 import AdminLayout from '@/components/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminMemberships from './pages/admin/AdminMemberships';
 import AdminBooks from './pages/admin/AdminBooks';
 import AdminBookImport from './pages/admin/AdminBookImport';
 import AdminSubscribers from './pages/admin/AdminSubscribers';
@@ -132,6 +135,7 @@ const AuthenticatedApp = () => {
       <Route path="/confirm-subscription" element={<ConfirmSubscription />} />
       <Route path="/" element={<Home />} />
       <Route path="/Shop" element={<Shop />} />
+      <Route path="/membership" element={<Membership />} />
       <Route path="/Checkout" element={<Checkout />} />
       <Route path="/Catalog/Apps" element={<AppsCatalog />} />
       <Route path="/Catalog/Apps/:id" element={<AppDetail />} />
@@ -189,6 +193,7 @@ const AuthenticatedApp = () => {
       <Route path="/refund" element={<Refund />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/Progress" element={<Progress />} />
+        <Route path="/account" element={<Account />} />
         <Route path="/Library" element={<Library />} />
         <Route path="/ReadAlongCompanion" element={<ReadAlongCompanion />} />
         <Route path="/onboarding" element={<Onboarding />} />
@@ -202,6 +207,7 @@ const AuthenticatedApp = () => {
         <Route path="/sick-day-planner" element={<SickDayPlanner />} />
         <Route element={<AdminLayout />}>
           <Route path="/Admin" element={<AdminDashboard />} />
+          <Route path="/Admin/Memberships" element={<AdminMemberships />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />
           <Route path="/Admin/BookImport" element={<AdminBookImport />} />
           <Route path="/Admin/Subscribers" element={<AdminSubscribers />} />

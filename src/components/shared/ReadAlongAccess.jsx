@@ -6,7 +6,6 @@ import { useAuth } from "@/lib/AuthContext";
 import { formatDigitalPrice } from "@/lib/bookPricing";
 import { usePreviewCountry } from "@/lib/previewMode";
 import useClubMembership from "@/hooks/useClubMembership";
-import usePlans from "@/hooks/usePlans";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
 
@@ -20,7 +19,6 @@ export default function ReadAlongAccess({ book, pending = false }) {
   const { isAuthenticated } = useAuth();
   const [state, setState] = useState("checking"); // checking | accessible | locked | disabled | pending
   const [lockReason, setLockReason] = useState(null);
-  const { primary: clubPlan } = usePlans();
   const { membershipLost } = useClubMembership({ autoReverify: true });
   // Prices in the visitor's own currency (₹ in India, $ everywhere else).
   const currency = useVisitorCurrency();
@@ -99,16 +97,15 @@ export default function ReadAlongAccess({ book, pending = false }) {
         {clubInactive
           ? "Your membership is no longer active. Rejoin to keep listening — your progress is saved."
           : expired
-            ? "Your All Access subscription has ended. Renew to keep reading — your progress is saved."
-            : "Buy this book or subscribe to unlock the read-along experience."}
+            ? "Your membership has ended. Renew to keep reading — your progress is saved."
+            : "Join to keep reading — free for 7 days. Your first pages stay free to preview."}
       </p>
       <div className="flex flex-wrap gap-2 [&>*]:w-full [&>*]:justify-center [&>*]:min-h-[44px] sm:[&>*]:w-auto">
         <Link
-          to="/club"
+          to="/membership"
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground font-semibold hover:bg-accent/90 transition-colors"
         >
-          <Headphones className="w-4 h-4" /> See membership plans
-          {clubPlan && clubPlan.monthlyShort ? ` – ${clubPlan.monthlyShort}` : ""}
+          <Headphones className="w-4 h-4" /> Join to keep reading — free for 7 days
         </Link>
         {expired ? (
           <Link

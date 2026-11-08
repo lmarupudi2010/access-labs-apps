@@ -16,6 +16,13 @@ export const navGroups = [
     ],
   },
   {
+    label: "Membership",
+    links: [
+      { label: "Access Labs Family", to: "/membership" },
+      { label: "My account", to: "/account" },
+    ],
+  },
+  {
     label: "Printables",
     links: [
       { label: "Printables", to: "/Catalog/Printables" },
@@ -54,6 +61,7 @@ export const accountGroup = {
   label: "My Account",
   links: [
     { label: "Library", to: "/Library" },
+    { label: "Membership", to: "/account" },
     { label: "Progress", to: "/Progress" },
     { label: "My Profile", to: "/settings" },
     { label: "Admin", to: "/Admin" },

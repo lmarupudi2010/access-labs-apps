@@ -1,0 +1,45 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 9 * * *",
+      "one_time_date": null,
+      "timezone": "America/Chicago",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Trial Ending Reminder",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "trial_ending_reminder",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_reminders": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "sendTrialReminders",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Email trials ending in 3 days",
+            "description": "Finds trials ending in three days and sends TrialEnding"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Every morning, emails the members whose 7-day membership trial ends in three days so the first charge is never a surprise."
+}

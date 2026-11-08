@@ -105,6 +105,11 @@ export async function fetchReaderContent(base44, book) {
       coverImageUrl: book.coverImageUrl,
       pageCount: book.pageCount,
       translations,
+      // Spanish pilot edition: the reader shows its language switch only when
+      // every page carries a translation (hasSpanishEdition).
+      hasSpanishEdition: !!book.hasSpanishEdition,
+      esTitle: book.esTitle || "",
+      spanishReviewedByHuman: !!book.spanishReviewedByHuman,
       hindiStoryText: book.hindiStoryText || "",
       hindiPilot: !!book.hindiPilot,
       discussionQuestions: Array.isArray(book.discussionQuestions) ? book.discussionQuestions : [],
@@ -113,6 +118,9 @@ export async function fetchReaderContent(base44, book) {
       id: p.id,
       pageNumber: p.pageNumber,
       pageText: p.pageText,
+      // Spanish text for this same page (same illustration, same page number).
+      // Served only to an entitled reader, exactly like pageText.
+      textEs: p.textEs || null,
       illustrationUrl: p.illustrationUrl,
       narrationUrl: p.narrationUrl,
       sentenceTimings: p.sentenceTimings,

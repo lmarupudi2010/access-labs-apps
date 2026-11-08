@@ -8,6 +8,8 @@ const columns = [
   { key: "ageRange", label: "Age" },
   { key: "price", label: "Price" },
   { key: "featured", label: "Featured", type: "toggle" },
+  { key: "hasSpanishEdition", label: "Español", type: "toggle" },
+  { key: "spanishReviewedByHuman", label: "Spanish reviewed", type: "toggle" },
   { key: "isPublished", label: "Published", type: "toggle" },
   { key: "sortOrder", label: "Order" },
   { key: "_actions", label: "", type: "actions" },
@@ -34,6 +36,22 @@ const fields = [
   { name: "featured", label: "Featured", type: "boolean" },
   { name: "sortOrder", label: "Sort Order", type: "number" },
   { name: "isPublished", label: "Published", type: "boolean" },
+  {
+    name: "hasSpanishEdition",
+    label: "Spanish edition available",
+    type: "boolean",
+    helper:
+      "Shows the English / Español switch on the book page and in the reader. English stays the default.",
+  },
+  { name: "esTitle", label: "Spanish title", type: "text" },
+  { name: "esDescription", label: "Spanish description", type: "text" },
+  {
+    name: "spanishReviewedByHuman",
+    label: "Spanish translation read and reviewed by a person",
+    type: "boolean",
+    helper:
+      "Only tick this after reading the translation. Until then the site shows no review badge, and this admin page shows 'TO CONFIRM: human review pending'.",
+  },
 ];
 
 export default function AdminBooks() {

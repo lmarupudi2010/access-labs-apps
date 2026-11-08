@@ -153,6 +153,8 @@ export const FORMATS = [
     match: (book) => String(book?.category || "").toLowerCase() === "coloring book",
   },
   { id: "paperback", label: "Paperback", match: (book) => String(book?.amazon_url || "").trim() !== "" },
+  // Spanish pilot editions: only a book whose pages all carry a translation.
+  { id: "spanish", label: "Español", match: (book) => book?.hasSpanishEdition === true },
 ];
 
 export const CATEGORY_ORDER = [

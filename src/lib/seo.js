@@ -51,6 +51,24 @@ function upsertLink(rel, href) {
   el.setAttribute("href", href);
 }
 
+// hreflang alternates for a page (en / es / x-default on a book with a Spanish
+// edition). Passing [] removes them, so moving to a page without a translation
+// never leaves the previous page's alternates in the head.
+export function setHreflang(alternates) {
+  if (typeof document === "undefined") return;
+  document.head
+    .querySelectorAll('link[rel="alternate"][hreflang]')
+    .forEach((el) => el.remove());
+  (alternates || []).forEach(({ hreflang, href }) => {
+    if (!hreflang || !href) return;
+    const el = document.createElement("link");
+    el.setAttribute("rel", "alternate");
+    el.setAttribute("hreflang", hreflang);
+    el.setAttribute("href", absolute(href));
+    document.head.appendChild(el);
+  });
+}
+
 // Normalise a path: drop query strings and hashes, collapse trailing-slash
 // duplicates, keep the leading slash. Root stays "/".
 function canonicalPath(pathOrUrl) {

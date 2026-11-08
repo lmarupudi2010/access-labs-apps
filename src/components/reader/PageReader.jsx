@@ -7,6 +7,7 @@ import { awardCompletionBadge } from "@/lib/badges";
 import { logBookReadEvent } from "@/lib/bookReadEvents";
 import { flatSentences } from "@/lib/readerPages";
 import { isColoringBook } from "@/lib/coloringBooks";
+import useSyncedRef from "@/hooks/useSyncedRef";
 import useReaderPages from "@/hooks/reader/useReaderPages";
 import useReaderPreferences from "@/hooks/reader/useReaderPreferences";
 import useReaderHighlighting from "@/hooks/reader/useReaderHighlighting";
@@ -79,11 +80,18 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const advanceRef = useRef(() => {});
 
   const prefs = useReaderPreferences({ userId, onRestart: () => restartRef.current() });
+  // English / Español for this book only. The switch exists only when every page
+  // carries a Spanish translation (book.hasSpanishEdition); English stays the
+  // default and the saved reader language is never rewritten.
+  const [spanish, setSpanish] = useState(false);
+  const spanishAvailable = !!book?.hasSpanishEdition;
+  const readLanguage = spanishAvailable && spanish ? "es" : "en";
+  const readLanguageRef = useSyncedRef(readLanguage);
   const pagesApi = useReaderPages({
     content,
     book,
     userId,
-    language: prefs.language,
+    language: readLanguage,
     initialPage,
     onStopAudio: () => stopAllRef.current(),
   });
@@ -102,7 +110,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     bookId: book?.id,
     narrationVoice: prefs.narrationVoice,
     narrationVoiceRef: prefs.narrationVoiceRef,
-    languageRef: prefs.languageRef,
+    languageRef: readLanguageRef,
     narrationAudioUrl,
     recordingTracks: recs.recordingTracks,
   });
@@ -116,7 +124,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     speedRef: prefs.speedRef,
     pitchRef: prefs.pitchRef,
     narrationVoiceRef: prefs.narrationVoiceRef,
-    languageRef: prefs.languageRef,
+    languageRef: readLanguageRef,
     autoReadRef: prefs.autoReadRef,
     activeRecordingRef: recs.activeRecordingRef,
     recordingTracksRef: recs.recordingTracksRef,
@@ -178,8 +186,14 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           Audio read-aloud isn't supported in this browser, but you can read the page yourself.
         </p>
       )}
+      {readLanguage === "es" && narration.missingVoiceFor === "es" && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          This device has no Spanish voice installed, so the Spanish pages can't be read aloud
+          here. The Spanish text is shown in full — you can read it yourself.
+        </p>
+      )}
     </>
-  ), [narration.audioFailed, narration.ttsSupported, hasAudio]);
+  ), [narration.audioFailed, narration.ttsSupported, hasAudio, readLanguage, narration.missingVoiceFor]);
 
   useEffect(() => {
     restartRef.current = restartIfActive;
@@ -434,6 +448,16 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         progressPct={progressPct}
         onExit={onExit}
         chromeVisible={chromeVisible}
+        showSpanish={spanishAvailable}
+        language={readLanguage}
+        onLanguageChange={(code) => {
+          // The page list is rebuilt in the new language at the same page index,
+          // so the reader keeps their place; narration stops and any stale
+          // "no Spanish voice" note is cleared.
+          narration.stop();
+          narration.clearMissingVoiceFor();
+          setSpanish(code === "es");
+        }}
       />
 
       {/* Edge page-navigation chevrons — fade with the chrome. */}

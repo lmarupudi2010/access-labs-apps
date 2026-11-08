@@ -13,6 +13,9 @@ import RelatedPrintables from "@/components/books/RelatedPrintables";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
 import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
+import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
+import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
+import { useAuth } from "@/lib/AuthContext";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
@@ -24,6 +27,7 @@ import {
   bookSeoDescription,
   bookSeoTitle,
   breadcrumbJsonLd,
+  setHreflang,
 } from "@/lib/seo";
 
 // The age band a book advertises, as two numbers — from age_min/age_max, or
@@ -61,6 +65,7 @@ function relatedBooks(book, others) {
 export default function BookPage() {
   const { slug } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();
+  const { user } = useAuth();
   const [status, setStatus] = useState("loading");
   const [book, setBook] = useState(null);
   // A book reached by its record id is moved to its slug address, so every
@@ -115,6 +120,18 @@ export default function BookPage() {
         type: "book",
         jsonLd: [bookJsonLd(found), breadcrumbJsonLd(trail)],
       });
+      // A book with a Spanish edition announces both versions plus x-default;
+      // every other book clears them so no stale alternate lingers in the head.
+      const enPath = `/books/${found.slug || found.id}`;
+      setHreflang(
+        found.hasSpanishEdition
+          ? [
+              { hreflang: "en", href: enPath },
+              { hreflang: "es", href: `/es/${found.slug || found.id}` },
+              { hreflang: "x-default", href: enPath },
+            ]
+          : []
+      );
 
       const all = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
       if (cancelled) return;
@@ -124,6 +141,7 @@ export default function BookPage() {
     })();
     return () => {
       cancelled = true;
+      setHreflang([]);
     };
   }, [slug]);
 
@@ -160,6 +178,13 @@ export default function BookPage() {
         ) : (
           <>
             <BookHeroPanel book={book} />
+
+            {book.hasSpanishEdition && (
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <BookLanguageSwitch slug={book.slug || book.id} language="en" />
+                <SpanishEditionBadge book={book} isAdmin={user?.role === "admin"} />
+              </div>
+            )}
 
             <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               {seriesRow && seriesPath ? (

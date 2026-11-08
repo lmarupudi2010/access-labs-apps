@@ -31,6 +31,7 @@ export default async function(req) {
             coverImageUrl: result.book.coverImageUrl || "",
             author: result.book.author || "",
             category: result.book.category || "",
+            hasSpanishEdition: !!result.book.hasSpanishEdition,
           }
         : null,
     });

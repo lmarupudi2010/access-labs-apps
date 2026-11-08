@@ -124,14 +124,20 @@ export function normalizeTimings(sentenceTimings, wordTimings) {
 }
 
 // Primary path: build pages from BookPage records (with audio + timing data).
-export function buildPagesFromBookPages(pages, coverUrl) {
+// `language` "es" reads the page's own Spanish translation (textEs) on the very
+// same page, with the same illustration — the English pageText is untouched.
+// Spanish pages carry no audio and no timings, because the recorded narration
+// and its timings are English: the Spanish read-aloud is the device's own voice.
+export function buildPagesFromBookPages(pages, coverUrl, language) {
+  const spanish = language === "es";
   return (pages || [])
     .filter(Boolean)
     .filter((p) => (p.pageNumber || 0) > 0) // exclude readerHtml chunk pages
     .sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0))
     .map((p, i) => {
-      const paragraphs = paragraphsToSentences(extractParagraphs(p.pageText || ""));
-      const timings = normalizeTimings(p.sentenceTimings, p.wordTimings);
+      const body = spanish && p.textEs ? p.textEs : p.pageText;
+      const paragraphs = paragraphsToSentences(extractParagraphs(body || ""));
+      const timings = spanish ? { sentenceTimings: null, wordTimings: null } : normalizeTimings(p.sentenceTimings, p.wordTimings);
       return {
         bookPageId: p.id || null,
         pageNumber: p.pageNumber || i + 1,
@@ -139,10 +145,10 @@ export function buildPagesFromBookPages(pages, coverUrl) {
         // The page's own art (never the cover fallback) — the spread reader
         // pairs this with the page's text so image and text always match.
         ownIllustrationUrl: p.illustrationUrl || null,
-        audioUrl: p.narrationUrl || null,
+        audioUrl: spanish ? null : p.narrationUrl || null,
         // Provenance of the timings above ('estimated_proportional' = server
         // estimate). The reader only karaokes on real read-along timing.
-        timingSource: p.timingSource || null,
+        timingSource: spanish ? null : p.timingSource || null,
         paragraphs,
         sentenceTimings: timings.sentenceTimings,
         wordTimings: timings.wordTimings,

@@ -17,6 +17,7 @@ import AppsCatalog from './pages/catalog/AppsCatalog';
 import BooksCatalog from './pages/catalog/BooksCatalog';
 import BooksLibrary from './pages/BooksLibrary';
 import BookPage from './pages/BookPage';
+import EsBookPage from './pages/EsBookPage';
 import SeriesPage from './pages/SeriesPage';
 import SeriesList from './pages/SeriesList';
 import GuidesList from './pages/GuidesList';
@@ -160,6 +161,9 @@ const AuthenticatedApp = () => {
       <Route path="/Catalog/Books/:id" element={<BookDetail />} />
       <Route path="/books" element={<BooksLibrary />} />
       <Route path="/books/:slug" element={<BookPage />} />
+      {/* Spanish pilot view of the same book, alongside the English page.
+          The English address above is unchanged. */}
+      <Route path="/es/:slug" element={<EsBookPage />} />
       <Route path="/series" element={<SeriesList />} />
       <Route path="/series/:slug" element={<SeriesPage />} />
       {/* Short printed URL for the Amazing Me series — one implementation, the series page. */}

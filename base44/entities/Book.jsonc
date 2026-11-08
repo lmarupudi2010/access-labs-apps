@@ -212,7 +212,31 @@
     },
     "language": {
       "type": "string",
-      "default": "en"
+      "default": "en",
+      "description": "Primary language of the book. English is always 'en'; the Spanish edition is parallel and never replaces it."
+    },
+    "hasSpanishEdition": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when every page of this book carries a Spanish translation in BookPage.textEs, so the reader and the book page offer the English / Espanol switch. English stays the default and its address is unchanged."
+    },
+    "esTitle": {
+      "type": "string",
+      "description": "Spanish title of the book, used by the Spanish view and its hreflang alternate. Character and place names stay as they are."
+    },
+    "esDescription": {
+      "type": "string",
+      "format": "long",
+      "description": "Spanish description for the Spanish view only. The English description is never replaced."
+    },
+    "spanishReviewedByHuman": {
+      "type": "boolean",
+      "default": false,
+      "description": "False by default. Only an admin sets this true, after reading the translation, on Admin > Books. While false the public site shows no review badge; admins see 'TO CONFIRM: human review pending'."
+    },
+    "spanishTranslatedAt": {
+      "type": "string",
+      "description": "ISO timestamp of when the Spanish translation was written into BookPage.textEs."
     },
     "isbn": {
       "type": "string"

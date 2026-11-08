@@ -61,11 +61,21 @@ export default async function (req: Request): Promise<Response> {
 
     for (const book of books || []) {
       if (!book.slug) continue;
-      urls.push({
-        loc: `/books/${book.slug}`,
-        lastmod: String(book.updated_date || today).slice(0, 10),
-        priority: "0.9",
-      });
+      const en = `/books/${book.slug}`;
+      const lastmod = String(book.updated_date || today).slice(0, 10);
+      // A book with a Spanish pilot edition lists both versions, each with the
+      // same en / es / x-default alternates (x-default = the English page).
+      const alternates = book.hasSpanishEdition
+        ? [
+            { hreflang: "en", href: `${origin}${en}` },
+            { hreflang: "es", href: `${origin}/es/${book.slug}` },
+            { hreflang: "x-default", href: `${origin}${en}` },
+          ]
+        : undefined;
+      urls.push({ loc: en, lastmod, priority: "0.9", alternates });
+      if (book.hasSpanishEdition) {
+        urls.push({ loc: `/es/${book.slug}`, lastmod, priority: "0.8", alternates });
+      }
     }
     for (const item of printables || []) {
       urls.push({

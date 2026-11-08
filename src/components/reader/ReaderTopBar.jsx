@@ -5,8 +5,50 @@ import { hasText } from "@/lib/homeUtils";
 // Minimal transparent reader header that fades out with the chrome. The
 // progress indicator is the thin gold line pinned to the viewport top in
 // PageReader; this bar carries only the close button, the book title/author,
-// and the page position in small caps.
-export default function ReaderTopBar({ book, pageIndex, totalPages, progressPct, onExit, chromeVisible }) {
+// the English / Espanol switch for a book that has a Spanish edition, and the
+// page position in small caps.
+function LanguageSwitch({ language, onChange }) {
+  const options = [
+    { code: "en", label: "English" },
+    { code: "es", label: "Español" },
+  ];
+  return (
+    <div
+      role="group"
+      aria-label="Reading language"
+      className="inline-flex items-center rounded-full border border-[#1C2B2B]/15 bg-white/60 p-0.5"
+    >
+      {options.map((o) => {
+        const active = (language || "en") === o.code;
+        return (
+          <button
+            key={o.code}
+            type="button"
+            onClick={() => onChange(o.code)}
+            aria-pressed={active}
+            className={`px-3 py-1 rounded-full reader-meta transition-colors ${
+              active ? "bg-[#A8842F] text-white" : "text-[#5C6B6A] hover:text-[#1C2B2B]"
+            }`}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function ReaderTopBar({
+  book,
+  pageIndex,
+  totalPages,
+  progressPct,
+  onExit,
+  chromeVisible,
+  showSpanish = false,
+  language = "en",
+  onLanguageChange,
+}) {
   return (
     <header
       className={`reader-chrome fixed top-0 inset-x-0 z-30 ${chromeVisible ? "" : "reader-chrome-hidden"}`}
@@ -31,7 +73,12 @@ export default function ReaderTopBar({ book, pageIndex, totalPages, progressPct,
             <p className="reader-meta text-[#A8842F] mt-1">{book.author}</p>
           )}
         </div>
-        <div className="reader-meta text-[#5C6B6A] w-28 text-right">
+        {showSpanish && onLanguageChange && (
+          <div className="shrink-0">
+            <LanguageSwitch language={language} onChange={onLanguageChange} />
+          </div>
+        )}
+        <div className="reader-meta text-[#5C6B6A] w-28 text-right hidden sm:block">
           Page {pageIndex + 1} of {totalPages}
         </div>
       </div>

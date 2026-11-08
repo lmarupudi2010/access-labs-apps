@@ -23,6 +23,10 @@ export function isHighQualityVoice(voice) {
 // British English voice comes before any other English variant.
 const PREFERRED_ENGLISH = ["en-us", "en-gb"];
 
+// Spanish narration prefers a Latin American voice, then a Castilian one, then
+// any other Spanish voice the device happens to install — in that order.
+const PREFERRED_SPANISH = ["es-mx", "es-419", "es-us", "es-es"];
+
 // How well a voice suits the narration language: a voice of the requested
 // language first — and for English the en-US / en-GB default ahead of other
 // English variants. 0 means the voice speaks a different language. An unset
@@ -31,8 +35,12 @@ function languageRank(voice, language) {
   const tag = String((voice && voice.lang) || "").toLowerCase().replace("_", "-");
   const code = String(language || "").toLowerCase().slice(0, 2) || "en";
   if (!tag.startsWith(code)) return 0;
-  if (code !== "en") return 2;
-  return PREFERRED_ENGLISH.includes(tag) ? 3 : 1;
+  if (code === "en") return PREFERRED_ENGLISH.includes(tag) ? 3 : 1;
+  if (code === "es") {
+    const rank = PREFERRED_SPANISH.indexOf(tag);
+    return rank === -1 ? 2 : 5 - rank; // es-MX 5, es-419 4, es-US 3, es-ES 2, other es 2
+  }
+  return 2;
 }
 
 function speaksLanguage(voice, language) {
@@ -52,6 +60,20 @@ export function preferQualityVoices(voices, language) {
 export function pickPreferredVoice(voices, language) {
   const list = preferQualityVoices(voices, language);
   return list.find((voice) => speaksLanguage(voice, language)) || list[0] || null;
+}
+
+// The voice for a language that the device must actually speak: a voice of that
+// language, or null. Never another language's voice — reading Spanish aloud with
+// an English voice is worse than saying plainly that no Spanish voice is
+// installed.
+export function voiceForLanguage(voices, language) {
+  const list = preferQualityVoices(voices, language);
+  return list.find((voice) => speaksLanguage(voice, language)) || null;
+}
+
+// True when the device offers any voice in that language at all.
+export function hasVoiceForLanguage(voices, language) {
+  return (Array.isArray(voices) ? voices : []).some((v) => speaksLanguage(v, language));
 }
 
 // Keep the voice inside the range that reads warmly to children: an untouched

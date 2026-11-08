@@ -54,7 +54,7 @@ export default function useReaderPages({ content, book, userId, language, initia
           ? buildTranslationPages(html, sourcePages)
           : buildPagesFromStory(html, cover);
       } else if (rawPages.length > 0) {
-        built = buildPagesFromBookPages(rawPages, cover);
+        built = buildPagesFromBookPages(rawPages, cover, language);
       } else {
         const st = (content.book && content.book.storyText) || "";
         if (hasText(st)) {

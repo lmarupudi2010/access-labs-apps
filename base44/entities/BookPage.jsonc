@@ -12,6 +12,11 @@
       "type": "string",
       "format": "rich"
     },
+    "textEs": {
+      "type": "string",
+      "format": "long",
+      "description": "Spanish (neutral Latin American) text for this same page, shown when the reader switches to Espa\u00f1ol. Parallel to pageText: the English pageText is never overwritten. Same illustration, same page number. Pilot machine translation until a human marks the book reviewed."
+    },
     "illustrationUrl": {
       "type": "string"
     },

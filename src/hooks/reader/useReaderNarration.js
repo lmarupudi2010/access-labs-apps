@@ -7,6 +7,7 @@ import {
   preferQualityVoices,
   speechPitch,
   SPEECH_RATE,
+  voiceForLanguage,
 } from "@/lib/browserSpeech";
 import { speedRate } from "@/lib/readerSpeeds";
 
@@ -53,6 +54,9 @@ export default function useReaderNarration({
   const [volume, setVolume] = useState(1);
   const [browserVoices, setBrowserVoices] = useState([]);
   const [selectedVoiceURI, setSelectedVoiceURI] = useState("");
+  // Language the device cannot speak (e.g. "es" with no Spanish voice
+  // installed). Set instead of reading Spanish text with an English voice.
+  const [missingVoiceFor, setMissingVoiceFor] = useState(null);
 
   const playingRef = useRef(false);
   // Paused is held in a ref as well as in state: pause and play read the truth in the
@@ -252,9 +256,28 @@ export default function useReaderNarration({
     const within = fromChar > spans[startAt].start ? fromChar - spans[startAt].start : 0;
     currentPositionRef.current = fromChar;
     const list = browserVoices.length ? browserVoices : window.speechSynthesis.getVoices();
+    const speakLang = String(languageRef.current || "en").toLowerCase().slice(0, 2);
+    // A voice the family picked counts only when it speaks the language on
+    // screen: an English pick must never read the Spanish page aloud.
+    const picked =
+      list.find(
+        (v) =>
+          v.voiceURI === selectedVoiceURIRef.current &&
+          String(v.lang || "").toLowerCase().replace("_", "-").startsWith(speakLang)
+      ) || null;
+    // Spanish wants a Spanish voice (es-MX, then es-ES, then whatever Spanish
+    // voice the device has). With no Spanish voice installed there is nothing
+    // honest to play, so say so plainly rather than reading Spanish in English.
     const voice =
-      list.find((v) => v.voiceURI === selectedVoiceURIRef.current) ||
-      pickPreferredVoice(list, languageRef.current);
+      picked || (speakLang === "en" ? pickPreferredVoice(list, "en") : voiceForLanguage(list, speakLang));
+    if (!voice) {
+      setMissingVoiceFor(speakLang);
+      setIsPlaying(false);
+      setIsSpeaking(false);
+      playingRef.current = false;
+      return;
+    }
+    setMissingVoiceFor(null);
     for (let i = startAt; i < spans.length; i++) {
       const span = spans[i];
       // A resumed sentence is spoken from the word it stopped on; every later sentence
@@ -631,6 +654,7 @@ export default function useReaderNarration({
   }, []);
 
   const clearAudioFailed = useCallback(() => setAudioFailed(false), []);
+  const clearMissingVoiceFor = useCallback(() => setMissingVoiceFor(null), []);
 
   return {
     isPlaying,
@@ -644,6 +668,8 @@ export default function useReaderNarration({
     volume,
     browserVoices,
     selectedVoiceURI,
+    missingVoiceFor,
+    clearMissingVoiceFor,
     playCurrentPage,
     togglePlayPause,
     markPlaying,

@@ -1,9 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Star, Sparkles, BookOpen } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import { ArrowRight, Star, Sparkles } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
-import { resolveImage } from "@/lib/recordImage";
+import HeroBookMarquee from "@/components/home/HeroBookMarquee";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
 const DEFAULT_HIGHLIGHT = "Read-along stories";
@@ -39,7 +38,6 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
   const hasRealRating = !!rating && rating.count > 0;
 
   const freeBook = (books || []).find((b) => b.isFree === true) || null;
-  const heroBook = freeBook || (books || [])[0] || null;
   const startTo = freeBook && hasText(freeBook.slug) ? `/books/${freeBook.slug}` : "/books";
 
   // The admin's own subtext, with the live book count filled in for {stories}.
@@ -102,44 +100,8 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
             </div>
           )}
 
-          {heroBook && resolveImage(heroBook) ? (
-            <Link
-              to={hasText(heroBook.slug) ? `/books/${heroBook.slug}` : "/books"}
-              className="group block rounded-3xl overflow-hidden border border-border bg-card soft-shadow-lg"
-            >
-              <div className="relative">
-                <Image
-                  src={resolveImage(heroBook)}
-                  alt={`Cover of ${heroBook.title}`}
-                  className="w-full aspect-[4/3] md:aspect-[5/4] object-cover"
-                  fittingType="fill"
-                />
-                {freeBook && (
-                  <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-card/95 px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-primary backdrop-blur">
-                    <BookOpen className="w-3.5 h-3.5" />
-                    Free to read
-                  </span>
-                )}
-              </div>
-              <div className="p-5 md:p-6">
-                <h2 className="font-display text-xl md:text-2xl font-extrabold text-foreground">
-                  {heroBook.title}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {[hasText(heroBook.author) ? `by ${heroBook.author}` : null, heroBook.ageRange]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary group-hover:text-accent transition-colors">
-                  Open the story <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </span>
-              </div>
-            </Link>
-          ) : (
-            <div className="rounded-3xl border border-border bg-card soft-shadow-lg aspect-[5/4] flex items-center justify-center">
-              <BookOpen className="w-12 h-12 text-muted-foreground/30" strokeWidth={1.5} />
-            </div>
-          )}
+          {/* Every featured title, scrolling past — one click into any story. */}
+          <HeroBookMarquee books={books} />
         </div>
       </div>
     </section>

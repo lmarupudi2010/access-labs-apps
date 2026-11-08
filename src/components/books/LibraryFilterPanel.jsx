@@ -2,8 +2,10 @@ import React from "react";
 import {
   AGE_BANDS,
   CATEGORY_ORDER,
+  FORMATS,
   LENGTH_BANDS,
   PRICE_FILTERS,
+  SKILLS,
   THEME_ORDER,
   themeLabel,
 } from "@/lib/bookFilters";
@@ -86,6 +88,28 @@ export default function LibraryFilterPanel({ state, onToggle, onClear, hasActive
             label={themeLabel(t)}
             checked={state.themes.includes(t)}
             onChange={() => onToggle("theme", t)}
+          />
+        ))}
+      </Group>
+
+      <Group title="Skill">
+        {SKILLS.map((s) => (
+          <Check
+            key={s.id}
+            label={s.label}
+            checked={(state.skills || []).includes(s.id)}
+            onChange={() => onToggle("skill", s.id)}
+          />
+        ))}
+      </Group>
+
+      <Group title="Format">
+        {FORMATS.map((f) => (
+          <Check
+            key={f.id}
+            label={f.label}
+            checked={(state.formats || []).includes(f.id)}
+            onChange={() => onToggle("format", f.id)}
           />
         ))}
       </Group>

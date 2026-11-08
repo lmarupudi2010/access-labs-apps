@@ -15,6 +15,10 @@ export const THEME_ORDER = [
   "patience",
   "manners",
   "feelings",
+  "bedtime",
+  "school",
+  "family",
+  "nature",
   "curiosity",
   "safety",
   "teamwork",
@@ -36,6 +40,10 @@ const THEME_KEYWORDS = {
   patience: ["patien", "waiting"],
   manners: ["manner", "polite", "respect"],
   feelings: ["feeling", "emotion", "anger", "sad", "worry", "calm"],
+  bedtime: ["bedtime", "bed time", "sleep", "night", "goodnight", "slumber", "yawn", "nap", "dream"],
+  school: ["school", "teacher", "class", "first day", "homework", "playground", "lesson"],
+  family: ["family", "mum", "mom", "mother", "dad", "father", "grandma", "grandpa", "sibling", "brother", "sister", "parent", "home"],
+  nature: ["nature", "forest", "river", "garden", "tree", "animal", "season", "weather", "ocean", "sea", "mountain", "flower"],
   curiosity: ["curios", "wonder", "growth mindset", "discover", "question", "clever", "learning"],
   safety: ["safety", "safe", "stranger", "body", "online"],
   teamwork: ["team", "together", "community", "help", "cooperat"],
@@ -47,10 +55,104 @@ const THEME_KEYWORDS = {
 };
 
 export const AGE_BANDS = [
-  { id: "3-4", label: "Ages 3–4", min: 3, max: 4 },
-  { id: "5-6", label: "Ages 5–6", min: 5, max: 6 },
-  { id: "7-8", label: "Ages 7–8", min: 7, max: 8 },
-  { id: "9-10", label: "Ages 9–10", min: 9, max: 10 },
+  { id: "0-2", label: "Ages 0–2", min: 0, max: 2 },
+  { id: "3-5", label: "Ages 3–5", min: 3, max: 5 },
+  { id: "6-8", label: "Ages 6–8", min: 6, max: 8 },
+  { id: "9-12", label: "Ages 9–12", min: 9, max: 12 },
+];
+
+// Older shared links used narrower bands; they still resolve to a band today.
+const AGE_ALIASES = { "3-4": "3-5", "5-6": "3-5", "7-8": "6-8", "9-10": "9-12" };
+
+export function ageBand(id) {
+  const key = AGE_ALIASES[id] || id;
+  return AGE_BANDS.find((b) => b.id === key) || null;
+}
+
+// Skills are read from the data each book already carries: its reading level,
+// its themes and (when an admin has set them) explicit skill tags.
+const SEL_THEMES = [
+  "feelings",
+  "friendship",
+  "empathy",
+  "kindness",
+  "courage",
+  "patience",
+  "manners",
+  "sharing",
+  "self-worth",
+  "apologies",
+  "teamwork",
+  "responsibility",
+];
+
+const STEM_WORDS = [
+  "science",
+  "stem",
+  "maths",
+  "math",
+  "space",
+  "planet",
+  "invention",
+  "inventor",
+  "engineer",
+  "nature",
+  "animal",
+  "weather",
+  "experiment",
+];
+
+const CREATIVE_WORDS = ["imagination", "creativ", "art", "craft", "music", "paint", "draw", "story"];
+
+export const SKILLS = [
+  {
+    id: "early-reading",
+    label: "Early reading",
+    match: (book) => {
+      const level = String(book?.readingLevel || "").toLowerCase();
+      if (level.includes("pre-reader") || level.includes("early reader") || level.includes("beginning reader"))
+        return true;
+      const range = ageRangeOf(book);
+      return !!range && range[1] <= 8;
+    },
+  },
+  {
+    id: "social-emotional",
+    label: "Social-emotional",
+    match: (book) => themeTags(book).some((t) => SEL_THEMES.includes(t)),
+  },
+  {
+    id: "safety",
+    label: "Safety",
+    match: (book) => themeTags(book).includes("safety"),
+  },
+  {
+    id: "stem",
+    label: "STEM",
+    match: (book) => {
+      const text = String(book?.themes || "").toLowerCase();
+      return STEM_WORDS.some((w) => text.includes(w)) || (Array.isArray(book?.skill_tags) && book.skill_tags.includes("stem"));
+    },
+  },
+  {
+    id: "creativity",
+    label: "Creativity",
+    match: (book) =>
+      themeTags(book).includes("imagination") ||
+      CREATIVE_WORDS.some((w) => String(book?.themes || "").toLowerCase().includes(w)),
+  },
+];
+
+// Formats a book record can actually prove it has. "Kindle" and a separate
+// printable edition are not recorded per book, so they are not offered here.
+export const FORMATS = [
+  { id: "read-along", label: "Read-along", match: (book) => book?.readAlongEnabled !== false },
+  {
+    id: "printable",
+    label: "Printable / coloring",
+    match: (book) => String(book?.category || "").toLowerCase() === "coloring book",
+  },
+  { id: "paperback", label: "Paperback", match: (book) => String(book?.amazon_url || "").trim() !== "" },
 ];
 
 export const CATEGORY_ORDER = [
@@ -148,12 +250,12 @@ function matchesAny(list, ids) {
 // Filter a list of books. Empty selections mean "no restriction".
 export function filterBooks(
   books,
-  { ages = [], themes = [], lengths = [], series = [], categories = [], prices = [], query = "" } = {}
+  { ages = [], themes = [], lengths = [], series = [], categories = [], prices = [], skills = [], formats = [], query = "" } = {}
 ) {
   const q = query.trim().toLowerCase();
-  const selectedAges = ages
-    .map((id) => AGE_BANDS.find((b) => b.id === id))
-    .filter(Boolean);
+  const selectedAges = ages.map(ageBand).filter(Boolean);
+  const selectedSkills = skills.map((id) => SKILLS.find((s) => s.id === id)).filter(Boolean);
+  const selectedFormats = formats.map((id) => FORMATS.find((s) => s.id === id)).filter(Boolean);
   const selectedLengths = lengths
     .map((id) => LENGTH_BANDS.find((b) => b.id === id))
     .filter(Boolean);
@@ -166,6 +268,8 @@ export function filterBooks(
       if (!overlaps) return false;
     }
     if (themes.length && !matchesAny(themeTags(book), themes)) return false;
+    if (selectedSkills.length && !selectedSkills.some((s) => s.match(book))) return false;
+    if (selectedFormats.length && !selectedFormats.some((s) => s.match(book))) return false;
     if (categories.length && !categories.includes(String(book.category || ""))) return false;
     if (prices.length) {
       const bands = prices.map((id) => PRICE_FILTERS.find((b) => b.id === id)).filter(Boolean);
@@ -190,6 +294,7 @@ export function filterBooks(
         book.seriesName,
         book.themes,
         book.ageRange,
+        book.readingLevel,
         book.description,
         book.short_description,
         themeTags(book).map(themeLabel).join(" "),

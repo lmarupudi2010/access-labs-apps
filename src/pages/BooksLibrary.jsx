@@ -17,6 +17,8 @@ const PAGE_SIZE = 24;
 const BUCKETS = {
   age: "ages",
   theme: "themes",
+  skill: "skills",
+  format: "formats",
   length: "lengths",
   series: "series",
   category: "categories",
@@ -66,6 +68,8 @@ export default function BooksLibrary() {
   const state = {
     ages: params.getAll("age"),
     themes: params.getAll("theme"),
+    skills: params.getAll("skill"),
+    formats: params.getAll("format"),
     lengths: params.getAll("length"),
     series: params.getAll("series"),
     categories: params.getAll("category"),
@@ -285,26 +289,31 @@ export default function BooksLibrary() {
       </div>
 
       {drawerOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
+        <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Filters">
           <div className="absolute inset-0 bg-foreground/40" onClick={() => setDrawerOpen(false)} />
-          <div className="relative ml-auto w-80 max-w-[85vw] bg-background h-full p-6 overflow-y-auto soft-shadow-lg">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="font-bold text-lg">Filters</h3>
+          <div className="relative flex h-[85vh] w-full flex-col rounded-t-3xl bg-background soft-shadow-lg">
+            <div className="border-b border-border p-4">
+              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-border" />
+              <div className="flex items-center justify-between">
+                <h3 className="font-bold text-lg">Filters</h3>
+                <button
+                  onClick={() => setDrawerOpen(false)}
+                  className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"
+                  aria-label="Close filters"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto overscroll-contain p-5">{panel}</div>
+            <div className="border-t border-border p-4">
               <button
                 onClick={() => setDrawerOpen(false)}
-                className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center"
-                aria-label="Close filters"
+                className="w-full px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold"
               >
-                <X className="w-5 h-5" />
+                Show {filtered.length} {filtered.length === 1 ? "book" : "books"}
               </button>
             </div>
-            {panel}
-            <button
-              onClick={() => setDrawerOpen(false)}
-              className="mt-8 w-full px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold"
-            >
-              Show {filtered.length} {filtered.length === 1 ? "book" : "books"}
-            </button>
           </div>
         </div>
       )}

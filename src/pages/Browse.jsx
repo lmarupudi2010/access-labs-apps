@@ -8,6 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { hasText } from "@/lib/homeUtils";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
+import BookFinder from "@/components/books/BookFinder";
 import { applySeo } from "@/lib/seo";
 
 function splitThemes(v) {
@@ -125,6 +126,15 @@ export default function Browse() {
         <p className="mt-3 text-muted-foreground max-w-2xl">
           Jump straight to the books and printables that fit your child best. Pick a theme they love or an age range that matches where they are now.
         </p>
+
+        <section className="mt-10">
+          <BookFinder
+            books={books}
+            limit={8}
+            title="Find a book"
+            subheading="Filter by age, theme, skill or format — the address keeps your choices, so you can share it."
+          />
+        </section>
 
         {/* Themes */}
         <section className="mt-12">

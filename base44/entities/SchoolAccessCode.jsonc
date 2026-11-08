@@ -1,0 +1,59 @@
+{
+  "name": "SchoolAccessCode",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "description": "The access code the school hands to its teachers, stored uppercase. Generated server-side by the schoolAccessCodes function and never chosen by the teacher."
+    },
+    "schoolName": {
+      "type": "string",
+      "description": "The school or district the code belongs to. Copied onto the teacher's profile when the code is redeemed."
+    },
+    "isActive": {
+      "type": "boolean",
+      "default": true,
+      "description": "False once the school's code is retired. An inactive code can no longer verify anyone."
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Optional admin note, e.g. who asked for the code or which year group it covers."
+    },
+    "redeemedCount": {
+      "type": "number",
+      "default": 0,
+      "description": "How many teachers have verified with this code, incremented server-side."
+    },
+    "lastRedeemedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the most recent successful redemption. Empty until the code is used."
+    }
+  },
+  "required": [
+    "code",
+    "schoolName"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

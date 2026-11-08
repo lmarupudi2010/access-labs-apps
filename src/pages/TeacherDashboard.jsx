@@ -8,6 +8,7 @@ import TeacherStatusCard from "@/components/teachers/TeacherStatusCard";
 import CreateClassCard from "@/components/teachers/CreateClassCard";
 import ClassListCard from "@/components/teachers/ClassListCard";
 import RosterCard from "@/components/teachers/RosterCard";
+import TeacherLockedPanel from "@/components/teachers/TeacherLockedPanel";
 import AssignBookCard from "@/components/teachers/AssignBookCard";
 import ProgressGrid from "@/components/teachers/ProgressGrid";
 
@@ -97,6 +98,11 @@ export default function TeacherDashboard() {
 
   const activeClassroom = progress?.classroom || classrooms.find((c) => c.id === activeId) || null;
   const price = plan?.yearly_usd ? `$${plan.yearly_usd} a year` : null;
+  // teacherVerifiedAt is the trusted signal (written only by the school-code
+  // redemption): while it is empty a teacher can set up a class and roster but
+  // cannot assign books or open Classroom Mode.
+  const canAssign = Boolean(profile?.teacherVerifiedAt);
+  const profileLoading = profile === null;
 
   return (
     <PageShell
@@ -118,7 +124,7 @@ export default function TeacherDashboard() {
 
         <div className="grid gap-5 lg:grid-cols-[340px_1fr] lg:items-start">
           <div className="space-y-5">
-            <TeacherStatusCard profile={profile || { userId: user.id }} onRequested={loadProfile} />
+            <TeacherStatusCard profile={profile || { userId: user.id }} onVerified={loadProfile} />
             <CreateClassCard onCreated={handleCreated} />
             <ClassListCard
               classrooms={classrooms}
@@ -138,16 +144,22 @@ export default function TeacherDashboard() {
             {activeId && activeClassroom ? (
               <>
                 <RosterCard classroom={activeClassroom} students={progress?.students || []} />
-                <AssignBookCard
-                  classroomId={activeId}
-                  assignments={progress?.assignments || []}
-                  onChanged={() => loadProgress(activeId)}
-                />
-                <ProgressGrid
-                  students={progress?.students || []}
-                  assignments={progress?.assignments || []}
-                  statuses={progress?.statuses || {}}
-                />
+                {profileLoading ? null : canAssign ? (
+                  <>
+                    <AssignBookCard
+                      classroomId={activeId}
+                      assignments={progress?.assignments || []}
+                      onChanged={() => loadProgress(activeId)}
+                    />
+                    <ProgressGrid
+                      students={progress?.students || []}
+                      assignments={progress?.assignments || []}
+                      statuses={progress?.statuses || {}}
+                    />
+                  </>
+                ) : (
+                  <TeacherLockedPanel />
+                )}
               </>
             ) : (
               <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">

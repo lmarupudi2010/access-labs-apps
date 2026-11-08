@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { BadgeCheck, Loader2 } from "lucide-react";
-import ToConfirmNote from "@/components/shared/ToConfirmNote";
+import SchoolCodeManager from "@/components/admin/SchoolCodeManager";
 
 // Admin view of teacher verification requests. Marking a teacher verified is
 // the only way the 30-day trial clock starts (teacherVerifiedAt).
@@ -45,11 +45,12 @@ export default function AdminTeachers() {
     <div className="p-6 sm:p-8">
       <h1 className="font-heading text-2xl font-extrabold text-foreground">Teachers</h1>
       <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        Verifying a teacher starts their 30-day trial. Unverified teachers keep a class and its
+        Teachers verify themselves by redeeming the code of their school. Verifying starts their
+        30-day trial and unlocks assigning books. Unverified teachers keep a class and its
         records; the trial clock is not running.
       </p>
 
-      <ToConfirmNote>TO CONFIRM: teacher verification method</ToConfirmNote>
+      <SchoolCodeManager />
 
       {error && <p className="mt-4 text-sm font-semibold text-destructive">{error}</p>}
 

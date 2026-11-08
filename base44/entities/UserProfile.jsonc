@@ -64,11 +64,15 @@
         "green"
       ],
       "default": "unverified",
-      "description": "Teacher verification state for the Teacher plan. Only an admin changes this, through the adminTeacherVerification function on Admin \u2192 Teachers. A user can set 'pending' on their own profile when they ask to be verified; 'verified' is admin-only."
+      "description": "Teacher verification state for the Teacher plan. A teacher becomes verified only by redeeming the school access code their school was given (redeemTeacherCode), or when an admin sets it on Admin \u2192 Teachers. Teacher dashboard features are gated on teacherVerifiedAt, not on this label."
     },
     "teacherVerifiedAt": {
       "type": "string",
-      "description": "ISO timestamp of the moment an admin marked this teacher verified. The 30-day teacher trial counts from this date. Written only by adminTeacherVerification, so a self-set verification state alone grants no trial."
+      "description": "ISO timestamp of the moment a teacher was verified, written only by redeemTeacherCode or adminTeacherVerification. The 30-day teacher trial counts from this date, and the teacher platform unlocks on it \u2014 a self-set verification label alone grants neither."
+    },
+    "teacherSchool": {
+      "type": "string",
+      "description": "The school whose access code verified this teacher, copied from the SchoolAccessCode record. Empty until they redeem a code, and never typed by the teacher."
     },
     "description": {
       "type": "string",

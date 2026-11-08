@@ -544,15 +544,15 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 }
 
 /* ── Hero book slideshow ─────────────────────────────────────────────────
-   One featured cover at a time. Each new book fades gently in rather than
-   snapping, and a visitor who prefers reduced motion sees it swap directly. */
+   One featured cover at a time. The card stays on screen while its contents
+   swap, so a book is always visible; only the cover itself cross-fades. */
 @layer components {
-  .hero-slide { animation: hero-slide-in 700ms ease both; }
-  @keyframes hero-slide-in {
-    from { opacity: 0; }
+  .hero-slide-fade { animation: hero-slide-fade 220ms ease-out; }
+  @keyframes hero-slide-fade {
+    from { opacity: 0.35; }
     to { opacity: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hero-slide { animation: none !important; }
+    .hero-slide-fade { animation: none !important; }
   }
 }

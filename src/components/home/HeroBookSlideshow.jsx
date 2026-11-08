@@ -5,9 +5,9 @@ import { Image } from "@/components/ui/image";
 import { resolveImage } from "@/lib/recordImage";
 import { hasText } from "@/lib/homeUtils";
 
-// One featured book at a time, changing every three seconds. The cover is
-// shown whole (never cropped) beside its title, and the whole card opens the
-// story, so the hero always leads straight into a real book.
+// One featured book at a time, changing every three seconds. The card itself
+// never leaves the screen — only its contents swap — and the whole cover is
+// always visible, fitted inside its frame, never cropped.
 const INTERVAL_MS = 3000;
 
 export default function HeroBookSlideshow({ books = [] }) {
@@ -39,29 +39,34 @@ export default function HeroBookSlideshow({ books = [] }) {
     <div>
       <Link
         to={to}
-        key={book.id}
-        className="hero-slide group flex items-stretch gap-5 md:gap-6 rounded-3xl overflow-hidden border border-border bg-card p-4 md:p-5 soft-shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="group flex items-stretch gap-5 md:gap-7 rounded-3xl overflow-hidden border border-border bg-card p-4 md:p-6 soft-shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <div className="w-2/5 shrink-0 rounded-2xl overflow-hidden bg-muted flex items-center justify-center">
+        {/* The cover frame keeps the book's own 3:4 shape, so it is always
+            shown whole — tall enough to read at a glance on a wide screen. */}
+        <div
+          key={book.id}
+          className="hero-slide-fade w-[46%] md:w-1/2 shrink-0 rounded-2xl overflow-hidden bg-muted flex items-center justify-center"
+        >
           <Image
             src={resolveImage(book)}
             alt={`Cover of ${book.title}`}
-            className="w-full aspect-[3/4]"
+            className="w-full aspect-[3/4] object-contain"
             fittingType="contain"
           />
         </div>
-        <div className="min-w-0 flex-1 flex flex-col justify-center py-1">
-          <h2 className="font-display text-xl md:text-2xl font-extrabold text-foreground leading-snug text-balance">
+
+        <div className="min-w-0 flex-1 flex flex-col justify-center py-1 md:py-2">
+          <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground leading-tight text-balance">
             {book.title}
           </h2>
-          <p className="mt-1.5 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm md:text-base text-muted-foreground">
             {[hasText(book.author) ? `by ${book.author}` : null, book.ageRange]
               .filter(Boolean)
               .join(" · ")}
           </p>
-          <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary group-hover:text-accent transition-colors">
+          <span className="mt-5 md:mt-6 inline-flex items-center gap-2 text-sm md:text-base font-semibold text-primary group-hover:text-accent transition-colors">
             Open the story
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <ArrowRight className="w-4 h-4 md:w-5 md:h-5 group-hover:translate-x-1 transition-transform" />
           </span>
         </div>
       </Link>

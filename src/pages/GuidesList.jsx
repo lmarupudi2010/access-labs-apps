@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import GuideCard from "@/components/guides/GuideCard";
+import GuideThemeFilter from "@/components/guides/GuideThemeFilter";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import { applySeo } from "@/lib/seo";
 
@@ -15,6 +16,9 @@ export default function GuidesList() {
   const [guides, setGuides] = useState([]);
   const [related, setRelated] = useState({ booksById: {}, printablesById: {} });
   const [loading, setLoading] = useState(true);
+  // Which theme chip is selected. Filtering happens in the loaded list, so the
+  // grid changes the instant a chip is picked.
+  const [activeTheme, setActiveTheme] = useState("all");
 
   useEffect(() => {
     (async () => {
@@ -45,6 +49,11 @@ export default function GuidesList() {
   }, []);
 
   if (settingLoading || loading) return <PageLoader />;
+
+  const visibleGuides =
+    activeTheme === "all"
+      ? guides
+      : guides.filter((guide) => (guide.theme || "").trim() === activeTheme);
 
   return (
     <PageShell setting={setting}>
@@ -89,16 +98,19 @@ export default function GuidesList() {
             <p className="mt-4 text-muted-foreground">Our first guides are being written. Check back soon.</p>
           </div>
         ) : (
-          <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {guides.map((guide) => (
-              <GuideCard
-                key={guide.id}
-                guide={guide}
-                booksById={related.booksById}
-                printablesById={related.printablesById}
-              />
-            ))}
-          </div>
+          <>
+            <GuideThemeFilter guides={guides} active={activeTheme} onChange={setActiveTheme} />
+            <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {visibleGuides.map((guide) => (
+                <GuideCard
+                  key={guide.id}
+                  guide={guide}
+                  booksById={related.booksById}
+                  printablesById={related.printablesById}
+                />
+              ))}
+            </div>
+          </>
         )}
       </div>
     </PageShell>

@@ -13,10 +13,10 @@ export default function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
   const [pinOpen, setPinOpen] = useState(false);
-  const groups = buildNavGroups(isAuthenticated);
+  const groups = buildNavGroups(isAuthenticated, user?.role === "admin");
 
   const submitSearch = (e) => {
     e.preventDefault();
@@ -49,9 +49,6 @@ export default function SiteHeader() {
         </Link>
 
         <nav className="hidden lg:flex items-center gap-5 lg:ml-8">
-          <Link to="/" className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
-            Home
-          </Link>
           {groups.map((group) => (
             <NavDropdown key={group.label} group={group} />
           ))}
@@ -88,6 +85,7 @@ export default function SiteHeader() {
         <Link
           to="/Shop"
           aria-label="Shop"
+          title="Shop and checkout"
           className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors"
         >
           <ShoppingBag className="w-5 h-5" />
@@ -116,8 +114,8 @@ export default function SiteHeader() {
       <PreviewBanner />
 
       {open && (
-        <div className="lg:hidden glass border-b border-border">
-          <div className="container-pad mx-auto max-w-pad py-4 flex flex-col gap-3">
+        <div className="lg:hidden absolute inset-x-0 top-full z-40 h-[calc(100dvh-4rem)] md:h-[calc(100dvh-5rem)] bg-background border-t border-border overflow-y-auto overscroll-contain">
+          <div className="container-pad mx-auto max-w-pad py-4 pb-10 flex flex-col gap-4">
             <form onSubmit={submitSearch} className="flex items-center relative">
               <Search className="w-4 h-4 absolute left-3 text-muted-foreground pointer-events-none" />
               <input
@@ -126,7 +124,7 @@ export default function SiteHeader() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search books, apps, printables…"
                 aria-label="Search books, apps, printables"
-                className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-border bg-card text-sm outline-none focus:border-primary transition-colors"
+                className="w-full h-12 pl-9 pr-3 rounded-xl border border-border bg-card text-base outline-none focus:border-primary transition-colors"
               />
             </form>
             <MobileNavGroups

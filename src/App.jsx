@@ -35,9 +35,6 @@ import ReadAlong from './pages/ReadAlong';
 import ReadAlongClub from './pages/ReadAlongClub';
 import Progress from './pages/Progress';
 import Library from './pages/Library';
-import StoryAdvisor from './pages/StoryAdvisor';
-import PrintableAdvisor from './pages/PrintableAdvisor';
-import DigitalAdvisor from './pages/DigitalAdvisor';
 import ReadAlongCompanion from './pages/ReadAlongCompanion';
 import Onboarding from './pages/Onboarding';
 import Settings from './pages/Settings';
@@ -147,6 +144,12 @@ const AuthenticatedApp = () => {
       <Route path="/series/:slug" element={<SeriesPage />} />
       {/* Short printed URL for the Amazing Me series — one implementation, the series page. */}
       <Route path="/amazing-me" element={<Navigate to="/series/amazing-me" replace />} />
+      {/* The advisor pages are withdrawn — no named advisors are listed — so
+          their addresses stay live and lead to the catalogue each one helped
+          with. The page files remain on disk. */}
+      <Route path="/StoryAdvisor" element={<Navigate to="/books" replace />} />
+      <Route path="/PrintableAdvisor" element={<Navigate to="/Catalog/Printables" replace />} />
+      <Route path="/DigitalAdvisor" element={<Navigate to="/Catalog/Digital" replace />} />
       <Route path="/guides" element={<GuidesList />} />
       <Route path="/guides/:slug" element={<GuidePage />} />
       <Route path="/safety" element={<SafetyCorner />} />
@@ -184,9 +187,6 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/Progress" element={<Progress />} />
         <Route path="/Library" element={<Library />} />
-        <Route path="/StoryAdvisor" element={<StoryAdvisor />} />
-        <Route path="/PrintableAdvisor" element={<PrintableAdvisor />} />
-        <Route path="/DigitalAdvisor" element={<DigitalAdvisor />} />
         <Route path="/ReadAlongCompanion" element={<ReadAlongCompanion />} />
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/settings" element={<Settings />} />

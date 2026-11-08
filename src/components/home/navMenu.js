@@ -1,7 +1,9 @@
 // Grouped navigation config for the site header. The header shows five clear
 // doors — Stories, Printables, Safety, Nutrition, About — each opening the real
-// pages behind it. The advisor pages are not linked anywhere: they stay on disk
-// but are effectively unpublished until there are named advisors to list.
+// pages behind it. Shop and checkout sit behind the header's cart icon, not in
+// the menu, and Membership joins the menu once it goes live. The advisor pages
+// are not linked anywhere: they stay on disk but are unpublished until there
+// are named advisors to list.
 export const navGroups = [
   {
     label: "Stories",
@@ -18,8 +20,6 @@ export const navGroups = [
     links: [
       { label: "Printables", to: "/Catalog/Printables" },
       { label: "Digital Products", to: "/Catalog/Digital" },
-      { label: "Shop", to: "/Shop" },
-      { label: "Membership", to: "/club" },
     ],
   },
   {
@@ -60,6 +60,11 @@ export const accountGroup = {
   ],
 };
 
-export function buildNavGroups(isAuthenticated) {
-  return isAuthenticated ? [...navGroups, accountGroup] : navGroups;
+export function buildNavGroups(isAuthenticated, isAdmin = false) {
+  if (!isAuthenticated) return navGroups;
+  // Admin opens a panel only admins can use, so it only appears for them.
+  const links = isAdmin
+    ? accountGroup.links
+    : accountGroup.links.filter((l) => l.to !== "/Admin");
+  return [...navGroups, { ...accountGroup, links }];
 }

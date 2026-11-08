@@ -17,7 +17,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
                 key={link.to}
                 to={link.to}
                 onClick={onNavigate}
-                className="px-3 py-2.5 rounded-lg font-medium text-foreground/80 hover:bg-muted hover:text-primary transition-colors"
+                className="flex items-center min-h-12 px-3 py-3 rounded-xl text-base font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
               >
                 {link.label}
               </Link>
@@ -25,12 +25,29 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
           </div>
         </div>
       ))}
+
+      {/* Shop and checkout live behind the cart icon on the header; the panel
+          repeats the shop door so the menu still reaches it. */}
+      <div>
+        <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+          Shop
+        </p>
+        <div className="flex flex-col">
+          <Link
+            to="/Shop"
+            onClick={onNavigate}
+            className="flex items-center min-h-12 px-3 py-3 rounded-xl text-base font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
+          >
+            Shop &amp; checkout
+          </Link>
+        </div>
+      </div>
       <div className="border-t border-border pt-3">
         {isAuthenticated ? (
           <button
             type="button"
             onClick={onLogout}
-            className="w-full px-3 py-3 rounded-lg text-left font-medium text-foreground/80 hover:bg-muted hover:text-primary transition-colors"
+            className="flex items-center w-full min-h-12 px-3 py-3 rounded-xl text-left text-base font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
           >
             Sign out
           </button>
@@ -39,14 +56,14 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
             <Link
               to="/login"
               onClick={onNavigate}
-              className="px-3 py-3 rounded-lg font-medium text-foreground/80 hover:bg-muted hover:text-primary transition-colors"
+              className="flex items-center justify-center min-h-12 px-3 py-3 rounded-xl text-base font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
             >
               Sign In
             </Link>
             <Link
               to="/register"
               onClick={onNavigate}
-              className="px-3 py-3 rounded-lg font-semibold text-center bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+              className="flex items-center justify-center min-h-12 px-3 py-3 rounded-xl text-base font-semibold text-center bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               Create Account
             </Link>

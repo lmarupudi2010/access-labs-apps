@@ -3,12 +3,14 @@ import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
 
 // The books a printable pairs with. The Amazon button appears only for books
 // that really have an amazon_url, and the whole section hides when a printable
 // has no related books yet.
 export default function SafetyRelatedBooks({ bookIds }) {
   const idList = (bookIds || []).join(",");
+  const storeBuild = useStoreBuild();
   const [books, setBooks] = useState([]);
 
   useEffect(() => {
@@ -60,7 +62,7 @@ export default function SafetyRelatedBooks({ bookIds }) {
                   >
                     About the book
                   </Link>
-                  {book.amazon_url ? (
+                  {book.amazon_url && !storeBuild ? (
                     <a
                       href={book.amazon_url}
                       target="_blank"

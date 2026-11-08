@@ -6,6 +6,8 @@ import { formatDigitalPrice, formatPaperPrice } from "@/lib/bookPricing";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { readAlongPath } from "@/lib/bookFilters";
 import ToConfirm from "@/components/books/ToConfirm";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
+import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 
 const ROW = "flex flex-col gap-2 border-b border-border py-4 last:border-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6";
 const ACTION = "inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold min-h-[44px]";
@@ -36,6 +38,7 @@ const amazonButton = (href, label) => (
 // recorded, and a format with no link says so instead of guessing.
 export default function BookFormats({ book }) {
   const currency = useVisitorCurrency();
+  const storeBuild = useStoreBuild();
   const coloring = isColoringBook(book);
   const amazon = String(book.amazon_url || "").trim();
   const kindle = String(book.kindle_url || "").trim();
@@ -57,7 +60,9 @@ export default function BookFormats({ book }) {
               ? "Not for this title — it is a printable colouring book."
               : book.readAlongEnabled === false
                 ? "Coming soon for this title."
-                : `${formatDigitalPrice(book, currency)} · the full story in our reader, with narration and word highlighting where the title has timing.`
+                : storeBuild
+                  ? "The full story in our reader, with narration and word highlighting where the title has timing."
+                  : `${formatDigitalPrice(book, currency)} · the full story in our reader, with narration and word highlighting where the title has timing.`
           }
           action={
             readAlongOff ? null : (
@@ -81,9 +86,15 @@ export default function BookFormats({ book }) {
         <Row
           icon={BookMarked}
           name="Paperback"
-          detail={amazon ? `Sold on Amazon — ${formatPaperPrice(book, currency)}.` : "Sold on Amazon, but this title has no Amazon listing yet, so there is nowhere to buy it."}
-          missing={amazon ? null : <ToConfirm>add this book's Amazon paperback link</ToConfirm>}
-          action={amazon ? amazonButton(amazon, "Buy the paperback on Amazon") : null}
+          detail={
+            storeBuild
+              ? "Sold on Amazon."
+              : amazon
+                ? `Sold on Amazon — ${formatPaperPrice(book, currency)}.`
+                : "Sold on Amazon, but this title has no Amazon listing yet, so there is nowhere to buy it."
+          }
+          missing={!storeBuild && !amazon ? <ToConfirm>add this book's Amazon paperback link</ToConfirm> : null}
+          action={amazon && !storeBuild ? amazonButton(amazon, "Buy the paperback on Amazon") : null}
         />
 
         <Row
@@ -91,13 +102,14 @@ export default function BookFormats({ book }) {
           name="Kindle"
           detail={kindle ? "Sold on Amazon — the Kindle edition." : "No Kindle edition is listed for this title yet."}
           missing={kindle ? null : <ToConfirm>add this book's Amazon Kindle link</ToConfirm>}
-          action={kindle ? amazonButton(kindle, "Buy the Kindle edition on Amazon") : null}
+          action={kindle && !storeBuild ? amazonButton(kindle, "Buy the Kindle edition on Amazon") : null}
         />
       </ul>
 
       <p className="mt-3 text-sm text-muted-foreground">
         Paperbacks are sold through Amazon and are not shipped by us.
       </p>
+      {storeBuild && <StoreBuildPriceNote className="mt-4" />}
     </section>
   );
 }

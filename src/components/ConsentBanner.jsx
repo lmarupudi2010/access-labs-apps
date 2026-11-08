@@ -2,11 +2,13 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Cookie } from "lucide-react";
 import { readConsent, replaySavedConsent, saveConsent } from "@/lib/consent";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
 
 // Blocks non-essential analytics until the visitor chooses. Accept and Decline
 // are the same shape and size; nothing is pre-ticked.
 export default function ConsentBanner() {
   const [open, setOpen] = useState(false);
+  const storeBuild = useStoreBuild();
 
   useEffect(() => {
     replaySavedConsent();
@@ -21,7 +23,8 @@ export default function ConsentBanner() {
     setOpen(false);
   };
 
-  if (!open) return null;
+  // A store build loads no analytics at all, so there is nothing to consent to.
+  if (storeBuild || !open) return null;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-[9999] p-3 sm:p-4">

@@ -8,6 +8,8 @@ import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import NotifyMeLink from "@/components/catalog/NotifyMeLink";
 import { productCheckoutHref } from "@/lib/checkoutLinks";
 import RateInvite from "@/components/reviews/RateInvite";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
+import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 
 // The controls for a digital product, used by both the catalogue card and the product page:
 // a free download, a Buy button that opens the app's own checkout, a coming-soon label with
@@ -20,6 +22,7 @@ const ACTION = "w-full sm:w-auto justify-center min-h-[44px]";
 
 export default function DigitalProductActions({ product, inviteAfterDownload = false }) {
   const currency = useVisitorCurrency();
+  const storeBuild = useStoreBuild();
   const priceLabel = formatProductPrice(product, currency);
   const [downloaded, setDownloaded] = useState(false);
   const free = isFreeProduct(product);
@@ -93,26 +96,28 @@ export default function DigitalProductActions({ product, inviteAfterDownload = f
           </Link>
         )}
 
-        {onSale &&
-          (external ? (
-            <a
-              href={external}
-              target="_blank"
-              rel="noopener"
-              data-testid="buy-button"
-              className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
-            >
-              Buy – {priceLabel}
-            </a>
-          ) : (
-            <Link
-              to={productCheckoutHref(product.id)}
-              data-testid="buy-button"
-              className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
-            >
-              Buy – {priceLabel}
-            </Link>
-          ))}
+        {storeBuild
+          ? !free && <StoreBuildPriceNote />
+          : onSale &&
+            (external ? (
+              <a
+                href={external}
+                target="_blank"
+                rel="noopener"
+                data-testid="buy-button"
+                className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
+              >
+                Buy – {priceLabel}
+              </a>
+            ) : (
+              <Link
+                to={productCheckoutHref(product.id)}
+                data-testid="buy-button"
+                className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors`}
+              >
+                Buy – {priceLabel}
+              </Link>
+            ))}
 
         {buildPending && (
           <span

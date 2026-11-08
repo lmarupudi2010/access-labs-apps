@@ -9,6 +9,8 @@ import { fetchDigitalDownload } from "@/lib/digitalCheckout";
 import { productCheckoutHref } from "@/lib/checkoutLinks";
 import { formatProductPrice } from "@/lib/digitalProducts";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
+import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 
 // The paid-product control, used by the Shop grid and the paid product cards: one place decides
 // every state a paid product can be in.
@@ -25,6 +27,7 @@ export default function DigitalBuyButton({ product, className = "" }) {
   const navigate = useNavigate();
   const { rows, owned, pending, refresh } = useMyPurchases();
   const currency = useVisitorCurrency();
+  const storeBuild = useStoreBuild();
   const [busy, setBusy] = useState(false);
   const watching = useRef(false);
 
@@ -101,6 +104,12 @@ export default function DigitalBuyButton({ product, className = "" }) {
         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Download
       </button>
     );
+  }
+
+  // A store build never shows a price or an outward checkout: whoever already
+  // owns the product keeps Download, everyone else is pointed at membership.
+  if (storeBuild && state !== "owned") {
+    return <StoreBuildPriceNote className={className} />;
   }
 
   if (state === "pending") {

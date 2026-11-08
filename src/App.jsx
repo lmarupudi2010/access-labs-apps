@@ -101,6 +101,7 @@ import ReadShortLink from './pages/ReadShortLink';
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 import OrganizationSchema from '@/components/seo/OrganizationSchema';
 import ConsentBanner from '@/components/ConsentBanner';
+import StoreModeProvider from '@/components/store/StoreModeProvider';
 import { installConsentGuard } from '@/lib/consent';
 
 const AuthenticatedApp = () => {
@@ -254,8 +255,10 @@ function App() {
             <ScrollToTop />
             <OrganizationSchema />
             <OfflineIndicator />
-            <AuthenticatedApp />
-            <ConsentBanner />
+            <StoreModeProvider>
+              <AuthenticatedApp />
+              <ConsentBanner />
+            </StoreModeProvider>
           </Router>
           <Toaster />
         </QueryClientProvider>

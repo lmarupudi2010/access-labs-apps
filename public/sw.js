@@ -7,11 +7,14 @@
 // network when online, and the app's offlineLibrary (IndexedDB) serves cached
 // content/narration/timings when offline.
 
-const CACHE_VERSION = "ala-v3";
+const CACHE_VERSION = "ala-v4";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
+// Media a downloaded book stored straight from the page (offlineLibrary). It
+// belongs to the reader, not to a release, so a new version never deletes it.
+const PRIME_CACHE = "ala-offline-media";
 
 // Routes worth having ready before the first visit.
 const SHELL_URLS = [
@@ -52,7 +55,7 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((k) => !k.startsWith(CACHE_VERSION))
+          .filter((k) => k !== PRIME_CACHE && !k.startsWith(CACHE_VERSION))
           .map((k) => caches.delete(k))
       );
       await self.clients.claim();
@@ -102,12 +105,35 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (isMedia) {
-    event.respondWith(staleWhileRevalidate(req, MEDIA_CACHE));
+    event.respondWith(mediaResponse(req));
     return;
   }
   // All other requests (API/entity calls, backend functions) are not
   // intercepted — they go to the network and fail naturally when offline.
 });
+
+// Media: cache first, so a downloaded book renders with no network. A miss goes
+// to the network, then to any cache the page itself filled (offlineLibrary
+// stores a book's files directly, which is why this is not just one cache).
+async function mediaResponse(req) {
+  const cache = await caches.open(MEDIA_CACHE);
+  const cached = await cache.match(req);
+  if (cached) {
+    fetch(req)
+      .then((fresh) => {
+        if (fresh && fresh.ok) cache.put(req, fresh.clone()).catch(() => {});
+      })
+      .catch(() => {});
+    return cached;
+  }
+  try {
+    const fresh = await fetch(req);
+    if (fresh && fresh.ok) cache.put(req, fresh.clone()).catch(() => {});
+    return fresh;
+  } catch {
+    return (await caches.match(req)) || Response.error();
+  }
+}
 
 // Stale-while-revalidate: serve cache instantly, update in the background.
 async function staleWhileRevalidate(req, cacheName) {

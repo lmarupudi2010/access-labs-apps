@@ -3,12 +3,15 @@ import { Crown, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import AllAccessButton from "@/components/shared/AllAccessButton";
 import { hasText } from "@/lib/homeUtils";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
+import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 
 // All Access block on the Reading Dashboard: the plan, the price the site is set to, and a
 // real subscribe button through Base44 Payments. A member whose subscription is already
 // active sees their status instead of a second sales ask.
 export default function AllAccessPanel({ setting }) {
   const [status, setStatus] = useState(null); // null while unknown | "active" | "none"
+  const storeBuild = useStoreBuild();
 
   useEffect(() => {
     let cancelled = false;
@@ -53,10 +56,10 @@ export default function AllAccessPanel({ setting }) {
           <Sparkles className="w-4 h-4 text-accent" /> {planName}
         </p>
         <p className="text-sm text-muted-foreground mt-1">
-          Every original book, ad-free, with read-along narration{price ? ` · ${price}` : ""}.
+          Every original book, ad-free, with read-along narration{price && !storeBuild ? ` · ${price}` : ""}.
         </p>
       </div>
-      <AllAccessButton label={`Start ${planName}`} />
+      {storeBuild ? <StoreBuildPriceNote /> : <AllAccessButton label={`Start ${planName}`} />}
     </div>
   );
 }

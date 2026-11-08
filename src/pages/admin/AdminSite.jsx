@@ -3,6 +3,8 @@ import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { Loader2, Save } from "lucide-react";
 import AdminField from "@/components/admin/AdminField";
+import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/lib/AuthContext";
 
 const GROUPS = [
   {
@@ -56,6 +58,8 @@ const GROUPS = [
 
 export default function AdminSite() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [id, setId] = useState(null);
   const [values, setValues] = useState({});
   const [loading, setLoading] = useState(true);
@@ -113,6 +117,40 @@ export default function AdminSite() {
           The site publishes an Organization record (name, logo, social links) for search engines.
           No postal address is stored, so none is published. Add the address you want Google to show
           before it goes into the structured data.
+        </p>
+      </div>
+      {isAdmin && (
+        <div className="mb-8 rounded-2xl border border-primary/30 bg-primary/5 p-4 md:p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="font-bold text-foreground">Store build</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Off by default. When on, the app behaves as a wrapped store build: no prices and no
+                outward payment links, a membership note and a sign-in prompt in their place, every
+                link that leaves the app and the payment route behind the grown-up gate, and no
+                analytics loaded or sent. Turn it back off for the ordinary website. Save Changes
+                applies it.
+              </p>
+              <p className="mt-2 text-sm font-semibold text-foreground">
+                Currently {values.storeBuild === true ? "on — store build" : "off — website as normal"}
+              </p>
+            </div>
+            <Switch
+              checked={values.storeBuild === true}
+              onCheckedChange={(v) => set("storeBuild", v)}
+              aria-label="Store build"
+            />
+          </div>
+        </div>
+      )}
+      <div className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
+        <p className="font-bold">TO CONFIRM: store screenshots</p>
+        <p className="mt-1 text-muted-foreground">
+          The app manifest has no screenshots entries yet, so store listings show none. Once real
+          screenshots of the app exist, add them to the manifest as one
+          <span className="font-semibold"> narrow </span>(phone) and one
+          <span className="font-semibold"> wide </span>(tablet or desktop) entry — real captures only,
+          no placeholder images.
         </p>
       </div>
       <form onSubmit={save} className="space-y-8">

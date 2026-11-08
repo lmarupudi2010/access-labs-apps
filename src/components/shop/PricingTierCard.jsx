@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Check, ArrowRight } from "lucide-react";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
 
 // One pricing tier card on the Shop page: eyebrow, price + cadence, what the
 // tier includes, and its call to action. Prices come from the caller, so the
@@ -18,6 +19,7 @@ export default function PricingTierCard({
   note,
   action,
 }) {
+  const storeBuild = useStoreBuild();
   return (
     <div
       className={`relative rounded-3xl bg-card p-6 md:p-8 soft-shadow border ${
@@ -39,8 +41,14 @@ export default function PricingTierCard({
       </div>
 
       <div className="mt-1 flex items-baseline gap-1">
-        <span className="font-display text-3xl font-extrabold text-foreground">{priceLabel}</span>
-        {cadence && <span className="text-muted-foreground font-semibold">{cadence}</span>}
+        {storeBuild ? (
+          <span className="text-lg font-bold text-foreground">Included with your membership</span>
+        ) : (
+          <>
+            <span className="font-display text-3xl font-extrabold text-foreground">{priceLabel}</span>
+            {cadence && <span className="text-muted-foreground font-semibold">{cadence}</span>}
+          </>
+        )}
       </div>
 
       {note && <div className="mt-2 text-sm font-semibold text-primary">{note}</div>}

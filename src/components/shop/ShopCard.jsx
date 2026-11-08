@@ -11,6 +11,8 @@ import { StarDisplay } from "@/components/reviews/StarRating";
 import { isFillable } from "@/lib/printableFill";
 import MembershipIncludedNote from "@/components/shop/MembershipIncludedNote";
 import { bundleSavings, includedInMembership } from "@/lib/shopPricing";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
+import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 
 // One card in the Shop grid.
 //  · Free products keep the download + "Fill online" flow they have in the
@@ -22,6 +24,7 @@ import { bundleSavings, includedInMembership } from "@/lib/shopPricing";
 // rating or review counters.
 export default function ShopCard({ product, rating }) {
   const currency = useVisitorCurrency();
+  const storeBuild = useStoreBuild();
   const image = String(product.imageUrl || "").trim();
   const priceLabel = formatProductPrice(product, currency);
   const storedCategory = productCategoryLabel(product);
@@ -71,10 +74,10 @@ export default function ShopCard({ product, rating }) {
           </div>
         )}
 
-        {(membershipIncluded || savings) && (
+        {(membershipIncluded || (savings && !storeBuild)) && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {membershipIncluded && <MembershipIncludedNote />}
-            {savings && (
+            {savings && !storeBuild && (
               <span className="text-[11px] font-bold text-muted-foreground">
                 Save ${savings.saveUsd.toFixed(2)} ({savings.savePct}%) on the single price
               </span>
@@ -111,8 +114,12 @@ export default function ShopCard({ product, rating }) {
         )}
 
         <div className="mt-4 flex items-center gap-3 flex-wrap">
-          {hasText(priceLabel) && (
-            <span className="font-display text-xl font-extrabold text-foreground">{priceLabel}</span>
+          {storeBuild ? (
+            !isFree && <StoreBuildPriceNote />
+          ) : (
+            hasText(priceLabel) && (
+              <span className="font-display text-xl font-extrabold text-foreground">{priceLabel}</span>
+            )
           )}
 
           {isFree ? (

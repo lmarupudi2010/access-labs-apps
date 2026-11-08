@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { isStoreBuild } from "@/lib/storeBuild";
 
 // One saved consent choice for the whole site. Stored in localStorage, reported
 // to Google Consent Mode v2 so any tag on the page can wait for it, and read by
@@ -16,11 +17,13 @@ export function readConsent() {
 }
 
 export function analyticsAllowed() {
+  if (isStoreBuild()) return false;
   return readConsent()?.analytics === true;
 }
 
 // All four keys are always sent — Consent Mode treats a missing key as unknown.
 function pushConsentUpdate(analytics) {
+  if (isStoreBuild()) return;
   try {
     window.dataLayer = window.dataLayer || [];
     const gtag = window.gtag || function () { window.dataLayer.push(arguments); };

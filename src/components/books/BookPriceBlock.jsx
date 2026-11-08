@@ -1,6 +1,8 @@
 import React from "react";
 import { isBookFree, digitalPrice, paperPrice, formatMoney } from "@/lib/bookPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
+import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 
 // Shows a book's two formats in the one currency the visitor uses (₹ in India,
 // $ everywhere else). Each figure comes from the book's own record — its digital and
@@ -12,9 +14,14 @@ import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 // variant. Free books collapse to a single "Free" label.
 export default function BookPriceBlock({ book, compact = false }) {
   const currency = useVisitorCurrency();
+  const storeBuild = useStoreBuild();
 
   if (isBookFree(book)) {
     return <span className="font-bold text-primary">Free</span>;
+  }
+
+  if (storeBuild) {
+    return <StoreBuildPriceNote />;
   }
 
   const digital = formatMoney(digitalPrice(book), currency);

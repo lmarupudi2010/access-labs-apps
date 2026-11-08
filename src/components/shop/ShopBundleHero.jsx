@@ -6,6 +6,8 @@ import { formatProductPrice } from "@/lib/digitalProducts";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import MembershipIncludedNote from "@/components/shop/MembershipIncludedNote";
 import { bundleSavings } from "@/lib/shopPricing";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
+import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 
 // Four-pillar hero for the Shop page: merchandise the unique advantage that
 // stories, safety, nutrition, and printables all live in one place — no
@@ -13,6 +15,7 @@ import { bundleSavings } from "@/lib/shopPricing";
 // a Bundle DigitalProduct with a buy_url exists, otherwise links to each pillar.
 export default function ShopBundleHero({ stats, bundle }) {
   const currency = useVisitorCurrency();
+  const storeBuild = useStoreBuild();
   const pillars = [
     { Icon: BookOpen, label: "Read-along stories", value: stats?.books != null ? `${stats.books}` : null, to: "/Catalog/Books" },
     { Icon: ShieldCheck, label: "Safety sheets", value: stats?.safety != null ? `${stats.safety}` : null, to: "/safety-printables" },
@@ -56,30 +59,36 @@ export default function ShopBundleHero({ stats, bundle }) {
             )}
           </div>
           <div className="ml-auto flex items-center gap-3">
-            {hasText(priceLabel) && (
-              <span className="font-display text-xl font-extrabold text-foreground">{priceLabel}</span>
-            )}
-            <div className="flex flex-col items-start gap-1.5">
-              {savings && (
-                <span className="text-xs font-bold text-muted-foreground">
-                  Save ${savings.saveUsd.toFixed(2)} ({savings.savePct}%) on the single price
-                </span>
-              )}
-              <span className="text-xs font-semibold text-muted-foreground">
-                or included with Access Labs Family
-              </span>
-              <MembershipIncludedNote />
-            </div>
-            {hasText(buy) && (
-              <a
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-                href={buy}
-                target="_blank"
-                rel="noopener"
-                data-testid="buy-button"
-              >
-                Get the bundle <ArrowRight className="w-4 h-4" />
-              </a>
+            {storeBuild ? (
+              <StoreBuildPriceNote />
+            ) : (
+              <>
+                {hasText(priceLabel) && (
+                  <span className="font-display text-xl font-extrabold text-foreground">{priceLabel}</span>
+                )}
+                <div className="flex flex-col items-start gap-1.5">
+                  {savings && (
+                    <span className="text-xs font-bold text-muted-foreground">
+                      Save ${savings.saveUsd.toFixed(2)} ({savings.savePct}%) on the single price
+                    </span>
+                  )}
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    or included with Access Labs Family
+                  </span>
+                  <MembershipIncludedNote />
+                </div>
+                {hasText(buy) && (
+                  <a
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                    href={buy}
+                    target="_blank"
+                    rel="noopener"
+                    data-testid="buy-button"
+                  >
+                    Get the bundle <ArrowRight className="w-4 h-4" />
+                  </a>
+                )}
+              </>
             )}
           </div>
         </div>

@@ -2,6 +2,7 @@ import React from "react";
 import { ExternalLink } from "lucide-react";
 import { formatPaperPrice } from "@/lib/bookPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
 
 function amazonSearchUrl(book) {
   const query = [book?.title, book?.author].filter(Boolean).join(" ").trim();
@@ -14,7 +15,10 @@ function amazonSearchUrl(book) {
 // currency (the standard $9.99 when the record has none).
 export default function PaperbackButton({ book, withPrice = false, always = false, className }) {
   const currency = useVisitorCurrency();
+  const storeBuild = useStoreBuild();
   const amazon = String(book?.amazon_url || "").trim();
+  // A store build shows no outward retail link at all.
+  if (storeBuild) return null;
   if (!amazon && !always) return null;
 
   return (

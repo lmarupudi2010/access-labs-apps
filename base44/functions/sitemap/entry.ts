@@ -1,8 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { internalError } from "../../shared/internalError.ts";
 
-// Public XML sitemap: static pages plus every published book, series,
-// printable, guide and safety printable. Safety printables get per-language
+// Public XML sitemap: static pages plus every published book, blog post,
+// series, printable, guide and safety printable. Safety printables get per-language
 // hreflang alternates (xhtml:link) so each language version is indexed.
 // Served from /functions/sitemap and declared in robots.txt next to the page
 // sitemap at /sitemap.xml. The canonical origin is hard-coded so every <loc> is
@@ -33,15 +33,16 @@ export default async function (req: Request): Promise<Response> {
     // Canonical public origin — hard-coded so every <loc> (and hreflang href)
     // is on the real domain, never the platform host the function was reached
     // through.
-    const origin = "https://accesslabsapps.com";
+    const origin = "https://www.accesslabsapps.com";
     const today = new Date().toISOString().slice(0, 10);
 
-    const [books, printables, guides, series, safetyPrintables] = await Promise.all([
+    const [books, printables, guides, series, safetyPrintables, posts] = await Promise.all([
       base44.asServiceRole.entities.Book.filter({ isPublished: true }, "-updated_date", 500).catch(() => []),
       base44.asServiceRole.entities.Printable.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
       base44.asServiceRole.entities.Guide.filter({ status: "published" }, "-updated_date", 200).catch(() => []),
       base44.asServiceRole.entities.Series.list("order", 100).catch(() => []),
       base44.asServiceRole.entities.SafetyPrintable.filter({ status: "published" }, "-updated_date", 300).catch(() => []),
+      base44.asServiceRole.entities.BlogPost.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
     ]);
 
     const urls: { loc: string; lastmod: string; priority: string; alternates?: { hreflang: string; href: string }[] }[] = [
@@ -55,6 +56,7 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/About", lastmod: today, priority: "0.5" },
       { loc: "/Contact", lastmod: today, priority: "0.5" },
       { loc: "/Blogs", lastmod: today, priority: "0.4" },
+      { loc: "/series", lastmod: today, priority: "0.7" },
     ];
 
     for (const book of books || []) {
@@ -69,6 +71,13 @@ export default async function (req: Request): Promise<Response> {
       urls.push({
         loc: `/Catalog/Printables/${item.id}`,
         lastmod: String(item.updated_date || today).slice(0, 10),
+        priority: "0.6",
+      });
+    }
+    for (const post of posts || []) {
+      urls.push({
+        loc: `/Blogs/${post.slug || post.id}`,
+        lastmod: String(post.updated_date || today).slice(0, 10),
         priority: "0.6",
       });
     }

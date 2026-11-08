@@ -107,6 +107,14 @@ export default function AdminSite() {
     <div className="p-8 max-w-3xl">
       <h1 className="text-2xl font-extrabold text-foreground mb-1">Site Settings</h1>
       <p className="text-muted-foreground mb-8">Changes here update the live site instantly.</p>
+      <div className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
+        <p className="font-bold">TO CONFIRM: organisation postal address</p>
+        <p className="mt-1 text-muted-foreground">
+          The site publishes an Organization record (name, logo, social links) for search engines.
+          No postal address is stored, so none is published. Add the address you want Google to show
+          before it goes into the structured data.
+        </p>
+      </div>
       <form onSubmit={save} className="space-y-8">
         {GROUPS.map((g) => (
           <fieldset key={g.title} className="space-y-4">

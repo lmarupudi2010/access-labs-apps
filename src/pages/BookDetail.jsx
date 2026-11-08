@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, Navigate } from "react-router-dom";
 import { ChevronRight, ArrowLeft, BookOpen, CalendarPlus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -37,6 +37,9 @@ export default function BookDetail() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const [book, setBook] = useState(null);
   const [status, setStatus] = useState("loading");
+  // The clean address for a book is /books/{slug}; this older id-based address
+  // hands the visitor over to it. Books with no slug stay here.
+  const [redirectTo, setRedirectTo] = useState(null);
   const { pending: checkoutPending } = useCheckoutReturn();
   // Coloring books are printables — no read-along, no narration, no reading session.
   const coloring = isColoringBook(book);
@@ -54,6 +57,7 @@ export default function BookDetail() {
         }
         setBook(b);
         setStatus("found");
+        if (b.slug) setRedirectTo(`/books/${b.slug}`);
         recordView("Book", b.id, b.themes);
         try {
           base44.analytics?.track({
@@ -91,6 +95,7 @@ export default function BookDetail() {
     });
   }, [status, book]);
 
+  if (redirectTo) return <Navigate to={redirectTo} replace />;
   if (settingLoading || status === "loading") return <PageLoader />;
 
   return (

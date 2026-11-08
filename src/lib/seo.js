@@ -1,4 +1,4 @@
-import { paperPrice } from "@/lib/bookPricing";
+import { digitalPrice, isBookFree, paperPrice } from "@/lib/bookPricing";
 
 // Per-page titles, descriptions, Open Graph tags and schema.org JSON-LD.
 // index.html is served as-is, so these are applied to the document head at
@@ -8,7 +8,7 @@ const SITE_NAME = "Access Labs Apps";
 // Canonical public origin — hard-coded so canonical / og:url never emit the
 // platform host (e.g. safe-haven-labs.base44.app) when the site is reached
 // through it. Never derive this from window.location.origin.
-const SITE_URL = "https://accesslabsapps.com";
+const SITE_URL = "https://www.accesslabsapps.com";
 const DEFAULT_IMAGE =
   "https://static.wixstatic.com/media/12d367_4f26ccd17f8f4e3a8958306ea08c2332~mv2.png";
 // Used when a page has no description of its own, so a client-side route change
@@ -86,53 +86,82 @@ export function canonicalUrl(pathOrUrl) {
   return `${SITE_URL}${canonicalPath(pathOrUrl)}`;
 }
 
-export function applySeo({ title, description, image, path, type = "website", jsonLd } = {}) {
+// `fullTitle` pages pass a title that already carries the brand suffix (book
+// pages do, in the "Title – Read-Along Story for Ages 3–5 | Access Labs Apps"
+// shape); every other page gets " · Access Labs Apps" appended.
+export function applySeo({ title, description, image, path, type = "website", jsonLd, fullTitle = false } = {}) {
   if (typeof document === "undefined") return;
-  const fullTitle = title ? `${title} · ${SITE_NAME}` : SITE_NAME;
+  const pageTitle = !title ? SITE_NAME : fullTitle ? title : `${title} · ${SITE_NAME}`;
   const url = canonicalUrl(path || window.location.pathname);
   const desc = clampDescription(description || DEFAULT_DESCRIPTION);
   const img = absolute(image) || DEFAULT_IMAGE;
 
-  document.title = fullTitle;
+  document.title = pageTitle;
   upsertMeta('meta[name="description"]', { name: "description", content: desc });
   upsertLink("canonical", url);
 
-  upsertMeta('meta[property="og:title"]', { property: "og:title", content: fullTitle });
+  upsertMeta('meta[property="og:title"]', { property: "og:title", content: pageTitle });
   upsertMeta('meta[property="og:description"]', { property: "og:description", content: desc });
   upsertMeta('meta[property="og:type"]', { property: "og:type", content: type });
   upsertMeta('meta[property="og:url"]', { property: "og:url", content: url });
   upsertMeta('meta[property="og:image"]', { property: "og:image", content: img });
   upsertMeta('meta[property="og:site_name"]', { property: "og:site_name", content: SITE_NAME });
   upsertMeta('meta[name="twitter:card"]', { name: "twitter:card", content: "summary_large_image" });
-  upsertMeta('meta[name="twitter:title"]', { name: "twitter:title", content: fullTitle });
+  upsertMeta('meta[name="twitter:title"]', { name: "twitter:title", content: pageTitle });
   upsertMeta('meta[name="twitter:description"]', { name: "twitter:description", content: desc });
   upsertMeta('meta[name="twitter:image"]', { name: "twitter:image", content: img });
 
   const existing = document.getElementById("page-jsonld");
   if (existing) existing.remove();
-  if (jsonLd) {
+  // One page can carry several nodes (a Book plus its BreadcrumbList). More
+  // than one is emitted as a single @graph.
+  const blocks = (Array.isArray(jsonLd) ? jsonLd : [jsonLd]).filter(Boolean);
+  if (blocks.length > 0) {
     const script = document.createElement("script");
     script.type = "application/ld+json";
     script.id = "page-jsonld";
-    script.textContent = JSON.stringify(jsonLd);
+    script.textContent = JSON.stringify(
+      blocks.length === 1
+        ? blocks[0]
+        : {
+            "@context": "https://schema.org",
+            "@graph": blocks.map(({ "@context": _context, ...node }) => node),
+          }
+    );
     document.head.appendChild(script);
   }
 }
 
-// schema.org Book — author, audience age range, and the Amazon offer when the
-// book carries one. Values come from the stored record only; the paperback price
-// is the book's own price_paper_usd, or the standard price when it is empty.
-export function bookJsonLd(book) {
-  const offer = book.amazon_url
-    ? {
-        "@type": "Offer",
-        url: book.amazon_url,
-        availability: "https://schema.org/InStock",
-        priceCurrency: "USD",
-        price: paperPrice(book).usd.toFixed(2),
-        category: "print",
-      }
-    : undefined;
+// schema.org Book — author, audience age range, language, cover and ISBN, plus
+// an Offer for each format the book actually sells in. A paid title is typed as
+// both Book and Product so the digital offer is eligible for product results;
+// values come from the stored record only, and the prices are the book's own
+// (or the standard price when a field is empty), never a converted guess.
+export function bookJsonLd(book, path) {
+  const url = canonicalUrl(path || (book.slug ? `/books/${book.slug}` : `/Catalog/Books/${book.id}`));
+  const free = isBookFree(book);
+  const offers = [
+    {
+      "@type": "Offer",
+      price: free ? "0.00" : digitalPrice(book).usd.toFixed(2),
+      priceCurrency: "USD",
+      availability: "https://schema.org/InStock",
+      url,
+      category: "digital",
+      itemOffered: { "@type": "Book", name: book.title, bookFormat: "EBook" },
+    },
+  ];
+  if (book.amazon_url) {
+    offers.push({
+      "@type": "Offer",
+      url: book.amazon_url,
+      availability: "https://schema.org/InStock",
+      priceCurrency: "USD",
+      price: paperPrice(book).usd.toFixed(2),
+      category: "print",
+      itemOffered: { "@type": "Book", name: book.title, bookFormat: "Paperback" },
+    });
+  }
   const audience =
     book.age_min || book.age_max
       ? {
@@ -143,18 +172,110 @@ export function bookJsonLd(book) {
       : undefined;
   return {
     "@context": "https://schema.org",
-    "@type": "Book",
+    "@type": free ? "Book" : ["Book", "Product"],
     name: book.title,
     // Never guess an author: use the book's own record, and omit it when empty.
     author: book.author ? { "@type": "Person", name: book.author } : undefined,
     description: book.short_description || book.description || undefined,
     image: book.coverImageUrl || undefined,
+    url,
     inLanguage: book.language || "en",
     numberOfPages: book.pageCount || undefined,
     isbn: book.isbn || undefined,
+    bookFormat: "EBook",
     audience,
-    offers: offer,
-    publisher: { "@type": "Organization", name: "Access Labs Apps" },
+    offers: offers.length === 1 ? offers[0] : offers,
+    publisher: { "@type": "Organization", name: SITE_NAME },
+  };
+}
+
+// "3–5" — the age band a book advertises, read from the record. Parsed from
+// age_min/age_max when both are set, otherwise from the ageRange label; an
+// empty string when the book carries no age at all (never a guessed band).
+export function ageRangeLabel(book) {
+  const min = Number(book?.age_min);
+  const max = Number(book?.age_max);
+  if (Number.isFinite(min) && min > 0 && Number.isFinite(max) && max >= min) {
+    return min === max ? `${min}` : `${min}\u2013${max}`;
+  }
+  const pair = String(book?.ageRange || "").match(/(\d+)\D{0,4}(\d+)/);
+  if (pair) return `${Number(pair[1])}\u2013${Number(pair[2])}`;
+  const single = String(book?.ageRange || "").match(/\d+/);
+  return single ? String(Number(single[0])) : "";
+}
+
+// "{Title} – Read-Along Story for Ages {x–y} | Access Labs Apps". A book with no
+// age on its record gets a title without an age band rather than an invented one.
+export function bookSeoTitle(book) {
+  const ages = ageRangeLabel(book);
+  const middle = ages ? `Read-Along Story for Ages ${ages}` : "Read-Along Story";
+  return `${book?.title || "Book"} \u2013 ${middle} | ${SITE_NAME}`;
+}
+
+// The book's own blurb, or a factual line built from its record when it has
+// none. applySeo trims anything longer than 155 characters on a word boundary.
+export function bookSeoDescription(book) {
+  const blurb = String(book?.short_description || book?.description || "").trim();
+  if (blurb) return blurb;
+  const ages = ageRangeLabel(book);
+  const by = book?.author ? ` by ${book.author}` : "";
+  return `${book?.title || "This story"}: a read-along children's story${by}${
+    ages ? ` for ages ${ages}` : ""
+  }, with narration, vocabulary and thinking questions.`;
+}
+
+// BreadcrumbList for the trail shown on the page. Items are { name, path }.
+export function breadcrumbJsonLd(items) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: (items || []).filter(Boolean).map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: canonicalUrl(item.path),
+    })),
+  };
+}
+
+// The brand logo, used for Organization and publisher mark-up.
+const ORG_LOGO =
+  "https://media.base44.com/images/public/6aac5b702d3cebcc19353126/e6446bb34_logo.png";
+
+// schema.org Organization, built from Site Settings: the name and logo we
+// publish under, the contact details an admin has filled in, and each social
+// profile as sameAs. No address is emitted because none is stored — add one in
+// Site Settings and it can be included.
+export function organizationJsonLd(setting) {
+  const s = setting || {};
+  const sameAs = [s.facebookUrl, s.instagramUrl, s.linkedinUrl, s.youtubeUrl]
+    .map((value) => String(value || "").trim())
+    .filter(Boolean);
+  const email = String(s.contactEmail || "").trim();
+  const telephone = String(s.contactPhone || "").trim();
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: ORG_LOGO,
+    image: ORG_LOGO,
+    ...(email ? { email } : {}),
+    ...(telephone ? { telephone } : {}),
+    ...(sameAs.length ? { sameAs } : {}),
+  };
+}
+
+// FAQPage for a page that lists questions and answers as { q, a }.
+export function faqJsonLd(items) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: (items || []).map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
   };
 }
 

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { applySeo } from "@/lib/seo";
+import { applySeo, faqJsonLd } from "@/lib/seo";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import ClubPlans from "@/components/club/ClubPlans";
-import ClubFaq from "@/components/club/ClubFaq";
+import ClubFaq, { CLUB_FAQ } from "@/components/club/ClubFaq";
 import usePlans from "@/hooks/usePlans";
 
 // Membership: every tier we offer, from the Plans entity, with the library and
@@ -17,6 +17,8 @@ export default function ReadAlongClub() {
       description:
         "Free, Reader, Family Plus and Classroom: one membership unlocks the read-along edition of every book in the library.",
       path: "/club",
+      // The questions shown in ClubFaq below, published as FAQPage schema.
+      jsonLd: faqJsonLd(CLUB_FAQ),
     });
   }, []);
   const { setting, loading } = useSiteSetting();

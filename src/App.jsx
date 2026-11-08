@@ -95,6 +95,7 @@ import SickDayPlanner from './pages/SickDayPlanner';
 import ReadAlongLibrary from './pages/ReadAlongLibrary';
 import ReadShortLink from './pages/ReadShortLink';
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
+import OrganizationSchema from '@/components/seo/OrganizationSchema';
 import ConsentBanner from '@/components/ConsentBanner';
 import { installConsentGuard } from '@/lib/consent';
 
@@ -243,6 +244,7 @@ function App() {
         <QueryClientProvider client={queryClientInstance}>
           <Router>
             <ScrollToTop />
+            <OrganizationSchema />
             <OfflineIndicator />
             <AuthenticatedApp />
             <ConsentBanner />

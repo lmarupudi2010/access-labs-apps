@@ -11,7 +11,7 @@ import BlogNewsletterSignup from "@/components/blog/BlogNewsletterSignup";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { sanitizeHtml } from "@/lib/sanitize";
-import { applySeo } from "@/lib/seo";
+import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
 
 const CATEGORY_TONE = {
   Health: "bg-primary/10 text-primary",
@@ -74,6 +74,11 @@ export default function BlogPost() {
       image: post.coverImageUrl,
       path: `/Blogs/${post.slug || post.id}`,
       type: "article",
+      jsonLd: breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Journal", path: "/Blogs" },
+        { name: post.title, path: `/Blogs/${post.slug || post.id}` },
+      ]),
     });
   }, [status, post]);
 

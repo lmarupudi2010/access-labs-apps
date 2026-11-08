@@ -11,7 +11,7 @@ import SeriesVolumeGroup from "@/components/series/SeriesVolumeGroup";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks } from "@/lib/bookFilters";
 import { booksInSeries } from "@/lib/seriesCounts";
-import { applySeo } from "@/lib/seo";
+import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
 
 // Public series page at /series/{slug}: series intro plus its books in reading
 // order (series_number, falling back to sortOrder).
@@ -61,6 +61,12 @@ export default function SeriesPage() {
         image: found.cover_image,
         path: `/series/${found.slug || found.id}`,
         type: "website",
+        jsonLd: breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Library", path: "/books" },
+          { name: "Series", path: "/series" },
+          { name: found.name, path: `/series/${found.slug || found.id}` },
+        ]),
       });
     })();
     return () => {

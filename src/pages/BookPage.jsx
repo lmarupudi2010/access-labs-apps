@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { ArrowLeft, ChevronRight, Layers } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -10,20 +10,65 @@ import BookInfoTabs from "@/components/books/BookInfoTabs";
 import BookProductDetails from "@/components/books/BookProductDetails";
 import BookRail from "@/components/books/BookRail";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
+import BookPriceBlock from "@/components/books/BookPriceBlock";
+import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
 import ReviewSection from "@/components/reviews/ReviewSection";
+import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks, themeTags } from "@/lib/bookFilters";
-import { applySeo, bookJsonLd } from "@/lib/seo";
+import { isColoringBook } from "@/lib/coloringBooks";
+import {
+  applySeo,
+  bookJsonLd,
+  bookSeoDescription,
+  bookSeoTitle,
+  breadcrumbJsonLd,
+} from "@/lib/seo";
 
-// Public book page at /books/{slug} (falls back to the record id). Read-along
-// access itself stays gated server-side by the existing reader flow.
+// The age band a book advertises, as two numbers — from age_min/age_max, or
+// from the ageRange label. Null when the record carries no age at all.
+function ageBounds(book) {
+  const min = Number(book?.age_min);
+  const max = Number(book?.age_max);
+  if (Number.isFinite(min) && min > 0 && Number.isFinite(max) && max >= min) return [min, max];
+  const pair = String(book?.ageRange || "").match(/(\d+)\D{0,4}(\d+)/);
+  return pair ? [Number(pair[1]), Number(pair[2])] : null;
+}
+
+// Three related titles for the foot of the page: the same age band first, then
+// shared themes. A book with neither adds nothing rather than an unrelated row.
+function relatedBooks(book, others) {
+  const tags = themeTags(book);
+  const ages = ageBounds(book);
+  return others
+    .map((candidate) => {
+      const candidateAges = ageBounds(candidate);
+      const sameAge =
+        !!ages && !!candidateAges && ages[0] <= candidateAges[1] && candidateAges[0] <= ages[1];
+      const shared = themeTags(candidate).filter((tag) => tags.includes(tag)).length;
+      return { book: candidate, score: (sameAge ? 3 : 0) + shared };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map((entry) => entry.book);
+}
+
+// Public book page at /books/{slug} (falls back to the record id) — the
+// canonical address for every title. Read-along access itself stays gated
+// server-side by the existing reader flow.
 export default function BookPage() {
   const { slug } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [status, setStatus] = useState("loading");
   const [book, setBook] = useState(null);
+  // A book reached by its record id is moved to its slug address, so every
+  // title has exactly one readable URL; books with no slug stay on the id.
+  const [redirectTo, setRedirectTo] = useState(null);
+  const [seriesRow, setSeriesRow] = useState(null);
   const [seriesBooks, setSeriesBooks] = useState([]);
-  const [similar, setSimilar] = useState([]);
+  const [related, setRelated] = useState([]);
+  const { pending: checkoutPending } = useCheckoutReturn();
 
   useEffect(() => {
     let cancelled = false;
@@ -40,40 +85,59 @@ export default function BookPage() {
       }
       setBook(found);
       setStatus("found");
+      if (found.slug && found.slug !== slug) setRedirectTo(`/books/${found.slug}`);
+
+      // The series this title belongs to, matched the same way the series pages
+      // match (record id, then slug, then name).
+      let series = null;
+      if (found.series) {
+        const rows = await base44.entities.Series.list("order", 100).catch(() => []);
+        series =
+          (rows || []).find(
+            (row) =>
+              row.id === found.series || row.slug === found.series || row.name === found.series
+          ) || null;
+      }
+      if (cancelled) return;
+      setSeriesRow(series);
+
+      const trail = [{ name: "Home", path: "/" }, { name: "Library", path: "/books" }];
+      if (series) trail.push({ name: series.name, path: `/series/${series.slug || series.id}` });
+      trail.push({ name: found.title, path: `/books/${found.slug || found.id}` });
+
       applySeo({
-        title: found.title,
-        description: found.short_description || found.description,
+        title: bookSeoTitle(found),
+        fullTitle: true,
+        description: bookSeoDescription(found),
         image: found.coverImageUrl,
         path: `/books/${found.slug || found.id}`,
         type: "book",
-        jsonLd: bookJsonLd(found),
+        jsonLd: [bookJsonLd(found), breadcrumbJsonLd(trail)],
       });
 
       const all = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
       if (cancelled) return;
       const others = (all || []).filter((b) => b.id !== found.id);
-      setSeriesBooks(
-        found.series ? sortSeriesBooks(others.filter((b) => b.series === found.series)) : []
-      );
-      const tags = themeTags(found);
-      setSimilar(
-        others.filter((b) => themeTags(b).some((t) => tags.includes(t))).slice(0, 4)
-      );
+      setSeriesBooks(series ? sortSeriesBooks(others.filter((b) => b.series === found.series)) : []);
+      setRelated(relatedBooks(found, others));
     })();
     return () => {
       cancelled = true;
     };
   }, [slug]);
 
+  if (redirectTo) return <Navigate to={redirectTo} replace />;
   if (settingLoading || status === "loading") return <PageLoader />;
 
   const tags = book ? themeTags(book) : [];
   const description = book ? book.long_description || book.description || "" : "";
+  const coloring = book ? isColoringBook(book) : false;
+  const seriesPath = seriesRow ? `/series/${seriesRow.slug || seriesRow.id}` : null;
 
   return (
     <PageShell setting={setting}>
       <article className="container-pad mx-auto max-w-pad py-10">
-        <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
+        <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6 flex-wrap">
           <Link to="/" className="hover:text-primary">
             Home
           </Link>
@@ -96,6 +160,25 @@ export default function BookPage() {
           <>
             <BookHeroPanel book={book} />
 
+            <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              {seriesRow && seriesPath ? (
+                <Link
+                  to={seriesPath}
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+                >
+                  <Layers className="w-4 h-4" /> Part of the {seriesRow.name} series
+                </Link>
+              ) : (
+                <span />
+              )}
+              {!coloring && (
+                <div className="flex flex-wrap items-center gap-4">
+                  <BookPriceBlock book={book} compact />
+                  <ReadAlongAccess book={book} pending={checkoutPending} />
+                </div>
+              )}
+            </div>
+
             <BookProductDetails book={book} />
 
             {hasText(description) && (
@@ -112,13 +195,13 @@ export default function BookPage() {
             <BookRail
               title="More from this series"
               books={seriesBooks}
-              viewAllTo={book.series ? `/books?series=${encodeURIComponent(book.series)}` : null}
+              viewAllTo={seriesPath}
             />
 
             <BookRail
-              title="Similar themes"
-              books={similar}
-              viewAllTo={tags.length ? `/books?theme=${tags[0]}` : null}
+              title="More stories like this"
+              books={related}
+              viewAllTo={tags.length ? `/books?theme=${tags[0]}` : "/books"}
             />
 
             <ReviewSection targetType="Book" targetId={book.id} hideWhenEmpty />

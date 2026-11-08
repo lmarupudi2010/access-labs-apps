@@ -1,7 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
 
-const FAQ = [
+// Exported so the membership page can publish the same questions as FAQPage
+// structured data — one source for both the visible list and the schema.
+export const CLUB_FAQ = [
   {
     q: "What's included?",
     a: "Every original story as a Read for Me edition, read aloud with word-by-word highlighting, plus a new printable every month. No ads.",
@@ -27,7 +29,7 @@ export default function ClubFaq() {
         Questions families ask
       </h2>
       <dl className="mt-6 space-y-5">
-        {FAQ.map((item) => (
+        {CLUB_FAQ.map((item) => (
           <div key={item.q} className="rounded-2xl border border-border bg-card p-5">
             <dt className="font-bold text-foreground">{item.q}</dt>
             <dd className="mt-1.5 text-sm text-muted-foreground">{item.a}</dd>

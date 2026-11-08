@@ -1,6 +1,7 @@
 import React from "react";
 import { BookOpen, Headphones, Eye } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import AuthorLink from "@/components/shared/AuthorLink";
 
 // Start/cover screen shown before reading begins, on the same warm paper
 // stage as the reader. Offers two mode buttons: "Read to Me" (narrated page by
@@ -25,7 +26,9 @@ export default function ReaderStartScreen({ book, pageCount, onModeSelect }) {
           {book?.title}
         </h1>
         {book?.author && (
-          <p className="reader-meta text-[#A8842F] text-center mt-3">by {book.author}</p>
+          <p className="reader-meta text-[#A8842F] text-center mt-3">
+            by <AuthorLink name={book.author} />
+          </p>
         )}
 
         <div className="mt-10 space-y-3">

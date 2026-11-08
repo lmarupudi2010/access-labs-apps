@@ -2,31 +2,14 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Heart, Users, Sparkles, ArrowRight } from "lucide-react";
 import { hasText, parseFeatures } from "@/lib/homeUtils";
+import { AUTHORS } from "@/lib/authors";
 import AuthorCard from "@/components/home/AuthorCard";
 
 const ICONS = [Heart, Users, Sparkles];
 
-// The section's existing author portrait, used for Namu's card.
-const AUTHOR_PORTRAIT_URL =
-  "https://media.base44.com/images/public/6aac5b702d3cebcc19353126/673b5984f_IMG_3532.jpeg";
-
-const AUTHOR_SUBTITLE = "Children's Literature Author";
-
-// Two separate author entries — never merged into one name or paragraph.
-const AUTHORS = [
-  {
-    photoUrl: AUTHOR_PORTRAIT_URL,
-    name: "Namu Marupudi",
-    description:
-      "Namu Marupudi is dedicated to creating children's literature that nurtures emotional intelligence, social awareness, and character development. With a growing collection of age-appropriate books in publication, Namu's work helps children navigate complex emotions and social situations through relatable characters and meaningful narratives.",
-  },
-  {
-    initials: "RM",
-    name: "Rao Marupudi",
-    description:
-      "Rao Marupudi writes the Amazing Me value stories by age, from Amazing Little Me for three-year-olds through Twelve: Ready for Anything for age twelve, together with the Twelve: Ready for Anything collection for ages 10 to 13 and the printable colouring and activity workbooks. Each book is built around one value, so a child can finish a story and talk about it with a parent or teacher.",
-  },
-];
+// One entry per author, in a fixed order. Each card links to that author's own
+// profile page — never to the other author's.
+const AUTHOR_LIST = [AUTHORS["Namu Marupudi"], AUTHORS["Rao Marupudi"]];
 
 export default function AuthorSection({ setting }) {
   const s = setting || {};
@@ -39,15 +22,21 @@ export default function AuthorSection({ setting }) {
       </h2>
 
       <div className="mt-10 grid md:grid-cols-2 gap-8 lg:gap-10 items-stretch">
-        {AUTHORS.map((author) => (
-          <AuthorCard
+        {AUTHOR_LIST.map((author) => (
+          <Link
             key={author.name}
-            photoUrl={author.photoUrl}
-            initials={author.initials}
-            name={author.name}
-            subtitle={AUTHOR_SUBTITLE}
-            description={author.description}
-          />
+            to={author.href}
+            className="group block rounded-3xl transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
+          >
+            <AuthorCard
+              photoUrl={author.photoUrl}
+              initials={author.initials}
+              name={author.name}
+              subtitle={author.role}
+              description={author.blurb}
+            />
+            <span className="sr-only">Read {author.name}'s profile</span>
+          </Link>
         ))}
       </div>
 

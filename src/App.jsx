@@ -47,6 +47,7 @@ import BlogList from './pages/BlogList';
 import BlogPost from './pages/BlogPost';
 import About from './pages/About';
 import Author from './pages/Author';
+import AuthorRao from './pages/AuthorRao';
 import Contact from './pages/Contact';
 import SearchResults from './pages/SearchResults';
 import Browse from './pages/Browse';
@@ -169,6 +170,10 @@ const AuthenticatedApp = () => {
       <Route path="/Blogs/:slug" element={<BlogPost />} />
       <Route path="/About" element={<About />} />
       <Route path="/Author" element={<Author />} />
+      {/* One profile per author in use. /Author stays Namu's page at its
+          existing address; Rao's profile sits alongside it. */}
+      <Route path="/Author/Rao-Marupudi" element={<AuthorRao />} />
+      <Route path="/Author/Namu-Marupudi" element={<Navigate to="/Author" replace />} />
       <Route path="/Contact" element={<Contact />} />
       <Route path="/search" element={<SearchResults />} />
       <Route path="/Browse" element={<Browse />} />

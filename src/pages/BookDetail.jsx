@@ -17,6 +17,7 @@ import BookReadsCounter from "@/components/books/BookReadsCounter";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
+import AuthorLink from "@/components/shared/AuthorLink";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { categoryLabel } from "@/lib/categoryLabels";
@@ -122,7 +123,11 @@ export default function BookDetail() {
                   </span>
                 )}
                 <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight">{book.title}</h1>
-                {hasText(book.author) && <p className="mt-2 text-muted-foreground">by {book.author}</p>}
+                {hasText(book.author) && (
+                  <p className="mt-2 text-muted-foreground">
+                    by <AuthorLink name={book.author} />
+                  </p>
+                )}
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                   <RatingBadge targetType="Book" targetId={book.id} />
                   <BookReadsCounter bookId={book.id} />

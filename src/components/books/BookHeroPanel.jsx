@@ -8,6 +8,7 @@ import PaperbackButton from "@/components/shared/PaperbackButton";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { categoryLabel } from "@/lib/categoryLabels";
+import AuthorLink from "@/components/shared/AuthorLink";
 
 // Book page hero: cover, title, badges, themes, the Read for Me button into the
 // existing /read-along/{id} reader, and the Amazon paperback link (hidden while
@@ -33,7 +34,11 @@ export default function BookHeroPanel({ book }) {
         <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight text-balance">
           {book.title}
         </h1>
-        {hasText(book.author) && <p className="mt-2 text-muted-foreground">by {book.author}</p>}
+        {hasText(book.author) && (
+          <p className="mt-2 text-muted-foreground">
+            by <AuthorLink name={book.author} />
+          </p>
+        )}
 
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
           {hasText(ageText(book)) && (

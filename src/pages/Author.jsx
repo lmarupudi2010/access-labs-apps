@@ -25,7 +25,10 @@ export default function Author() {
   const [booksCount, setBooksCount] = useState(null);
   const s = setting || {};
   const features = parseFeatures(s.authorFeatures);
-  const authorName = hasText(s.authorName) ? s.authorName : "Namu Marupudi";
+  // This is Namu's own profile page, so it names one author. The combined
+  // "Namu Marupudi & Rao Marupudi" credit lives in the Meet the Authors section,
+  // where each author has a page of their own.
+  const authorName = "Namu Marupudi";
 
   useEffect(() => {
     let cancelled = false;
@@ -33,13 +36,13 @@ export default function Author() {
       .list("-sortOrder", 50)
       .then((rows) => {
         if (cancelled) return;
-        setBooks(rows.filter((b) => b.isPublished));
+        setBooks(rows.filter((b) => b.isPublished && b.author === authorName));
       })
       .catch(() => {
         if (!cancelled) setBooks([]);
       });
     base44.entities.Book
-      .count({ isPublished: true })
+      .count({ isPublished: true, author: authorName })
       .then((n) => { if (!cancelled) setBooksCount(n); })
       .catch(() => {});
     return () => {
@@ -69,7 +72,7 @@ export default function Author() {
                 <div className="grid grid-cols-2 gap-4 w-full mt-8">
                   <div className="rounded-2xl bg-primary-foreground/10 p-4">
                     <div className="text-2xl font-extrabold">
-                      {booksCount != null ? `${booksCount}+` : <span className="opacity-50">—</span>}
+                      {booksCount != null ? booksCount : <span className="opacity-50">—</span>}
                     </div>
                     <div className="text-sm text-primary-foreground/70 mt-0.5">Books Published</div>
                   </div>

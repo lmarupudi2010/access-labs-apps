@@ -132,10 +132,15 @@ export default function TeacherDashboard() {
           </p>
         </header>
 
+        {/* The class-code lookup is the fastest way back into a class, so it sits
+            above the workspace rather than buried in the side column. */}
+        <div className="mb-5">
+          <ClassCodeSearch classrooms={classrooms} onFound={handleFoundClass} />
+        </div>
+
         <div className="grid gap-5 lg:grid-cols-[340px_1fr] lg:items-start">
           <div className="space-y-5">
             <TeacherStatusCard profile={profile || { userId: user.id }} onVerified={loadProfile} />
-            <ClassCodeSearch classrooms={classrooms} onFound={handleFoundClass} />
             <CreateClassCard onCreated={handleCreated} />
             <ClassListCard
               classrooms={classrooms}

@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Star, Sparkles } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
-import HeroBookMarquee from "@/components/home/HeroBookMarquee";
+import HeroBookSlideshow from "@/components/home/HeroBookSlideshow";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
 const DEFAULT_HIGHLIGHT = "Read-along stories";
@@ -100,8 +100,8 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
             </div>
           )}
 
-          {/* Every featured title, scrolling past — one click into any story. */}
-          <HeroBookMarquee books={books} />
+          {/* One featured title at a time, changing every three seconds. */}
+          <HeroBookSlideshow books={books} />
         </div>
       </div>
     </section>

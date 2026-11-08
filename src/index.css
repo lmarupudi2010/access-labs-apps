@@ -543,41 +543,16 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   }
 }
 
-/* ── Hero book marquee ───────────────────────────────────────────────────
-   Every featured title scrolling gently past in two columns. Each cover
-   carries its own bottom margin, so half of a column is exactly one full
-   copy and the loop joins without a jump. Hovering, or tabbing into a cover,
-   pauses it; a visitor who prefers reduced motion scrolls it by hand. */
+/* ── Hero book slideshow ─────────────────────────────────────────────────
+   One featured cover at a time. Each new book fades gently in rather than
+   snapping, and a visitor who prefers reduced motion sees it swap directly. */
 @layer components {
-  .hero-marquee { height: 24rem; }
-  @media (min-width: 768px) { .hero-marquee { height: 34rem; } }
-  .hero-marquee__track {
-    display: flex;
-    gap: 0.75rem;
-    padding: 0.75rem;
-    height: 100%;
-    overflow: hidden;
-  }
-  .hero-marquee__col {
-    flex: 1 1 0;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    animation: hero-marquee-up 80s linear infinite;
-  }
-  .hero-marquee__col--reverse { animation-name: hero-marquee-down; }
-  .hero-marquee:hover .hero-marquee__col,
-  .hero-marquee:focus-within .hero-marquee__col { animation-play-state: paused; }
-  @keyframes hero-marquee-up {
-    from { transform: translateY(0); }
-    to { transform: translateY(-50%); }
-  }
-  @keyframes hero-marquee-down {
-    from { transform: translateY(-50%); }
-    to { transform: translateY(0); }
+  .hero-slide { animation: hero-slide-in 700ms ease both; }
+  @keyframes hero-slide-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hero-marquee__col { animation: none !important; }
-    .hero-marquee__track { overflow-y: auto; }
+    .hero-slide { animation: none !important; }
   }
 }

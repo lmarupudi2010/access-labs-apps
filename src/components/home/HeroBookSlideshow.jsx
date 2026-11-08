@@ -18,7 +18,7 @@ export default function HeroBookSlideshow({ books = [] }) {
         className="group block overflow-hidden rounded-3xl border border-border bg-card soft-shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
         {/* The entire showcase is cover space, not a small image beside a title.
             Previous artwork stays underneath until the loaded cover fades in. */}
-        <div className="relative isolate w-full aspect-[3/4] sm:aspect-square lg:aspect-auto lg:h-[calc(100svh-8rem)] lg:min-h-[20rem] lg:max-h-[52rem]">
+        <div className="relative isolate w-full aspect-[3/4] sm:aspect-square lg:aspect-auto lg:h-[calc((100svh-8rem)*0.9)] lg:min-h-[18rem] lg:max-h-[46rem]">
           {layers.map((i) => <HeroBookSlide key={list[i].id} book={list[i]} active={i === currentIndex} previous={i === previous} onReady={markLoaded} />)}
           {!ready && <div role="status" className="absolute inset-0 z-20 flex items-center justify-center bg-muted"><span className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" /><span className="sr-only">Loading book cover…</span></div>}
         </div>

@@ -17,6 +17,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { getProgress, saveProgress } from "@/lib/readerProgress";
 import { computeSentenceTimings } from "@/lib/storybookReader";
+import { SPEEDS as READER_SPEEDS, speedRate } from "@/lib/readerSpeeds";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
@@ -32,11 +33,9 @@ import ActivityScreen from "@/components/storybook/ActivityScreen";
 //   - durable narration cache (page.narrationUrl persisted after first play)
 //   - AI-generated end-of-book activities on completion
 
-const SPEEDS = [
-  { key: "slow", label: "Slow", rate: 0.85 },
-  { key: "normal", label: "Normal", rate: 1 },
-  { key: "fast", label: "Fast", rate: 1.25 },
-];
+// One shared set of paces for every player in the app (Slow 0.60 / Normal 1.00
+// / Fast 1.35), so no player drifts onto its own near-identical values.
+const SPEEDS = READER_SPEEDS;
 
 const SLEEP_OPTIONS = [
   { key: "off", label: "Sleep timer", mins: 0 },

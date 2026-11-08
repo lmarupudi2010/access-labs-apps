@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { normalizeVoice } from "@/lib/voices";
+import { speedForRate, speedRate } from "@/lib/readerSpeeds";
 
 // Per-user reader preferences (voice, auto-read, rate). Stored in the
 // ReaderPreference entity (one record per user via unique userId).
@@ -22,6 +23,18 @@ export async function loadReaderPreference(userId) {
           });
         } catch {}
         pref.voiceName = normalized;
+      }
+    }
+    // Only the three canonical paces are ever stored. A record holding an older
+    // rate (0.75, 0.9, 1.1) is moved onto the nearest pace once, so the control
+    // can always show a selected button.
+    if (pref && typeof pref.rate === "number") {
+      const canonical = speedRate(speedForRate(pref.rate));
+      if (canonical !== pref.rate) {
+        try {
+          await base44.entities.ReaderPreference.update(pref.id, { rate: canonical });
+        } catch {}
+        pref.rate = canonical;
       }
     }
     return pref;

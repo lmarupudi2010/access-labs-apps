@@ -4,10 +4,11 @@ import { Download } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import { categoryLabel } from "@/lib/categoryLabels";
 
-// One sheet in the activity-sheet gallery: a clear preview thumbnail that opens
-// the sheet, and a download button that saves the PDF straight from the card.
-// The download is counted server-side by recordPrintableDownload.
+// One sheet in the printables gallery: a clear preview thumbnail that opens the
+// sheet, its kind and age band, and a download button that saves the PDF straight
+// from the card. The download is counted server-side by recordPrintableDownload.
 export default function ActivitySheetCard({ item }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -55,9 +56,24 @@ export default function ActivitySheetCard({ item }) {
             {/^\s*\d/.test(item.ageRange) ? `Ages ${item.ageRange}` : item.ageRange}
           </span>
         )}
+        {hasText(item.category) && (
+          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-muted-foreground backdrop-blur">
+            {categoryLabel(item.category)}
+          </span>
+        )}
+        {hasText(item.category) && (
+          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-muted-foreground backdrop-blur">
+            {categoryLabel(item.category)}
+          </span>
+        )}
       </Link>
 
       <div className="p-5 flex flex-col flex-1">
+        {hasText(item.category) && (
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            {categoryLabel(item.category)}
+          </p>
+        )}
         <h3 className="text-lg font-bold text-foreground leading-tight">{item.title}</h3>
         {hasText(item.description) && (
           <p className="mt-2 text-sm text-muted-foreground line-clamp-2 flex-1">{item.description}</p>

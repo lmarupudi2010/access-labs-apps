@@ -12,6 +12,9 @@ import { categoryLabel } from "@/lib/categoryLabels";
 export default function ActivitySheetCard({ item }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The counter the server keeps for this sheet, updated the moment a download
+  // is recorded so the card never shows a stale number.
+  const [downloads, setDownloads] = useState(Number(item.download_count || 0));
 
   const handleDownload = async () => {
     setBusy(true);
@@ -24,6 +27,7 @@ export default function ActivitySheetCard({ item }) {
         return;
       }
       window.open(data.url, "_blank", "noopener");
+      if (typeof data.download_count === "number") setDownloads(data.download_count);
     } catch {
       setError("We couldn't prepare that file. Please try again in a moment.");
     } finally {
@@ -71,6 +75,12 @@ export default function ActivitySheetCard({ item }) {
           {busy ? "Preparing…" : "Download free"}
         </button>
         {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
+        {downloads > 0 && (
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+            <Download className="w-3.5 h-3.5" />
+            Downloaded {downloads} {downloads === 1 ? "time" : "times"}
+          </p>
+        )}
       </div>
     </article>
   );

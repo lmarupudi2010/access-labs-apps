@@ -17,6 +17,7 @@ const columns = [
         <span className="text-muted-foreground/40">—</span>
       ),
   },
+  { key: "download_count", label: "Downloads" },
   { key: "isPublished", label: "Published", type: "toggle" },
   { key: "sortOrder", label: "Order" },
   { key: "_actions", label: "", type: "actions" },

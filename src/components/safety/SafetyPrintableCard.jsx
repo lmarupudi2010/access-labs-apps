@@ -53,6 +53,11 @@ export default function SafetyPrintableCard({ item }) {
               This week's free
             </span>
           )}
+          {Number(item.download_count || 0) > 0 && (
+            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-muted text-muted-foreground">
+              {Number(item.download_count)} download{Number(item.download_count) === 1 ? "" : "s"}
+            </span>
+          )}
         </div>
         <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary group-hover:text-accent transition-colors">
           View &amp; print <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

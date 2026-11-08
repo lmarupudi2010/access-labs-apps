@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { resolveImage } from "@/lib/recordImage";
 import { hasText } from "@/lib/homeUtils";
 import useHeroBookSlideshow from "@/hooks/useHeroBookSlideshow";
@@ -21,6 +21,26 @@ export default function HeroBookSlideshow({ books = [] }) {
         <div className="relative isolate w-full aspect-[3/4] sm:aspect-square lg:aspect-auto lg:h-[calc((100svh-8rem)*0.9)] lg:min-h-[18rem] lg:max-h-[46rem]">
           {layers.map((i) => <HeroBookSlide key={list[i].id} book={list[i]} active={i === currentIndex} previous={i === previous} onReady={markLoaded} />)}
           {!ready && <div role="status" className="absolute inset-0 z-20 flex items-center justify-center bg-muted"><span className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" /><span className="sr-only">Loading book cover…</span></div>}
+          {list.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(event) => { event.preventDefault(); event.stopPropagation(); select(currentIndex - 1); }}
+                aria-label="Previous book"
+                className="absolute left-3 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground soft-shadow transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={(event) => { event.preventDefault(); event.stopPropagation(); select(currentIndex + 1); }}
+                aria-label="Next book"
+                className="absolute right-3 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground soft-shadow transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
+          )}
         </div>
         <div className="flex min-h-24 items-center justify-between gap-4 border-t border-border px-4 py-3 md:px-5">
           <div className="min-w-0">

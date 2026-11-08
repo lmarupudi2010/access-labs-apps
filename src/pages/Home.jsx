@@ -50,10 +50,12 @@ export default function Home() {
       <main>
         <Hero setting={setting} publishedBookCount={publishedBookCount} rating={rating} books={books} />
         <TrustBar setting={setting} />
+        {/* The featured spotlight: our highest-rated books and most-downloaded
+            resources, first thing under the hero so it lands immediately. */}
+        <FeaturedTrustGallery />
         <PrivacyNote />
         <ContentTotals bookCount={publishedBookCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} pageCount={pageCount} />
         <PillarsBundle />
-        <FeaturedTrustGallery />
         <SpotlightGallery apps={apps} books={books} />
         <FeaturedBooksCarousel />
         <SeriesStrip />

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Download, FileText } from "lucide-react";
+import { ArrowRight, Download, FileText, Star } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import RecordImage from "@/components/shared/RecordImage";
 import FeaturedTitleCard from "@/components/home/FeaturedTitleCard";
@@ -148,13 +148,15 @@ export default function FeaturedTrustGallery() {
     <section id="reviews" className="bg-secondary/40 border-y border-border scroll-mt-24">
       <div className="container-pad mx-auto max-w-pad py-16 md:py-20">
         <div className="max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Loved by families</p>
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-coral">
+            <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" /> Featured spotlight
+          </p>
           <h2 className="mt-2 text-3xl md:text-4xl font-extrabold text-foreground text-balance">
-            Top-rated books &amp; most-loved printables
+            The books and resources families rate highest
           </h2>
           <p className="mt-2 text-muted-foreground">
-            Our most-loved stories and the printables downloaded most often, gathered in one
-            place.
+            Ranked by the star ratings parents leave and the sheets families print most, so the
+            first thing you see is what other families already chose.
           </p>
         </div>
 

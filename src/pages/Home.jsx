@@ -6,6 +6,7 @@ import Hero from "@/components/home/Hero";
 import TrustBar from "@/components/home/TrustBar";
 import ContentTotals from "@/components/home/ContentTotals";
 import PillarsBundle from "@/components/home/PillarsBundle";
+import SpotlightGallery from "@/components/home/SpotlightGallery";
 import AppsSection from "@/components/home/AppsSection";
 import BooksSection from "@/components/home/BooksSection";
 import FeaturedBooksCarousel from "@/components/home/FeaturedBooksCarousel";
@@ -50,6 +51,7 @@ export default function Home() {
         <TrustBar setting={setting} />
         <ContentTotals bookCount={publishedBookCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} pageCount={pageCount} />
         <PillarsBundle bookCount={publishedBookCount} printableCount={printableCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} />
+        <SpotlightGallery apps={apps} books={books} />
         <FeaturedBooksCarousel />
         <SeriesStrip />
         <WeeklyFreePrintable />

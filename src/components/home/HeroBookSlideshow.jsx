@@ -39,13 +39,13 @@ export default function HeroBookSlideshow({ books = [] }) {
     <div>
       <Link
         to={to}
-        className="group flex items-stretch gap-5 md:gap-7 rounded-3xl overflow-hidden border border-border bg-card p-4 md:p-6 soft-shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="group flex items-stretch gap-5 md:gap-8 rounded-3xl overflow-hidden border border-border bg-card p-4 md:p-7 soft-shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {/* The cover frame keeps the book's own 3:4 shape, so it is always
-            shown whole — tall enough to read at a glance on a wide screen. */}
+            shown whole — large enough to read at a glance on a wide screen. */}
         <div
           key={book.id}
-          className="hero-slide-fade w-[46%] md:w-1/2 shrink-0 rounded-2xl overflow-hidden bg-muted flex items-center justify-center"
+          className="hero-slide-fade w-[52%] md:w-[56%] shrink-0 rounded-2xl overflow-hidden bg-muted flex items-center justify-center"
         >
           <Image
             src={resolveImage(book)}
@@ -56,7 +56,7 @@ export default function HeroBookSlideshow({ books = [] }) {
         </div>
 
         <div className="min-w-0 flex-1 flex flex-col justify-center py-1 md:py-2">
-          <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground leading-tight text-balance">
+          <h2 className="font-display text-2xl md:text-4xl font-extrabold text-foreground leading-tight text-balance">
             {book.title}
           </h2>
           <p className="mt-2 text-sm md:text-base text-muted-foreground">
@@ -64,7 +64,7 @@ export default function HeroBookSlideshow({ books = [] }) {
               .filter(Boolean)
               .join(" · ")}
           </p>
-          <span className="mt-5 md:mt-6 inline-flex items-center gap-2 text-sm md:text-base font-semibold text-primary group-hover:text-accent transition-colors">
+          <span className="mt-5 md:mt-7 inline-flex items-center gap-2 text-sm md:text-base font-semibold text-primary group-hover:text-accent transition-colors">
             Open the story
             <ArrowRight className="w-4 h-4 md:w-5 md:h-5 group-hover:translate-x-1 transition-transform" />
           </span>

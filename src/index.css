@@ -547,9 +547,9 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
    One featured cover at a time. The card stays on screen while its contents
    swap, so a book is always visible; only the cover itself cross-fades. */
 @layer components {
-  .hero-slide-fade { animation: hero-slide-fade 220ms ease-out; }
+  .hero-slide-fade { animation: hero-slide-fade 200ms ease-out; }
   @keyframes hero-slide-fade {
-    from { opacity: 0.35; }
+    from { opacity: 0.65; }
     to { opacity: 1; }
   }
   @media (prefers-reduced-motion: reduce) {

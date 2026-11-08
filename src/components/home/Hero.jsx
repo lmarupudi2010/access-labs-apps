@@ -51,7 +51,7 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
 
   return (
     <section id="top" className="container-pad mx-auto max-w-pad pt-12 md:pt-20 pb-16 md:pb-24">
-      <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+      <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] gap-10 lg:gap-14 items-center">
         {/* Left: the promise */}
         <div className="animate-fade-up">
           {hasText(s.heroEyebrow) && (

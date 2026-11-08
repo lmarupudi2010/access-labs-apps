@@ -14,7 +14,7 @@ const INCLUDED = [
   { icon: BookOpen, title: "Unlimited read-alongs", text: "Every read-along in the library, with narration, while you are a member." },
   { icon: Printer, title: "Every printable", text: "The whole printable collection, not just the weekly free sheet." },
   { icon: CalendarPlus, title: "New books each month", text: "New titles join the library as they publish — nothing extra to buy." },
-  { icon: Tag, title: "20% off paperbacks and paid bundles", text: "The member price on print books and paid downloads." },
+  { icon: Tag, title: "20% off paid bundles", text: "The member price on paid downloads." },
 ];
 
 // The one family membership: two terms, one free trial, sold through the app's

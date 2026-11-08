@@ -167,37 +167,6 @@ export default function AdminSite() {
           </div>
         </div>
       )}
-      {isAdmin && (
-        <div className="mb-8 rounded-2xl border border-primary/30 bg-primary/5 p-4 md:p-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="font-bold text-foreground">Paperback promotion</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Off by default. While it is off, a book page only ever shows &ldquo;Also in paperback
-                on Amazon&rdquo; where that book has an Amazon listing. Switch it on to attach the two
-                paperback offers to a book&rsquo;s own paperback price. A book with no paperback price
-                shows no offers, and no price is invented anywhere.
-              </p>
-              <p className="mt-2 text-sm font-semibold text-foreground">
-                Currently {values.paperbackDirect === true ? "on — paperback offers" : "off — Amazon line only"}
-              </p>
-            </div>
-            <Switch
-              checked={values.paperbackDirect === true}
-              onCheckedChange={(v) => set("paperbackDirect", v)}
-              aria-label="Paperback promotion"
-            />
-          </div>
-        </div>
-      )}
-      <div className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
-        <p className="font-bold">TO CONFIRM: paperback prices and shipping rules - promo stays hidden until set</p>
-        <p className="mt-1 text-muted-foreground">
-          No shipping rules and no cart exist in this app, and paperback prices are the catalogue&rsquo;s
-          existing per-book figures only. Leave the paperback promotion off until the shipping and
-          multi-buy rules are confirmed, then switch it on above.
-        </p>
-      </div>
       <div className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
         <p className="font-bold">TO CONFIRM: bookplate artwork</p>
         <p className="mt-1 text-muted-foreground">

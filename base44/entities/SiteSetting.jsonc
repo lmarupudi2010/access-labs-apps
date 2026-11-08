@@ -127,11 +127,6 @@
       "default": false,
       "description": "Admin-only store-build switch, off by default. When on, the app behaves as a wrapped store build: no external checkout, buy or payment links and no prices (a membership note and a sign-in prompt take their place), every link that leaves the app and the payment route sit behind the grown-up gate, and no analytics is loaded or sent. The ordinary website is unchanged while this is off."
     },
-    "paperbackDirect": {
-      "type": "boolean",
-      "default": false,
-      "description": "Admin-only paperback switch, off by default. OFF: each book page shows only 'Also in paperback on Amazon' where the book has an amazon_url. ON: the paperback promotion (free shipping over $35, buy 3 get the 4th free) is attached to the paperback price of any book that actually has one set. No price, shipping rule or cart data exists for paperbacks in this app yet, so nothing changes on a book page until those are confirmed and entered."
-    },
     "description": {
       "type": "string",
       "maxLength": 1000,

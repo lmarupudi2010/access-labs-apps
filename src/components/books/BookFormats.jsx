@@ -83,19 +83,14 @@ export default function BookFormats({ book }) {
           }
         />
 
-        <Row
-          icon={BookMarked}
-          name="Paperback"
-          detail={
-            storeBuild
-              ? "Sold on Amazon."
-              : amazon
-                ? `Sold on Amazon — ${formatPaperPrice(book, currency)}.`
-                : "Sold on Amazon, but this title has no Amazon listing yet, so there is nowhere to buy it."
-          }
-          missing={!storeBuild && !amazon ? <ToConfirm>add this book's Amazon paperback link</ToConfirm> : null}
-          action={amazon && !storeBuild ? amazonButton(amazon, "Buy the paperback on Amazon") : null}
-        />
+        {amazon && (
+          <Row
+            icon={BookMarked}
+            name="Paperback"
+            detail={storeBuild ? "Sold on Amazon." : `Sold on Amazon — ${formatPaperPrice(book, currency)}.`}
+            action={!storeBuild ? amazonButton(amazon, "Buy the paperback on Amazon") : null}
+          />
+        )}
 
         <Row
           icon={Tablet}

@@ -15,6 +15,7 @@ import TagChips from "@/components/shared/TagChips";
 import DetailSections from "@/components/shared/DetailSections";
 import WeeklyPrintableGate from "@/components/printables/WeeklyPrintableGate";
 import { printableAgeLabel, skillLabel } from "@/lib/printableFilters";
+import { categoryLabel } from "@/lib/categoryLabels";
 import { isFillable } from "@/lib/printableFill";
 import { applySeo } from "@/lib/seo";
 import { hasText } from "@/lib/homeUtils";
@@ -156,7 +157,7 @@ export default function PrintableDetail() {
               <div>
                 {hasText(printable.category) && (
                   <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
-                    {printable.category}
+                    {categoryLabel(printable.category)}
                   </span>
                 )}
                 {printable.is_weekly_free && (
@@ -279,8 +280,8 @@ function DietitianAdviceSections({ printable }) {
       )}
       <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">Nutrition guidance</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        Nutrition tips are general information for families, not medical advice. Talk to your own
-        doctor or a registered dietitian about your child's needs.
+        Nutrition tips are general information for families, not medical advice. Talk to your
+        child's doctor or a registered dietitian about specific needs.
       </p>
       <div className="mt-5 space-y-6">
         {blocks.map((b) => (

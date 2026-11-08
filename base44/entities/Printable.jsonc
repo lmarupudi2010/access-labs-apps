@@ -82,7 +82,7 @@
     "recommended_diet": {
       "type": "string",
       "format": "rich",
-      "description": "For Dietitian Advice printables: what diet is recommended for this age band and why, written by the dietitian. Rendered sanitised on the detail page."
+      "description": "For Dietitian Advice printables: what diet is recommended for this age band and why. Rendered sanitised on the detail page."
     },
     "nutritional_values": {
       "type": "string",

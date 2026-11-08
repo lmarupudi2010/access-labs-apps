@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 
 // Builds a printable A4-landscape PDF for a WeeklyMenu record: a 7-day grid of
-// four meals plus the dietitian intro, nutritional note, and tips. Keeps the
+// four meals plus the menu intro, nutritional note, and tips. Keeps the
 // layout within the page so long meal descriptions wrap instead of overflowing.
 export function downloadWeeklyMenuPdf(menu) {
   if (!menu) return;

@@ -7,6 +7,9 @@
 const CATEGORY_LABELS = {
   "coloring book": "Coloring Activity Workbooks",
   "coloring books": "Coloring Activity Workbooks",
+  // No reviewer is named for the nutrition sheets, so the stored category value
+  // is shown as what it is: a nutrition guide.
+  "dietitian advice": "Nutrition Guide",
 };
 
 // The label to display for a stored category or theme value.

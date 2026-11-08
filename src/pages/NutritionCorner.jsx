@@ -21,7 +21,7 @@ const AGE_BANDS = [
 ];
 
 const PROMISES = [
-  { Icon: HeartPulse, text: "Evidence-based, age-banded guidance" },
+  { Icon: HeartPulse, text: "Age-banded guidance, ages 3 to 12" },
   { Icon: Apple, text: "Whole-food focused, no fad diets" },
   { Icon: Salad, text: "Free to download, no email needed" },
 ];
@@ -86,8 +86,9 @@ export default function NutritionCorner() {
           <h1 className="mt-5 font-display text-3xl md:text-5xl font-extrabold text-foreground leading-tight max-w-3xl">
             Nutrition guidance for growing kids, ages 3 to 12
           </h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Nutrition tips are general information for families, not medical advice.
+          <p className="mt-3 text-sm text-muted-foreground max-w-2xl">
+            Nutrition tips are general information for families, not medical advice. Talk to your
+            child's doctor or a registered dietitian about specific needs.
           </p>
           <p className="mt-5 text-lg text-muted-foreground max-w-2xl">
             Simple, age-banded guides to what to feed your child, the nutritional values that matter,

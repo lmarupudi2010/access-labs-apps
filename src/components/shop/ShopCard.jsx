@@ -63,9 +63,6 @@ export default function ShopCard({ product, rating }) {
             <span className="text-[10px] font-bold uppercase tracking-wide text-primary bg-primary/10 rounded-full px-2.5 py-1">
               {category}
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-wide text-foreground/50 border border-border rounded-full px-2 py-0.5">
-              Expert-developed
-            </span>
           </div>
         )}
 

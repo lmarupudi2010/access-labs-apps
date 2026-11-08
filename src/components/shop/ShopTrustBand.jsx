@@ -1,5 +1,5 @@
 import React from "react";
-import { ShieldCheck, GraduationCap, Apple } from "lucide-react";
+import { ShieldCheck, Apple } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 
 // Trust band for the Shop page: surfaces the brand's credibility signals —
@@ -12,9 +12,6 @@ export default function ShopTrustBand({ setting }) {
 
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-foreground/80">
-      <span className="inline-flex items-center gap-2 font-semibold">
-        <GraduationCap className="w-4 h-4 text-primary" /> Expert-developed
-      </span>
       <span className="inline-flex items-center gap-2 font-semibold">
         <Apple className="w-4 h-4 text-accent-foreground" /> Age-banded family menus
       </span>

@@ -4,6 +4,7 @@ import { ArrowRight, FileText, Pencil } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { isFillable } from "@/lib/printableFill";
+import { categoryLabel } from "@/lib/categoryLabels";
 
 // Catalogue card for a free printable. The card body opens the detail page;
 // sheets that have a fill template also offer "Fill online" beneath it, which
@@ -29,7 +30,7 @@ export default function PrintableCard({ item }) {
           )}
           {hasText(item.category) && (
             <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-primary backdrop-blur">
-              {item.category}
+              {categoryLabel(item.category)}
             </span>
           )}
         </div>

@@ -48,7 +48,7 @@
           },
           "notes": {
             "type": "string",
-            "description": "Optional dietitian tip for that day (hydration, variety, a food to introduce)."
+            "description": "Optional tip for that day (hydration, variety, a food to introduce)."
           }
         }
       }
@@ -98,7 +98,7 @@
     "tips": {
       "type": "string",
       "format": "long",
-      "description": "Practical dietitian tips for using the menu with a child this age."
+      "description": "Practical tips for using the menu with a child this age."
     },
     "picky_eater_tips": {
       "type": "string",
@@ -122,7 +122,7 @@
     },
     "video_url": {
       "type": "string",
-      "description": "Optional dietitian video for this menu \u2014 a YouTube/Vimeo embed URL or a direct .mp4 link. Rendered as a responsive video player above the view toggle when set."
+      "description": "Optional video for this menu \u2014 a YouTube/Vimeo embed URL or a direct .mp4 link. Rendered as a responsive video player above the view toggle when set."
     },
     "sortOrder": {
       "type": "number",

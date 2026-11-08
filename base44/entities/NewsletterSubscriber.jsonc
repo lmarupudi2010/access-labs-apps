@@ -6,7 +6,8 @@
       "type": "string"
     },
     "first_name": {
-      "type": "string"
+      "type": "string",
+      "description": "Legacy field. The sign-up form never asks for a name, and no flow writes it any more."
     },
     "role": {
       "type": "string",
@@ -14,16 +15,69 @@
         "parent",
         "teacher",
         "other"
-      ]
+      ],
+      "description": "Legacy field, no longer collected by the sign-up form."
     },
     "child_age_range": {
       "type": "string",
-      "description": "Optional age band the family reads with (e.g. '3-4'). Never any child names or other child data."
+      "description": "Legacy age band ('3-4' style) from the old form. New signups write age_band instead. Never any child names or other child data."
+    },
+    "age_band": {
+      "type": "string",
+      "enum": [
+        "3-5",
+        "6-8",
+        "9-12"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "purple"
+      ],
+      "description": "Optional age band the family reads with. Decides which free starter they get and which 'best books for your age band' email they should receive. Empty when the visitor did not choose one."
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the signup came from: home, blog, read-along, checkout, printable or footer. Used to see which placement grows the list."
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Automation tags written by the signup function, e.g. welcome-sequence, band:3-5, starter:the-friendship-tree. Filter on welcome-sequence + band:* to send the four-step welcome series."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "confirmed",
+        "unsubscribed"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "pending",
+      "description": "Double opt-in state. pending = asked to join, has not clicked the confirmation link yet; confirmed = clicked it, so welcome emails may be sent; unsubscribed = asked to stop."
+    },
+    "confirm_token": {
+      "type": "string",
+      "description": "One-time token in the confirmation link. Set by the signup function, kept after confirmation so the link stays idempotent."
+    },
+    "confirmed_at": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the visitor clicked the confirmation link."
+    },
+    "unsubscribed_at": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the visitor asked to stop receiving email."
     },
     "consent": {
       "type": "boolean",
       "default": false,
-      "description": "True when the visitor explicitly agreed to receive the free weekly printable by email. Required by the submitNewsletter function \u2014 no record is written without it."
+      "description": "True when the visitor explicitly agreed to receive email. Required by the submitNewsletter function \u2014 no record is written without it."
     },
     "description": {
       "type": "string",

@@ -2,12 +2,26 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { internalError } from "../../shared/internalError.ts";
 import { cleanText, isHoneypotFilled, readJsonBody, validateEmail } from "../../shared/formValidation.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
+import { BAND_LABELS, isAgeBand, resolveStarter, tagsFor } from "../../shared/ageStarters.ts";
 
 // Public newsletter signup. The only public write path for subscribers:
 // email format, explicit consent, length limits, a honeypot, and per-IP rate
 // limiting are all enforced here, and the record is created with the service
 // role (the entity itself no longer accepts client writes).
-// Returns the week's free printable so the link can be shown immediately.
+//
+// Asks for an email address and an optional age band — never anything about a
+// child. The record starts as `pending` (double opt-in) and a confirmation link
+// is emailed; the four-step welcome series is driven by the tags written here.
+// The free starter is returned immediately so the visitor can use it either way.
+const SOURCES = ["home", "blog", "read-along", "checkout", "printable", "footer"];
+const FALLBACK_APP_URL = "https://safe-haven-labs.base44.app";
+
+function appOrigin(req: Request): string {
+  const header = req.headers.get("x-base44-app-url");
+  const base = header || process.env.WIX_CHECKOUT_APP_URL || FALLBACK_APP_URL;
+  return String(base).replace(/\/+$/, "");
+}
+
 export default async function (req: Request): Promise<Response> {
   try {
     const body = await readJsonBody(req);
@@ -28,18 +42,64 @@ export default async function (req: Request): Promise<Response> {
     });
     if (!allowed) return Response.json({ error: "rate_limited" }, { status: 429 });
 
-    const existing = await base44.asServiceRole.entities.NewsletterSubscriber.filter({ email }, null, 1);
-    const alreadySubscribed = !!(existing && existing.length);
+    const band = isAgeBand(body.age_band) ? body.age_band : "";
+    const source = SOURCES.includes(cleanText(body.source, 24)) ? cleanText(body.source, 24) : "footer";
+    const tags = tagsFor(band, source);
 
-    if (!alreadySubscribed) {
-      const role = ["parent", "teacher", "other"].includes(body.role) ? body.role : undefined;
+    const existingRows = await base44.asServiceRole.entities.NewsletterSubscriber.filter({ email }, null, 1);
+    const existing = existingRows && existingRows[0];
+    const alreadySubscribed = !!existing;
+    const alreadyConfirmed = !!existing && existing.status === "confirmed";
+    const token = (existing && existing.confirm_token) || crypto.randomUUID().replace(/-/g, "");
+
+    if (!existing) {
       await base44.asServiceRole.entities.NewsletterSubscriber.create({
         email,
-        first_name: cleanText(body.first_name, 60),
-        role,
+        age_band: band || undefined,
+        source,
+        tags,
+        status: "pending",
+        confirm_token: token,
         consent: true,
       });
+    } else {
+      const merged = Array.from(new Set([...(existing.tags || []), ...tags]));
+      await base44.asServiceRole.entities.NewsletterSubscriber.update(existing.id, {
+        age_band: band || existing.age_band || undefined,
+        source,
+        tags: merged,
+        consent: true,
+        // Re-subscribing after an unsubscribe starts a fresh confirmation.
+        status: alreadyConfirmed ? "confirmed" : "pending",
+        confirm_token: token,
+      });
     }
+
+    // Confirmation email. A refused send (unverified domain, unsubscribed,
+    // bounced) is logged, never retried in a loop, and the freebie still shows.
+    let confirmationSent = false;
+    if (!alreadyConfirmed) {
+      try {
+        const confirmUrl = `${appOrigin(req)}/confirm-subscription?token=${encodeURIComponent(token)}`;
+        const sent = await base44.asServiceRole.integrations.Core.SendEmail({
+          to: email,
+          template_name: "NewsletterConfirm",
+          category: "transactional",
+          variables: {
+            confirm_url: confirmUrl,
+            band_label: band ? BAND_LABELS[band] : "your child",
+          },
+        });
+        confirmationSent = !(sent && sent.success === false);
+        if (sent && sent.success === false) {
+          console.log("submitNewsletter: confirmation email not sent", sent.reason || "unknown");
+        }
+      } catch (error: any) {
+        console.log("submitNewsletter: confirmation email failed", error?.message || String(error));
+      }
+    }
+
+    const starter = band ? await resolveStarter(base44, band) : null;
 
     const weekly = await base44.asServiceRole.entities.Printable.filter(
       { is_weekly_free: true, isPublished: true },
@@ -47,10 +107,15 @@ export default async function (req: Request): Promise<Response> {
       1
     );
     const item = weekly && weekly[0];
+
     return Response.json({
       ok: true,
       stored: !alreadySubscribed,
       alreadySubscribed,
+      alreadyConfirmed,
+      confirmationSent,
+      band,
+      starter,
       weeklyPrintable: item
         ? { id: item.id, title: item.title, url: item.downloadUrl || null }
         : null,

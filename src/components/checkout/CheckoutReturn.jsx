@@ -7,6 +7,7 @@ import { fetchDigitalDownload } from "@/lib/digitalCheckout";
 import { purchaseDestination } from "@/lib/checkout";
 import { bookCheckoutHref, planCheckoutHref, productCheckoutHref } from "@/lib/checkoutLinks";
 import RateInvite from "@/components/reviews/RateInvite";
+import CheckoutStarterOptIn from "@/components/newsletter/CheckoutStarterOptIn";
 
 // The buyer's return leg. Wix Payments sends the buyer back after a completed payment (and
 // back to the "continue browsing" URL when they leave the page), so this reads the pending
@@ -30,6 +31,7 @@ export default function CheckoutReturn({ status, purchaseKey }) {
   const cancelled = status === "cancelled";
   const [state, setState] = useState(cancelled ? "cancelled" : "confirming");
   const [busy, setBusy] = useState(false);
+  const [buyerEmail, setBuyerEmail] = useState("");
   const dest = purchaseDestination(purchaseKey);
 
   // Moving between return states inside the app (a retry, or back/forward) starts the panel
@@ -52,7 +54,10 @@ export default function CheckoutReturn({ status, purchaseKey }) {
         );
         const row = (page.items || [])[0];
         if (row && row.status === "paid") {
-          if (!stopped) setState("paid");
+          if (!stopped) {
+            setBuyerEmail(row.buyerEmail || "");
+            setState("paid");
+          }
           return true;
         }
       } catch {
@@ -161,6 +166,7 @@ export default function CheckoutReturn({ status, purchaseKey }) {
             </Link>
           </>
         )}
+        <CheckoutStarterOptIn email={buyerEmail} />
       </div>
     );
   }

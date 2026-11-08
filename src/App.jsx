@@ -58,6 +58,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import ConfirmSubscription from './pages/ConfirmSubscription';
 import AdminLayout from '@/components/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminBooks from './pages/admin/AdminBooks';
@@ -127,6 +128,7 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/confirm-subscription" element={<ConfirmSubscription />} />
       <Route path="/" element={<Home />} />
       <Route path="/Shop" element={<Shop />} />
       <Route path="/Checkout" element={<Checkout />} />

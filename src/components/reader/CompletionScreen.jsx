@@ -4,6 +4,7 @@ import { Award, RotateCcw, BookOpen, Compass, Sparkles, Brain } from "lucide-rea
 import confetti from "canvas-confetti";
 import AllAccessButton from "@/components/shared/AllAccessButton";
 import DiscussionQuestionsCard from "@/components/reader/DiscussionQuestionsCard";
+import AgeBandSignup from "@/components/newsletter/AgeBandSignup";
 
 // Friendly end-of-book screen. Does not auto-close — the child picks the next
 // action. When badges were earned by finishing, they're shown here with a
@@ -96,6 +97,12 @@ export default function CompletionScreen({ book, earnedBadges = [], discussionQu
           <Compass className="w-5 h-5" /> Explore More
         </Link>
       </div>
+
+      {book?.isFree && (
+        <div className="mt-8 w-full max-w-lg text-left">
+          <AgeBandSignup variant="bare" source="read-along" />
+        </div>
+      )}
 
       <div className="mt-8 rounded-2xl border border-accent/30 bg-accent/10 p-5 max-w-lg w-full">
         <p className="text-sm font-bold text-accent-foreground flex items-center justify-center gap-1.5">

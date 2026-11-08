@@ -12,7 +12,7 @@ import AppsSection from "@/components/home/AppsSection";
 import BooksSection from "@/components/home/BooksSection";
 import FeaturedBooksCarousel from "@/components/home/FeaturedBooksCarousel";
 import SeriesStrip from "@/components/home/SeriesStrip";
-import WeeklyFreePrintable from "@/components/home/WeeklyFreePrintable";
+import AgeBandSignup from "@/components/newsletter/AgeBandSignup";
 import PaperbackBand from "@/components/home/PaperbackBand";
 import ReadingGallery from "@/components/home/ReadingGallery";
 import DigitalProductsSection from "@/components/home/DigitalProductsSection";
@@ -56,7 +56,7 @@ export default function Home() {
         <SpotlightGallery apps={apps} books={books} />
         <FeaturedBooksCarousel />
         <SeriesStrip />
-        <WeeklyFreePrintable />
+        <AgeBandSignup source="home" />
         <AppsSection setting={setting} apps={apps} />
         <BooksSection setting={setting} books={books} />
         <ReadingGallery />

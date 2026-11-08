@@ -11,6 +11,7 @@ import SafetyRelatedBooks from "@/components/safety/SafetyRelatedBooks";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import useCountryContext from "@/hooks/useCountryContext";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { fillFormForSlug } from "@/config/safetyFillForms";
 import { resolveSlots, fillTemplate, buildFooter } from "@/lib/safetyTemplate";
 import { applySeo, canonicalUrl } from "@/lib/seo";
 import {
@@ -138,6 +139,7 @@ export default function SafetyPrintableDetail() {
   }
 
   const key = variantKey(paper, mode);
+  const fillForm = fillFormForSlug(record.slug);
   const hasFile = hasVariant(record, key);
   const fileExists = anyVariant(record);
   const firstAvailable = SP_VARIANTS.find((variant) => hasVariant(record, variant.key));
@@ -307,9 +309,9 @@ export default function SafetyPrintableDetail() {
                 />
               ) : null}
 
-              {record.is_fillable ? (
+              {fillForm ? (
                 <Link
-                  to={`/safety-printables/fill/${record.slug}`}
+                  to={`/safety-printables/fill/${fillForm.id}`}
                   className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-primary/30 text-primary font-semibold hover:bg-primary/10 transition-colors"
                 >
                   <Pencil className="w-4 h-4" /> Fill it in and print now
@@ -327,7 +329,7 @@ export default function SafetyPrintableDetail() {
                 </a>
               ) : null}
 
-              {!hasFile && !record.is_fillable ? (
+              {!hasFile && !fillForm ? (
                 <span className="inline-flex items-center px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold">
                   Print-at-home PDF coming soon
                 </span>

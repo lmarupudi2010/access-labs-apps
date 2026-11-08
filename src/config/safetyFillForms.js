@@ -275,6 +275,20 @@ export function findSafetyFillForm(id) {
   return SAFETY_FILL_FORMS.find((form) => form.id === id) || null;
 }
 
+// Two safety printables are filed under a longer slug than the fill-in form they
+// share, so the printable page maps one to the other instead of pointing at a
+// form id that does not exist. A sheet with no form here simply shows no
+// "fill it in" link rather than a dead one.
+const SLUG_TO_FORM_ID = {
+  "id-wallet-card": "child-id-wallet-card",
+  "babysitter-caregiver-info-sheet": "babysitter-info-sheet",
+};
+
+export function fillFormForSlug(slug) {
+  if (!slug) return null;
+  return findSafetyFillForm(slug) || findSafetyFillForm(SLUG_TO_FORM_ID[slug]) || null;
+}
+
 export function allFormFields(form) {
   return (form?.sections || []).flatMap((section) => section.fields || []);
 }

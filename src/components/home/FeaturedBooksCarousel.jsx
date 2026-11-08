@@ -1,18 +1,17 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { BookOpen, ChevronLeft, ChevronRight, Clock, Headphones } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { Image } from "@/components/ui/image";
-import BookCover from "@/components/shared/BookCover";
 import SectionHeading from "@/components/home/SectionHeading";
-import { hasText } from "@/lib/homeUtils";
-import { ageText, bookPath, readingMinutes } from "@/lib/bookFilters";
-import ColoringBookActions from "@/components/books/ColoringBookActions";
-import { isColoringBook } from "@/lib/coloringBooks";
+import CarouselBookCard from "@/components/home/CarouselBookCard";
 
-// Featured stories carousel. Uses the books marked featured; when fewer than a
-// few are marked, it tops up from the published catalogue so the row is never
-// sparse. Hidden entirely if nothing is published yet.
+// Hand-picked featured stories. This row reads only books that are both
+// published and marked featured — the curation happens in the record, not in the
+// component — so a draft or an unfeatured title can never appear here, and it
+// never tops itself up from the wider catalogue. While fewer than eight books
+// are featured the row stays hidden rather than showing a thin set.
+const MAX_BOOKS = 100;
+const MIN_BOOKS = 8;
+
 export default function FeaturedBooksCarousel() {
   const [books, setBooks] = useState([]);
   const scroller = useRef(null);
@@ -20,23 +19,22 @@ export default function FeaturedBooksCarousel() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [featured, published] = await Promise.all([
-        base44.entities.Book.filter({ featured: true, isPublished: true }, "sortOrder", 12).catch(() => []),
-        base44.entities.Book.filter({ isPublished: true }, "sortOrder", 12).catch(() => []),
-      ]);
+      const page = await base44.entities.Book.filter(
+        { isPublished: true, featured: true },
+        "sortOrder",
+        MAX_BOOKS
+      ).catch(() => null);
       if (cancelled) return;
-      const seen = new Set();
-      const merged = [...(featured || []), ...(published || [])]
-        .filter((b) => b && b.id && !seen.has(b.id) && seen.add(b.id))
-        .slice(0, 10);
-      setBooks(merged);
+
+      const list = Array.isArray(page) ? page : page?.items || [];
+      setBooks(list.filter((book) => book && book.id).slice(0, MAX_BOOKS));
     })();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  if (books.length === 0) return null;
+  if (books.length < MIN_BOOKS) return null;
 
   const scrollBy = (dx) => {
     if (scroller.current) scroller.current.scrollBy({ left: dx, behavior: "smooth" });
@@ -56,41 +54,7 @@ export default function FeaturedBooksCarousel() {
           className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-2 hide-scrollbar"
         >
           {books.map((book) => (
-            <article
-              key={book.id}
-              className="snap-start shrink-0 w-[240px] sm:w-[260px] rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col"
-            >
-              <Link to={bookPath(book)} className="block aspect-[3/4] bg-muted overflow-hidden">
-                <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
-              </Link>
-              <div className="p-4 flex flex-col flex-1">
-                <Link to={bookPath(book)}>
-                  <h3 className="font-bold text-foreground leading-tight hover:text-primary transition-colors line-clamp-2">
-                    {book.title}
-                  </h3>
-                </Link>
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  {hasText(ageText(book)) && <span className="font-semibold">{ageText(book)}</span>}
-                  {readingMinutes(book) > 0 && (
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" /> ~{readingMinutes(book)} min
-                    </span>
-                  )}
-                </div>
-                {isColoringBook(book) ? (
-                  <div className="mt-auto pt-4">
-                    <ColoringBookActions book={book} compact />
-                  </div>
-                ) : (
-                  <Link
-                    to={bookPath(book)}
-                    className="mt-auto pt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
-                  >
-                    <Headphones className="w-4 h-4" /> Read for Me
-                  </Link>
-                )}
-              </div>
-            </article>
+            <CarouselBookCard key={book.id} book={book} />
           ))}
         </div>
 

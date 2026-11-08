@@ -9,6 +9,7 @@ import { Image } from "@/components/ui/image";
 import SafetyDownloadButton from "@/components/safety/SafetyDownloadButton";
 import SafetyRelatedBooks from "@/components/safety/SafetyRelatedBooks";
 import ReviewSection from "@/components/reviews/ReviewSection";
+import PrintableFeedbackForm from "@/components/printables/PrintableFeedbackForm";
 import useCountryContext from "@/hooks/useCountryContext";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { resolveImage } from "@/lib/recordImage";
@@ -381,6 +382,12 @@ export default function SafetyPrintableDetail() {
         {/* Reviews are keyed to this exact sheet, so each safety printable
             collects its own feedback and nothing leaks between sheets. */}
         <ReviewSection targetType="SafetyPrintable" targetId={record.id} />
+
+        <PrintableFeedbackForm
+          printableType="SafetyPrintable"
+          printableId={record.id}
+          printableTitle={record.title}
+        />
 
         <p className="mt-10 text-xs text-muted-foreground border-t border-border pt-4">
           {footerLine}

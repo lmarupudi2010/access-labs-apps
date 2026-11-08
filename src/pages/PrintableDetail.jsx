@@ -10,6 +10,7 @@ import BookTile from "@/components/books/BookTile";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import ReviewSection from "@/components/reviews/ReviewSection";
+import PrintableFeedbackForm from "@/components/printables/PrintableFeedbackForm";
 import RateInvite from "@/components/reviews/RateInvite";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import TagChips from "@/components/shared/TagChips";
@@ -263,6 +264,12 @@ export default function PrintableDetail() {
             <DetailSections galleryImages={printable.galleryImages} />
 
             <ReviewSection targetType="Printable" targetId={printable.id} />
+
+            <PrintableFeedbackForm
+              printableType="Printable"
+              printableId={printable.id}
+              printableTitle={printable.title}
+            />
 
             <RelatedItems entityName="Printable" category={printable.category} currentId={printable.id} />
 

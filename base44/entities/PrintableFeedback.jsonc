@@ -1,0 +1,82 @@
+{
+  "name": "PrintableFeedback",
+  "type": "object",
+  "properties": {
+    "printableType": {
+      "type": "string",
+      "enum": [
+        "Printable",
+        "SafetyPrintable"
+      ],
+      "enumColors": [
+        "teal",
+        "blue"
+      ],
+      "description": "Which printable collection the rated sheet belongs to. Set by the submitPrintableFeedback function."
+    },
+    "printableId": {
+      "type": "string",
+      "description": "The Printable or SafetyPrintable record this feedback is about. Verified server-side before anything is saved."
+    },
+    "printableTitle": {
+      "type": "string",
+      "description": "The sheet's title at the time of the feedback, copied from the record so the page reads without extra lookups."
+    },
+    "rating": {
+      "type": "number",
+      "description": "Rating from 1 to 5 stars for the material. Whole numbers only."
+    },
+    "howUsed": {
+      "type": "string",
+      "format": "long",
+      "description": "The teacher's own words about how they used the sheet in class. Stored exactly as written, never edited by the site."
+    },
+    "name": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Optional first name the teacher chose to share. Never an email or full name; the form does not ask for contact details."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "hidden"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "pending",
+      "description": "Moderation state. pending = waiting for an admin to read it; approved = read and kept; hidden = kept but not shown in the admin list."
+    }
+  },
+  "required": [
+    "printableType",
+    "printableId",
+    "rating"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

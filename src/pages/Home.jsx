@@ -47,7 +47,7 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
       <main>
-        <Hero setting={setting} publishedBookCount={publishedBookCount} digitalProductCount={productCount} rating={rating} />
+        <Hero setting={setting} publishedBookCount={publishedBookCount} rating={rating} books={books} />
         <TrustBar setting={setting} />
         <ContentTotals bookCount={publishedBookCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} pageCount={pageCount} />
         <PillarsBundle bookCount={publishedBookCount} printableCount={printableCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} />

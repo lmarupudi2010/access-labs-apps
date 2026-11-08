@@ -92,6 +92,23 @@ export default function SeriesPage() {
   });
   const volumeGroups = [...byVolume.entries()].sort((a, b) => a[0] - b[0]);
 
+  // One continuous reading-order sequence across the whole series: each section
+  // carries the offset of the books before it, so position numbers run 1..N
+  // without restarting at every volume.
+  const sections = [];
+  let position = 0;
+  if (volumeGroups.length > 0) {
+    volumeGroups.forEach(([volume, list]) => {
+      sections.push({ key: `volume-${volume}`, title: `Volume ${volume}`, books: list, startIndex: position });
+      position += list.length;
+    });
+    if (ungrouped.length > 0) {
+      sections.push({ key: "more", title: "More in this series", books: ungrouped, startIndex: position });
+    }
+  } else if (books.length > 0) {
+    sections.push({ key: "all", title: "All books in this series", books, startIndex: 0 });
+  }
+
   return (
     <PageShell setting={setting}>
       <div className="container-pad mx-auto max-w-pad py-10">
@@ -142,17 +159,15 @@ export default function SeriesPage() {
               <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-muted-foreground">
                 Coming soon.
               </div>
-            ) : volumeGroups.length > 0 ? (
-              <>
-                {volumeGroups.map(([volume, list]) => (
-                  <SeriesVolumeGroup key={volume} title={`Volume ${volume}`} books={list} />
-                ))}
-                {ungrouped.length > 0 && (
-                  <SeriesVolumeGroup title="More in this series" books={ungrouped} />
-                )}
-              </>
             ) : (
-              <SeriesVolumeGroup title="All books in this series" books={books} />
+              sections.map((section) => (
+                <SeriesVolumeGroup
+                  key={section.key}
+                  title={section.title}
+                  books={section.books}
+                  startIndex={section.startIndex}
+                />
+              ))
             )}
 
             <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3">

@@ -3,7 +3,7 @@ import BookTile from "@/components/books/BookTile";
 
 // One block of the series page: a titled grid of books. Used for a volume of
 // single-story books, and for any books in the series that have no volume.
-export default function SeriesVolumeGroup({ title, books }) {
+export default function SeriesVolumeGroup({ title, books, startIndex = 0 }) {
   if (!books.length) return null;
 
   return (
@@ -18,7 +18,7 @@ export default function SeriesVolumeGroup({ title, books }) {
         {books.map((book, index) => (
           <div key={book.id} className="relative">
             <span className="absolute -top-2 -left-2 z-10 w-8 h-8 rounded-full bg-coral text-coral-foreground text-sm font-bold flex items-center justify-center shadow">
-              {book.series_number || index + 1}
+              {startIndex + index + 1}
             </span>
             <BookTile book={book} />
           </div>

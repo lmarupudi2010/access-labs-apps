@@ -46,7 +46,7 @@ export default function ReadAlongClub() {
           <p className="mt-4 text-lg text-muted-foreground">
             Unlimited Read for Me editions of {stories}, plus a new printable every month. No ads.
             We never sell personal information. Children do not create accounts; parents manage all
-            purchases. We use basic site analytics to improve the service.
+            purchases. We count page views only if you accept the cookie banner.
           </p>
         </header>
 

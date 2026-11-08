@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import LegalLinks from "@/components/legal/LegalLinks";
 
 const AGE_OPTIONS = ["3-4", "5-6", "7-8", "9-10"];
 
@@ -187,8 +188,8 @@ export default function WeeklyFreePrintable() {
                 />
                 <span>
                   Yes, email me the free weekly printable. No ads. We never sell personal information.
-                  Children do not create accounts; parents manage all purchases. We use basic site
-                  analytics to improve the service.
+                  Children do not create accounts; parents manage all purchases. We count page views
+                  only if you accept the cookie banner.
                 </span>
               </label>
               <button
@@ -198,6 +199,7 @@ export default function WeeklyFreePrintable() {
               >
                 <Send className="w-4 h-4" /> {submitting ? "Sending…" : "Send me this week's printable"}
               </button>
+              <LegalLinks className="mt-1" />
             </form>
           )}
         </div>

@@ -19,17 +19,17 @@ const TRUST_POINTS = [
   {
     Icon: ShieldCheck,
     title: "What we collect",
-    body: "Only the email address you give us when you ask for the free weekly printable, and any message you choose to send us. Both are kept with your consent and nothing else.",
+    body: "Your email address when you sign up or create an account, a record of what you buy, and any message you choose to send us. Nothing about your child, and no location on this site.",
   },
   {
     Icon: Leaf,
     title: "No ads, no selling your data",
-    body: "No ads. We never sell personal information. Children do not create accounts; parents manage all purchases. We use basic site analytics to improve the service.",
+    body: "No ads, and we never sell personal information. Children do not create accounts; parents manage all purchases. We count page views only with your permission, and you can decline.",
   },
   {
     Icon: Sparkles,
-    title: "No ads, no trackers",
-    body: "No advertising networks, no third-party analytics scripts, no behavioural profiling. We don't sell data because we don't collect it.",
+    title: "No ad networks, no profiling",
+    body: "No advertising networks, no behavioural profiling, and no third-party analytics scripts. The one analytics tool the site loads is built into the platform that hosts it, and it records nothing until you press Accept.",
   },
 ];
 
@@ -87,7 +87,7 @@ export default function About() {
           </h2>
           <p className="mt-4 text-lg text-foreground/80 max-w-3xl">
             No ads. We never sell personal information. Children do not create accounts; parents
-            manage all purchases. We use basic site analytics to improve the service. Read the full{" "}
+            manage all purchases. We count page views only with your permission. Read the full{" "}
             <Link to="/privacy" className="text-primary font-semibold underline">
               privacy policy
             </Link>

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Bell, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Input } from "@/components/ui/input";
+import LegalLinks from "@/components/legal/LegalLinks";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -108,6 +109,7 @@ export default function WaitlistForm({ planTier, source = "shop_pricing" }) {
         {saving && <Loader2 className="w-4 h-4 animate-spin" />}
         {saving ? "Adding you..." : "Add me to the list"}
       </button>
+      <LegalLinks className="mt-2" />
     </form>
   );
 }

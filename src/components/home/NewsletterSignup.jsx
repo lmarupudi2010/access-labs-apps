@@ -3,6 +3,7 @@ import { Mail, Send, Check } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { hasText } from "@/lib/homeUtils";
+import LegalLinks from "@/components/legal/LegalLinks";
 
 // Footer newsletter signup. Submissions go through the submitNewsletter
 // backend function, which re-validates the address, requires the consent tick,
@@ -120,6 +121,7 @@ export default function NewsletterSignup({ variant = "dark", showHeading = true 
             aria-hidden="true"
             className="hidden"
           />
+          <LegalLinks className="mt-3" tone={light ? "light" : "dark"} />
         </form>
       )}
     </div>

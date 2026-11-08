@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Mail, Check, Download } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import LegalLinks from "@/components/legal/LegalLinks";
 
 // Email gate for the one item that is not openly downloadable: the week's free
 // printable. Consent is explicit, the address is validated server-side, and the
@@ -88,8 +89,8 @@ export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
         <Mail className="w-4 h-4 text-coral" /> Get this week's printable by email
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        We only collect your email address so we can send the free printable. No ads, no third-party
-        trackers, and we never ask for anything about your child.
+        We only collect your email address so we can send the free printable. No ads, and we never
+        ask for anything about your child.
       </p>
       <div className="mt-4 flex flex-col sm:flex-row gap-3">
         <input
@@ -129,13 +130,7 @@ export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
         className="hidden"
       />
       {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
-      <p className="mt-3 text-xs text-muted-foreground">
-        By signing up you agree to our{" "}
-        <Link to="/privacy" className="underline hover:text-primary">
-          privacy policy
-        </Link>
-        .
-      </p>
+      <LegalLinks className="mt-3" />
     </form>
   );
 }

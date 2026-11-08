@@ -111,9 +111,22 @@ export default function SiteFooter({ setting }) {
           ))}
         </div>
 
-        <div className="mt-12 pt-6 border-t border-background/15 flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-background/60">
-          <p>© {new Date().getFullYear()} Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.</p>
-          <p>Made for everyday family life.</p>
+        <div className="mt-12 pt-6 border-t border-background/15 space-y-4 text-sm text-background/60">
+          <p className="max-w-2xl">
+            We don't sell personal data or show ads in our stories. See how we handle data in our{" "}
+            <Link to="/privacy" className="text-background underline underline-offset-2 hover:text-accent">
+              Privacy Policy
+            </Link>{" "}
+            and our{" "}
+            <Link to="/terms" className="text-background underline underline-offset-2 hover:text-accent">
+              Terms of Use
+            </Link>
+            .
+          </p>
+          <div className="flex flex-col md:flex-row items-center justify-between gap-3">
+            <p>© {new Date().getFullYear()} Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.</p>
+            <p>Made for everyday family life.</p>
+          </div>
         </div>
       </div>
     </footer>

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
+import LegalLinks from "@/components/legal/LegalLinks";
 
 // "Request a quote" on /ForSchools. Name, school, email, class size and an
 // optional message go to SchoolEnquiry through the submitSchoolEnquiry function
@@ -122,6 +123,7 @@ export default function QuoteForm() {
       {state === "error" && (
         <p className="mt-2 text-sm text-destructive">That didn&rsquo;t send. Please try again in a moment.</p>
       )}
+      <LegalLinks className="mt-3" />
     </form>
   );
 }

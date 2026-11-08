@@ -10,6 +10,7 @@ import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import LegalLinks from "@/components/legal/LegalLinks";
 
 function scorePassword(pw) {
   let score = 0;
@@ -234,6 +235,7 @@ export default function Register() {
         <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
           {loading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Creating account…</> : "Create your reader account"}
         </Button>
+        <LegalLinks className="mt-3 text-center" />
       </form>
     </AuthLayout>
   );

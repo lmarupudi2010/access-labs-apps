@@ -24,7 +24,7 @@ const PROMISES = [
   { Icon: EyeOff, text: "No location tracking" },
   { Icon: Ban, text: "No SOS button or tracking alerts" },
   { Icon: Lock, text: "No ads. We never sell personal information." },
-  { Icon: ShieldCheck, text: "No ads, no third-party trackers" },
+  { Icon: ShieldCheck, text: "Analytics only with your permission" },
 ];
 
 export default function SafetyCorner() {

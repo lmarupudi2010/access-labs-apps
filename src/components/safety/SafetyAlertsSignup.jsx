@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { BellRing, Check, Send } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import useCountryContext from "@/hooks/useCountryContext";
+import LegalLinks from "@/components/legal/LegalLinks";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
@@ -160,6 +161,7 @@ export default function SafetyAlertsSignup() {
             />
 
             {error ? <p className="text-sm font-semibold text-destructive">{error}</p> : null}
+            <LegalLinks className="mt-3" action="signing up" />
           </form>
         )}
       </div>

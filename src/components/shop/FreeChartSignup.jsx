@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Check, Download, Send, Star } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
+import LegalLinks from "@/components/legal/LegalLinks";
 
 // "Free printable: Theo's Practice Stars chart" email builder on the Shop page.
 // Saves to NewsletterSubscriber via the submitNewsletter function (consent=true).
@@ -104,8 +105,8 @@ export default function FreeChartSignup() {
                 />
                 <span>
                   Yes, email me the free Practice Stars chart. No ads. We never sell personal
-                  information. Children do not create accounts; parents manage all purchases. We use
-                  basic site analytics to improve the service.
+                  information. Children do not create accounts; parents manage all purchases. We
+                  count page views only if you accept the cookie banner.
                 </span>
               </label>
               <button
@@ -115,6 +116,7 @@ export default function FreeChartSignup() {
               >
                 <Send className="w-4 h-4" /> {submitting ? "Sending…" : "Send it to me"}
               </button>
+              <LegalLinks className="mt-1" />
             </form>
           )}
         </div>

@@ -55,7 +55,7 @@ export default function ConsentBanner() {
           <button
             type="button"
             onClick={() => choose(true)}
-            className="h-11 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+            className="h-11 rounded-xl border border-border bg-background font-semibold text-foreground hover:bg-muted transition-colors"
           >
             Accept
           </button>

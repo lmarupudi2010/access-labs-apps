@@ -6,7 +6,7 @@ const PROMISES = [
   { Icon: EyeOff, text: "No location tracking" },
   { Icon: Ban, text: "No SOS or alert features" },
   { Icon: Lock, text: "Private to your family" },
-  { Icon: ShieldCheck, text: "No ads, no third-party trackers" },
+  { Icon: ShieldCheck, text: "Analytics only with your permission" },
 ];
 
 export default function SickDayHero() {

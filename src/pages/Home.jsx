@@ -4,6 +4,7 @@ import { useHomeData } from "@/hooks/useHomeData";
 import SiteHeader from "@/components/home/SiteHeader";
 import Hero from "@/components/home/Hero";
 import TrustBar from "@/components/home/TrustBar";
+import PrivacyNote from "@/components/home/PrivacyNote";
 import ContentTotals from "@/components/home/ContentTotals";
 import PillarsBundle from "@/components/home/PillarsBundle";
 import SpotlightGallery from "@/components/home/SpotlightGallery";
@@ -49,6 +50,7 @@ export default function Home() {
       <main>
         <Hero setting={setting} publishedBookCount={publishedBookCount} rating={rating} books={books} />
         <TrustBar setting={setting} />
+        <PrivacyNote />
         <ContentTotals bookCount={publishedBookCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} pageCount={pageCount} />
         <PillarsBundle bookCount={publishedBookCount} printableCount={printableCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} />
         <SpotlightGallery apps={apps} books={books} />

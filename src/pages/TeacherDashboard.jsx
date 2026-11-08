@@ -7,6 +7,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import TeacherStatusCard from "@/components/teachers/TeacherStatusCard";
 import CreateClassCard from "@/components/teachers/CreateClassCard";
 import ClassListCard from "@/components/teachers/ClassListCard";
+import ClassCodeSearch from "@/components/teachers/ClassCodeSearch";
 import RosterCard from "@/components/teachers/RosterCard";
 import TeacherLockedPanel from "@/components/teachers/TeacherLockedPanel";
 import AssignBookCard from "@/components/teachers/AssignBookCard";
@@ -84,6 +85,15 @@ export default function TeacherDashboard() {
     await loadClasses();
   };
 
+  // A code lookup opens that class and brings its materials into view.
+  const handleFoundClass = (classroomId) => {
+    setError("");
+    setActiveId(classroomId);
+    requestAnimationFrame(() => {
+      document.getElementById("class-materials")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
   const handleArchive = async (classroomId) => {
     setError("");
     try {
@@ -125,6 +135,7 @@ export default function TeacherDashboard() {
         <div className="grid gap-5 lg:grid-cols-[340px_1fr] lg:items-start">
           <div className="space-y-5">
             <TeacherStatusCard profile={profile || { userId: user.id }} onVerified={loadProfile} />
+            <ClassCodeSearch classrooms={classrooms} onFound={handleFoundClass} />
             <CreateClassCard onCreated={handleCreated} />
             <ClassListCard
               classrooms={classrooms}
@@ -134,7 +145,7 @@ export default function TeacherDashboard() {
             />
           </div>
 
-          <div className="space-y-5">
+          <div id="class-materials" className="space-y-5 scroll-mt-24">
             {error && (
               <p className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm font-semibold text-destructive">
                 {error}

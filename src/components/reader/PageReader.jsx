@@ -25,6 +25,8 @@ import ReaderPdfPane from "@/components/reader/ReaderPdfPane";
 import ReaderLoadingScreen from "@/components/reader/ReaderLoadingScreen";
 import ReaderEmptyScreen from "@/components/reader/ReaderEmptyScreen";
 import WordGlossaryCard from "@/components/reader/WordGlossaryCard";
+import AudioModeOverlay from "@/components/reader/AudioModeOverlay";
+import OfflineReaderNotice from "@/components/reader/OfflineReaderNotice";
 
 // Focused, full-screen page-by-page reader. Receives already-entitled content
 // from the orchestrator (ReadAlong.jsx), so no protected text is mounted before
@@ -51,6 +53,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   // The word a reader tapped in the story text, with the sentence it came from:
   // the tap-a-word glossary card is open while this holds a word.
   const [glossary, setGlossary] = useState(null);
+  // Listening mode: narration with the screen dimmed, its own sleep timer and
+  // lock-screen transport. It drives the same narration as the on-screen bar.
+  const [showAudioMode, setShowAudioMode] = useState(false);
 
   const audioRef = useRef(null);
   const narrationAudioUrlRef = useRef(null);
@@ -409,6 +414,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       <div className="fixed top-0 left-0 right-0 h-[2px] z-40 bg-[#B08A3E]/15">
         <div className="h-full bg-[#B08A3E] transition-all duration-300" style={{ width: `${progressPct}%` }} />
       </div>
+      {/* No connection, downloaded copy: say so rather than looking frozen. */}
+      <OfflineReaderNotice bookId={book?.id} />
+
       <audio
         ref={audioRef}
         onTimeUpdate={timings.onAudioTime}
@@ -496,6 +504,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           progressPct={progressPct}
           onOpenSettings={() => setShowSettings(true)}
           onOpenCompanion={() => setShowCompanion(true)}
+          onOpenAudioMode={() => setShowAudioMode(true)}
           showNarrationControls={showNarrationControls}
           chromeVisible={chromeVisible}
           narration={{
@@ -546,6 +555,29 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           onSaved={recs.onRecordingSaved}
         />
       )}
+
+      {/* Listening mode. Uses the reader's own narration and paging. */}
+      <AudioModeOverlay
+        open={showAudioMode && !completed}
+        book={book}
+        pages={pagesApi.pages}
+        pageIndex={pagesApi.pageIndex}
+        onClose={() => setShowAudioMode(false)}
+        onJump={(i) => goToPage(i, { keepPlaying: true })}
+        onNext={handleNext}
+        onPrev={handlePrev}
+        isPlaying={narration.isPlaying}
+        isPaused={narration.isPaused}
+        isLoading={narration.narrationLoading}
+        onPlayPause={togglePlayPause}
+        hasRecordedAudio={
+          Object.keys(recs.recordingTracks || {}).length > 0 ||
+          pagesApi.pages.some((p) => p.audioUrl)
+        }
+        changeVolume={narration.changeVolume}
+        volume={narration.volume}
+        onStop={narration.stop}
+      />
 
       <CompanionPanel
         open={showCompanion && !completed}

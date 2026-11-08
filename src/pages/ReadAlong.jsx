@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, Lock, WifiOff } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { getProgress } from "@/lib/readerProgress";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -70,6 +70,10 @@ export default function ReadAlong() {
             setStatus("ready");
             return;
           }
+          // Offline with no downloaded copy: say so plainly instead of letting a
+          // failed network call look like a missing book.
+          setStatus("offline_missing");
+          return;
         } catch {}
       }
       // Online path: verify access server-side.
@@ -175,6 +179,26 @@ export default function ReadAlong() {
 
   if (settingLoading || status === "loading" || status === "checking") {
     return <PageLoader />;
+  }
+
+  if (status === "offline_missing") {
+    return (
+      <PageShell setting={setting}>
+        <div className="container-pad mx-auto max-w-xl py-16 text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted text-muted-foreground mb-5">
+            <WifiOff className="w-8 h-8" strokeWidth={1.5} />
+          </div>
+          <h1 className="text-2xl font-extrabold text-foreground">You&rsquo;re offline</h1>
+          <p className="mt-2 text-muted-foreground">
+            This book isn&rsquo;t downloaded on this device. Reconnect to read it, or download
+            it for offline reading the next time you&rsquo;re online.
+          </p>
+          <Link to="/read-along-library" className="mt-6 inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold">
+            Your offline books
+          </Link>
+        </div>
+      </PageShell>
+    );
   }
 
   if (status === "notfound" || !book) {

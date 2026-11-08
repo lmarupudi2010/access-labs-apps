@@ -18,8 +18,13 @@
     <link rel="canonical" href="https://www.accesslabsapps.com/" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2D6A6A" />
-    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Access Labs" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Access Labs Apps" />
     <meta property="og:title" content="Access Labs Apps — Family Safety, Books & Free Printables" />
@@ -30,8 +35,39 @@
     <meta name="twitter:title" content="Access Labs Apps — Family Safety, Books & Free Printables" />
     <meta name="twitter:description" content="Family safety apps, children's books, and free printables — calm, trustworthy tools for everyday family life." />
     <meta name="twitter:image" content="https://media.base44.com/images/public/6aac5b702d3cebcc19353126/62b8eee5a_generated_image.png" />
+    <!-- Launch surface: paints the manifest's background colour, the app name and
+         the app icon before any JS or CSS has loaded, so an installed launch is
+         never a white flash. main.jsx fades it out once React has mounted. -->
+    <style>
+      html, body { background-color: #FAF9F5; margin: 0; }
+      #app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background-color: #FAF9F5;
+        transition: opacity 260ms ease;
+      }
+      #app-splash.is-hidden { opacity: 0; pointer-events: none; }
+      #app-splash img { width: 96px; height: 96px; display: block; }
+      #app-splash span {
+        font-family: "Nunito", ui-rounded, system-ui, sans-serif;
+        font-weight: 700;
+        font-size: 17px;
+        letter-spacing: 0.01em;
+        color: #2D6A6A;
+      }
+    </style>
   </head>
   <body>
+    <div id="app-splash" role="status" aria-label="Access Labs Apps is loading">
+      <img src="/icons/icon-192.png" alt="" width="96" height="96" />
+      <span>Access Labs Apps</span>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

@@ -1,5 +1,5 @@
 import React from "react";
-import { Settings, Sparkles } from "lucide-react";
+import { Headphones, Settings, Sparkles } from "lucide-react";
 import ReaderNarrationControls from "@/components/reader/ReaderNarrationControls";
 import ReaderPlayButton from "@/components/reader/ReaderPlayButton";
 
@@ -12,6 +12,7 @@ export default function ReaderFooterBar({
   progressPct,
   onOpenSettings,
   onOpenCompanion,
+  onOpenAudioMode,
   showNarrationControls,
   narration,
   chromeVisible,
@@ -40,6 +41,16 @@ export default function ReaderFooterBar({
           progressPct={progressPct}
         />
         <span className="w-px h-6 bg-[#1C2B2B]/15 mx-0.5" />
+        {showNarrationControls && onOpenAudioMode && (
+          <button
+            type="button"
+            onClick={onOpenAudioMode}
+            aria-label="Audio mode — listen with the screen dimmed"
+            className="reader-ghost w-10 h-10 rounded-full inline-flex items-center justify-center"
+          >
+            <Headphones className="w-5 h-5" strokeWidth={1.5} />
+          </button>
+        )}
         <button
           type="button"
           onClick={onOpenSettings}

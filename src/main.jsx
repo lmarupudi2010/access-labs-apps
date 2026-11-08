@@ -36,4 +36,14 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <App />
 )
 
+// Fade the launch surface out once React has painted its first frame, so an
+// installed launch goes straight from the brand splash into the app.
+const splash = document.getElementById('app-splash')
+if (splash) {
+  requestAnimationFrame(() => {
+    splash.classList.add('is-hidden')
+    window.setTimeout(() => splash.remove(), 320)
+  })
+}
+
 registerServiceWorker()

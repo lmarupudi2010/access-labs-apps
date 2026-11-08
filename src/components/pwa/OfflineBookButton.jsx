@@ -3,26 +3,28 @@ import { Download, Check, Loader2, Trash2, WifiOff } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import {
   downloadBookForOffline,
+  formatBytes,
   isBookDownloaded,
   removeBookFromOffline,
+  OFFLINE_LIMIT_MESSAGE,
 } from "@/lib/offlineLibrary";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 
 // "Download for offline" button for an entitled book. Verifies access first,
 // then downloads content + narration + timings and primes the media cache.
-// Shows download progress, a downloaded state, and a remove action. Hidden
-// when the user has no access or while access is being checked.
+// Shows download progress, a downloaded state with its size, and a remove
+// action. Hidden when the user has no access or while access is being checked.
 export default function OfflineBookButton({ book }) {
   const { online } = useOnlineStatus();
   const [hasAccess, setHasAccess] = useState(null); // null = checking
   const [downloaded, setDownloaded] = useState(false);
+  const [sizeBytes, setSizeBytes] = useState(0);
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
 
   const bookId = book?.id;
 
-  // Check access + existing download on mount.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -33,8 +35,13 @@ export default function OfflineBookButton({ book }) {
       } catch {
         if (!cancelled) setHasAccess(false);
       }
-      const dl = await isBookDownloaded(bookId);
-      if (!cancelled) setDownloaded(dl);
+      const { listDownloads } = await import("@/lib/offlineLibrary");
+      const { downloads } = await listDownloads();
+      const row = downloads.find((d) => d.bookId === bookId);
+      if (!cancelled) {
+        setDownloaded(!!row);
+        setSizeBytes(row?.sizeBytes || 0);
+      }
     })();
     return () => { cancelled = true; };
   }, [bookId]);
@@ -45,14 +52,24 @@ export default function OfflineBookButton({ book }) {
     setError(null);
     setProgress(0);
     try {
-      await downloadBookForOffline(bookId, {
+      const res = await downloadBookForOffline(bookId, {
+        title: book?.title,
+        coverImageUrl: book?.coverImageUrl,
         onProgress: ({ stage, page, total }) => {
           if (stage === "page" && total > 0) setProgress(Math.round((page / total) * 100));
         },
       });
       setDownloaded(true);
+      setSizeBytes(res?.sizeBytes || 0);
+      window.dispatchEvent(new Event("offline-library-changed"));
     } catch (e) {
-      setError(e?.message === "no_access" ? "You need access to this book first." : "Download failed. Try again while online.");
+      setError(
+        e?.code === "limit"
+          ? OFFLINE_LIMIT_MESSAGE
+          : e?.message === "no_access"
+            ? "You need access to this book first."
+            : "Download failed. Try again while online."
+      );
     } finally {
       setDownloading(false);
     }
@@ -62,7 +79,9 @@ export default function OfflineBookButton({ book }) {
     if (!bookId) return;
     await removeBookFromOffline(bookId);
     setDownloaded(false);
+    setSizeBytes(0);
     setProgress(0);
+    window.dispatchEvent(new Event("offline-library-changed"));
   };
 
   if (hasAccess === null) return null; // checking access
@@ -72,7 +91,7 @@ export default function OfflineBookButton({ book }) {
     return (
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary/10 text-primary text-sm font-semibold">
-          <Check className="w-4 h-4" /> Downloaded for offline
+          <Check className="w-4 h-4" /> Downloaded{sizeBytes ? ` · ${formatBytes(sizeBytes)}` : ""}
         </span>
         <button
           type="button"

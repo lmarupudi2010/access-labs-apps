@@ -7,6 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import ReadAlongLibraryCard from "@/components/readalong/ReadAlongLibraryCard";
 import ReadAlongFilters from "@/components/readalong/ReadAlongFilters";
+import OfflineDownloadsPanel from "@/components/pwa/OfflineDownloadsPanel";
 import { ageMatches, parseAgeRange } from "@/lib/ageMatch";
 import { hasText } from "@/lib/homeUtils";
 
@@ -158,6 +159,9 @@ export default function ReadAlongLibrary() {
         <p className="mt-2 text-muted-foreground">
           {loading ? "Loading…" : `${books.length} read-along book${books.length === 1 ? "" : "s"}`}
         </p>
+
+        {/* Books kept on this device, with their size and a Remove action. */}
+        <OfflineDownloadsPanel />
 
         {/* Age chips, topic filter, search */}
         <ReadAlongFilters

@@ -7,7 +7,7 @@
 // network when online, and the app's offlineLibrary (IndexedDB) serves cached
 // content/narration/timings when offline.
 
-const CACHE_VERSION = "ala-v2";
+const CACHE_VERSION = "ala-v3";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;
@@ -19,6 +19,10 @@ const SHELL_URLS = [
   "/index.html",
   "/manifest.webmanifest",
   "/icon.svg",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png",
+  "/icons/apple-touch-icon.png",
   "/books",
   "/guides",
   "/safety",

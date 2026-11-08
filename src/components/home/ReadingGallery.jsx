@@ -2,24 +2,52 @@ import React, { useRef, useState, useCallback, useEffect } from "react";
 import { Image } from "@/components/ui/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+// Each photo appears once, and each carries its own description of what is
+// actually happening in it, so the strip never repeats a tile or an image label.
 const READING_PHOTOS = [
-  "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/743c63bd8_generated_image.png",
-  "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/8a61a5c87_generated_image.png",
-  "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/ebd83280e_generated_image.png",
-  "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/7b20aeaa4_generated_image.png",
-  "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/01ed03895_generated_image.png",
-  "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/6b1914667_generated_image.png",
-  "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/1355bc875_generated_image.png",
-  "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/c5354bd47_generated_image.png",
-  "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/279806490_generated_image.png",
-  "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/8948f50dd_generated_image.png",
+  {
+    src: "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/743c63bd8_generated_image.png",
+    alt: "A woman reading a book with a young girl on a living room sofa",
+  },
+  {
+    src: "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/8a61a5c87_generated_image.png",
+    alt: "A woman reading a storybook to a young girl in a cozy armchair",
+  },
+  {
+    src: "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/ebd83280e_generated_image.png",
+    alt: "A woman reading a bedtime story to a young girl tucked into bed",
+  },
+  {
+    src: "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/7b20aeaa4_generated_image.png",
+    alt: "A man reading a book with a young boy on a porch swing",
+  },
+  {
+    src: "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/01ed03895_generated_image.png",
+    alt: "A woman reading a picture book to a young girl on a garden bench",
+  },
+  {
+    src: "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/6b1914667_generated_image.png",
+    alt: "A woman sharing a story with a young girl among the shelves of a public library",
+  },
+  {
+    src: "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/1355bc875_generated_image.png",
+    alt: "A woman and a young girl reading a book together on a picnic blanket",
+  },
+  {
+    src: "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/c5354bd47_generated_image.png",
+    alt: "A woman reading to a young girl by a window on a rainy day",
+  },
+  {
+    src: "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/279806490_generated_image.png",
+    alt: "A man and a young girl laughing over a book inside a blanket fort",
+  },
+  {
+    src: "https://media.base44.com/images/public/6a3249c8a143df5d4a35ec1f/8948f50dd_generated_image.png",
+    alt: "A woman reading to a young girl and boy beside a fireplace",
+  },
 ];
 
-// 20 tiles — cycle through the available reading photos
-const GALLERY_PHOTOS = Array.from(
-  { length: 20 },
-  (_, i) => READING_PHOTOS[i % READING_PHOTOS.length]
-);
+const GALLERY_PHOTOS = READING_PHOTOS;
 
 export default function ReadingGallery() {
   const scrollRef = useRef(null);
@@ -66,15 +94,15 @@ export default function ReadingGallery() {
             ref={scrollRef}
             className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 hide-scrollbar"
           >
-            {GALLERY_PHOTOS.map((src, i) => (
+            {GALLERY_PHOTOS.map((photo) => (
               <div
-                key={i}
+                key={photo.src}
                 className="snap-start shrink-0 w-36 sm:w-44 md:w-48"
               >
                 <div className="relative aspect-[3/4] rounded-2xl overflow-hidden soft-shadow bg-muted">
                   <Image
-                    src={src}
-                    alt="A parent reading with a child"
+                    src={photo.src}
+                    alt={photo.alt}
                     className="w-full h-full object-cover"
                     fittingType="fill"
                   />
@@ -108,9 +136,9 @@ export default function ReadingGallery() {
           aria-label="Choose gallery image"
           className="mt-4 flex justify-center gap-1.5 flex-wrap"
         >
-          {GALLERY_PHOTOS.map((_, i) => (
+          {GALLERY_PHOTOS.map((photo, i) => (
             <button
-              key={i}
+              key={photo.src}
               type="button"
               role="tab"
               aria-selected={i === active}

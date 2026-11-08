@@ -29,7 +29,7 @@ export default function Home() {
     applySeo({
       title: "Family safety, children's books & printables",
       description:
-        "Picture books, country-aware family safety sheets and dietitian-authored menus for ages 3 to 12, all in one calm, ad-free place.",
+        "Picture books, country-aware family safety sheets and age-banded weekly menus for ages 3 to 12, all in one calm, ad-free place.",
       path: "/",
     });
   }, []);

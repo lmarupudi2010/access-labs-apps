@@ -38,7 +38,7 @@ export default function BookTile({ book }) {
         <div className="relative aspect-[3/4] bg-muted overflow-hidden">
           <BookCover
             src={book.coverImageUrl}
-            alt={`Cover of ${book.title} by Namu Marupudi`}
+            alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
             zoom
           />
           {book.readAlongEnabled && (

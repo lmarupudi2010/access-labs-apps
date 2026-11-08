@@ -29,6 +29,10 @@ const columns = [
     title: "Learn",
     links: [
       { label: "Parent & Teacher Guides", to: "/guides" },
+      { label: "Story Advisor", to: "/StoryAdvisor" },
+      { label: "Printable Advisor", to: "/PrintableAdvisor" },
+      { label: "Digital Advisor", to: "/DigitalAdvisor" },
+      { label: "Read-Along Companion", to: "/ReadAlongCompanion" },
       { label: "Family Safety Corner", to: "/safety" },
       { label: "Nutrition Corner", to: "/nutrition" },
       { label: "Blogs", to: "/Blogs" },

@@ -9,7 +9,7 @@ import DietitianAdviceCard from "@/components/nutrition/DietitianAdviceCard";
 import WeeklyMenuSection from "@/components/nutrition/WeeklyMenuSection";
 import { applySeo } from "@/lib/seo";
 
-// Nutrition Corner — dietitian advice for children aged 3 to 12, delivered as
+// Nutrition Corner — nutrition advice for children aged 3 to 12, delivered as
 // free printables. Each guide covers the recommended diet, its nutritional
 // values, and what is best about those values for the age band. The same items
 // also appear in the Printables catalogue under the "Dietitian Advice" category.
@@ -47,9 +47,9 @@ export default function NutritionCorner() {
       setLoading(false);
     })();
     applySeo({
-      title: "Nutrition Corner — Dietitian Advice for Kids",
+      title: "Nutrition Corner — Nutrition Advice for Kids",
       description:
-        "Dietitian advice for children aged 3 to 12: recommended diets, nutritional values and what each nutrient does, as printable guides.",
+        "Nutrition advice for children aged 3 to 12: recommended diets, nutritional values and what each nutrient does, as printable guides.",
       path: "/nutrition",
     });
   }, []);
@@ -84,7 +84,7 @@ export default function NutritionCorner() {
             <Apple className="w-3.5 h-3.5" /> Nutrition Corner
           </span>
           <h1 className="mt-5 font-display text-3xl md:text-5xl font-extrabold text-foreground leading-tight max-w-3xl">
-            Dietitian advice for growing kids, ages 3 to 12
+            Nutrition advice for growing kids, ages 3 to 12
           </h1>
           <p className="mt-5 text-lg text-muted-foreground max-w-2xl">
             Simple, age-banded guides to what to feed your child, the nutritional values that matter,
@@ -121,12 +121,12 @@ export default function NutritionCorner() {
           </div>
 
           <h2 className="mt-8 font-display text-2xl md:text-3xl font-extrabold text-foreground">
-            {band === "all" ? "All dietitian advice guides" : `Guides for ${AGE_BANDS.find((b) => b.slug === band)?.label}`}
+            {band === "all" ? "All nutrition guides" : `Guides for ${AGE_BANDS.find((b) => b.slug === band)?.label}`}
           </h2>
 
           {filtered.length === 0 ? (
             <div className="mt-6 rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-muted-foreground">
-              Dietitian advice for this age is on the way. Check back soon.
+              Nutrition advice for this age is on the way. Check back soon.
             </div>
           ) : (
             <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">

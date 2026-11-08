@@ -23,8 +23,8 @@ const TRUST_POINTS = [
   },
   {
     Icon: Leaf,
-    title: "No child data, ever",
-    body: "There is nowhere on this site to enter a child's name, photo, age or location. We do not collect, store or infer anything about a child.",
+    title: "No ads, no selling your data",
+    body: "No ads. We never sell personal information. Children do not create accounts; parents manage all purchases. We use basic site analytics to improve the service.",
   },
   {
     Icon: Sparkles,
@@ -86,8 +86,8 @@ export default function About() {
             Our data promise in one line
           </h2>
           <p className="mt-4 text-lg text-foreground/80 max-w-3xl">
-            We collect only subscriber email addresses with consent — no child data, no ads, and no
-            third-party trackers. Read the full{" "}
+            No ads. We never sell personal information. Children do not create accounts; parents
+            manage all purchases. We use basic site analytics to improve the service. Read the full{" "}
             <Link to="/privacy" className="text-primary font-semibold underline">
               privacy policy
             </Link>

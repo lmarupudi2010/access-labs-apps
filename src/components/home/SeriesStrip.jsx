@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import SectionHeading from "@/components/home/SectionHeading";
 import SeriesCard from "@/components/books/SeriesCard";
+import { withPublishedCounts } from "@/lib/seriesCounts";
 
 // Series strip. Hidden while no Series record has a published book yet — no
 // empty placeholder. Each card opens the series' own page.
@@ -18,15 +19,7 @@ export default function SeriesStrip() {
         base44.entities.Book.filter({ isPublished: true }, null, 500).catch(() => []),
       ]);
       if (cancelled) return;
-      const publishedIds = new Set((published || []).map((b) => b.id));
-      setSeries(
-        (rows || [])
-          .map((s) => ({
-            ...s,
-            publishedCount: (Array.isArray(s.books) ? s.books : []).filter((id) => publishedIds.has(id)).length,
-          }))
-          .filter((s) => s.publishedCount > 0)
-      );
+      setSeries(withPublishedCounts(rows, published).filter((s) => s.publishedCount > 0));
     })();
     return () => {
       cancelled = true;

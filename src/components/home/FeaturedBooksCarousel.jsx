@@ -61,7 +61,7 @@ export default function FeaturedBooksCarousel() {
               className="snap-start shrink-0 w-[240px] sm:w-[260px] rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col"
             >
               <Link to={bookPath(book)} className="block aspect-[3/4] bg-muted overflow-hidden">
-                <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} />
+                <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
               </Link>
               <div className="p-4 flex flex-col flex-1">
                 <Link to={bookPath(book)}>

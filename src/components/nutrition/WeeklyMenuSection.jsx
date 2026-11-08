@@ -181,7 +181,7 @@ export default function WeeklyMenuSection() {
                     {active.title}
                   </h3>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary">
-                    <BadgeCheck className="w-3.5 h-3.5" /> Dietitian-approved
+                    <BadgeCheck className="w-3.5 h-3.5" /> Age-appropriate
                   </span>
                 </div>
                 {active.diet_name && (
@@ -211,12 +211,12 @@ export default function WeeklyMenuSection() {
               </button>
             </div>
 
-            {/* Dietitian video */}
+            {/* Menu walkthrough video */}
             {hasText(video) && (
               <div className="mt-5 rounded-2xl overflow-hidden border border-border bg-black">
                 <div className="flex items-center gap-2 px-4 py-2.5 bg-foreground text-background">
                   <PlayCircle className="w-4 h-4" />
-                  <span className="text-xs font-bold uppercase tracking-wide">Watch the dietitian</span>
+                  <span className="text-xs font-bold uppercase tracking-wide">Watch the walkthrough</span>
                 </div>
                 <div className="aspect-video w-full">
                   {isMp4 ? (
@@ -224,7 +224,7 @@ export default function WeeklyMenuSection() {
                   ) : (
                     <iframe
                       src={video}
-                      title={`${active.title} — dietitian video`}
+                      title={`${active.title} — menu walkthrough`}
                       className="w-full h-full"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       allowFullScreen
@@ -303,7 +303,7 @@ export default function WeeklyMenuSection() {
                       <div className="rounded-2xl bg-secondary/50 border border-border p-5">
                         <div className="flex items-center gap-2 mb-2">
                           <Apple className="w-4 h-4 text-primary" />
-                          <h4 className="font-bold text-foreground">Dietitian tips</h4>
+                          <h4 className="font-bold text-foreground">Feeding tips</h4>
                         </div>
                         <p className="text-sm text-muted-foreground leading-relaxed">{active.tips}</p>
                       </div>

@@ -8,9 +8,9 @@ import { BookOpen, ShieldCheck, Apple, FileText } from "lucide-react";
 
 export default function ContentTotals({ bookCount = 0, safetyCount = 0, menuCount = 0, pageCount = 0 }) {
   const stats = [
-    bookCount > 0 ? { value: bookCount.toLocaleString(), label: "Original stories", Icon: BookOpen } : null,
+    bookCount > 0 ? { value: bookCount.toLocaleString(), label: "Read-along stories", Icon: BookOpen } : null,
     pageCount > 0 ? { value: pageCount.toLocaleString(), label: "Illustrated story pages", Icon: FileText } : null,
-    safetyCount > 0 ? { value: safetyCount.toLocaleString(), label: "Safety printables", Icon: ShieldCheck } : null,
+    safetyCount > 0 ? { value: safetyCount.toLocaleString(), label: "Safety sheets", Icon: ShieldCheck } : null,
     menuCount > 0 ? { value: String(menuCount), label: "Age-banded menus", Icon: Apple } : null,
   ].filter(Boolean);
 

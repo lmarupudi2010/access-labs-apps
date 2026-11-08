@@ -102,7 +102,11 @@ export default function FreeChartSignup() {
                   onChange={(e) => setConsent(e.target.checked)}
                   className="mt-1 w-4 h-4 rounded accent-[hsl(var(--primary))]"
                 />
-                <span>Yes, email me the free Practice Stars chart. No ads, and we never collect child data.</span>
+                <span>
+                  Yes, email me the free Practice Stars chart. No ads. We never sell personal
+                  information. Children do not create accounts; parents manage all purchases. We use
+                  basic site analytics to improve the service.
+                </span>
               </label>
               <button
                 type="submit"

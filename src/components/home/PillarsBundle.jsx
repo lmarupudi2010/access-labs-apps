@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { BookOpen, Palette, ShieldCheck, Apple, ArrowRight } from "lucide-react";
 
 // The differentiator story: Access Labs is the only family library that brings
-// read-along stories, safety tools, printables, and dietitian meal plans
+// read-along stories, safety tools, printables, and weekly meal plans
 // together under one roof. No competitor spans all four pillars. This band
 // merchandises that bundle high on the homepage.
 export default function PillarsBundle({ bookCount = 0, printableCount = 0, safetyCount = 0, menuCount = 0 }) {
@@ -12,7 +12,7 @@ export default function PillarsBundle({ bookCount = 0, printableCount = 0, safet
       Icon: BookOpen,
       title: "Read",
       blurb: "Original read-along books with word-level karaoke, a glossary, and parent prompts.",
-      stat: bookCount > 0 ? `${bookCount} stories` : "Read-along books",
+      stat: bookCount > 0 ? `${bookCount} read-along stories` : "Read-along stories",
       to: "/books",
       cta: "Browse the library",
       tint: "bg-primary/10 text-primary",
@@ -38,8 +38,8 @@ export default function PillarsBundle({ bookCount = 0, printableCount = 0, safet
     {
       Icon: Apple,
       title: "Eat Well",
-      blurb: "Age-banded weekly menus with grocery lists and recipes, written by a dietitian.",
-      stat: menuCount > 0 ? `${menuCount} age-banded menus` : "Dietitian menus",
+      blurb: "Age-banded weekly menus with grocery lists and simple recipes.",
+      stat: menuCount > 0 ? `${menuCount} age-banded menus` : "Weekly menus",
       to: "/nutrition",
       cta: "See the menus",
       tint: "bg-primary/10 text-primary",
@@ -57,7 +57,7 @@ export default function PillarsBundle({ bookCount = 0, printableCount = 0, safet
         </h2>
         <p className="mt-4 text-lg text-muted-foreground leading-relaxed">
           Most apps do one thing. Access Labs brings read-along stories, safety tools, printables,
-          and dietitian meal plans together, so the books your child reads connect to the sheets they
+          and weekly meal plans together, so the books your child reads connect to the sheets they
           color and the meals on your table.
         </p>
       </div>

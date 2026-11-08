@@ -5,7 +5,7 @@ import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { printableAgeLabel } from "@/lib/printableFilters";
 
-// Card for a Dietitian Advice printable on the Nutrition Corner page. Surfaces
+// Card for a nutrition guide printable on the Nutrition Corner page. Surfaces
 // the diet name and age band up front; the body opens the printable detail page
 // where the full advice (recommended diet, nutritional values, benefits) lives.
 export default function DietitianAdviceCard({ item }) {
@@ -28,7 +28,7 @@ export default function DietitianAdviceCard({ item }) {
             </div>
           )}
           <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-primary backdrop-blur">
-            Dietitian Advice
+            Nutrition Guide
           </span>
         </div>
         <div className="p-5 flex flex-col flex-1">

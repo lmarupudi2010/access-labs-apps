@@ -24,7 +24,7 @@ export function downloadWeeklyMenuPdf(menu) {
     doc.text(menu.diet_name, margin, 50);
   }
   doc.setFontSize(9);
-  doc.text("Nutrition Corner — Dietitian Advice", pageW - margin, 30, { align: "right" });
+  doc.text("Nutrition Corner", pageW - margin, 30, { align: "right" });
   doc.text("Access Labs Apps", pageW - margin, 50, { align: "right" });
 
   let y = 84;
@@ -106,7 +106,7 @@ export function downloadWeeklyMenuPdf(menu) {
     }
     doc.setFont("helvetica", "bold");
     doc.setFontSize(10);
-    doc.text("Dietitian tips", margin, y);
+    doc.text("Feeding tips", margin, y);
     y += 14;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);

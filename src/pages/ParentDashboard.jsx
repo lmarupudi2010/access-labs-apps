@@ -151,7 +151,7 @@ export default function ParentDashboard() {
                     className="flex items-center gap-4 p-3 rounded-2xl bg-card border border-border hover:soft-shadow transition-all"
                   >
                     <div className="w-14 h-14 rounded-xl overflow-hidden bg-muted flex-shrink-0">
-                      <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title} by Namu Marupudi`} />
+                      <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-bold text-foreground truncate">{book.title}</h3>

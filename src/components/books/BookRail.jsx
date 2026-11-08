@@ -29,7 +29,7 @@ export default function BookRail({ title, books, viewAllTo, viewAllLabel = "View
             <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted border border-border">
               <BookCover
                 src={book.coverImageUrl}
-                alt={`Cover of ${book.title} by Namu Marupudi`}
+                alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
                 zoom
                 imgClassName="group-hover:scale-[1.04]"
               />

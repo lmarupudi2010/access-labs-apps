@@ -55,7 +55,7 @@ export default function PaperbackBand() {
                 >
                   <Image
                     src={book.coverImageUrl}
-                    alt={`Cover of ${book.title} by Namu Marupudi`}
+                    alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
                     className="w-full h-full object-cover"
                     fittingType="fill"
                   />

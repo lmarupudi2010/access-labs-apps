@@ -185,7 +185,11 @@ export default function WeeklyFreePrintable() {
                   onChange={(e) => setConsent(e.target.checked)}
                   className="mt-1 w-4 h-4 rounded accent-[hsl(var(--primary))]"
                 />
-                <span>Yes, email me the free weekly printable. No ads, and we never collect child data.</span>
+                <span>
+                  Yes, email me the free weekly printable. No ads. We never sell personal information.
+                  Children do not create accounts; parents manage all purchases. We use basic site
+                  analytics to improve the service.
+                </span>
               </label>
               <button
                 type="submit"

@@ -14,7 +14,7 @@ export default function BookCard({ book }) {
       <Link to={`/Catalog/Books/${book.id}`} className="block"><div className="relative aspect-[3/4] bg-muted overflow-hidden">
         <BookCover
           src={book.coverImageUrl}
-          alt={`Cover of ${book.title} by Namu Marupudi`}
+          alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
           zoom
         />
         <div className="absolute inset-0 bg-gradient-to-t from-foreground/85 via-foreground/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">

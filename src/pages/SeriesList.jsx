@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import SeriesCard from "@/components/books/SeriesCard";
+import { withPublishedCounts } from "@/lib/seriesCounts";
 
 const SEO = {
   title: "Book series",
@@ -30,15 +31,7 @@ export default function SeriesList() {
         base44.entities.Book.filter({ isPublished: true }, null, 500).catch(() => []),
       ]);
       if (cancelled) return;
-      const publishedIds = new Set((published || []).map((b) => b.id));
-      setSeries(
-        (rows || [])
-          .map((s) => ({
-            ...s,
-            publishedCount: (Array.isArray(s.books) ? s.books : []).filter((id) => publishedIds.has(id)).length,
-          }))
-          .filter((s) => s.publishedCount > 0)
-      );
+      setSeries(withPublishedCounts(rows, published).filter((s) => s.publishedCount > 0));
       setLoading(false);
     })();
     return () => {

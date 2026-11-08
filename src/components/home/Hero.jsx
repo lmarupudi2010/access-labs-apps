@@ -77,8 +77,8 @@ export default function Hero({ setting, publishedBookCount = 0, digitalProductCo
 
           {(() => {
             const stats = [
-              publishedBookCount > 0 ? { value: String(publishedBookCount), label: "Stories to Read" } : null,
-              digitalProductCount > 0 ? { value: String(digitalProductCount), label: "Digital Products" } : null,
+              publishedBookCount > 0 ? { value: String(publishedBookCount), label: "Read-along stories" } : null,
+              digitalProductCount > 0 ? { value: String(digitalProductCount), label: "Digital products" } : null,
               hasRealRating ? { value: ratingValue, label: "Avg. Reader Rating" } : null,
             ].filter(Boolean);
             if (stats.length === 0) return null;

@@ -10,6 +10,7 @@ import SeriesCollections from "@/components/series/SeriesCollections";
 import SeriesVolumeGroup from "@/components/series/SeriesVolumeGroup";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks } from "@/lib/bookFilters";
+import { booksInSeries } from "@/lib/seriesCounts";
 import { applySeo } from "@/lib/seo";
 
 // Public series page at /series/{slug}: series intro plus its books in reading
@@ -37,9 +38,7 @@ export default function SeriesPage() {
       setSeries(found);
       const all = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
       if (cancelled) return;
-      const inSeries = (all || []).filter(
-        (b) => b.series === found.id || (found.slug && b.series === found.slug)
-      );
+      const inSeries = booksInSeries(found, all || []);
       setBooks(sortSeriesBooks(inSeries));
       const products = await base44.entities.DigitalProduct.filter(
         { isPublished: true },

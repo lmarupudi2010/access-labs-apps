@@ -21,9 +21,35 @@ export default function LegalPage({ title, lastUpdated, intro, sections }) {
             <section key={i}>
               <h2 className="text-2xl font-bold text-foreground">{s.heading}</h2>
               <div className="mt-3 space-y-3 text-foreground/80 leading-relaxed">
-                {s.paragraphs.map((p, j) => (
+                {(s.paragraphs || []).map((p, j) => (
                   <p key={j}>{p}</p>
                 ))}
+                {s.table && (
+                  <div className="mt-5 overflow-x-auto rounded-2xl border border-border">
+                    <table className="w-full text-left text-sm">
+                      <thead className="bg-secondary/60 text-foreground">
+                        <tr>
+                          {s.table.columns.map((c) => (
+                            <th key={c} scope="col" className="px-4 py-3 font-bold">
+                              {c}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {s.table.rows.map((row, r) => (
+                          <tr key={r} className="border-t border-border align-top">
+                            {row.map((cell, c) => (
+                              <td key={c} className="px-4 py-3 text-foreground/80">
+                                {cell}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </section>
           ))}

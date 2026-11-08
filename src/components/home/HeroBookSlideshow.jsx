@@ -7,25 +7,41 @@ import useHeroBookSlideshow from "@/hooks/useHeroBookSlideshow";
 import HeroBookSlide from "@/components/home/HeroBookSlide";
 import HeroBookControls from "@/components/home/HeroBookControls";
 
+// Every title's own page. A book with no slug still opens its detail page by
+// record id, so a click never lands on the library instead of the book.
+function bookHref(book) {
+  if (!book) return "/books";
+  return `/books/${book.slug || book.id}`;
+}
+
 export default function HeroBookSlideshow({ books = [] }) {
   const list = useMemo(() => books.filter((book) => hasText(resolveImage(book))), [books]);
   const [paused, setPaused] = useState(false);
   const { current: book, currentIndex, previous, layers, ready, select, markLoaded } = useHeroBookSlideshow(list, paused);
   if (!book) return <div className="flex aspect-[5/4] items-center justify-center rounded-3xl border border-border bg-card"><BookOpen className="h-12 w-12 text-muted-foreground/30" /></div>;
+
+  const href = bookHref(book);
+
   return (
     <div className="min-w-0" role="region" aria-roledescription="carousel" aria-label="Featured books">
-      <Link to={hasText(book.slug) ? `/books/${book.slug}` : "/books"}
-        className="group block overflow-hidden rounded-3xl border border-border bg-card soft-shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-        {/* The entire showcase is cover space, not a small image beside a title.
-            Previous artwork stays underneath until the loaded cover fades in. */}
-        <div className="relative isolate w-full aspect-[3/4] sm:aspect-square lg:aspect-auto lg:h-[calc((100svh-8rem)*0.9)] lg:min-h-[18rem] lg:max-h-[46rem]">
-          {layers.map((i) => <HeroBookSlide key={list[i].id} book={list[i]} active={i === currentIndex} previous={i === previous} onReady={markLoaded} />)}
-          {!ready && <div role="status" className="absolute inset-0 z-20 flex items-center justify-center bg-muted"><span className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" /><span className="sr-only">Loading book cover…</span></div>}
+      <div className="group overflow-hidden rounded-3xl border border-border bg-card soft-shadow-lg">
+        {/* The cover stage. The artwork itself is a link to this title's page,
+            and the arrows are its siblings, so neither swallows the other. */}
+        <div className="relative">
+          <Link
+            to={href}
+            aria-label={`Open ${book.title}`}
+            className="block relative isolate w-full aspect-[3/4] sm:aspect-square lg:aspect-auto lg:h-[calc((100svh-8rem)*0.9)] lg:min-h-[18rem] lg:max-h-[46rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          >
+            {/* Previous artwork stays underneath until the loaded cover fades in. */}
+            {layers.map((i) => <HeroBookSlide key={list[i].id} book={list[i]} active={i === currentIndex} previous={i === previous} onReady={markLoaded} />)}
+            {!ready && <div role="status" className="absolute inset-0 z-20 flex items-center justify-center bg-muted"><span className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" /><span className="sr-only">Loading book cover…</span></div>}
+          </Link>
           {list.length > 1 && (
             <>
               <button
                 type="button"
-                onClick={(event) => { event.preventDefault(); event.stopPropagation(); select(currentIndex - 1); }}
+                onClick={() => select(currentIndex - 1)}
                 aria-label="Previous book"
                 className="absolute left-3 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground soft-shadow transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
@@ -33,7 +49,7 @@ export default function HeroBookSlideshow({ books = [] }) {
               </button>
               <button
                 type="button"
-                onClick={(event) => { event.preventDefault(); event.stopPropagation(); select(currentIndex + 1); }}
+                onClick={() => select(currentIndex + 1)}
                 aria-label="Next book"
                 className="absolute right-3 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground soft-shadow transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
@@ -42,7 +58,10 @@ export default function HeroBookSlideshow({ books = [] }) {
             </>
           )}
         </div>
-        <div className="flex min-h-24 items-center justify-between gap-4 border-t border-border px-4 py-3 md:px-5">
+        <Link
+          to={href}
+          className="flex min-h-24 items-center justify-between gap-4 border-t border-border px-4 py-3 md:px-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        >
           <div className="min-w-0">
             <h2 className="line-clamp-2 font-display text-xl font-extrabold leading-tight text-foreground md:text-2xl">{book.title}</h2>
             <p className="mt-1 truncate text-sm text-muted-foreground">{[hasText(book.author) ? `by ${book.author}` : null, book.ageRange].filter(Boolean).join(" · ")}</p>
@@ -50,8 +69,8 @@ export default function HeroBookSlideshow({ books = [] }) {
           <span className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-primary transition-colors group-hover:text-accent">
             <span className="hidden sm:inline">Open the story</span><ArrowRight className="h-5 w-5" />
           </span>
-        </div>
-      </Link>
+        </Link>
+      </div>
       <HeroBookControls books={list} index={currentIndex} paused={paused} onToggle={() => setPaused((value) => !value)} onSelect={select} />
     </div>
   );

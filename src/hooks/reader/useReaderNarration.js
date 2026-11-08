@@ -6,10 +6,9 @@ import {
   pickPreferredVoice,
   preferQualityVoices,
   speechPitch,
-  SPEECH_RATE,
   voiceForLanguage,
 } from "@/lib/browserSpeech";
-import { speedRate } from "@/lib/readerSpeeds";
+import { sentenceGapMs, speedRate } from "@/lib/readerSpeeds";
 
 // The reader's narration engine for one page at a time: the device's own voice
 // speaks the page by default (free, and the voice's word boundaries drive the
@@ -81,6 +80,9 @@ export default function useReaderNarration({
   // so the stopped utterance's own boundary/end/error events can never be mistaken
   // for the new one's.
   const speechTokenRef = useRef(0);
+  // The pause between two spoken sentences, held so a stop, a page turn or a
+  // pace change can clear it instead of letting it speak into the next state.
+  const gapTimerRef = useRef(null);
 
   const ttsSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
@@ -93,15 +95,26 @@ export default function useReaderNarration({
   useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
   useEffect(() => { selectedVoiceURIRef.current = selectedVoiceURI; }, [selectedVoiceURI]);
 
+  // A recorded or ingested narration file plays at the same three paces as the
+  // device's voice, with pitch preserved so a faster pace is quicker speech, not
+  // a higher voice.
+  const paceAudio = useCallback((audio) => {
+    if (!audio) return;
+    audio.playbackRate = speedRate(speedRef.current);
+    audio.preservesPitch = true;
+    audio.mozPreservesPitch = true;
+    audio.webkitPreservesPitch = true;
+  }, [speedRef]);
+
   // Keep the audio element at the selected pace.
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = speedRate(speed);
-    }
-  }, [speed, audioRef]);
+    paceAudio(audioRef.current);
+  }, [speed, audioRef, paceAudio]);
 
-  // Device narration cannot change pace mid-sentence, so picking a new pace
-  // restarts the page's narration at the new speed.
+  // Device narration cannot change pace inside an utterance, so a new pace
+  // cancels what is being spoken and speaks the sentence the voice is on again,
+  // whole, from its first word at the new rate — immediately, on the same page,
+  // with no reload and no jump to another page.
   useEffect(() => {
     if (!ttsSupported || engineRef.current !== "speech") return;
     if (!playingRef.current && !isPausedRef.current) return;
@@ -111,7 +124,8 @@ export default function useReaderNarration({
     isPausedRef.current = false;
     setIsPlaying(true);
     playingRef.current = true;
-    speakPageRef.current(page);
+    stoppedRef.current = false;
+    speakPageRef.current(page, { fromChar: currentPositionRef.current, atSentence: true });
   }, [speed, ttsSupported, pagesRef, pageIndexRef]);
 
   // Load browser speechSynthesis voices for the in-reader voice select.
@@ -173,6 +187,10 @@ export default function useReaderNarration({
     // and forget its position: a stop, a page turn or a replay starts at the first
     // word of the page.
     speechTokenRef.current += 1;
+    if (gapTimerRef.current) {
+      clearTimeout(gapTimerRef.current);
+      gapTimerRef.current = null;
+    }
     currentPositionRef.current = 0;
     isPausedRef.current = false;
     if (ttsSupported) {
@@ -254,6 +272,9 @@ export default function useReaderNarration({
     }
     const startAt = Math.max(0, found);
     const within = fromChar > spans[startAt].start ? fromChar - spans[startAt].start : 0;
+    // A pace change re-speaks the sentence being spoken from its first word
+    // rather than carrying on mid-sentence at a new speed.
+    const resumeWithin = options && options.atSentence ? 0 : within;
     currentPositionRef.current = fromChar;
     const list = browserVoices.length ? browserVoices : window.speechSynthesis.getVoices();
     const speakLang = String(languageRef.current || "en").toLowerCase().slice(0, 2);
@@ -278,17 +299,32 @@ export default function useReaderNarration({
       return;
     }
     setMissingVoiceFor(null);
-    for (let i = startAt; i < spans.length; i++) {
-      const span = spans[i];
-      // A resumed sentence is spoken from the word it stopped on; every later sentence
-      // is spoken whole.
-      const base = i === startAt ? span.start + within : span.start;
+    // Sentences are spoken ONE at a time, with a breath between them that follows
+    // the chosen pace (650ms Slow, 300ms Normal, 120ms Fast). Each utterance is
+    // built when its turn comes and takes the pace in force at that moment, so a
+    // speed chosen mid-story is heard from the next sentence onward and never a
+    // value captured when the page started.
+    const speakFrom = (index, withinSentence) => {
+      if (!alive()) return;
+      const span = spans[index];
+      if (!span) {
+        finish();
+        return;
+      }
+      // A resumed sentence is spoken from the word it stopped on; every later
+      // sentence is spoken whole.
+      const base = withinSentence ? span.start + withinSentence : span.start;
       const text = fullText.slice(base, span.end);
-      if (!text.trim()) continue;
-      const isLast = i === spans.length - 1;
+      if (!text.trim()) {
+        speakFrom(index + 1, 0);
+        return;
+      }
+      const isLast = index === spans.length - 1;
       const u = new SpeechSynthesisUtterance(text);
-      // Pace and pitch tuned for children's storybook reading (pitch 1.0–1.1).
-      u.rate = speedRate(speedRef.current, SPEECH_RATE);
+      // Rate and pitch stay independent: the pace sets the rate only, and the
+      // pitch is whatever the reader chose (1.0 by default), never derived from
+      // the pace.
+      u.rate = speedRate(speedRef.current);
       u.pitch = speechPitch(pitchRef.current);
       if (voice) {
         u.voice = voice;
@@ -316,15 +352,33 @@ export default function useReaderNarration({
         highlightWord(entry.wi);
         highlightSentence(entry.si);
       };
+      const nextSentence = () => {
+        if (!alive() || isLast) return;
+        if (gapTimerRef.current) clearTimeout(gapTimerRef.current);
+        gapTimerRef.current = setTimeout(() => {
+          gapTimerRef.current = null;
+          speakFrom(index + 1, 0);
+        }, sentenceGapMs(speedRef.current));
+      };
       u.onend = () => {
         if (!alive()) return;
         // The next sentence's own start sets its highlight, so only the word highlight
         // is cleared here.
         highlightWord(-1);
-        if (isLast) finish();
+        if (isLast) {
+          finish();
+          return;
+        }
+        nextSentence();
       };
       u.onerror = () => {
-        if (!alive() || !isLast) return;
+        if (!alive()) return;
+        if (!isLast) {
+          // One unreadable sentence must not silence the rest of the page.
+          highlightWord(-1);
+          nextSentence();
+          return;
+        }
         highlightSentence(-1);
         highlightWord(-1);
         setIsPlaying(false);
@@ -332,7 +386,8 @@ export default function useReaderNarration({
         playingRef.current = false;
       };
       synth.speak(u);
-    }
+    };
+    speakFrom(startAt, resumeWithin);
     setIsSpeaking(true);
   }, [ttsSupported, browserVoices, speedRef, pitchRef, languageRef, autoReadRef, highlightSentence, highlightWord]);
 
@@ -390,6 +445,7 @@ export default function useReaderNarration({
     audio.muted = muted;
     audio.volume = volume;
     audio.currentTime = 0;
+    paceAudio(audio);
     audio.play().catch(() => {
       setAudioFailed(true);
       if (ttsFallback && deviceVoiceCount() > 0) {
@@ -400,7 +456,7 @@ export default function useReaderNarration({
         playingRef.current = false;
       }
     });
-  }, [audioRef, muted, volume, deviceVoiceCount, speakPage]);
+  }, [audioRef, muted, volume, deviceVoiceCount, speakPage, paceAudio]);
 
   // Warm the next page while this one is on screen, so a turn starts straight
   // away. A page whose narration is already ingested is merely fetched by an

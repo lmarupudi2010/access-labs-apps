@@ -2,12 +2,11 @@ import React from "react";
 import { X, Type, Eye, Gauge } from "lucide-react";
 import { VOICES } from "@/lib/voices";
 import { FONT_SIZES, LINE_SPACINGS, BACKGROUND_TINTS } from "@/lib/readerStyles";
+import { SPEEDS as READER_SPEEDS } from "@/lib/readerSpeeds";
 
-const SPEEDS = [
-  { key: "slow", label: "Slow" },
-  { key: "normal", label: "Normal" },
-  { key: "fast", label: "Fast" },
-];
+// The three paces come from the shared preset list, so the control shows the
+// label each rate belongs to and can never invent a fourth value.
+const SPEEDS = READER_SPEEDS;
 
 // Refined slide-over settings panel for the reader, in the warm light theme.
 // Receives current prefs and fires onChange for each setting change so the
@@ -193,17 +192,32 @@ function Toggle({ label, description, checked, onChange }) {
 function Segmented({ value, options, onChange }) {
   return (
     <div className="flex gap-1 p-1 rounded-lg bg-[#1C2B2B]/5">
-      {options.map((o) => (
-        <button
-          key={o.key}
-          onClick={() => onChange(o.key)}
-          className={`flex-1 py-1.5 px-2 rounded-md text-sm font-medium transition-colors ${
-            value === o.key ? "bg-[#A8842F] text-white" : "text-[#1C2B2B]/70 hover:text-[#1C2B2B]"
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
+      {options.map((o) => {
+        const selected = value === o.key;
+        return (
+          <button
+            key={o.key}
+            type="button"
+            onClick={() => onChange(o.key)}
+            aria-pressed={selected}
+            title={o.sub ? `${o.label} · ${o.sub}` : o.label}
+            className={`flex-1 py-1.5 px-2 rounded-md text-sm font-medium transition-colors ${
+              selected ? "bg-[#A8842F] text-white" : "text-[#1C2B2B]/70 hover:text-[#1C2B2B]"
+            }`}
+          >
+            <span className="block leading-tight">{o.label}</span>
+            {o.sub && (
+              <span
+                className={`block text-[10px] font-normal leading-tight ${
+                  selected ? "text-white/85" : "text-[#1C2B2B]/55"
+                }`}
+              >
+                {o.sub}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

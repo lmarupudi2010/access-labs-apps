@@ -7,7 +7,7 @@ import {
   setLanguagePreference,
 } from "@/lib/languagePreference";
 import { DEFAULT_VOICE } from "@/lib/voices";
-import { SPEEDS, speedRate } from "@/lib/readerSpeeds";
+import { DEFAULT_SPEED, speedForRate, speedRate } from "@/lib/readerSpeeds";
 import useSyncedRef from "@/hooks/useSyncedRef";
 
 // Owns every saved reader preference (narration voice, pace, pitch, auto-read,
@@ -15,7 +15,7 @@ import useSyncedRef from "@/hooks/useSyncedRef";
 // a ref so narration reads the value in force at call time, and so a change is
 // persisted with the value it just set (state is still stale in that tick).
 export default function useReaderPreferences({ userId, onRestart }) {
-  const [speed, setSpeed] = useState("normal");
+  const [speed, setSpeed] = useState(DEFAULT_SPEED);
   const [pitch, setPitch] = useState(1);
   const [narrationVoice, setNarrationVoice] = useState(DEFAULT_VOICE);
   const [autoRead, setAutoRead] = useState(false);
@@ -79,14 +79,11 @@ export default function useReaderPreferences({ userId, onRestart }) {
           autoReadRef.current = pref.autoNext;
         }
         if (typeof pref.rate === "number") {
-          let best = SPEEDS[0];
-          let bestDiff = Infinity;
-          for (const s of SPEEDS) {
-            const d = Math.abs(s.rate - pref.rate);
-            if (d < bestDiff) { bestDiff = d; best = s; }
-          }
-          setSpeed(best.key);
-          speedRef.current = best.key;
+          // The stored rate maps onto one of the three paces, so the chosen
+          // speed is restored on every visit and every page.
+          const key = speedForRate(pref.rate);
+          setSpeed(key);
+          speedRef.current = key;
         }
         if (typeof pref.pitch === "number") { setPitch(pref.pitch); pitchRef.current = pref.pitch; }
         if (typeof pref.dyslexiaFont === "boolean") { setDyslexiaFont(pref.dyslexiaFont); dyslexiaFontRef.current = pref.dyslexiaFont; }
@@ -118,7 +115,7 @@ export default function useReaderPreferences({ userId, onRestart }) {
   const changeSpeed = useCallback((key) => {
     setSpeed(key);
     speedRef.current = key;
-    persistPreference({ rate: speedRate(key, 0.9) });
+    persistPreference({ rate: speedRate(key) });
   }, [persistPreference, speedRef]);
 
   const toggleAuto = useCallback(() => {

@@ -131,7 +131,11 @@ export default function StorybookReader() {
   useEffect(() => {
     speedRef.current = speed;
     if (audioRef.current) {
-      audioRef.current.playbackRate = SPEEDS.find((s) => s.key === speed)?.rate ?? 1;
+      audioRef.current.playbackRate = speedRate(speed);
+      // Pitch stays put: a faster pace must not turn the narrator shrill.
+      audioRef.current.preservesPitch = true;
+      audioRef.current.mozPreservesPitch = true;
+      audioRef.current.webkitPreservesPitch = true;
     }
   }, [speed]);
 
@@ -236,7 +240,10 @@ export default function StorybookReader() {
           return;
         }
         audio.src = url;
-        audio.playbackRate = SPEEDS.find((s) => s.key === speedRef.current)?.rate ?? 1;
+        audio.playbackRate = speedRate(speedRef.current);
+        audio.preservesPitch = true;
+        audio.mozPreservesPitch = true;
+        audio.webkitPreservesPitch = true;
         audio.currentTime = 0;
         audio.play().catch(() => {
           setAudioFailed(true);

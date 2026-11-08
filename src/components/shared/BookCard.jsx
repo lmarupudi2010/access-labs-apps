@@ -13,7 +13,8 @@ export default function BookCard({ book }) {
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <Link to={`/Catalog/Books/${book.id}`} className="block"><div className="relative aspect-[3/4] bg-muted overflow-hidden">
         <BookCover
-          src={book.coverImageUrl}
+          record={book}
+          title={book.title}
           alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
           zoom
         />

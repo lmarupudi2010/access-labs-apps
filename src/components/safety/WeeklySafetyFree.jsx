@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Image } from "@/components/ui/image";
+import { FileText } from "lucide-react";
+import RecordImage from "@/components/shared/RecordImage";
 import WeeklyPrintableGate from "@/components/printables/WeeklyPrintableGate";
 import SafetyDownloadButton from "@/components/safety/SafetyDownloadButton";
 import { ageLabel, formatLabel } from "@/lib/safetyPrintables";
@@ -14,14 +15,7 @@ export default function WeeklySafetyFree({ record }) {
     <section className="rounded-3xl border border-coral/25 bg-card soft-shadow overflow-hidden">
       <div className="grid md:grid-cols-[300px_1fr]">
         <div className="h-56 md:h-full bg-muted">
-          {record.preview_image ? (
-            <Image
-              src={record.preview_image}
-              alt={`${record.title} preview`}
-              className="w-full h-full object-cover object-top"
-              fittingType="fill"
-            />
-          ) : null}
+          <RecordImage record={record} title={record.title} icon={FileText} />
         </div>
         <div className="p-6 md:p-8">
           <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">

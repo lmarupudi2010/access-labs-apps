@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, FileText, Pencil } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import RecordImage from "@/components/shared/RecordImage";
 import { ageLabel, formatLabel, audienceLabel } from "@/lib/safetyPrintables";
 
 // Grid card for a safety printable: preview, age badge, format badge and a
@@ -14,20 +14,12 @@ export default function SafetyPrintableCard({ item }) {
       className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300"
     >
       <div className="relative h-44 overflow-hidden bg-muted">
-        {item.preview_image ? (
-          <Image
-            src={item.preview_image}
-            alt={`${item.title} preview`}
-            className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
-            fittingType="fill"
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 via-accent/10 to-primary/5 text-primary">
-            <FileText className="w-10 h-10" strokeWidth={1.5} />
-          </div>
-        )}
+        <RecordImage
+          record={item}
+          title={item.title}
+          icon={FileText}
+          className="group-hover:scale-105 transition-transform duration-500"
+        />
         <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-primary backdrop-blur">
           {ageLabel(item)}
         </span>

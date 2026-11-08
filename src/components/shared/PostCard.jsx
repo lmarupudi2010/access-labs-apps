@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Newspaper } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import { resolveImage } from "@/lib/recordImage";
 
 const CATEGORY_TONE = {
   Health: "bg-primary/10 text-primary",
@@ -24,10 +25,10 @@ export default function PostCard({ post }) {
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <div className="relative h-44 overflow-hidden">
-        {post.coverImageUrl ? (
+        {resolveImage(post) ? (
           <Image
-            src={post.coverImageUrl}
-            alt={post.title}
+            src={resolveImage(post)}
+            alt={`${post.title} preview`}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             fittingType="fill"
           />

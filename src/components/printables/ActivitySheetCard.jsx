@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Download } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { Image } from "@/components/ui/image";
+import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 import { categoryLabel } from "@/lib/categoryLabels";
 
@@ -37,20 +37,13 @@ export default function ActivitySheetCard({ item }) {
         to={`/Catalog/Printables/${item.id}`}
         className="relative block aspect-[3/4] overflow-hidden bg-muted/60 border-b border-border"
       >
-        {item.imageUrl ? (
-          <Image
-            src={item.imageUrl}
-            alt={`${item.title} preview`}
-            fittingType="fit"
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-contain p-2 group-hover:scale-[1.03] transition-transform duration-500"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-accent/15 via-primary/10 to-accent/10 text-primary">
-            <Download className="w-10 h-10" strokeWidth={1.5} />
-          </div>
-        )}
+        <RecordImage
+          record={item}
+          title={item.title}
+          icon={Download}
+          fit="contain"
+          className="p-2 group-hover:scale-[1.03] transition-transform duration-500"
+        />
         {hasText(item.ageRange) && (
           <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-primary backdrop-blur">
             {/^\s*\d/.test(item.ageRange) ? `Ages ${item.ageRange}` : item.ageRange}

@@ -1,14 +1,14 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Star } from "lucide-react";
-import BookCover from "@/components/shared/BookCover";
+import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 
 // One spotlighted title in the home page gallery: the cover, the rating families
 // gave it, and — when a parent left a note long enough to quote — their own words
 // directly under that book. The proof therefore sits with the title it is about
 // instead of somewhere else on the page.
-export default function FeaturedTitleCard({ to, cover, title, meta, average, count, quote }) {
+export default function FeaturedTitleCard({ to, record, title, meta, average, count, quote }) {
   const quoteBody = (quote?.body || "").trim();
 
   return (
@@ -18,13 +18,14 @@ export default function FeaturedTitleCard({ to, cover, title, meta, average, cou
         className="relative block aspect-[4/5] bg-muted overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         aria-label={title}
       >
-        {hasText(cover) ? (
-          <BookCover src={cover} alt={`Cover of ${title}`} zoom />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-            <BookOpen className="w-10 h-10" strokeWidth={1.5} />
-          </div>
-        )}
+        <RecordImage
+          record={record}
+          title={title}
+          kind="cover"
+          icon={BookOpen}
+          fit="contain"
+          className="transition-transform duration-500 group-hover:scale-[1.03]"
+        />
         {average > 0 && (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-bold text-primary backdrop-blur">
             <Star className="w-3 h-3 fill-current" aria-hidden="true" />

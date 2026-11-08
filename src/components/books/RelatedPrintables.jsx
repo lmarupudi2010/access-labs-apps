@@ -4,6 +4,7 @@ import { Download, FileText } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import { resolveImage } from "@/lib/recordImage";
 
 // Printables paired with a book (Printable.related_book). The whole section is
 // hidden while the book has none — no empty placeholder blocks.
@@ -38,7 +39,7 @@ export default function RelatedPrintables({ bookId }) {
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {items.map((item) => {
           const file = String(item.downloadUrl || "").trim();
-          const image = item.imageUrl;
+          const image = resolveImage(item);
           return (
             <div
               key={item.id}

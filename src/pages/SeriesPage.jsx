@@ -5,7 +5,8 @@ import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
-import { Image } from "@/components/ui/image";
+import RecordImage from "@/components/shared/RecordImage";
+import { resolveImage } from "@/lib/recordImage";
 import SeriesCollections from "@/components/series/SeriesCollections";
 import SeriesVolumeGroup from "@/components/series/SeriesVolumeGroup";
 import { hasText } from "@/lib/homeUtils";
@@ -58,7 +59,7 @@ export default function SeriesPage() {
       applySeo({
         title: found.name,
         description: found.description || `The ${found.name} series — read-along picture books in reading order.`,
-        image: found.cover_image,
+        image: resolveImage(found),
         path: `/series/${found.slug || found.id}`,
         type: "website",
         jsonLd: breadcrumbJsonLd([
@@ -113,19 +114,7 @@ export default function SeriesPage() {
           <>
             <header className="rounded-3xl bg-secondary/50 border border-border p-6 md:p-10 grid md:grid-cols-[220px_1fr] gap-8 items-center">
               <div className="rounded-2xl overflow-hidden bg-card soft-shadow h-56 md:h-64">
-                {series.cover_image ? (
-                  <Image
-                    src={series.cover_image}
-                    alt={`${series.name} series`}
-                    className="w-full h-full object-cover"
-                    fittingType="fill"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-primary/40">
-                    <Layers className="w-12 h-12" strokeWidth={1.5} />
-                  </div>
-                )}
+                <RecordImage record={series} title={series.name} kind="cover" icon={Layers} fit="contain" />
               </div>
               <div>
                 <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">

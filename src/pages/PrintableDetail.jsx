@@ -19,6 +19,7 @@ import { printableAgeLabel, skillLabel } from "@/lib/printableFilters";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { isFillable } from "@/lib/printableFill";
 import { applySeo } from "@/lib/seo";
+import { resolveImage } from "@/lib/recordImage";
 import { hasText } from "@/lib/homeUtils";
 import { recordView } from "@/lib/recommendations";
 
@@ -144,16 +145,17 @@ export default function PrintableDetail() {
           <div className="max-w-4xl mx-auto">
             <div className="grid md:grid-cols-[280px_1fr] gap-8">
               <div className="rounded-2xl overflow-hidden bg-muted soft-shadow h-80 md:h-96">
-                {printable.imageUrl ? (
+                {resolveImage(printable) ? (
                   <Image
-                    src={printable.imageUrl}
+                    src={resolveImage(printable)}
                     alt={`${printable.title} preview`}
                     className="w-full h-full object-cover"
                     fittingType="fill"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-                    <FileText className="w-12 h-12" strokeWidth={1.5} />
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-primary/10 via-accent/10 to-primary/5 p-6 text-center">
+                    <FileText className="w-12 h-12 text-primary/40" strokeWidth={1.5} />
+                    <span className="text-sm font-semibold text-foreground/60">{printable.title}</span>
                   </div>
                 )}
               </div>

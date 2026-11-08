@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Download, Eye, FileText, Pencil, Printer, Star } from "lucide-react";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
-import { Image } from "@/components/ui/image";
+import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 import { formatProductPrice, productCategoryLabel } from "@/lib/digitalProducts";
 import { categoryLabel } from "@/lib/categoryLabels";
@@ -25,7 +25,6 @@ import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 export default function ShopCard({ product, rating }) {
   const currency = useVisitorCurrency();
   const storeBuild = useStoreBuild();
-  const image = String(product.imageUrl || "").trim();
   const priceLabel = formatProductPrice(product, currency);
   const storedCategory = productCategoryLabel(product);
   const category = categoryLabel(storedCategory);
@@ -49,20 +48,12 @@ export default function ShopCard({ product, rating }) {
         aria-label={`View ${product.title}`}
         className="relative block bg-muted overflow-hidden aspect-square"
       >
-        {hasText(image) ? (
-          <Image
-            src={image}
-            alt={`${product.title} preview`}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            fittingType="fill"
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-accent/20 via-primary/10 to-accent/10">
-            <FileText className="w-10 h-10 text-primary/40" strokeWidth={1.5} />
-          </div>
-        )}
+        <RecordImage
+          record={product}
+          title={product.title}
+          icon={FileText}
+          className="group-hover:scale-105 transition-transform duration-500"
+        />
       </Link>
 
       <div className="p-5 md:p-6 flex flex-col flex-1">

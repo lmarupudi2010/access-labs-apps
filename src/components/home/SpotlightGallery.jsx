@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, ShieldCheck, Smartphone } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 
 const SAFETY_RE = /safety|safe|protection/i;
@@ -29,7 +29,6 @@ function toItems(apps, books) {
 function SpotlightTile({ kind, record }) {
   const isApp = kind === "app";
   const to = isApp ? `/Apps/${record.id}` : `/Catalog/Books/${record.id}`;
-  const image = isApp ? record.imageUrl : record.coverImageUrl;
   const title = isApp ? record.name : record.title;
   const meta = isApp
     ? record.tagline || record.themes
@@ -41,22 +40,14 @@ function SpotlightTile({ kind, record }) {
       className="group relative block overflow-hidden rounded-2xl border border-border bg-muted soft-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="relative aspect-[4/5]">
-        {hasText(image) ? (
-          <Image
-            src={image}
-            alt={isApp ? `${title} app preview` : `Cover of ${title}`}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            fittingType="fill"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-            {isApp ? (
-              <Smartphone className="w-10 h-10" strokeWidth={1.5} />
-            ) : (
-              <BookOpen className="w-10 h-10" strokeWidth={1.5} />
-            )}
-          </div>
-        )}
+        <RecordImage
+          record={record}
+          title={title}
+          kind={isApp ? "preview" : "cover"}
+          icon={isApp ? Smartphone : BookOpen}
+          fit={isApp ? "cover" : "contain"}
+          className="group-hover:scale-105 transition-transform duration-500"
+        />
 
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-foreground backdrop-blur">
           {isApp ? (

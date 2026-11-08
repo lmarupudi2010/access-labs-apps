@@ -4,6 +4,7 @@ import { Check, Download, FileText, Mail, Send } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { Image } from "@/components/ui/image";
+import { resolveImage } from "@/lib/recordImage";
 import { hasText } from "@/lib/homeUtils";
 import LegalLinks from "@/components/legal/LegalLinks";
 
@@ -97,7 +98,7 @@ export default function WeeklyFreePrintable() {
     }
   };
 
-  const image = item ? item.imageUrl : "";
+  const image = item ? resolveImage(item) : null;
   const file = item ? String(item.downloadUrl || "").trim() : "";
 
   return (
@@ -208,8 +209,11 @@ export default function WeeklyFreePrintable() {
           {hasText(image) ? (
             <Image src={image} alt={`${item?.title || "Free printable"} preview`} className="w-full h-full object-cover" fittingType="fill" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-primary bg-gradient-to-br from-accent/20 via-primary/10 to-accent/10">
+            <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-accent/20 via-primary/10 to-accent/10 p-6 text-center text-primary">
               <FileText className="w-14 h-14" strokeWidth={1.5} />
+              <span className="text-sm font-semibold text-foreground/60">
+                {item?.title || "This week's printable"}
+              </span>
             </div>
           )}
           {item && (

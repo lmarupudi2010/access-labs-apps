@@ -20,7 +20,7 @@ export default function StorybookCard({ book, progress }) {
       className="group block rounded-2xl bg-card border border-border overflow-hidden soft-shadow hover:soft-shadow-lg transition-shadow"
     >
       <div className="aspect-[3/4] bg-muted overflow-hidden">
-        <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title}`} zoom />
+        <BookCover record={book} title={book.title} alt={`Cover of ${book.title}`} zoom />
       </div>
       <div className="p-4">
         <h3 className="font-extrabold text-foreground line-clamp-2 leading-tight">

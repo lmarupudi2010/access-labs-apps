@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, FileText, Pencil } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 import { isFillable } from "@/lib/printableFill";
 import { categoryLabel } from "@/lib/categoryLabels";
@@ -14,20 +14,12 @@ export default function PrintableCard({ item }) {
     <div className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <Link to={`/Catalog/Printables/${item.id}`} className="flex flex-col flex-1 min-h-0">
         <div className="relative h-40 overflow-hidden">
-          {item.imageUrl ? (
-            <Image
-              src={item.imageUrl}
-              alt={`${item.title} preview`}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              fittingType="fill"
-              loading="lazy"
-              decoding="async"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-accent/15 via-primary/10 to-accent/10 text-primary">
-              <FileText className="w-10 h-10" strokeWidth={1.5} />
-            </div>
-          )}
+          <RecordImage
+            record={item}
+            title={item.title}
+            icon={FileText}
+            className="group-hover:scale-105 transition-transform duration-500"
+          />
           {hasText(item.category) && (
             <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-primary backdrop-blur">
               {categoryLabel(item.category)}

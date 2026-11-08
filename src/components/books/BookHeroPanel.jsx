@@ -22,7 +22,7 @@ export default function BookHeroPanel({ book }) {
   return (
     <div className="grid md:grid-cols-[300px_1fr] gap-8 md:gap-12 items-start">
       <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[3/4]">
-        <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
+        <BookCover record={book} title={book.title} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
       </div>
 
       <div>

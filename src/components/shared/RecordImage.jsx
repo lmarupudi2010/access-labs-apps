@@ -1,0 +1,50 @@
+import React, { useState } from "react";
+import { Image } from "@/components/ui/image";
+import { resolveImage, imageAlt } from "@/lib/recordImage";
+
+// One record image, drawn the same way everywhere: the field is resolved rather
+// than named, the frame is filled with object-cover, below-the-fold art is lazy,
+// and a record with no art (or art that fails to load) gets a styled placeholder
+// carrying the record's title instead of an empty box or a broken-image icon.
+//
+// The caller owns the frame (its aspect ratio, rounding and overlays); this
+// renders inside it at full size.
+export default function RecordImage({
+  record,
+  src,
+  title = "",
+  kind = "preview",
+  icon: Icon,
+  fit = "cover",
+  className = "",
+  priority = false,
+}) {
+  const [failed, setFailed] = useState(false);
+  const image = resolveImage(record) || (typeof src === "string" ? src.trim() : null);
+
+  if (!image || failed) {
+    return (
+      <div
+        className={`flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 via-accent/10 to-primary/5 p-3 text-center ${className}`}
+      >
+        {Icon ? <Icon className="h-7 w-7 shrink-0 text-primary/40" strokeWidth={1.5} aria-hidden="true" /> : null}
+        <span className="line-clamp-3 text-[11px] font-semibold leading-snug text-foreground/60">
+          {title || "Picture coming soon"}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <Image
+      src={image}
+      alt={imageAlt(title, kind)}
+      fittingType="fill"
+      quality={90}
+      className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"} object-center ${className}`}
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  );
+}

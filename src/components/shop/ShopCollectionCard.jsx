@@ -1,14 +1,13 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Image } from "@/components/ui/image";
+import RecordImage from "@/components/shared/RecordImage";
 import { FileText, BookOpen } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 
 // One tile in a Shop collection rail — a coloring pack/printable or a story,
 // both drawn the same way so the shelf stays even. The whole tile links to the
 // item's own page, where the buy or read action lives.
-export default function ShopCollectionCard({ to, image, title, kicker, price, kind }) {
-  const cover = String(image || "").trim();
+export default function ShopCollectionCard({ to, record, image, title, kicker, price, kind }) {
   const Fallback = kind === "product" ? FileText : BookOpen;
 
   return (
@@ -17,21 +16,15 @@ export default function ShopCollectionCard({ to, image, title, kicker, price, ki
       className="group flex flex-col rounded-2xl bg-card border border-border overflow-hidden hover:border-primary/40 hover:shadow-md transition-all"
     >
       <div className="relative aspect-[3/4] bg-muted overflow-hidden">
-        {hasText(cover) ? (
-          <Image
-            src={cover}
-            alt={title}
-            className="w-full h-full object-contain object-center group-hover:scale-[1.03] transition-transform duration-500"
-            fittingType="fit"
-            quality={95}
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-accent/20 via-primary/10 to-accent/10">
-            <Fallback className="w-8 h-8 text-primary/40" strokeWidth={1.5} />
-          </div>
-        )}
+        <RecordImage
+          record={record}
+          src={image}
+          title={title}
+          kind={kind === "product" ? "preview" : "cover"}
+          icon={Fallback}
+          fit={kind === "product" ? "cover" : "contain"}
+          className="group-hover:scale-[1.03] transition-transform duration-500"
+        />
       </div>
 
       <div className="p-3 flex flex-col flex-1">

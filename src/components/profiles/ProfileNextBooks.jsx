@@ -24,7 +24,7 @@ export default function ProfileNextBooks({ books, favourites, onToggleFavourite,
                     to={`/Catalog/Books/${book.id}`}
                     className="block aspect-[3/4] rounded-lg overflow-hidden bg-muted border border-border"
                   >
-                    <BookCover src={book.coverImageUrl} alt={`Cover of ${book.title}`} />
+                    <BookCover record={book} title={book.title} alt={`Cover of ${book.title}`} />
                   </Link>
                   <button
                     type="button"

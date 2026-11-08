@@ -11,6 +11,7 @@ import BlogNewsletterSignup from "@/components/blog/BlogNewsletterSignup";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { resolveImage } from "@/lib/recordImage";
 import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
 
 const CATEGORY_TONE = {
@@ -117,18 +118,19 @@ export default function BlogPost() {
                 {format(new Date(post.publishedDate), "MMMM d, yyyy")}
               </p>
             )}
-            {hasText(post.coverImageUrl) ? (
+            {resolveImage(post) ? (
               <div className="mt-6 rounded-2xl overflow-hidden bg-muted soft-shadow">
                 <Image
-                  src={post.coverImageUrl}
-                  alt={post.title}
+                  src={resolveImage(post)}
+                  alt={`${post.title} preview`}
                   className="w-full h-72 md:h-96 object-cover"
                   fittingType="fill"
                 />
               </div>
             ) : (
-              <div className={`mt-6 rounded-2xl overflow-hidden soft-shadow h-48 md:h-64 flex items-center justify-center ${CATEGORY_TONE[post.category] || "bg-muted text-muted-foreground"}`}>
+              <div className={`mt-6 rounded-2xl overflow-hidden soft-shadow h-48 md:h-64 flex flex-col items-center justify-center gap-3 p-6 text-center ${CATEGORY_TONE[post.category] || "bg-muted text-muted-foreground"}`}>
                 <span className="text-sm font-bold uppercase tracking-wide">{post.category || "Article"}</span>
+                <span className="text-base font-semibold text-foreground/70 line-clamp-2">{post.title}</span>
               </div>
             )}
             {hasText(post.body) && (

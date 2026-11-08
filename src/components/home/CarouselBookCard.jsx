@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import RecordImage from "@/components/shared/RecordImage";
 
 // The price is only ever shown when the record carries a real one, so a card can
 // never advertise a figure the book does not have.
@@ -16,9 +16,6 @@ const priceLabel = (book) => {
 // primary action — Buy when the book has its own buy link, otherwise Read for
 // Me when the read-along is on. With neither, the card is the title alone.
 export default function CarouselBookCard({ book }) {
-  const [coverFailed, setCoverFailed] = useState(false);
-
-  const cover = typeof book.coverImageUrl === "string" ? book.coverImageUrl.trim() : "";
   const buyUrl = typeof book.buy_url === "string" ? book.buy_url.trim() : "";
   const price = priceLabel(book);
 
@@ -43,22 +40,7 @@ export default function CarouselBookCard({ book }) {
   return (
     <article className="snap-start shrink-0 w-[240px] sm:w-[260px] rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col">
       <div className="relative aspect-[3/4] bg-muted overflow-hidden">
-        {cover && !coverFailed ? (
-          <Image
-            src={cover}
-            alt={`${book.title} cover`}
-            fittingType="fill"
-            loading="lazy"
-            decoding="async"
-            className="w-full h-full object-cover object-center"
-            onError={() => setCoverFailed(true)}
-          />
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-muted text-muted-foreground/60">
-            <BookOpen className="w-9 h-9" strokeWidth={1.5} />
-            <span className="text-[11px] font-semibold uppercase tracking-wide">No cover yet</span>
-          </div>
-        )}
+        <RecordImage record={book} title={book.title} kind="cover" icon={BookOpen} fit="contain" />
       </div>
 
       <div className="p-4 flex flex-col flex-1">

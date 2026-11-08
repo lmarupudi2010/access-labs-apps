@@ -11,6 +11,7 @@ import SafetyRelatedBooks from "@/components/safety/SafetyRelatedBooks";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import useCountryContext from "@/hooks/useCountryContext";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { resolveImage } from "@/lib/recordImage";
 import { fillFormForSlug } from "@/config/safetyFillForms";
 import { resolveSlots, fillTemplate, buildFooter } from "@/lib/safetyTemplate";
 import { applySeo, canonicalUrl } from "@/lib/seo";
@@ -178,16 +179,17 @@ export default function SafetyPrintableDetail() {
 
         <div className="grid md:grid-cols-[340px_1fr] gap-10">
           <div className="rounded-2xl overflow-hidden bg-muted soft-shadow">
-            {record.preview_image ? (
+            {resolveImage(record) ? (
               <Image
-                src={record.preview_image}
+                src={resolveImage(record)}
                 alt={`${record.title} preview`}
                 className="w-full h-auto object-contain"
                 fittingType="fit"
               />
             ) : (
-              <div className="w-full aspect-[3/4] flex items-center justify-center text-muted-foreground/40">
-                <FileText className="w-12 h-12" strokeWidth={1.5} />
+              <div className="w-full aspect-[3/4] flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-primary/10 via-accent/10 to-primary/5 p-6 text-center">
+                <FileText className="w-12 h-12 text-primary/40" strokeWidth={1.5} />
+                <span className="text-sm font-semibold text-foreground/60">{record.title}</span>
               </div>
             )}
           </div>

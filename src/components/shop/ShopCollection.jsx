@@ -16,7 +16,7 @@ export default function ShopCollection({ collection }) {
         <ShopCollectionCard
           key={`product-${product.id}`}
           to={`/Catalog/Digital/${product.id}`}
-          image={product.imageUrl}
+          record={product}
           title={product.title}
           kicker={categoryLabel(productCategoryLabel(product))}
           price={product.status === "free" ? "Free" : formatProductPrice(product, currency)}
@@ -28,7 +28,7 @@ export default function ShopCollection({ collection }) {
       <ShopCollectionCard
         key={`book-${book.id}`}
         to={book.slug ? `/books/${book.slug}` : `/Catalog/Books/${book.id}`}
-        image={book.coverImageUrl}
+        record={book}
         title={book.title}
         kicker={book.category || "Story"}
         price={isBookFree(book) ? "Free" : formatDigitalPrice(book, currency)}

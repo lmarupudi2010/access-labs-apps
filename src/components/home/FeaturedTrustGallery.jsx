@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Download, FileText } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { Image } from "@/components/ui/image";
+import RecordImage from "@/components/shared/RecordImage";
 import FeaturedTitleCard from "@/components/home/FeaturedTitleCard";
 import ParentTestimonials from "@/components/reviews/ParentTestimonials";
 import { hasText } from "@/lib/homeUtils";
@@ -10,27 +10,20 @@ import { hasText } from "@/lib/homeUtils";
 const LIMIT = 3;
 const rows = (page) => (Array.isArray(page) ? page : page?.items || []);
 
-function Tile({ to, image, label, title, meta, icon }) {
+function Tile({ to, record, image, label, title, meta, icon }) {
   return (
     <Link
       to={to}
       className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card soft-shadow hover:-translate-y-1 transition-transform duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="relative aspect-[4/5] bg-muted overflow-hidden">
-        {hasText(image) ? (
-          <Image
-            src={image}
-            alt={`${title} preview`}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            fittingType="fill"
-            loading="lazy"
-            decoding="async"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-            {icon}
-          </div>
-        )}
+        <RecordImage
+          record={record}
+          src={image}
+          title={title}
+          icon={icon}
+          className="group-hover:scale-105 transition-transform duration-500"
+        />
         {label && (
           <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-bold text-primary backdrop-blur">
             {label}
@@ -179,7 +172,7 @@ export default function FeaturedTrustGallery() {
                     <FeaturedTitleCard
                       key={book.id}
                       to={`/Catalog/Books/${book.id}`}
-                      cover={book.coverImageUrl}
+                      record={book}
                       title={book.title}
                       meta={[book.ageRange, book.author].filter(hasText).join(" · ")}
                       average={average}
@@ -203,7 +196,7 @@ export default function FeaturedTrustGallery() {
                     <Tile
                       key={printable.id}
                       to={`/Catalog/Printables/${printable.id}`}
-                      image={printable.imageUrl}
+                      record={printable}
                       label={
                         printable.download_count > 0 ? (
                           <>
@@ -218,7 +211,7 @@ export default function FeaturedTrustGallery() {
                       meta={[printable.category, printable.ageRange && `Ages ${printable.ageRange}`]
                         .filter(hasText)
                         .join(" · ")}
-                      icon={<FileText className="w-10 h-10" strokeWidth={1.5} />}
+                      icon={FileText}
                     />
                   ))}
                 </div>
@@ -237,7 +230,7 @@ export default function FeaturedTrustGallery() {
                     <Tile
                       key={sheet.id}
                       to={`/safety-printables/${sheet.slug}`}
-                      image={sheet.preview_image}
+                      record={sheet}
                       label={
                         sheet.download_count > 0 ? (
                           <>
@@ -252,7 +245,7 @@ export default function FeaturedTrustGallery() {
                       meta={[sheet.category, sheet.age_band && `Ages ${sheet.age_band}`]
                         .filter(hasText)
                         .join(" · ")}
-                      icon={<FileText className="w-10 h-10" strokeWidth={1.5} />}
+                      icon={FileText}
                     />
                   ))}
                 </div>

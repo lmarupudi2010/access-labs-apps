@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Download, FileText, Pencil } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 import { isFillable } from "@/lib/printableFill";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
@@ -11,18 +11,12 @@ export default function DigitalProductCard({ item }) {
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <div className="relative h-40 overflow-hidden">
-        {item.imageUrl ? (
-          <Image
-            src={item.imageUrl}
-            alt={`${item.title} preview`}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            fittingType="fill"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/15 via-accent/10 to-primary/10 text-primary">
-            <FileText className="w-10 h-10" strokeWidth={1.5} />
-          </div>
-        )}
+        <RecordImage
+          record={item}
+          title={item.title}
+          icon={FileText}
+          className="group-hover:scale-105 transition-transform duration-500"
+        />
       </div>
       <div className="p-5 flex flex-col flex-1">
         <h3 className="text-lg font-bold text-foreground leading-tight">{item.title}</h3>

@@ -50,8 +50,8 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
       : "Original illustrated stories your child can read along with, plus printable activities and family safety guides.");
 
   return (
-    <section id="top" className="container-pad mx-auto max-w-pad pt-12 md:pt-20 pb-16 md:pb-24">
-      <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] gap-10 lg:gap-14 items-center">
+    <section id="top" className="container-pad mx-auto max-w-pad lg:max-w-[1600px] pt-12 md:pt-20 lg:pt-6 pb-16 md:pb-24 lg:pb-8">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-10 lg:gap-14 items-center">
         {/* Left: the promise */}
         <div className="animate-fade-up">
           {hasText(s.heroEyebrow) && (

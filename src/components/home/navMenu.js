@@ -1,48 +1,51 @@
-// Grouped navigation config for the site header. Every destination that used to
-// sit in the flat row is preserved here — grouped into a few clear menus.
-
+// Grouped navigation config for the site header. The header shows five clear
+// doors — Stories, Printables, Safety, Nutrition, About — each opening the real
+// pages behind it. The advisor pages are not linked anywhere: they stay on disk
+// but are effectively unpublished until there are named advisors to list.
 export const navGroups = [
   {
-    label: "Explore",
+    label: "Stories",
     links: [
-      { label: "Library", to: "/books" },
-      { label: "Browse Everything", to: "/Browse" },
-      { label: "Apps", to: "/Catalog/Apps" },
-      { label: "Books", to: "/Catalog/Books" },
+      { label: "Start reading", to: "/books" },
+      { label: "Browse by age", to: "/Browse" },
+      { label: "Series", to: "/series" },
       { label: "Read-Along Library", to: "/read-along-library" },
       { label: "Previews", to: "/ReadyBooks" },
-      { label: "Series", to: "/series" },
     ],
   },
   {
-    label: "Shop",
+    label: "Printables",
     links: [
-      { label: "Shop", to: "/Shop" },
-      { label: "Membership", to: "/club" },
       { label: "Printables", to: "/Catalog/Printables" },
       { label: "Digital Products", to: "/Catalog/Digital" },
+      { label: "Shop", to: "/Shop" },
+      { label: "Membership", to: "/club" },
     ],
   },
   {
-    label: "Advisors",
+    label: "Safety",
     links: [
-      { label: "Story Advisor", to: "/StoryAdvisor" },
-      { label: "Printable Advisor", to: "/PrintableAdvisor" },
-      { label: "Digital Advisor", to: "/DigitalAdvisor" },
-      { label: "Read-Along Companion", to: "/ReadAlongCompanion" },
+      { label: "Family Safety Corner", to: "/safety" },
+      { label: "Safety Sheets", to: "/safety-printables" },
+      { label: "Emergency Contact Lists", to: "/emergency-contacts" },
     ],
   },
   {
-    label: "Learn",
+    label: "Nutrition",
     links: [
+      { label: "Nutrition Corner", to: "/nutrition" },
+      { label: "Family apps", to: "/Apps" },
+    ],
+  },
+  {
+    label: "About",
+    links: [
+      { label: "About & Trust", to: "/About" },
       { label: "Parent & Teacher Guides", to: "/guides" },
       { label: "For Schools", to: "/ForSchools" },
-      { label: "Family Safety Corner", to: "/safety" },
-      { label: "Emergency Contact Lists", to: "/emergency-contacts" },
-      { label: "Nutrition Corner", to: "/nutrition" },
       { label: "Blogs", to: "/Blogs" },
-      { label: "About & Trust", to: "/About" },
       { label: "Contact", to: "/Contact" },
+      { label: "Accessibility", to: "/accessibility" },
     ],
   },
 ];

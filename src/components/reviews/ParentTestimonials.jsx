@@ -54,6 +54,9 @@ export default function ParentTestimonials({
   }, [excludeType, excludeId, limit]);
 
   if (!items.length) return null;
+  // On the home page the proof appears only once there are at least three
+  // approved four- and five-star reviews behind it.
+  if (variant === "column" && items.length < 3) return null;
 
   // Compact stacked column for placing the quotes beside other content.
   if (variant === "column") {

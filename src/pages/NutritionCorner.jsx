@@ -84,8 +84,11 @@ export default function NutritionCorner() {
             <Apple className="w-3.5 h-3.5" /> Nutrition Corner
           </span>
           <h1 className="mt-5 font-display text-3xl md:text-5xl font-extrabold text-foreground leading-tight max-w-3xl">
-            Nutrition advice for growing kids, ages 3 to 12
+            Nutrition guidance for growing kids, ages 3 to 12
           </h1>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Nutrition tips are general information for families, not medical advice.
+          </p>
           <p className="mt-5 text-lg text-muted-foreground max-w-2xl">
             Simple, age-banded guides to what to feed your child, the nutritional values that matter,
             and why those nutrients help. Each guide is a free printable you can keep on the fridge.

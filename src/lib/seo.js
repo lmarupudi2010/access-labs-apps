@@ -145,7 +145,8 @@ export function bookJsonLd(book) {
     "@context": "https://schema.org",
     "@type": "Book",
     name: book.title,
-    author: { "@type": "Person", name: book.author || "Namu Marupudi" },
+    // Never guess an author: use the book's own record, and omit it when empty.
+    author: book.author ? { "@type": "Person", name: book.author } : undefined,
     description: book.short_description || book.description || undefined,
     image: book.coverImageUrl || undefined,
     inLanguage: book.language || "en",

@@ -52,7 +52,7 @@ export default function AppsSection({ setting, apps }) {
   return (
     <section id="apps" className="container-pad mx-auto max-w-pad py-20 scroll-mt-24">
       <SectionHeading
-        title={setting?.appsSectionTitle}
+        title={setting?.appsSectionTitle || "Family safety & wellness apps"}
         viewAllLabel="View All Apps"
         viewAllTo="/Apps"
       />

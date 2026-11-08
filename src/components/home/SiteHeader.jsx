@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ShieldCheck, Menu, X, Search, Lock } from "lucide-react";
+import { ShieldCheck, Menu, X, Search, Lock, ShoppingBag } from "lucide-react";
 import PinGateModal from "@/components/parentzone/PinGateModal";
 import { useAuth } from "@/lib/AuthContext";
 import { hasText } from "@/lib/homeUtils";
@@ -84,6 +84,14 @@ export default function SiteHeader() {
             className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-card text-sm outline-none focus:border-primary transition-colors"
           />
         </form>
+
+        <Link
+          to="/Shop"
+          aria-label="Shop"
+          className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors"
+        >
+          <ShoppingBag className="w-5 h-5" />
+        </Link>
 
         {isAuthenticated && (
           <button

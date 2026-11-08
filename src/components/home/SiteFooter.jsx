@@ -1,48 +1,51 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ShieldCheck, Facebook, Instagram, Linkedin, Youtube } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import NewsletterSignup from "@/components/home/NewsletterSignup";
+import { openConsentBanner } from "@/lib/consent";
 
-// Footer columns mirror the header nav groups (Explore / Shop / Learn) so the
-// same destinations are reachable from both chrome bars. Legal stays its own column.
+// Every main page is listed here, plus the legal pages, Contact and
+// Accessibility. Nothing in this footer points at a page that is not published.
 const columns = [
   {
-    title: "Explore",
+    title: "Read",
     links: [
-      { label: "Library", to: "/books" },
-      { label: "Browse Everything", to: "/Browse" },
-      { label: "Apps", to: "/Catalog/Apps" },
-      { label: "Books", to: "/Catalog/Books" },
+      { label: "Stories", to: "/books" },
+      { label: "Browse by age", to: "/Browse" },
+      { label: "Series", to: "/series" },
       { label: "Read-Along Library", to: "/read-along-library" },
+      { label: "Previews", to: "/ReadyBooks" },
+      { label: "Parent & Teacher Guides", to: "/guides" },
     ],
   },
   {
-    title: "Shop",
+    title: "Printables & Shop",
     links: [
-      { label: "Shop", to: "/Shop" },
       { label: "Printables", to: "/Catalog/Printables" },
       { label: "Digital Products", to: "/Catalog/Digital" },
+      { label: "Shop", to: "/Shop" },
+      { label: "Membership", to: "/club" },
+      { label: "Family apps", to: "/Apps" },
     ],
   },
   {
-    title: "Learn",
+    title: "Family life",
     links: [
-      { label: "Parent & Teacher Guides", to: "/guides" },
-      { label: "Story Advisor", to: "/StoryAdvisor" },
-      { label: "Printable Advisor", to: "/PrintableAdvisor" },
-      { label: "Digital Advisor", to: "/DigitalAdvisor" },
-      { label: "Read-Along Companion", to: "/ReadAlongCompanion" },
-      { label: "Family Safety Corner", to: "/safety" },
-      { label: "Nutrition Corner", to: "/nutrition" },
+      { label: "Safety", to: "/safety" },
+      { label: "Safety Sheets", to: "/safety-printables" },
+      { label: "Emergency Contact Lists", to: "/emergency-contacts" },
+      { label: "Nutrition", to: "/nutrition" },
       { label: "Blogs", to: "/Blogs" },
+      { label: "For Schools", to: "/ForSchools" },
+    ],
+  },
+  {
+    title: "About & legal",
+    links: [
       { label: "About & Trust", to: "/About" },
       { label: "Contact", to: "/Contact" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
+      { label: "Accessibility", to: "/accessibility" },
       { label: "Privacy Policy", to: "/privacy" },
       { label: "Terms of Use", to: "/terms" },
       { label: "Refund Policy", to: "/refund" },
@@ -50,17 +53,13 @@ const columns = [
   },
 ];
 
-function socials(setting) {
-  return [
-    { url: setting?.facebookUrl, Icon: Facebook, label: "Facebook" },
-    { url: setting?.instagramUrl, Icon: Instagram, label: "Instagram" },
-    { url: setting?.linkedinUrl, Icon: Linkedin, label: "LinkedIn" },
-    { url: setting?.youtubeUrl, Icon: Youtube, label: "YouTube" },
-  ].filter((s) => hasText(s.url));
-}
-
 export default function SiteFooter({ setting }) {
   const s = setting || {};
+  const contactBits = [
+    hasText(s.contactLocation) ? s.contactLocation : null,
+    hasText(s.contactEmail) ? s.contactEmail : null,
+  ].filter(Boolean);
+
   return (
     <footer className="bg-foreground text-background">
       <div className="container-pad mx-auto max-w-pad py-16">
@@ -77,21 +76,10 @@ export default function SiteFooter({ setting }) {
             ) : (
               <p className="text-background/40">—</p>
             )}
-            {socials(s).length > 0 && (
-              <div className="mt-5 flex items-center gap-3">
-                {socials(s).map(({ url, Icon, label }) => (
-                  <a
-                    key={label}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={label}
-                    className="w-10 h-10 rounded-xl bg-background/10 flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors"
-                  >
-                    <Icon className="w-5 h-5" strokeWidth={2} />
-                  </a>
-                ))}
-              </div>
+            {contactBits.length > 0 && (
+              <p className="mt-4 text-sm text-background/70">
+                {contactBits.join(" · ")}
+              </p>
             )}
             <NewsletterSignup />
           </div>
@@ -107,13 +95,24 @@ export default function SiteFooter({ setting }) {
                     </Link>
                   </li>
                 ))}
+                {col.title === "About & legal" && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={openConsentBanner}
+                      className="text-sm text-background/70 hover:text-accent transition-colors"
+                    >
+                      Cookie settings
+                    </button>
+                  </li>
+                )}
               </ul>
             </div>
           ))}
         </div>
 
         <div className="mt-12 pt-6 border-t border-background/15 flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-background/60">
-          <p>© {new Date().getFullYear()} Access Labs Apps. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.</p>
           <p>Made for everyday family life.</p>
         </div>
       </div>

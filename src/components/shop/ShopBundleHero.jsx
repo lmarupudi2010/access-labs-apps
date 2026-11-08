@@ -30,7 +30,7 @@ export default function ShopBundleHero({ stats, bundle }) {
       </h2>
       <p className="mt-3 text-muted-foreground max-w-2xl">
         No other service spans all four. Our books exist nowhere else, our safety sheets are country-aware,
-        and our menus are dietitian-authored — all designed to enrich the same home.
+        and our menus are written for each age band — all designed to enrich the same home.
       </p>
 
       <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">

@@ -6,13 +6,14 @@ import PageLoader from "@/components/layout/PageLoader";
 import LegalPage from "@/components/legal/LegalPage";
 
 const PRIVACY_LINE =
-  "No ads. We never sell personal information. Children do not create accounts; parents manage all purchases. We use basic site analytics to improve the service.";
+  "We don't sell personal data or show ads in our stories. Children do not create accounts; parents manage all purchases. We count page views only if you accept the cookie banner.";
 
 const sections = [
   {
     heading: "1. Overview",
     paragraphs: [
-      "Access Labs Apps (\"we\", \"us\", \"our\") publishes children's stories, family safety tools and printables at accesslabsapps.com. This policy explains what we collect when you use the site, why we collect it, and how to have it removed.",
+      "Who we are: Access Labs Apps, publisher of children's stories, family safety tools and printables at accesslabsapps.com. You can reach us at contact@accesslabsapps.com. Our business address is shown on the Contact page once it is confirmed.",
+      "This policy explains what we collect when you use the site, why we collect it, how long we keep it, and how to have it removed or corrected.",
       `In short: ${PRIVACY_LINE}`,
     ],
   },
@@ -28,10 +29,11 @@ const sections = [
     ],
   },
   {
-    heading: "3. Nothing About Children",
+    heading: "3. Children's Privacy",
     paragraphs: [
-      "Our stories, read-along narration and printables run in your browser. What a child taps, reads or listens to is not sent to us. We do not create child profiles, we do not ask a child for any information, and we do not try to work out a child's identity from a parent's account. There is therefore no child profile to review, export or delete.",
-      "Children do not create accounts. A parent or guardian creates the account and manages every purchase.",
+      "Children do not create accounts. A parent or guardian creates the account, manages every purchase and is the only person we deal with.",
+      "Our stories, read-along narration and printables run in your browser. What a child taps, reads or listens to is not sent to us, and we never ask for a child's name, age, birthday, photograph, school or location anywhere on this site.",
+      "If you are a parent or guardian and your child has saved anything while signed in to your account — a filled-in printable sheet, a reading-progress record, a recorded narration, or a storybook you uploaded — you can review and delete it yourself in Settings, and deleting the account removes all of it. Write to contact@accesslabsapps.com and we will confirm what is held and delete it within 30 days.",
     ],
   },
   {
@@ -39,14 +41,17 @@ const sections = [
     paragraphs: [
       "We use cookies and similar browser storage for one purpose only: recognizing you while you are logged in, and remembering your own reader settings on your own device.",
       "We do not use advertising or behavioural-tracking cookies, we do not build visitor profiles, and we do not embed third-party advertising scripts.",
+      "When you first arrive, a banner asks whether we may count page views. Nothing beyond essential sign-in storage is recorded until you press Accept; Decline works exactly the same way, and you can change your choice at any time using \"Cookie settings\" in the footer.",
     ],
   },
   {
     heading: "5. Analytics We Use",
     paragraphs: [
-      "We use simple site analytics to understand which pages families find useful and to keep the site working well. The information is aggregated: the pages visited, the type of device and browser, the country a visit came from, and the site that referred you here.",
-      "We do not use advertising identifiers, we do not build advertising profiles, and we do not follow you across other websites. Analytics records are not linked to your child, and they are never sold or shared for advertising.",
-      "You can block these records at any time with your browser's tracking protection or a content blocker; the site keeps working normally if you do.",
+      "We use two analytics tools, and nothing else:",
+      "1. Base44 analytics — the platform that hosts this site. It records page views, downloads and sign-up events so we can see which stories and printables families use. It sets no advertising identifier, builds no profile and does not follow you to other websites.",
+      "2. Google Search Console — Google's own report on how our pages appear in Google Search results. Google reports totals to us; it sets no cookie in your browser.",
+      "How to opt out: press Decline on the cookie banner, or open \"Cookie settings\" in the footer to change your mind later. You can also use your browser's tracking protection or a content blocker. The site works normally either way.",
+      "Analytics records are never linked to your child, and they are never sold or shared for advertising.",
     ],
   },
   {

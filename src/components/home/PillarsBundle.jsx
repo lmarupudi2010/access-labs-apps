@@ -7,19 +7,20 @@ import { BookOpen, Palette, ShieldCheck, Apple, ArrowRight } from "lucide-react"
 // together under one roof. No competitor spans all four pillars. This band
 // merchandises that bundle high on the homepage.
 export default function PillarsBundle({ bookCount = 0, printableCount = 0, safetyCount = 0, menuCount = 0 }) {
+  // Fixed order: Stories, Printables, Safety, Nutrition.
   const pillars = [
     {
       Icon: BookOpen,
-      title: "Read",
-      blurb: "Original read-along books with word-level karaoke, a glossary, and parent prompts.",
+      title: "Stories",
+      blurb: "Original read-along books with word-level narration and parent prompts.",
       stat: bookCount > 0 ? `${bookCount} read-along stories` : "Read-along stories",
       to: "/books",
-      cta: "Browse the library",
+      cta: "Start reading",
       tint: "bg-primary/10 text-primary",
     },
     {
       Icon: Palette,
-      title: "Print & Play",
+      title: "Printables",
       blurb: "Free printables and fillable sheets that pair with the stories your child loves.",
       stat: printableCount > 0 ? `${printableCount} printables` : "Free printables",
       to: "/Catalog/Printables",
@@ -28,7 +29,7 @@ export default function PillarsBundle({ bookCount = 0, printableCount = 0, safet
     },
     {
       Icon: ShieldCheck,
-      title: "Stay Safe",
+      title: "Safety",
       blurb: "Country-aware safety sheets, from body safety to seasonal hazards.",
       stat: safetyCount > 0 ? `${safetyCount} safety sheets` : "Safety sheets",
       to: "/safety-printables",
@@ -37,7 +38,7 @@ export default function PillarsBundle({ bookCount = 0, printableCount = 0, safet
     },
     {
       Icon: Apple,
-      title: "Eat Well",
+      title: "Nutrition",
       blurb: "Age-banded weekly menus with grocery lists and simple recipes.",
       stat: menuCount > 0 ? `${menuCount} age-banded menus` : "Weekly menus",
       to: "/nutrition",

@@ -91,6 +91,17 @@ export default function Checkout() {
 
         <div className="mt-8 space-y-6">
           <OrderSummary item={item} />
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            By continuing you agree to our{" "}
+            <Link to="/terms" className="underline underline-offset-2">
+              Terms of Use
+            </Link>{" "}
+            and{" "}
+            <Link to="/privacy" className="underline underline-offset-2">
+              Privacy Policy
+            </Link>
+            .
+          </p>
 
           {returnStatus ? (
             <CheckoutReturn status={returnStatus} purchaseKey={purchaseKey} />

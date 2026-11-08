@@ -3,7 +3,8 @@ import { ShieldCheck, GraduationCap, Apple } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 
 // Trust band for the Shop page: surfaces the brand's credibility signals —
-// expert-developed stories, dietitian-approved nutrition, and the author's name.
+// original stories, age-banded menus, and the author's name. No expert or
+// reviewer claim is made: none has been named.
 // No ratings, review counts or other social proof are shown: the site hides
 // those until genuine review data exists.
 export default function ShopTrustBand({ setting }) {
@@ -15,7 +16,7 @@ export default function ShopTrustBand({ setting }) {
         <GraduationCap className="w-4 h-4 text-primary" /> Expert-developed
       </span>
       <span className="inline-flex items-center gap-2 font-semibold">
-        <Apple className="w-4 h-4 text-accent-foreground" /> Dietitian-approved nutrition
+        <Apple className="w-4 h-4 text-accent-foreground" /> Age-banded family menus
       </span>
       {hasText(author) && (
         <span className="inline-flex items-center gap-2 font-semibold">

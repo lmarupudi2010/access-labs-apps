@@ -10,7 +10,7 @@ export default function Contact() {
     applySeo({
       title: "Contact us",
       description:
-        "Questions about a download, a book or a printable? Send us a message and a real person will reply by email.",
+        "Questions about a download, a book or a printable? Send us a message and a real person will reply by email within two business days.",
       path: "/Contact",
     });
   }, []);

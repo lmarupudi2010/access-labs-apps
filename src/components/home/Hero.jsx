@@ -36,6 +36,11 @@ export default function Hero({ setting, publishedBookCount = 0, digitalProductCo
   const s = setting || {};
   const hasRealRating = !!rating && rating.count > 0;
   const ratingValue = hasRealRating ? Number(rating.average).toFixed(1) : "";
+  // The subhead carries the live story count, so it can never drift from the
+  // catalogue: {stories} in the stored copy is replaced with today's number.
+  const subText = hasText(s.heroSubtext)
+    ? s.heroSubtext.replace("{stories}", String(publishedBookCount))
+    : "";
 
   return (
     <section id="top" className="container-pad mx-auto max-w-pad pt-12 md:pt-20 pb-20 md:pb-28">
@@ -53,25 +58,25 @@ export default function Hero({ setting, publishedBookCount = 0, digitalProductCo
             {renderHeadline(s.heroHeadline, s.heroHighlight)}
           </h1>
 
-          {hasText(s.heroSubtext) && (
+          {hasText(subText) && (
             <p className="mt-6 text-lg text-muted-foreground max-w-xl leading-relaxed">
-              {s.heroSubtext}
+              {subText}
             </p>
           )}
 
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              to="/Catalog/Apps"
+              to="/books"
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
             >
-              Explore Apps
+              Start reading free
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
-              to="/books"
+              to="/Browse"
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
             >
-              Browse the Library
+              Browse by age
             </Link>
           </div>
 

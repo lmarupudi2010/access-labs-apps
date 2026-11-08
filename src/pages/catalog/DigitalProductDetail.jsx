@@ -88,6 +88,13 @@ export default function DigitalProductDetail() {
         {status === "notfound" || !product ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
             <h1 className="text-2xl font-extrabold text-foreground">Product not found</h1>
+            <p className="mt-3 text-muted-foreground">
+              Looking for the Parent Guides Collection? All our parent guides are free —{" "}
+              <Link to="/guides" className="text-primary underline underline-offset-2">
+                read them here
+              </Link>
+              .
+            </p>
             <Link to="/Catalog/Digital" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
               <ArrowLeft className="w-4 h-4" /> Back to digital products
             </Link>

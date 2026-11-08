@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -50,6 +51,7 @@ import Contact from './pages/Contact';
 import SearchResults from './pages/SearchResults';
 import Browse from './pages/Browse';
 import Privacy from './pages/Privacy';
+import Accessibility from './pages/Accessibility';
 import Terms from './pages/Terms';
 import Refund from './pages/Refund';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -94,6 +96,8 @@ import SickDayPlanner from './pages/SickDayPlanner';
 import ReadAlongLibrary from './pages/ReadAlongLibrary';
 import ReadShortLink from './pages/ReadShortLink';
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
+import ConsentBanner from '@/components/ConsentBanner';
+import { installConsentGuard } from '@/lib/consent';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -169,6 +173,7 @@ const AuthenticatedApp = () => {
       <Route path="/search" element={<SearchResults />} />
       <Route path="/Browse" element={<Browse />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/accessibility" element={<Accessibility />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/refund" element={<Refund />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
@@ -220,6 +225,10 @@ const AuthenticatedApp = () => {
 
 
 function App() {
+  // No analytics event is recorded until the visitor accepts the banner.
+  useEffect(() => {
+    installConsentGuard();
+  }, []);
 
   return (
     <ErrorBoundary>
@@ -229,6 +238,7 @@ function App() {
             <ScrollToTop />
             <OfflineIndicator />
             <AuthenticatedApp />
+            <ConsentBanner />
           </Router>
           <Toaster />
         </QueryClientProvider>

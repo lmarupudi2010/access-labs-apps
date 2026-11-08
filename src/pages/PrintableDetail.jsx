@@ -277,7 +277,11 @@ function DietitianAdviceSections({ printable }) {
       {hasText(printable.diet_name) && (
         <p className="text-sm font-bold text-accent uppercase tracking-wide">{printable.diet_name}</p>
       )}
-      <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">Dietitian advice</h2>
+      <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">Nutrition guidance</h2>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Nutrition tips are general information for families, not medical advice. Talk to your own
+        doctor or a registered dietitian about your child's needs.
+      </p>
       <div className="mt-5 space-y-6">
         {blocks.map((b) => (
           <div key={b.title}>

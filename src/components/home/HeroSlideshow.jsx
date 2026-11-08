@@ -14,25 +14,17 @@ const TYPE_META = {
   App: { label: "App", icon: Smartphone, route: "/Catalog/Apps" },
 };
 
+// The hero shows stories only. The paid apps live in their own section lower
+// down the home page ("Family safety & wellness apps"), not in the promise.
 function buildSlides(books, apps, ratings) {
-  const items = [
-    ...(books || []).map((b) => ({
-      id: b.id,
-      type: "Book",
-      title: b.title,
-      subtitle: hasText(b.author) ? `by ${b.author}` : hasText(b.themes) ? b.themes : "",
-      image: b.coverImageUrl,
-      category: b.category,
-    })),
-    ...(apps || []).map((a) => ({
-      id: a.id,
-      type: "App",
-      title: a.name,
-      subtitle: a.tagline || a.description || "",
-      image: a.imageUrl,
-      category: null,
-    })),
-  ];
+  const items = (books || []).map((b) => ({
+    id: b.id,
+    type: "Book",
+    title: b.title,
+    subtitle: hasText(b.author) ? `by ${b.author}` : hasText(b.themes) ? b.themes : "",
+    image: b.coverImageUrl,
+    category: b.category,
+  }));
   return items
     .map((it) => {
       const r = ratings[it.id] || { avg: 0, count: 0 };
@@ -54,13 +46,12 @@ export default function HeroSlideshow() {
     let cancelled = false;
     (async () => {
       try {
-        const [books, apps, reviews] = await Promise.all([
+        const [books, reviews] = await Promise.all([
           base44.entities.Book.filter({ isPublished: true }, "sortOrder", 100),
-          base44.entities.App.filter({ isPublished: true }, "sortOrder", 100),
           base44.entities.Review.filter({ isApproved: true }, "-created_date", 300),
         ]);
         if (cancelled) return;
-        setItems({ books, apps });
+        setItems({ books, apps: [] });
         const map = {};
         for (const r of reviews) {
           const k = r.targetId;

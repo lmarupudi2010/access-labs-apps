@@ -7,6 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookHeroPanel from "@/components/books/BookHeroPanel";
 import BookInfoTabs from "@/components/books/BookInfoTabs";
+import BookProductDetails from "@/components/books/BookProductDetails";
 import BookRail from "@/components/books/BookRail";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
 import ReviewSection from "@/components/reviews/ReviewSection";
@@ -94,6 +95,8 @@ export default function BookPage() {
         ) : (
           <>
             <BookHeroPanel book={book} />
+
+            <BookProductDetails book={book} />
 
             {hasText(description) && (
               <section className="mt-12 max-w-3xl">

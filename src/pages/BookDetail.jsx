@@ -13,6 +13,7 @@ import ParentTestimonials from "@/components/reviews/ParentTestimonials";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import DetailSections from "@/components/shared/DetailSections";
 import BookSpreadGallery from "@/components/books/BookSpreadGallery";
+import BookProductDetails from "@/components/books/BookProductDetails";
 import BookReadsCounter from "@/components/books/BookReadsCounter";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
@@ -176,6 +177,8 @@ export default function BookDetail() {
                 )}
               </div>
             </div>
+
+            <BookProductDetails book={book} />
 
             {hasText(book.description) && (
               <section className="mt-10">

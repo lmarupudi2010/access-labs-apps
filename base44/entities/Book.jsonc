@@ -101,6 +101,10 @@
       "type": "string",
       "description": "Amazon / KDP listing URL for the paperback. When empty, the paperback button is hidden."
     },
+    "kindle_url": {
+      "type": "string",
+      "description": "Amazon listing URL for this book's Kindle edition. Shown in the format chooser on the book page as 'Sold on Amazon'; when empty the chooser says no Kindle edition is listed yet."
+    },
     "category": {
       "type": "string",
       "enum": [

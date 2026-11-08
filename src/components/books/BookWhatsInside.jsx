@@ -1,0 +1,133 @@
+import React, { useEffect, useState } from "react";
+import { BookOpen, GraduationCap, Clock, Sparkles, FileText } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { Image } from "@/components/ui/image";
+import { ageText, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
+import ToConfirm from "@/components/books/ToConfirm";
+
+function Fact({ icon: Icon, label, value, missing }) {
+  return (
+    <div className="rounded-xl border border-border bg-background p-3.5">
+      <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+        <Icon className="h-3.5 w-3.5 text-primary" /> {label}
+      </p>
+      <p className="mt-1.5 text-sm font-semibold leading-snug text-foreground">
+        {value || <span className="text-muted-foreground">—</span>}
+      </p>
+      {!value && missing}
+    </div>
+  );
+}
+
+// "What's inside": the facts we hold about the book, three real interior pages
+// from the server preview (art and page numbers, never the story text), and the
+// free first-pages read.
+export default function BookWhatsInside({ book, onPreview }) {
+  const [spreads, setSpreads] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSpreads(null);
+    base44.functions
+      .invoke("getBookPreview", { bookId: book.id })
+      .then((res) => {
+        if (cancelled) return;
+        setSpreads((res?.data?.spreads || []).slice(0, 3));
+      })
+      .catch(() => {
+        if (!cancelled) setSpreads([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [book.id]);
+
+  const pages = Number(book.pageCount) > 0 ? `${book.pageCount} pages` : "";
+  const ages = ageText(book);
+  const minutes = readingMinutes(book);
+  const values =
+    String(book.lesson_learned || "").trim() ||
+    themeTags(book).map(themeLabel).join(" · ");
+
+  return (
+    <section aria-labelledby="inside-heading" className="rounded-2xl border border-border bg-card p-5 soft-shadow sm:p-6">
+      <h2 id="inside-heading" className="font-display text-2xl font-extrabold text-foreground">
+        What&rsquo;s inside
+      </h2>
+
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Fact
+          icon={FileText}
+          label="Page count"
+          value={pages}
+          missing={<ToConfirm>add this book&rsquo;s page count</ToConfirm>}
+        />
+        <Fact
+          icon={GraduationCap}
+          label="Age range"
+          value={ages}
+          missing={<ToConfirm>add the recommended age range</ToConfirm>}
+        />
+        <Fact
+          icon={Clock}
+          label="Read-aloud time"
+          value={minutes > 0 ? `~${minutes} min` : ""}
+          missing={<ToConfirm>add the read-aloud time</ToConfirm>}
+        />
+        <Fact
+          icon={Sparkles}
+          label="Values taught"
+          value={values}
+          missing={<ToConfirm>add what this story teaches</ToConfirm>}
+        />
+      </div>
+
+      <div className="mt-5">
+        <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+          Three sample pages
+        </p>
+        {spreads === null ? (
+          <div className="mt-2 grid grid-cols-3 gap-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="aspect-[4/3] animate-pulse rounded-xl bg-muted" />
+            ))}
+          </div>
+        ) : spreads.length > 0 ? (
+          <div className="mt-2 grid grid-cols-3 gap-3">
+            {spreads.map((spread) => (
+              <button
+                key={spread.pageNumber}
+                type="button"
+                onClick={onPreview}
+                className="overflow-hidden rounded-xl border border-border bg-muted text-left transition-colors hover:border-primary/40"
+              >
+                <Image
+                  src={spread.illustrationUrl}
+                  alt={`${book.title}, page ${spread.pageNumber}`}
+                  className="aspect-[4/3] w-full object-cover"
+                  fittingType="fill"
+                  loading="lazy"
+                />
+                <span className="block px-2 py-1.5 text-[11px] font-semibold text-muted-foreground">
+                  Page {spread.pageNumber}
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Sample pages are being prepared for this title.
+          </p>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={onPreview}
+        className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-accent px-6 py-3.5 font-semibold text-accent-foreground transition-colors hover:bg-accent/90 sm:w-auto"
+      >
+        <BookOpen className="h-5 w-5" /> Read the first pages free
+      </button>
+    </section>
+  );
+}

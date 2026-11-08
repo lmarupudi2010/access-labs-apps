@@ -1,0 +1,103 @@
+import React from "react";
+import { Link } from "react-router-dom";
+import { Headphones, Printer, BookMarked, Tablet, ExternalLink } from "lucide-react";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import { formatDigitalPrice, formatPaperPrice } from "@/lib/bookPricing";
+import { isColoringBook } from "@/lib/coloringBooks";
+import { readAlongPath } from "@/lib/bookFilters";
+import ToConfirm from "@/components/books/ToConfirm";
+
+const ROW = "flex flex-col gap-2 border-b border-border py-4 last:border-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6";
+const ACTION = "inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold min-h-[44px]";
+
+function Row({ icon: Icon, name, detail, missing, action }) {
+  return (
+    <li className={ROW}>
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 font-bold text-foreground">
+          <Icon className="h-4 w-4 text-primary" /> {name}
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+        {missing}
+      </div>
+      {action && <div className="sm:shrink-0">{action}</div>}
+    </li>
+  );
+}
+
+const amazonButton = (href, label) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" className={`${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`}>
+    {label} <ExternalLink className="h-4 w-4" />
+  </a>
+);
+
+// Where each format of this title is bought, in plain words. Amazon links come
+// from the book's own record — nothing is assumed about an edition that is not
+// recorded, and a format with no link says so instead of guessing.
+export default function BookFormats({ book }) {
+  const currency = useVisitorCurrency();
+  const coloring = isColoringBook(book);
+  const amazon = String(book.amazon_url || "").trim();
+  const kindle = String(book.kindle_url || "").trim();
+  const readAlongOff = coloring || book.readAlongEnabled === false;
+
+  return (
+    <section aria-labelledby="formats-heading">
+      <h2 id="formats-heading" className="font-display text-2xl font-extrabold text-foreground">
+        Choose your format
+      </h2>
+      <p className="mt-1 text-muted-foreground">What you get, and exactly where each one is sold.</p>
+
+      <ul className="mt-4 rounded-2xl border border-border bg-card px-4 py-1 soft-shadow sm:px-6">
+        <Row
+          icon={Headphones}
+          name="Read-along on our site"
+          detail={
+            coloring
+              ? "Not for this title — it is a printable colouring book."
+              : book.readAlongEnabled === false
+                ? "Coming soon for this title."
+                : `${formatDigitalPrice(book, currency)} · the full story in our reader, with narration and word highlighting where the title has timing.`
+          }
+          action={
+            readAlongOff ? null : (
+              <Link to={readAlongPath(book)} className={`${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`}>
+                Read on this site
+              </Link>
+            )
+          }
+        />
+
+        <Row
+          icon={Printer}
+          name="Printable pack (PDF)"
+          detail={
+            coloring
+              ? "This title is a printable pack — download or print the PDF with the buttons at the top of this page."
+              : "No printable pack is published for this title."
+          }
+        />
+
+        <Row
+          icon={BookMarked}
+          name="Paperback"
+          detail={amazon ? `Sold on Amazon — ${formatPaperPrice(book, currency)}.` : "Sold on Amazon, but this title has no Amazon listing yet, so there is nowhere to buy it."}
+          missing={amazon ? null : <ToConfirm>add this book's Amazon paperback link</ToConfirm>}
+          action={amazon ? amazonButton(amazon, "Buy the paperback on Amazon") : null}
+        />
+
+        <Row
+          icon={Tablet}
+          name="Kindle"
+          detail={kindle ? "Sold on Amazon — the Kindle edition." : "No Kindle edition is listed for this title yet."}
+          missing={kindle ? null : <ToConfirm>add this book's Amazon Kindle link</ToConfirm>}
+          action={kindle ? amazonButton(kindle, "Buy the Kindle edition on Amazon") : null}
+        />
+      </ul>
+
+      <p className="mt-3 text-sm text-muted-foreground">
+        Paperbacks are sold through Amazon and are not shipped by us.
+      </p>
+    </section>
+  );
+}

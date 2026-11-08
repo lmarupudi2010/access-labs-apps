@@ -17,26 +17,39 @@ function bookHref(book) {
 export default function HeroBookSlideshow({ books = [] }) {
   const list = useMemo(() => books.filter((book) => hasText(resolveImage(book))), [books]);
   const [paused, setPaused] = useState(false);
-  const { current: book, currentIndex, previous, layers, ready, select, markLoaded } = useHeroBookSlideshow(list, paused);
+  // Rotation stops while the pointer or focus is on the card, so the cover a
+  // visitor clicks is exactly the cover they are looking at.
+  const [browsing, setBrowsing] = useState(false);
+  const { current: book, currentIndex, previous, layers, ready, select, markLoaded } = useHeroBookSlideshow(list, paused || browsing);
   if (!book) return <div className="flex aspect-[5/4] items-center justify-center rounded-3xl border border-border bg-card"><BookOpen className="h-12 w-12 text-muted-foreground/30" /></div>;
 
   const href = bookHref(book);
 
   return (
     <div className="min-w-0" role="region" aria-roledescription="carousel" aria-label="Featured books">
-      <div className="group overflow-hidden rounded-3xl border border-border bg-card soft-shadow-lg">
-        {/* The cover stage. The artwork itself is a link to this title's page,
-            and the arrows are its siblings, so neither swallows the other. */}
-        <div className="relative">
-          <Link
-            to={href}
-            aria-label={`Open ${book.title}`}
-            className="block relative isolate w-full aspect-[3/4] sm:aspect-square lg:aspect-auto lg:h-[calc((100svh-8rem)*0.9)] lg:min-h-[18rem] lg:max-h-[46rem] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-          >
-            {/* Previous artwork stays underneath until the loaded cover fades in. */}
-            {layers.map((i) => <HeroBookSlide key={list[i].id} book={list[i]} active={i === currentIndex} previous={i === previous} onReady={markLoaded} />)}
-            {!ready && <div role="status" className="absolute inset-0 z-20 flex items-center justify-center bg-muted"><span className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" /><span className="sr-only">Loading book cover…</span></div>}
-          </Link>
+      <div
+        className="group overflow-hidden rounded-3xl border border-border bg-card soft-shadow-lg"
+        onMouseEnter={() => setBrowsing(true)}
+        onMouseLeave={() => setBrowsing(false)}
+        onFocusCapture={() => setBrowsing(true)}
+        onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setBrowsing(false); }}
+      >
+        {/* The cover stage. The cover on screen links straight to its own book
+            page, and the arrows are its siblings, so neither swallows the
+            other. */}
+        <div className="relative aspect-[3/4] sm:aspect-square lg:aspect-auto lg:h-[calc((100svh-8rem)*0.9)] lg:min-h-[18rem] lg:max-h-[46rem]">
+          {/* Previous artwork stays underneath until the loaded cover fades in. */}
+          {layers.map((i) => (
+            <HeroBookSlide
+              key={list[i].id}
+              book={list[i]}
+              href={bookHref(list[i])}
+              active={i === currentIndex}
+              previous={i === previous}
+              onReady={markLoaded}
+            />
+          ))}
+          {!ready && <div role="status" className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-muted"><span className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" /><span className="sr-only">Loading book cover…</span></div>}
           {list.length > 1 && (
             <>
               <button

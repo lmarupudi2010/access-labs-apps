@@ -10,6 +10,7 @@ import BookTile from "@/components/books/BookTile";
 import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import ReviewSection from "@/components/reviews/ReviewSection";
+import RateInvite from "@/components/reviews/RateInvite";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import TagChips from "@/components/shared/TagChips";
 import DetailSections from "@/components/shared/DetailSections";
@@ -31,6 +32,7 @@ export default function PrintableDetail() {
   const [printable, setPrintable] = useState(null);
   const [status, setStatus] = useState("loading");
   const [downloading, setDownloading] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
   const [downloadError, setDownloadError] = useState("");
   const [unlockedEmail, setUnlockedEmail] = useState("");
 
@@ -101,6 +103,7 @@ export default function PrintableDetail() {
           properties: { printable_id: printable.id, title: printable.title, category: printable.category || "" },
         });
       } catch {}
+      setDownloaded(true);
       window.open(data.url, "_blank", "noopener");
     } catch {
       setDownloadError("We couldn't prepare that file. Please try again in a moment.");
@@ -217,6 +220,15 @@ export default function PrintableDetail() {
                   <p className="mt-3 text-xs font-semibold text-muted-foreground">
                     Downloaded {downloadCount} {downloadCount === 1 ? "time" : "times"}
                   </p>
+                )}
+
+                {downloaded && (
+                  <div className="mt-4 rounded-xl border border-border bg-muted/40 px-4 py-3">
+                    <p className="text-sm text-foreground/80">
+                      Hope it's useful! Tell other families how it went.
+                    </p>
+                    <RateInvite label="Rate this printable" className="mt-1" />
+                  </div>
                 )}
 
                 {printable.is_weekly_free && (

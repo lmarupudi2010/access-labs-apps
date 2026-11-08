@@ -19,7 +19,7 @@ export default function ParentTestimonials({
     (async () => {
       try {
         const page = await base44.entities.Review.filter(
-          { isApproved: true, targetType: { $in: ["Book", "App"] }, rating: { $gte: 4 } },
+          { status: "approved", targetType: { $in: ["Book", "App"] }, rating: { $gte: 4 } },
           { sort: "-created_date", limit: 24 }
         );
         const rows = page?.items || page || [];

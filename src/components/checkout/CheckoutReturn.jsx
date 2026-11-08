@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { fetchDigitalDownload } from "@/lib/digitalCheckout";
 import { purchaseDestination } from "@/lib/checkout";
 import { bookCheckoutHref, planCheckoutHref, productCheckoutHref } from "@/lib/checkoutLinks";
+import RateInvite from "@/components/reviews/RateInvite";
 
 // The buyer's return leg. Wix Payments sends the buyer back after a completed payment (and
 // back to the "continue browsing" URL when they leave the page), so this reads the pending
@@ -132,6 +133,9 @@ export default function CheckoutReturn({ status, purchaseKey }) {
             >
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Download now
             </button>
+            <div className="mt-3">
+              <RateInvite to={`/Catalog/Digital/${dest.productId}`} label="Rate this product" />
+            </div>
           </>
         )}
         {dest.kind === "book" && (
@@ -142,6 +146,9 @@ export default function CheckoutReturn({ status, purchaseKey }) {
             <Link to={`/read-along/${dest.bookId}`} className={`mt-4 ${LINK} bg-accent text-accent-foreground hover:bg-accent/90`}>
               Open the Read-Along
             </Link>
+            <div className="mt-3">
+              <RateInvite to={`/Catalog/Books/${dest.bookId}`} label="Rate this book" />
+            </div>
           </>
         )}
         {dest.kind === "plan" && (

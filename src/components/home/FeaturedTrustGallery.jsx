@@ -74,7 +74,7 @@ export default function FeaturedTrustGallery() {
       const [reviewPage, printablePage, featuredPage] = await Promise.all([
         safe(
           base44.entities.Review.filter(
-            { isApproved: true, targetType: "Book" },
+            { status: "approved", targetType: "Book" },
             { sort: "-created_date", limit: 200 }
           ),
           null
@@ -212,7 +212,7 @@ export default function FeaturedTrustGallery() {
           </div>
 
           <aside className="lg:sticky lg:top-24">
-            <ParentTestimonials variant="column" limit={2} />
+            <ParentTestimonials variant="column" limit={3} />
           </aside>
         </div>
       </div>

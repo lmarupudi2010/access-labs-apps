@@ -13,7 +13,7 @@ import { reviewSummary } from "@/lib/reviewStats";
 export async function fetchCatalogCounts() {
   const [response, reviews] = await Promise.all([
     base44.functions.invoke("getCatalogCounts").catch(() => null),
-    base44.entities.Review.filter({ isApproved: true }, null, 200).catch(() => []),
+    base44.entities.Review.filter({ status: "approved" }, null, 200).catch(() => []),
   ]);
   const counts = (response && response.data) || {};
   const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);

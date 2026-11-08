@@ -165,7 +165,7 @@ export default function DigitalProductDetail() {
                   <p className="mt-3 text-sm text-muted-foreground">{meta.join(" · ")}</p>
                 )}
                 <div className="mt-6">
-                  <DigitalProductActions product={product} />
+                  <DigitalProductActions product={product} inviteAfterDownload />
                 </div>
                 <p className="mt-5 text-xs text-muted-foreground">{LICENSE_LINE}</p>
                 {hasText(product.description) && (

@@ -17,7 +17,7 @@ export default function ReviewSection({ targetType, targetId, hideWhenEmpty = fa
     setLoading(true);
     try {
       const rows = await base44.entities.Review.filter(
-        { targetType, targetId, isApproved: true },
+        { targetType, targetId, status: "approved" },
         "-created_date",
         200
       );
@@ -38,7 +38,7 @@ export default function ReviewSection({ targetType, targetId, hideWhenEmpty = fa
 
   if (hideWhenEmpty && !loading && visibleReviews.length === 0) {
     return (
-      <section className="mt-14">
+      <section id="reviews" className="mt-14 scroll-mt-24">
         <div className="max-w-xl">
           <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">Share a review</h2>
           <p className="mt-2 text-muted-foreground">

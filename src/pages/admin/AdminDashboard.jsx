@@ -31,7 +31,7 @@ export default function AdminDashboard() {
         base44.entities.Printable.list().catch(() => []),
         base44.entities.BlogPost.list().catch(() => []),
         base44.entities.ContactMessage.filter({ isRead: false }).catch(() => []),
-        base44.entities.Review.filter({ isApproved: false }).catch(() => []),
+        base44.entities.Review.filter({ status: "pending" }).catch(() => []),
         base44.entities.NewsletterSubscriber.list().catch(() => []),
       ]);
       setCounts({

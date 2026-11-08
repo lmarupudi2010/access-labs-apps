@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
-import { Check, Trash2, RotateCcw, Loader2, Star, BookOpen, Smartphone, FileText, Pencil, ShieldCheck, BadgeCheck, Flag, X } from "lucide-react";
+import { Check, Trash2, RotateCcw, Loader2, Star, BookOpen, Smartphone, FileText, Pencil, ShieldCheck, BadgeCheck, Flag, X, EyeOff } from "lucide-react";
 import { format } from "date-fns";
 import { hasText } from "@/lib/homeUtils";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -64,9 +64,12 @@ export default function AdminReviews() {
     fetchAll();
   }, []);
 
-  const pending = reviews.filter((r) => !r.isApproved);
-  const approved = reviews.filter((r) => r.isApproved);
-  const list = tab === "pending" ? pending : approved;
+  // status is the source of truth; isApproved is the legacy mirror written alongside it.
+  const statusOf = (r) => r.status || (r.isApproved ? "approved" : "pending");
+  const pending = reviews.filter((r) => statusOf(r) === "pending");
+  const approved = reviews.filter((r) => statusOf(r) === "approved");
+  const hidden = reviews.filter((r) => statusOf(r) === "hidden");
+  const list = tab === "pending" ? pending : tab === "approved" ? approved : hidden;
   const reviewById = {};
   const reportCount = {};
   reviews.forEach((r) => {
@@ -106,35 +109,25 @@ export default function AdminReviews() {
     }
   };
 
-  const approve = async (r) => {
+  const setStatus = async (r, status, message) => {
     try {
-      await base44.entities.Review.update(r.id, { isApproved: true });
-      toast({ title: "Review approved" });
-      setReviews((p) => p.map((x) => (x.id === r.id ? { ...x, isApproved: true } : x)));
+      await base44.entities.Review.update(r.id, {
+        status,
+        isApproved: status === "approved",
+      });
+      toast({ title: message });
+      setReviews((p) =>
+        p.map((x) => (x.id === r.id ? { ...x, status, isApproved: status === "approved" } : x))
+      );
     } catch (e) {
-      toast({ title: "Failed to approve", description: e.message, variant: "destructive" });
+      toast({ title: "Failed to update", description: e.message, variant: "destructive" });
     }
   };
 
-  const reject = async (r) => {
-    try {
-      await base44.entities.Review.delete(r.id);
-      toast({ title: "Review rejected" });
-      setReviews((p) => p.filter((x) => x.id !== r.id));
-    } catch (e) {
-      toast({ title: "Failed to reject", description: e.message, variant: "destructive" });
-    }
-  };
-
-  const unapprove = async (r) => {
-    try {
-      await base44.entities.Review.update(r.id, { isApproved: false });
-      toast({ title: "Moved back to pending" });
-      setReviews((p) => p.map((x) => (x.id === r.id ? { ...x, isApproved: false } : x)));
-    } catch (e) {
-      toast({ title: "Failed", description: e.message, variant: "destructive" });
-    }
-  };
+  const approve = (r) => setStatus(r, "approved", "Review approved");
+  const hide = (r) => setStatus(r, "hidden", "Review hidden");
+  const unapprove = (r) => setStatus(r, "pending", "Moved back to pending");
+  const restore = (r) => setStatus(r, "pending", "Moved back to pending");
 
   const openEdit = (r) => {
     setEditing(r);
@@ -185,14 +178,20 @@ export default function AdminReviews() {
   return (
     <div className="p-8">
       <h1 className="text-2xl font-extrabold text-foreground mb-1">Reviews</h1>
-      <p className="text-muted-foreground mb-6">Approve or reject reviews before they appear on product pages.</p>
+      <p className="text-muted-foreground mb-6">
+        Approve a review to show it on its book or product page, or hide it to take it off the site
+        without deleting it.
+      </p>
 
-      <div className="flex gap-2 mb-5">
+      <div className="flex flex-wrap gap-2 mb-5">
         <button onClick={() => setTab("pending")} className={tabBtn(tab === "pending")}>
           Pending ({pending.length})
         </button>
         <button onClick={() => setTab("approved")} className={tabBtn(tab === "approved")}>
           Approved ({approved.length})
+        </button>
+        <button onClick={() => setTab("hidden")} className={tabBtn(tab === "hidden")}>
+          Hidden ({hidden.length})
         </button>
         <button onClick={() => setTab("reports")} className={tabBtn(tab === "reports")}>
           Reported ({reports.length})
@@ -267,7 +266,11 @@ export default function AdminReviews() {
           )
         ) : list.length === 0 ? (
           <div className="p-10 text-center text-muted-foreground">
-            {tab === "pending" ? "No reviews awaiting approval." : "No approved reviews yet."}
+            {tab === "pending"
+              ? "No reviews awaiting approval."
+              : tab === "approved"
+                ? "No approved reviews yet."
+                : "No hidden reviews."}
           </div>
         ) : (
           <div className="divide-y divide-border">
@@ -305,8 +308,12 @@ export default function AdminReviews() {
                             <Flag className="w-3.5 h-3.5" /> Reported ({reportCount[r.id]})
                           </button>
                         )}
-                        {r.is_verified ? (
+                        {r.verified_purchase ? (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                            <BadgeCheck className="w-3.5 h-3.5" /> Verified purchase
+                          </span>
+                        ) : r.is_verified ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
                             <BadgeCheck className="w-3.5 h-3.5" /> Verified reader
                           </span>
                         ) : !r.user_id ? (
@@ -326,7 +333,7 @@ export default function AdminReviews() {
                       )}
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      {tab === "pending" ? (
+                      {tab === "pending" && (
                         <>
                           <button
                             onClick={() => openEdit(r)}
@@ -340,38 +347,49 @@ export default function AdminReviews() {
                             onClick={() => approve(r)}
                             className="p-2 rounded-lg hover:bg-muted text-primary"
                             aria-label="Approve"
-                            title="Approve"
+                            title="Approve and show on the site"
                           >
                             <Check className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => reject(r)}
+                            onClick={() => hide(r)}
                             className="p-2 rounded-lg hover:bg-muted text-foreground/70 hover:text-destructive"
-                            aria-label="Reject"
-                            title="Reject"
+                            aria-label="Hide"
+                            title="Hide — keeps the review, removes it from the site"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <EyeOff className="w-4 h-4" />
                           </button>
                         </>
-                      ) : (
+                      )}
+                      {tab === "approved" && (
                         <>
                           <button
                             onClick={() => unapprove(r)}
                             className="p-2 rounded-lg hover:bg-muted text-foreground/70"
                             aria-label="Move to pending"
-                            title="Move to pending"
+                            title="Move back to pending"
                           >
                             <RotateCcw className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => reject(r)}
+                            onClick={() => hide(r)}
                             className="p-2 rounded-lg hover:bg-muted text-foreground/70 hover:text-destructive"
-                            aria-label="Delete"
-                            title="Delete"
+                            aria-label="Hide"
+                            title="Hide — keeps the review, removes it from the site"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <EyeOff className="w-4 h-4" />
                           </button>
                         </>
+                      )}
+                      {tab === "hidden" && (
+                        <button
+                          onClick={() => restore(r)}
+                          className="p-2 rounded-lg hover:bg-muted text-primary"
+                          aria-label="Restore"
+                          title="Move back to pending"
+                        >
+                          <RotateCcw className="w-4 h-4" />
+                        </button>
                       )}
                     </div>
                   </div>

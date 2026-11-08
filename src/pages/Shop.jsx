@@ -98,7 +98,7 @@ export default function Shop() {
     (async () => {
       const [agg, counts] = await Promise.all([
         base44.entities.Review
-          .aggregate({ query: { targetType: "DigitalProduct", isApproved: true }, groupBy: "targetId", avg: "rating" })
+          .aggregate({ query: { targetType: "DigitalProduct", status: "approved" }, groupBy: "targetId", avg: "rating" })
           .catch(() => null),
         fetchCatalogCounts(),
       ]);

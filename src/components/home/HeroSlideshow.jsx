@@ -48,7 +48,7 @@ export default function HeroSlideshow() {
       try {
         const [books, reviews] = await Promise.all([
           base44.entities.Book.filter({ isPublished: true }, "sortOrder", 100),
-          base44.entities.Review.filter({ isApproved: true }, "-created_date", 300),
+          base44.entities.Review.filter({ status: "approved" }, "-created_date", 300),
         ]);
         if (cancelled) return;
         setItems({ books, apps: [] });

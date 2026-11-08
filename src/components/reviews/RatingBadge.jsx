@@ -10,7 +10,7 @@ export default function RatingBadge({ targetType, targetId }) {
     let cancelled = false;
     (async () => {
       try {
-        const rows = await base44.entities.Review.filter({ targetType, targetId, isApproved: true });
+        const rows = await base44.entities.Review.filter({ targetType, targetId, status: "approved" });
         if (cancelled) return;
         // Reviews with no linked account are hidden and left out of the average/count.
         const summary = reviewSummary(rows);

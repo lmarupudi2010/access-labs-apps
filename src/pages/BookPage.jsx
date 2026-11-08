@@ -20,7 +20,7 @@ import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
 import { resolveImage } from "@/lib/recordImage";
-import ReviewSection from "@/components/reviews/ReviewSection";
+import BookReviews from "@/components/books/BookReviews";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks, themeTags } from "@/lib/bookFilters";
@@ -247,7 +247,7 @@ export default function BookPage() {
               viewAllTo={tags.length ? `/books?theme=${tags[0]}` : "/books"}
             />
 
-            <ReviewSection targetType="Book" targetId={book.id} hideWhenEmpty />
+            <BookReviews book={book} />
 
             <div className="mt-12">
               <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">

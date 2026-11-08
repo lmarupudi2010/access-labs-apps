@@ -15,7 +15,7 @@ export default function ReadAlongClub() {
     applySeo({
       title: "Membership plans",
       description:
-        "Free, Reader, Family Plus and Classroom: one membership unlocks the read-along edition of every book in the library.",
+        "Access Labs Family membership: one small monthly price unlocks the read-along edition of every book in the library, with a free plan to start.",
       path: "/club",
       // The questions shown in ClubFaq below, published as FAQPage schema.
       jsonLd: faqJsonLd(CLUB_FAQ),

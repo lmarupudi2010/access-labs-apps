@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { applySeo } from "@/lib/seo";
-import { Sparkles, ArrowRight } from "lucide-react";
+import { Sparkles, ArrowRight, Check } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -16,6 +16,7 @@ import { groupShop } from "@/lib/shopGroups";
 import { hasText } from "@/lib/homeUtils";
 import { fetchCatalogCounts } from "@/lib/catalogCounts";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
+import usePlans from "@/hooks/usePlans";
 
 // Public Shop page: the whole published DigitalProduct catalogue (free printables
 // and paid downloads), in sortOrder. Paid cards sell through Base44 Payments — the
@@ -33,6 +34,9 @@ export default function Shop() {
   const { setting, loading } = useSiteSetting();
   // A buyer returning from Base44 Payments lands here with ?paid=1 — show the receipt toast.
   useCheckoutReturn();
+  // The one membership the shop points at — the paid Family plan, read live so
+  // its name, price and inclusions never drift from the club page.
+  const { primary: membership } = usePlans();
   const [products, setProducts] = useState([]);
   const [apps, setApps] = useState([]);
   const [books, setBooks] = useState([]);
@@ -203,21 +207,39 @@ export default function Shop() {
       )}
 
       <section className="container-pad mx-auto max-w-pad pb-16">
-        <div className="rounded-3xl bg-card border border-border p-6 md:p-10 soft-shadow flex flex-wrap items-center justify-between gap-5">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground">
-              Read-along membership
-            </h2>
-            <p className="mt-2 text-muted-foreground">
-              One membership unlocks the read-along edition of every book, ad-free, plus a new printable every month.
-            </p>
+        <div className="rounded-3xl bg-card border border-border p-6 md:p-10 soft-shadow">
+          <div className="flex flex-wrap items-center justify-between gap-5">
+            <div className="max-w-2xl">
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-accent/15 text-accent text-xs font-bold uppercase tracking-wide">
+                Membership
+              </span>
+              <h2 className="mt-3 font-display text-2xl md:text-3xl font-extrabold text-foreground">
+                {(membership && membership.name) || "Access Labs Family"} membership
+              </h2>
+              <p className="mt-2 text-muted-foreground">
+                One membership unlocks the read-along edition of every book, ad-free, plus a new printable every month.
+              </p>
+              {membership && membership.monthlyShort && (
+                <p className="mt-2 font-semibold text-foreground">{membership.monthlyShort}</p>
+              )}
+            </div>
+            <Link
+              to="/club"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+            >
+              See what's included <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
-          <Link
-            to="/club"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-          >
-            See the plans <ArrowRight className="w-4 h-4" />
-          </Link>
+
+          {membership && membership.features.length > 0 && (
+            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              {membership.features.slice(0, 4).map((feature) => (
+                <li key={feature} className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-primary shrink-0" /> {feature}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </section>
 

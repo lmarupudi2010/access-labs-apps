@@ -6,11 +6,18 @@ const TERMS = [
   { key: "yearly", label: "Yearly" },
 ];
 
-// Every tier the Plans entity holds, in sort_order, behind one monthly / yearly
+// Tiers that are no longer sold. Their records stay in the Plans entity so past
+// members are unaffected, but they are never offered here again.
+const LEGACY_TIERS = ["reader", "family plus", "all access"];
+
+const isLegacy = (plan) => LEGACY_TIERS.includes(String(plan.name || "").trim().toLowerCase());
+
+// The tiers the Plans entity holds, in sort_order, behind one monthly / yearly
 // switch. Nothing here is typed in by hand: the cards read the plan records.
 export default function ClubPlans({ plans = [] }) {
   const [term, setTerm] = useState("monthly");
-  if (!plans.length) return null;
+  const current = plans.filter((plan) => !isLegacy(plan));
+  if (!current.length) return null;
 
   return (
     <section className="max-w-6xl">
@@ -37,7 +44,7 @@ export default function ClubPlans({ plans = [] }) {
       </div>
 
       <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {plans.map((plan) => (
+        {current.map((plan) => (
           <PlanCard key={plan.id} plan={plan} term={term} />
         ))}
       </div>

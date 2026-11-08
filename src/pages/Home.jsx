@@ -52,7 +52,7 @@ export default function Home() {
         <TrustBar setting={setting} />
         <PrivacyNote />
         <ContentTotals bookCount={publishedBookCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} pageCount={pageCount} />
-        <PillarsBundle bookCount={publishedBookCount} printableCount={printableCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} />
+        <PillarsBundle />
         <SpotlightGallery apps={apps} books={books} />
         <FeaturedBooksCarousel />
         <SeriesStrip />

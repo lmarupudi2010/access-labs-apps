@@ -20,6 +20,15 @@ function renderHeadline(headline, highlight) {
   ));
 }
 
+// A template token only ever renders as the real number it stands for. If any
+// token is left unfilled, the whole sentence is dropped rather than printed.
+function fillTokens(text, stories) {
+  if (!hasText(text)) return null;
+  const filled = String(text).replace(/\{\s*stories\s*\}/gi, Number(stories || 0).toLocaleString());
+  if (/\{[^}]*\}/.test(filled)) return null;
+  return filled;
+}
+
 // The top of the home page: one promise, one number read live from the
 // catalogue, two buttons, and one true trust line. The image is a real book
 // from the library — a free title when one exists, so "Start reading free"
@@ -32,10 +41,14 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
   const heroBook = freeBook || (books || [])[0] || null;
   const startTo = freeBook && hasText(freeBook.slug) ? `/books/${freeBook.slug}` : "/books";
 
+  // The admin's own subtext, with the live book count filled in for {stories}.
+  // A token with no real number behind it is never printed: the sentence is
+  // dropped and the counted line below is shown instead.
   const subText =
-    publishedBookCount > 0
+    fillTokens(s.heroSubtext, publishedBookCount) ||
+    (publishedBookCount > 0
       ? `${publishedBookCount} original illustrated stories your child can read along with, plus printable activities and family safety guides.`
-      : "Original illustrated stories your child can read along with, plus printable activities and family safety guides.";
+      : "Original illustrated stories your child can read along with, plus printable activities and family safety guides.");
 
   return (
     <section id="top" className="container-pad mx-auto max-w-pad pt-12 md:pt-20 pb-16 md:pb-24">

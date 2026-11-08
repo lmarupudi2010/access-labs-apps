@@ -92,7 +92,9 @@ export default function FilterSidebar({
                   onChange={() => onToggleValue(f.key, opt)}
                   className="w-4 h-4 rounded accent-[hsl(var(--primary))]"
                 />
-                <span className="text-sm text-foreground/80">{categoryLabel(opt)}</span>
+                <span className="text-sm text-foreground/80">
+                  {f.labelFor ? f.labelFor(opt) : categoryLabel(opt)}
+                </span>
               </label>
             ))}
           </div>

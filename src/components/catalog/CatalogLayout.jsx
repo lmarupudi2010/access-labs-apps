@@ -10,6 +10,10 @@ import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 const PAGE_SIZE = 12;
 
 function valueOptions(f, records) {
+  // A filter that knows its own real values (canonical themes, grouped age bands)
+  // supplies them, so free-text junk in a record is never offered as a facet.
+  if (Array.isArray(f.options)) return f.options.slice();
+  if (typeof f.optionsFrom === "function") return f.optionsFrom(records) || [];
   const tokens = [];
   for (const r of records) {
     const raw = f.accessor(r);
@@ -98,10 +102,14 @@ export default function CatalogLayout({
 
   const filtersWithOptions = useMemo(
     () =>
-      valueFilters.map((f) => ({
-        ...f,
-        options: valueOptions(f, records),
-      })),
+      valueFilters.map((f) => {
+        const options = valueOptions(f, records);
+        return {
+          ...f,
+          // An option that matches nothing in the catalogue is not offered.
+          options: f.match ? options.filter((v) => records.some((r) => f.match(r, v))) : options,
+        };
+      }),
     [valueFilters, records]
   );
 
@@ -128,7 +136,9 @@ export default function CatalogLayout({
       }
       for (const f of valueFilters) {
         const sel = selectedValues[f.key] || [];
-        if (sel.length > 0 && !valueMatches(f, item, sel)) return false;
+        if (sel.length === 0) continue;
+        const matched = f.match ? sel.some((v) => f.match(item, v)) : valueMatches(f, item, sel);
+        if (!matched) return false;
       }
       return true;
     });

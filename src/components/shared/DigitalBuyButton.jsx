@@ -85,12 +85,11 @@ export default function DigitalBuyButton({ product, className = "" }) {
 
   const base = "inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold transition-colors";
 
+  // While ownership is still unknown the card shows the record's own price (or
+  // nothing). A "Checking…" placeholder is never left on screen as the final state.
   if (state === "checking") {
-    return (
-      <span className={`${base} bg-muted text-muted-foreground ${className}`}>
-        <Loader2 className="w-4 h-4 animate-spin" /> Checking…
-      </span>
-    );
+    if (!price) return null;
+    return <span className={`${base} bg-muted text-muted-foreground ${className}`}>{price}</span>;
   }
 
   if (state === "owned") {

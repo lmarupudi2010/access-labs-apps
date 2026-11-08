@@ -6,14 +6,15 @@ import { BookOpen, Palette, ShieldCheck, Apple, ArrowRight } from "lucide-react"
 // read-along stories, safety tools, printables, and weekly meal plans
 // together under one roof. No competitor spans all four pillars. This band
 // merchandises that bundle high on the homepage.
-export default function PillarsBundle({ bookCount = 0, printableCount = 0, safetyCount = 0, menuCount = 0 }) {
+// No figure is typed into a pillar card: every count on the page comes from the
+// one stats band above it, so two numbers for the same thing can never disagree.
+export default function PillarsBundle() {
   // Fixed order: Stories, Printables, Safety, Nutrition.
   const pillars = [
     {
       Icon: BookOpen,
       title: "Stories",
       blurb: "Original read-along books with word-level narration and parent prompts.",
-      stat: bookCount > 0 ? `${bookCount} read-along stories` : "Read-along stories",
       to: "/books",
       cta: "Start reading",
       tint: "bg-primary/10 text-primary",
@@ -22,7 +23,6 @@ export default function PillarsBundle({ bookCount = 0, printableCount = 0, safet
       Icon: Palette,
       title: "Printables",
       blurb: "Free printables and fillable sheets that pair with the stories your child loves.",
-      stat: printableCount > 0 ? `${printableCount} printables` : "Free printables",
       to: "/Catalog/Printables",
       cta: "Get printables",
       tint: "bg-accent/15 text-accent-foreground",
@@ -31,7 +31,6 @@ export default function PillarsBundle({ bookCount = 0, printableCount = 0, safet
       Icon: ShieldCheck,
       title: "Safety",
       blurb: "Country-aware safety sheets, from body safety to seasonal hazards.",
-      stat: safetyCount > 0 ? `${safetyCount} safety sheets` : "Safety sheets",
       to: "/safety-printables",
       cta: "Open the safety corner",
       tint: "bg-coral/10 text-coral",
@@ -40,7 +39,6 @@ export default function PillarsBundle({ bookCount = 0, printableCount = 0, safet
       Icon: Apple,
       title: "Nutrition",
       blurb: "Age-banded weekly menus with grocery lists and simple recipes.",
-      stat: menuCount > 0 ? `${menuCount} age-banded menus` : "Weekly menus",
       to: "/nutrition",
       cta: "See the menus",
       tint: "bg-primary/10 text-primary",
@@ -64,7 +62,7 @@ export default function PillarsBundle({ bookCount = 0, printableCount = 0, safet
       </div>
 
       <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {pillars.map(({ Icon, title, blurb, stat, to, cta, tint }) => (
+        {pillars.map(({ Icon, title, blurb, to, cta, tint }) => (
           <Link
             key={title}
             to={to}
@@ -73,8 +71,7 @@ export default function PillarsBundle({ bookCount = 0, printableCount = 0, safet
             <span className={`w-11 h-11 rounded-xl ${tint} flex items-center justify-center shrink-0`}>
               <Icon className="w-5 h-5" strokeWidth={2} />
             </span>
-            <div className="mt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">{stat}</div>
-            <h3 className="mt-1 font-display text-xl font-extrabold text-foreground">{title}</h3>
+            <h3 className="mt-4 font-display text-xl font-extrabold text-foreground">{title}</h3>
             <p className="mt-2 text-sm text-muted-foreground leading-relaxed flex-1">{blurb}</p>
             <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary group-hover:text-accent transition-colors">
               {cta} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />

@@ -13,7 +13,12 @@ const GROUPS = [
       { name: "heroEyebrow", label: "Hero Eyebrow", type: "text" },
       { name: "heroHeadline", label: "Hero Headline", type: "text" },
       { name: "heroHighlight", label: "Hero Highlight", type: "text", helper: "Part of the headline to highlight in amber" },
-      { name: "heroSubtext", label: "Hero Subtext", type: "textarea" },
+      {
+        name: "heroSubtext",
+        label: "Hero Subtext",
+        type: "textarea",
+        helper: "Leave blank to show the counted sentence. {stories} is replaced with the live book count; any other token is never printed.",
+      },
     ],
   },
   {
@@ -111,6 +116,25 @@ export default function AdminSite() {
     <div className="p-8 max-w-3xl">
       <h1 className="text-2xl font-extrabold text-foreground mb-1">Site Settings</h1>
       <p className="text-muted-foreground mb-8">Changes here update the live site instantly.</p>
+      <div className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
+        <p className="font-bold">TO CONFIRM: dietitian credit name and credentials</p>
+        <p className="mt-1 text-muted-foreground">
+          No person is named anywhere on the site, so no public page claims a dietitian wrote the
+          menus or the nutrition guidance. The home page describes the menus plainly instead
+          (&ldquo;Age-banded weekly menus with grocery lists and simple recipes&rdquo;). Supply the real
+          name and credentials and the wording can credit them; the printables filed under the
+          &ldquo;Dietitian Advice&rdquo; category carry the same open item.
+        </p>
+      </div>
+      <div className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
+        <p className="font-bold">TO CONFIRM: social profile URLs</p>
+        <p className="mt-1 text-muted-foreground">
+          No Facebook, Instagram, LinkedIn or YouTube address is stored, so the footer shows no social
+          links and the Contact page shows no icons. Paste a real profile URL into Contact &amp; Social
+          below to show it; until then the space stays empty rather than showing an icon that goes
+          nowhere.
+        </p>
+      </div>
       <div className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
         <p className="font-bold">TO CONFIRM: organisation postal address</p>
         <p className="mt-1 text-muted-foreground">

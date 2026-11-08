@@ -26,7 +26,7 @@ const sections = [
       "Purchase records: which item you bought, the amount and currency, the licence key that unlocks it, and its status (active, refunded or cancelled). Your card or bank details are entered on the payment provider's own page and never reach us.",
       "Anything you write to us, if you use the contact form or ask a question about a school licence: your name, your email address and your message.",
       "Content you save yourself while signed in: filled-in printable sheets, reading progress, reader preferences, narration recordings you make, and any storybook you upload. Only your account and our administrators can see these.",
-      "What we do not collect on this site: there is no field anywhere here for a child's name, age, birthday, photograph, school or location, and this website never asks for your location.",
+      "What we do not collect on this site: no child email address, full name, photograph, date of birth, school or location, and this website never asks for your location. The only place a child is described at all is a child reading profile a parent creates, and it holds the three things listed in section 4 and nothing else: a nickname the parent types, an avatar chosen from a fixed set of illustrations, and an age band.",
     ],
   },
   {
@@ -96,6 +96,7 @@ const sections = [
 ];
 
 const TO_CONFIRM = [
+  "TO CONFIRM: legal review of child data wording — sections 2 and 4 describe a child profile as a nickname, an avatar and an age band chosen by a parent, with no child email, full name, photo, birthday, school or location. A lawyer must review that wording before it is relied on.",
   "Business city and postal address for section 1. Only the email is confirmed from the site's settings; nothing is shown to visitors until the city is supplied.",
   "Section 5 (SafeCircle): the description of location handling, who sees it, the 30-day history and the deletion route are written from the app's published description. They must be checked against the shipped SafeCircle app — this site cannot verify them.",
   "Section 6 retention periods: the 7-year purchase retention, 14-month analytics retention and 30-day SafeCircle history are policy commitments. Confirm they match what the platform and the app actually do.",

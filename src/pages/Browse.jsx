@@ -5,25 +5,18 @@ import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
-import { hasText } from "@/lib/homeUtils";
-import { categoryLabel } from "@/lib/categoryLabels";
+import { AGE_BANDS, THEME_ORDER, ageRangeOf, themeLabel, themeTags } from "@/lib/bookFilters";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import BookFinder from "@/components/books/BookFinder";
 import { applySeo } from "@/lib/seo";
 
-function splitThemes(v) {
-  return String(v || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(hasText);
-}
+const THEME_LIMIT = 12;
 
-const ageSort = (a, b) => {
-  const na = parseInt(a, 10);
-  const nb = parseInt(b, 10);
-  if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
-  return String(a).localeCompare(String(b));
-};
+function inBand(item, band) {
+  const range = ageRangeOf(item);
+  if (!range) return false;
+  return range[0] <= band.max && range[1] >= band.min;
+}
 
 function Card({ to, title, count, countLabel, icon: Icon, accent }) {
   return (
@@ -57,7 +50,6 @@ export default function Browse() {
   const { setting, loading } = useSiteSetting();
   const { pending: checkoutPending } = useCheckoutReturn();
   const [books, setBooks] = useState([]);
-  const [printables, setPrintables] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
 
   // Browse is a public landing page — give it its own title and description.
@@ -74,13 +66,9 @@ export default function Browse() {
     let cancelled = false;
     (async () => {
       try {
-        const [b, p] = await Promise.all([
-          base44.entities.Book.filter({ isPublished: true }, "sortOrder", 200),
-          base44.entities.Printable.filter({ isPublished: true }, "sortOrder", 200),
-        ]);
+        const b = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 200);
         if (cancelled) return;
         setBooks(b);
-        setPrintables(p);
       } catch {
         /* keep empty */
       } finally {
@@ -94,22 +82,22 @@ export default function Browse() {
 
   if (loading || loadingData) return <PageLoader />;
 
+  // Themes are the real subjects a book carries, never the raw free-text field,
+  // which also holds series and volume labels. Most-used first, capped short.
   const themeMap = {};
   for (const b of books) {
-    for (const t of splitThemes(b.themes)) {
-      themeMap[t] = (themeMap[t] || 0) + 1;
-    }
+    for (const t of themeTags(b)) themeMap[t] = (themeMap[t] || 0) + 1;
   }
-  const themes = Object.keys(themeMap).sort((a, b) => a.localeCompare(b));
+  const themes = THEME_ORDER.filter((t) => themeMap[t] > 0)
+    .sort((a, b) => themeMap[b] - themeMap[a])
+    .slice(0, THEME_LIMIT);
 
-  const ageMap = {};
-  for (const b of books) {
-    if (hasText(b.ageRange)) ageMap[b.ageRange] = (ageMap[b.ageRange] || 0) + 1;
-  }
-  for (const p of printables) {
-    if (hasText(p.ageRange)) ageMap[p.ageRange] = (ageMap[p.ageRange] || 0) + 1;
-  }
-  const ages = Object.keys(ageMap).sort(ageSort);
+  // The overlapping age labels in the records group into the catalogue's four
+  // bands; each count is the books that band's card opens.
+  const ages = AGE_BANDS.map((band) => ({
+    ...band,
+    count: books.filter((b) => inBand(b, band)).length,
+  })).filter((band) => band.count > 0);
 
   return (
     <PageShell setting={setting}>
@@ -152,7 +140,7 @@ export default function Browse() {
                 <Card
                   key={t}
                   to={`/Catalog/Books?theme=${encodeURIComponent(t)}`}
-                  title={categoryLabel(t)}
+                  title={themeLabel(t)}
                   count={themeMap[t]}
                   countLabel={themeMap[t] === 1 ? "book" : "books"}
                   icon={BookOpen}
@@ -175,13 +163,13 @@ export default function Browse() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {ages.map((a) => (
+              {ages.map((band) => (
                 <Card
-                  key={a}
-                  to={`/Catalog/Books?ageRange=${encodeURIComponent(a)}`}
-                  title={a}
-                  count={ageMap[a]}
-                  countLabel={ageMap[a] === 1 ? "title" : "titles"}
+                  key={band.id}
+                  to={`/Catalog/Books?ageRange=${encodeURIComponent(band.id)}`}
+                  title={band.label}
+                  count={band.count}
+                  countLabel={band.count === 1 ? "title" : "titles"}
                   icon={Calendar}
                 />
               ))}

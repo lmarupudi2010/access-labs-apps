@@ -89,8 +89,8 @@ export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
         <Mail className="w-4 h-4 text-coral" /> Get this week's printable by email
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        We only collect your email address so we can send the free printable. No ads, and we never
-        ask for anything about your child.
+        We only collect your email address so we can send the free printable. No ads, and this form
+        asks for nothing about your child.
       </p>
       <div className="mt-4 flex flex-col sm:flex-row gap-3">
         <input

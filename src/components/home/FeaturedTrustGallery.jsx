@@ -71,7 +71,7 @@ export default function FeaturedTrustGallery() {
     let cancelled = false;
     (async () => {
       const safe = (p, fallback) => p.catch(() => fallback);
-      const [reviewPage, printablePage, featuredPage] = await Promise.all([
+      const [reviewPage, printablePage, sheetPage, featuredPage] = await Promise.all([
         safe(
           base44.entities.Review.filter(
             { status: "approved", targetType: "Book" },
@@ -80,6 +80,7 @@ export default function FeaturedTrustGallery() {
           null
         ),
         safe(base44.entities.Printable.filter({ isPublished: true }, "-download_count", 8), null),
+        safe(base44.entities.SafetyPrintable.filter({ status: "published" }, "-download_count", 6), null),
         safe(base44.entities.Book.filter({ isPublished: true, featured: true }, "sortOrder", 6), null),
       ]);
       if (cancelled) return;
@@ -134,16 +135,21 @@ export default function FeaturedTrustGallery() {
         .sort((a, b) => (b.download_count || 0) - (a.download_count || 0))
         .slice(0, LIMIT);
 
-      if (!cancelled) setData({ books, printables, loading: false });
+      // The family safety sheets are ranked by the same real download counter, so
+      // the whole printables half of the gallery is ordered by what families
+      // actually print rather than by a hand-picked list.
+      const sheets = rows(sheetPage).slice(0, LIMIT);
+
+      if (!cancelled) setData({ books, printables, sheets, loading: false });
     })();
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const { books, printables, loading } = data;
+  const { books = [], printables = [], sheets = [], loading } = data;
   if (loading) return null;
-  if (!books.length && !printables.length) return null;
+  if (!books.length && !printables.length && !sheets.length) return null;
 
   return (
     <section id="reviews" className="bg-secondary/40 border-y border-border scroll-mt-24">
@@ -210,6 +216,40 @@ export default function FeaturedTrustGallery() {
                       }
                       title={printable.title}
                       meta={[printable.category, printable.ageRange && `Ages ${printable.ageRange}`]
+                        .filter(hasText)
+                        .join(" · ")}
+                      icon={<FileText className="w-10 h-10" strokeWidth={1.5} />}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {sheets.length > 0 && (
+              <div>
+                <GroupHeading
+                  title="Safety sheets families print"
+                  to="/safety-printables"
+                  linkLabel="All safety sheets"
+                />
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 md:gap-6">
+                  {sheets.map((sheet) => (
+                    <Tile
+                      key={sheet.id}
+                      to={`/safety-printables/${sheet.slug}`}
+                      image={sheet.preview_image}
+                      label={
+                        sheet.download_count > 0 ? (
+                          <>
+                            <Download className="w-3 h-3" />
+                            {sheet.download_count}
+                          </>
+                        ) : (
+                          sheet.category || null
+                        )
+                      }
+                      title={sheet.title}
+                      meta={[sheet.category, sheet.age_band && `Ages ${sheet.age_band}`]
                         .filter(hasText)
                         .join(" · ")}
                       icon={<FileText className="w-10 h-10" strokeWidth={1.5} />}

@@ -53,6 +53,7 @@ export default function Home() {
         <PrivacyNote />
         <ContentTotals bookCount={publishedBookCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} pageCount={pageCount} />
         <PillarsBundle />
+        <FeaturedTrustGallery />
         <SpotlightGallery apps={apps} books={books} />
         <FeaturedBooksCarousel />
         <SeriesStrip />
@@ -67,7 +68,6 @@ export default function Home() {
         <RecommendedForYou />
         <BlogSection setting={setting} posts={posts} />
         <AuthorSection setting={setting} />
-        <FeaturedTrustGallery />
         <ContactSection setting={setting} />
       </main>
       <SiteFooter setting={setting} />

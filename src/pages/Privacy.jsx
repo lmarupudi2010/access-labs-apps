@@ -43,11 +43,16 @@ const sections = [
   {
     heading: "4. Children's privacy",
     paragraphs: [
-      "This site is for parents, guardians, teachers and other adults. Children do not create accounts, and everything here is designed to be used by an adult with a child.",
-      "We do not knowingly collect personal information from a child under 13. There is no field on this site that asks a child for their name, age, birthday, photograph, school or location.",
+      "This site is for parents, guardians, teachers and other adults. Children do not create accounts and do not sign in. A parent can create up to four child reading profiles inside their own account, and every page is designed to be used by that adult with the child.",
+      "A child profile holds three things and nothing else: a nickname the parent types (up to 24 characters), a picture chosen from a fixed set of illustrations already printed in our books, and an age band chosen from the bands our book catalogue already uses. A profile has no email address, no full name, no photograph, no date of birth, no gender, no school and no location, and there is no field in the app that can store any of them.",
+      "What reading activity is recorded against a profile: which books it has opened and the page it reached, which stories it has finished, the reading sessions a parent scheduled for it, the books a parent saved as its favourites, and the badges it has earned. All of it stays inside the parent's own account; only that parent and our administrators can see it.",
+      "Badges stay private to the profile that earned them. They are never shown on a public page, never shared, and no page here can share one to another site.",
+      "A parent can delete a child profile and its history in one step: a single action, with a confirmation that lists what will go, deletes the profile together with its reading progress, sessions, finished books, favourites and badges. Nothing else in the account is touched.",
+      "Leaving a child's profile in the reader asks for the parent's PIN only if the parent has already set one. If no PIN is set, switching back to the parent view takes one click, and the reader says so.",
+      "We do not knowingly collect personal information from a child under 13. Beyond a nickname and an age band chosen by a parent, there is no field on this site that asks a child for their name, birthday, photograph, school or location.",
       "Two things a parent may choose to save, and both stay in the parent's own account: a recording of a child reading aloud, and a storybook PDF the parent uploads. Only that account and our administrators can see them.",
       "If we learn that a child under 13 has given us personal information, we delete it. Write to contact@accesslabsapps.com and we will confirm what is held, delete the child's information, and tell you when it is done — normally within 30 days. We will not require the child to give us more information to make the request.",
-      "A parent can review and delete their child's information without contacting us: sign in, open Settings, and use \"Delete my data\", which removes the profile, saved sheets, reading progress, preferences, recordings and uploaded storybooks held against the account.",
+      "A parent can review and delete a child's information without contacting us: the Reading Dashboard lists every child profile and deletes one, with its reading history, in a single step. Settings also offers \"Delete my data\", which removes the account's saved sheets, reading progress, preferences, recordings and uploaded storybooks.",
     ],
   },
   {

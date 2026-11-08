@@ -1,0 +1,44 @@
+{
+  "name": "ProfileFavourite",
+  "type": "object",
+  "properties": {
+    "profileId": {
+      "type": "string",
+      "description": "The ReaderProfile this book was saved for."
+    },
+    "bookId": {
+      "type": "string",
+      "description": "The Book the profile saved."
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "ISO timestamp of when the parent or child saved the book."
+    }
+  },
+  "required": [
+    "profileId",
+    "bookId"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

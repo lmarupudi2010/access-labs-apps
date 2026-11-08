@@ -5,6 +5,10 @@
     "bookId": {
       "type": "string"
     },
+    "profileId": {
+      "type": "string",
+      "description": "The ReaderProfile that finished this book. Empty (null) for the parent's own reading and for every record written before profiles existed."
+    },
     "finishedDate": {
       "type": "string",
       "format": "date"

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { CalendarPlus, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { getActiveProfileId } from "@/lib/readerProfiles";
 
 export default function ScheduleSessionForm({ books, initialBookId, userId, onCreated }) {
   const [bookId, setBookId] = useState(initialBookId || "");
@@ -30,6 +31,8 @@ export default function ScheduleSessionForm({ books, initialBookId, userId, onCr
     try {
       await base44.entities.ReadingSession.create({
         userId,
+        // A session scheduled while a child profile is active belongs to it.
+        profileId: getActiveProfileId() || null,
         bookId,
         bookTitle: book?.title || "Reading Session",
         scheduledDateTime,

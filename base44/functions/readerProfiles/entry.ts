@@ -1,0 +1,158 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import {
+  CHILD_AVATARS,
+  AGE_BANDS,
+  PROFILE_VALUES,
+  MAX_PROFILES,
+  cleanNickname,
+  isAllowedAvatar,
+  isAllowedAgeBand,
+} from '../../shared/childProfile.ts';
+
+// Child reader profiles. A profile is a nickname, one picture from the book
+// catalogue and an age band — there is no field that could hold an email, a
+// full name, a photo, a birthday, a school or a location.
+//
+// Everything that touches a profile goes through here:
+//   options   — the allow-lists the picker renders
+//   create    — enforces the hard limit of MAX_PROFILES per parent
+//   counts    — what a deletion would remove, for the confirmation dialog
+//   delete    — removes the profile and ONLY records carrying its profileId
+//   favourite — save / unsave a book for the profile
+//   read      — that profile's favourites and badges (both admin-only RLS)
+export default async function (req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await base44.auth
+      .me()
+      .catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const body = await req.json().catch(() => ({}));
+    const action = String(body.action || '');
+    const profiles = base44.asServiceRole.entities.ReaderProfile;
+
+    if (action === 'options') {
+      return Response.json({
+        avatars: CHILD_AVATARS,
+        ageBands: AGE_BANDS,
+        values: PROFILE_VALUES,
+        maxProfiles: MAX_PROFILES,
+      });
+    }
+
+    if (action === 'create') {
+      const nick = cleanNickname(body.nickname);
+      if (nick.error) return Response.json({ error: nick.error }, { status: 400 });
+      const avatarKey = String(body.avatarKey || '');
+      if (!isAllowedAvatar(avatarKey)) {
+        return Response.json({ error: 'Please choose one of the pictures.' }, { status: 400 });
+      }
+      const ageBand = String(body.ageBand || '');
+      if (!isAllowedAgeBand(ageBand)) {
+        return Response.json({ error: 'Please choose an age band.' }, { status: 400 });
+      }
+
+      const mine = await profiles.filter({ parentUserId: user.id });
+      if ((mine || []).length >= MAX_PROFILES) {
+        return Response.json({ error: 'You can have up to 4 child profiles.' }, { status: 400 });
+      }
+
+      const profile = await profiles.create({
+        nickname: nick.value,
+        avatarKey,
+        ageBand,
+        parentUserId: user.id,
+        createdAt: new Date().toISOString(),
+      });
+      return Response.json({ ok: true, profile });
+    }
+
+    // Every other action names one profile: it must belong to the caller.
+    const profileId = String(body.profileId || '');
+    if (!profileId) return Response.json({ error: 'profileId is required' }, { status: 400 });
+    const profile = await profiles
+      .get(profileId)
+      .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+    if (!profile || (profile.parentUserId !== user.id && user.role !== 'admin')) {
+      return Response.json({ error: 'Profile not found' }, { status: 404 });
+    }
+
+    const { ReadingProgress, ReadingSession, FinishedBook, ProfileFavourite, ProfileBadge } =
+      base44.asServiceRole.entities;
+
+    if (action === 'counts') {
+      const [progress, sessions, finished, favourites, badges] = await Promise.all([
+        ReadingProgress.count({ profileId }),
+        ReadingSession.count({ profileId }),
+        FinishedBook.count({ profileId }),
+        ProfileFavourite.count({ profileId }),
+        ProfileBadge.count({ profileId }),
+      ]);
+      return Response.json({ ok: true, counts: { progress, sessions, finished, favourites, badges } });
+    }
+
+    if (action === 'delete') {
+      const [progress, sessions, finished, favourites, badges] = await Promise.all([
+        ReadingProgress.count({ profileId }),
+        ReadingSession.count({ profileId }),
+        FinishedBook.count({ profileId }),
+        ProfileFavourite.count({ profileId }),
+        ProfileBadge.count({ profileId }),
+      ]);
+
+      // Only records pointing at THIS profileId are removed. Nothing else.
+      await Promise.all([
+        ReadingProgress.deleteMany({ profileId }),
+        ReadingSession.deleteMany({ profileId }),
+        FinishedBook.deleteMany({ profileId }),
+        ProfileFavourite.deleteMany({ profileId }),
+        ProfileBadge.deleteMany({ profileId }),
+      ]);
+      await profiles.delete(profileId);
+
+      return Response.json({
+        ok: true,
+        deleted: { progress, sessions, finished, favourites, badges },
+      });
+    }
+
+    if (action === 'favourite') {
+      const bookId = String(body.bookId || '');
+      if (!bookId) return Response.json({ error: 'bookId is required' }, { status: 400 });
+      const book = await base44.asServiceRole.entities.Book.get(bookId).catch((e) =>
+        e.status === 404 ? null : Promise.reject(e)
+      );
+      if (!book) return Response.json({ error: 'Book not found' }, { status: 404 });
+
+      const saved = body.saved !== false;
+      if (saved) {
+        const existing = await ProfileFavourite.filter({ profileId, bookId });
+        if (!existing || existing.length === 0) {
+          await ProfileFavourite.create({ profileId, bookId, createdAt: new Date().toISOString() });
+        }
+      } else {
+        await ProfileFavourite.deleteMany({ profileId, bookId });
+      }
+      const list = await ProfileFavourite.filter({ profileId });
+      return Response.json({ ok: true, favourites: (list || []).map((f) => f.bookId) });
+    }
+
+    if (action === 'read') {
+      const [badges, favs] = await Promise.all([
+        ProfileBadge.filter({ profileId }),
+        ProfileFavourite.filter({ profileId }),
+      ]);
+      return Response.json({
+        ok: true,
+        badges: (badges || []).sort((a, b) => String(a.earnedAt).localeCompare(String(b.earnedAt))),
+        favourites: (favs || []).map((f) => f.bookId),
+      });
+    }
+
+    return Response.json({ error: 'Unknown action' }, { status: 400 });
+  } catch (error) {
+    console.log('readerProfiles failed:', error.message);
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}

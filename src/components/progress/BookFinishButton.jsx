@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 import { awardCompletionBadge } from "@/lib/badges";
+import { awardProfileBadges, getActiveProfileId } from "@/lib/readerProfiles";
 
 // Lets a parent mark a book as finished (creating a FinishedBook record) and
 // undo it. Each user only sees their own records (enforced by entity RLS).
@@ -20,9 +21,12 @@ export default function BookFinishButton({ bookId, bookTitle }) {
       return;
     }
     let cancelled = false;
+    const profileId = getActiveProfileId() || null;
     (async () => {
       try {
-        const items = await base44.entities.FinishedBook.filter({ bookId });
+        const items = await base44.entities.FinishedBook.filter(
+          profileId ? { bookId, profileId } : { bookId }
+        );
         if (!cancelled) setRecord(items[0] || null);
       } catch {
         /* ignore */
@@ -42,8 +46,13 @@ export default function BookFinishButton({ bookId, bookTitle }) {
     }
     setBusy(true);
     try {
-      const res = await awardCompletionBadge(bookId, user?.id);
-      const items = await base44.entities.FinishedBook.filter({ bookId });
+      const profileId = getActiveProfileId() || null;
+      const res = await awardCompletionBadge(bookId, user?.id, profileId);
+      // Badges for a child profile are kept on ProfileBadge, privately.
+      if (profileId) await awardProfileBadges(profileId);
+      const items = await base44.entities.FinishedBook.filter(
+        profileId ? { bookId, profileId } : { bookId }
+      );
       setRecord(items[0] || null);
       const extra = res?.newlyEarned?.length || 0;
       toast({

@@ -1,0 +1,74 @@
+{
+  "name": "ReaderProfile",
+  "type": "object",
+  "properties": {
+    "nickname": {
+      "type": "string",
+      "maxLength": 24,
+      "description": "The name the child sees, chosen by the parent. Up to 24 characters. The only free-text field on a profile."
+    },
+    "avatarKey": {
+      "type": "string",
+      "description": "Key of one picture from the fixed set of illustrations already used by the book catalogue. No uploads."
+    },
+    "ageBand": {
+      "type": "string",
+      "description": "One of the age-band strings that already exist in Book.ageRange, e.g. 'Ages 3-5'. Drives the profile's book suggestions."
+    },
+    "parentUserId": {
+      "type": "string",
+      "description": "The parent account that owns and manages this profile."
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "ISO timestamp of when the parent created the profile."
+    }
+  },
+  "required": [
+    "nickname",
+    "parentUserId"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.parentUserId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "$or": [
+        {
+          "data.parentUserId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.parentUserId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

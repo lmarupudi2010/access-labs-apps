@@ -6,6 +6,10 @@
       "type": "string",
       "description": "The parent who scheduled this session (denormalized; mirrors created_by_id)"
     },
+    "profileId": {
+      "type": "string",
+      "description": "The ReaderProfile this session was scheduled for. Empty (null) for the parent's own reading and for every session scheduled before profiles existed."
+    },
     "bookId": {
       "type": "string",
       "description": "The Book to read in this session"

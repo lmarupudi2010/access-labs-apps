@@ -13,6 +13,7 @@ import useClubMembership from "@/hooks/useClubMembership";
 import AccessCodeForm from "@/components/reader/AccessCodeForm";
 import ColoringBookPreview from "@/components/books/ColoringBookPreview";
 import { isColoringBook } from "@/lib/coloringBooks";
+import ProfileSwitcher from "@/components/profiles/ProfileSwitcher";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -247,13 +248,18 @@ export default function ReadAlong() {
     window.location.href = `/Catalog/Books/${book.id}`;
   };
   return (
-    <PageReader
-      book={book}
-      content={content}
-      userId={user?.id}
-      initialPage={initialPage}
-      pdfSignedUrl={content?.pdfSignedUrl}
-      onExit={backToBook}
-    />
+    <>
+      {/* Who is reading. Switching profile re-scopes progress, sessions,
+          favourites and badges; reloading is what re-reads that progress. */}
+      <ProfileSwitcher onSwitch={() => window.location.reload()} />
+      <PageReader
+        book={book}
+        content={content}
+        userId={user?.id}
+        initialPage={initialPage}
+        pdfSignedUrl={content?.pdfSignedUrl}
+        onExit={backToBook}
+      />
+    </>
   );
 }

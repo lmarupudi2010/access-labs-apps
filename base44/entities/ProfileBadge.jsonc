@@ -1,0 +1,73 @@
+{
+  "name": "ProfileBadge",
+  "type": "object",
+  "properties": {
+    "profileId": {
+      "type": "string",
+      "description": "The ReaderProfile that earned this badge. Badges are private to the profile and never shown on a public page."
+    },
+    "badgeKey": {
+      "type": "string",
+      "enum": [
+        "first_book",
+        "books_5",
+        "books_10",
+        "books_25",
+        "series_complete",
+        "value"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "blue",
+        "purple",
+        "yellow",
+        "pink"
+      ],
+      "description": "Which rule produced the badge: the finished-book milestones, a completed Series, or a reading value."
+    },
+    "label": {
+      "type": "string",
+      "description": "What the child sees, e.g. 'First book' or 'Kindness'."
+    },
+    "value": {
+      "type": "string",
+      "description": "For a value badge the theme string from the Book data (e.g. kindness); for a series badge the series slug. Empty for the count milestones. One badge per value."
+    },
+    "earnedAt": {
+      "type": "string",
+      "description": "ISO timestamp of when the rule first matched. Never changes once written."
+    },
+    "criteriaSnapshot": {
+      "type": "string",
+      "description": "The record counts that earned the badge when it was awarded, kept so the award can be explained later."
+    }
+  },
+  "required": [
+    "profileId",
+    "badgeKey",
+    "label"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -8,6 +8,10 @@
     "bookId": {
       "type": "string"
     },
+    "profileId": {
+      "type": "string",
+      "description": "The ReaderProfile this progress belongs to. Empty (null) for the parent's own reading, and for every record written before profiles existed \u2014 those stay exactly as they are."
+    },
     "currentPage": {
       "type": "number",
       "default": 1

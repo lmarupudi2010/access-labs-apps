@@ -3,11 +3,18 @@
 // returns only the current user's progress.
 
 import { base44 } from "@/api/base44Client";
+import { getActiveProfileId } from "@/lib/readerProfiles";
 
+// Progress belongs to whichever profile is reading: the parent's own records
+// carry no profileId, a child profile's carry its id, so the two histories never
+// mix. getProgress/saveProgress resolve the active profile themselves, which
+// keeps every caller unchanged.
 export async function getProgress(bookId) {
   try {
     const items = await base44.entities.ReadingProgress.filter({ bookId });
-    return items && items[0] ? items[0] : null;
+    const list = items || [];
+    const activeId = getActiveProfileId() || null;
+    return list.find((r) => (r.profileId || null) === activeId) || null;
   } catch {
     return null;
   }
@@ -44,6 +51,7 @@ export async function saveProgress({
     const created = await base44.entities.ReadingProgress.create({
       bookId,
       userId,
+      profileId: getActiveProfileId() || null,
       ...payload,
     });
     return created;

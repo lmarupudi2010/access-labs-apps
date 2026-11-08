@@ -17,14 +17,18 @@ export const MILESTONES = [
 
 // Awards the per-book completion badge (FinishedBook) and any newly-earned
 // milestone badges. Returns the milestones earned by THIS call (for celebration).
-export async function awardCompletionBadge(bookId, userId) {
+export async function awardCompletionBadge(bookId, userId, profileId = null) {
   if (!bookId || !userId) return { newlyEarned: [], totalCount: 0 };
   try {
-    // 1. Per-book completion badge — idempotent.
-    const existing = await base44.entities.FinishedBook.filter({ bookId });
+    // 1. Per-book completion badge — idempotent, and written against the profile
+    // that is reading (null for the parent's own reading).
+    const existing = await base44.entities.FinishedBook.filter(
+      profileId ? { bookId, profileId } : { bookId }
+    );
     if (!existing || existing.length === 0) {
       await base44.entities.FinishedBook.create({
         bookId,
+        profileId: profileId || null,
         finishedDate: new Date().toISOString().slice(0, 10),
       });
     }

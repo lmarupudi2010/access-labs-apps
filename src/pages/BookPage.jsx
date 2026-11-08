@@ -9,6 +9,7 @@ import BookHeroPanel from "@/components/books/BookHeroPanel";
 import BookInfoTabs from "@/components/books/BookInfoTabs";
 import BookProductDetails from "@/components/books/BookProductDetails";
 import BookRail from "@/components/books/BookRail";
+import MoreInSeries from "@/components/books/MoreInSeries";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
 import AmazonPaperbackLine from "@/components/books/AmazonPaperbackLine";
@@ -75,7 +76,7 @@ export default function BookPage() {
   // title has exactly one readable URL; books with no slug stay on the id.
   const [redirectTo, setRedirectTo] = useState(null);
   const [seriesRow, setSeriesRow] = useState(null);
-  const [seriesBooks, setSeriesBooks] = useState([]);
+  const [seriesOrder, setSeriesOrder] = useState([]);
   const [related, setRelated] = useState([]);
   const { pending: checkoutPending } = useCheckoutReturn();
 
@@ -139,7 +140,9 @@ export default function BookPage() {
       const all = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
       if (cancelled) return;
       const others = (all || []).filter((b) => b.id !== found.id);
-      setSeriesBooks(series ? sortSeriesBooks(others.filter((b) => b.series === found.series)) : []);
+      // The whole series in reading order, this title included, so the page can
+      // tell which book comes next.
+      setSeriesOrder(series ? sortSeriesBooks(all.filter((b) => b.series === found.series)) : []);
       setRelated(relatedBooks(found, others));
     })();
     return () => {
@@ -231,10 +234,11 @@ export default function BookPage() {
 
             <RelatedPrintables bookId={book.id} />
 
-            <BookRail
-              title="More from this series"
-              books={seriesBooks}
-              viewAllTo={seriesPath}
+            <MoreInSeries
+              books={seriesOrder}
+              currentBookId={book.id}
+              seriesName={seriesRow?.name}
+              seriesPath={seriesPath}
             />
 
             <BookRail

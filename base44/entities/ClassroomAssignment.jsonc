@@ -1,0 +1,53 @@
+{
+  "name": "ClassroomAssignment",
+  "type": "object",
+  "properties": {
+    "classroomId": {
+      "type": "string",
+      "description": "The Classroom the book was set for."
+    },
+    "bookId": {
+      "type": "string",
+      "description": "The Book record assigned, picked from the published catalogue."
+    },
+    "assignedAt": {
+      "type": "string",
+      "description": "ISO timestamp of when the book was assigned."
+    },
+    "dueDate": {
+      "type": "string",
+      "description": "Optional due date (ISO YYYY-MM-DD). Empty when the teacher set no deadline."
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Optional note the teacher adds for the class, e.g. 'Read to the end of chapter 3'."
+    }
+  },
+  "required": [
+    "classroomId",
+    "bookId"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

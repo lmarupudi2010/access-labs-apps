@@ -9,6 +9,10 @@
       "type": "string",
       "description": "The ReaderProfile that finished this book. Empty (null) for the parent's own reading and for every record written before profiles existed."
     },
+    "classroomStudentId": {
+      "type": "string",
+      "description": "Optional ClassroomStudent who finished this book as part of a class. Empty (null) for every non-classroom record."
+    },
     "finishedDate": {
       "type": "string",
       "format": "date"

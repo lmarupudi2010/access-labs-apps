@@ -10,6 +10,10 @@
       "type": "string",
       "description": "The ReaderProfile this session was scheduled for. Empty (null) for the parent's own reading and for every session scheduled before profiles existed."
     },
+    "classroomStudentId": {
+      "type": "string",
+      "description": "Optional ClassroomStudent this session was scheduled for as part of a class. Empty (null) for every non-classroom session."
+    },
     "bookId": {
       "type": "string",
       "description": "The Book to read in this session"

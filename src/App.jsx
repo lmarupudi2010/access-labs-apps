@@ -42,6 +42,10 @@ import Onboarding from './pages/Onboarding';
 import Settings from './pages/Settings';
 import AppDetail from './pages/AppDetail';
 import ForSchools from './pages/ForSchools';
+import Schools from './pages/Schools';
+import TeacherDashboard from './pages/TeacherDashboard';
+import JoinClass from './pages/JoinClass';
+import ClassroomMode from './pages/ClassroomMode';
 import BlogList from './pages/BlogList';
 import BlogPost from './pages/BlogPost';
 import About from './pages/About';
@@ -87,6 +91,7 @@ import AdminDriveSync from './pages/admin/AdminDriveSync';
 import AdminProduction from './pages/admin/AdminProduction';
 import AdminProductionDetail from './pages/admin/AdminProductionDetail';
 import AdminIntake from './pages/admin/AdminIntake';
+import AdminTeachers from './pages/admin/AdminTeachers';
 import ReadyBooks from './pages/ReadyBooks';
 import ReadyBookReader from './pages/ReadyBookReader';
 import Storybooks from './pages/Storybooks';
@@ -145,6 +150,12 @@ const AuthenticatedApp = () => {
       <Route path="/Apps" element={<AppsCatalog />} />
       <Route path="/Apps/:id" element={<AppDetail />} />
       <Route path="/ForSchools" element={<ForSchools />} />
+      {/* Teacher and classroom licence. /schools is the public page; the
+          dashboard is for signed-in teachers; joining and the projector view
+          are open so a class can use a shared device. */}
+      <Route path="/schools" element={<Schools />} />
+      <Route path="/join-class" element={<JoinClass />} />
+      <Route path="/classroom/:bookId" element={<ClassroomMode />} />
       <Route path="/Catalog/Books" element={<BooksCatalog />} />
       <Route path="/Catalog/Books/:id" element={<BookDetail />} />
       <Route path="/books" element={<BooksLibrary />} />
@@ -204,6 +215,7 @@ const AuthenticatedApp = () => {
         <Route path="/Storybooks/:id" element={<StorybookReader />} />
         <Route path="/AddStorybook" element={<AddStorybook />} />
         <Route path="/ReadingSchedule" element={<ReadingSchedule />} />
+        <Route path="/Teacher" element={<TeacherDashboard />} />
         <Route path="/Dashboard" element={<ParentDashboard />} />
         <Route path="/ParentZone" element={<ParentZone />} />
         <Route path="/sick-day-planner" element={<SickDayPlanner />} />
@@ -233,6 +245,7 @@ const AuthenticatedApp = () => {
           <Route path="/Admin/Production" element={<AdminProduction />} />
           <Route path="/Admin/Production/:bookId" element={<AdminProductionDetail />} />
           <Route path="/Admin/Intake" element={<AdminIntake />} />
+          <Route path="/Admin/Teachers" element={<AdminTeachers />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

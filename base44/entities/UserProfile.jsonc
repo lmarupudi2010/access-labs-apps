@@ -51,6 +51,25 @@
       "type": "boolean",
       "default": false
     },
+    "teacherVerification": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "pending",
+        "verified"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green"
+      ],
+      "default": "unverified",
+      "description": "Teacher verification state for the Teacher plan. Only an admin changes this, through the adminTeacherVerification function on Admin \u2192 Teachers. A user can set 'pending' on their own profile when they ask to be verified; 'verified' is admin-only."
+    },
+    "teacherVerifiedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment an admin marked this teacher verified. The 30-day teacher trial counts from this date. Written only by adminTeacherVerification, so a self-set verification state alone grants no trial."
+    },
     "description": {
       "type": "string",
       "maxLength": 1000,

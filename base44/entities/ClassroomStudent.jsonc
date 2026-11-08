@@ -1,0 +1,49 @@
+{
+  "name": "ClassroomStudent",
+  "type": "object",
+  "properties": {
+    "classroomId": {
+      "type": "string",
+      "description": "The Classroom this student joined."
+    },
+    "nickname": {
+      "type": "string",
+      "maxLength": 24,
+      "description": "The only thing a student types to join: a nickname chosen on the day. An email address is rejected by classroomJoin and never stored."
+    },
+    "joinedAt": {
+      "type": "string",
+      "description": "ISO timestamp of when the student joined the class."
+    },
+    "lastActiveAt": {
+      "type": "string",
+      "description": "ISO timestamp of the student's most recent recorded reading activity. Empty until there is real activity."
+    }
+  },
+  "required": [
+    "classroomId",
+    "nickname"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

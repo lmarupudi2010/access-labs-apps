@@ -4,15 +4,36 @@
   "properties": {
     "name": {
       "type": "string",
-      "description": "Name of the teacher or school contact asking for a quote."
+      "description": "Name of the teacher, school or district contact asking for a quote."
     },
     "school": {
       "type": "string",
       "description": "School or setting the enquiry is for."
     },
+    "district": {
+      "type": "string",
+      "description": "Optional school district or trust, when the request covers more than one school."
+    },
     "email": {
       "type": "string",
       "description": "Reply-to address for the quote."
+    },
+    "teacher_count": {
+      "type": "string",
+      "description": "How many teachers the licence would cover, as the contact wrote it."
+    },
+    "country": {
+      "type": "string",
+      "description": "Country the school or district is in, as the contact entered it."
+    },
+    "po_invoice_required": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the school needs a purchase order and invoice rather than a card payment."
+    },
+    "po_reference": {
+      "type": "string",
+      "description": "Optional purchase-order reference the school quoted. Empty when they have none yet."
     },
     "class_size": {
       "type": "string",
@@ -25,7 +46,7 @@
     },
     "source": {
       "type": "string",
-      "description": "Where the enquiry came from, e.g. for_schools."
+      "description": "Where the enquiry came from, e.g. for_schools or schools."
     }
   },
   "required": [

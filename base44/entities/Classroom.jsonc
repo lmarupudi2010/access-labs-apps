@@ -1,0 +1,60 @@
+{
+  "name": "Classroom",
+  "type": "object",
+  "properties": {
+    "teacherUserId": {
+      "type": "string",
+      "description": "The signed-in teacher who created this class and owns it. Every read and write is scoped to this id by the classroomTeacher function."
+    },
+    "className": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "The name the teacher gives the class, e.g. 'Year 3 Owls'. Free text, no student data."
+    },
+    "classCode": {
+      "type": "string",
+      "description": "Unique 6-character join code: uppercase letters and digits only, and never 0, O, 1 or I. Generated server-side by classroomTeacher; shared on the board so students can join."
+    },
+    "studentLimit": {
+      "type": "number",
+      "default": 35,
+      "description": "How many students may join this class. The Teacher plan allows up to 35."
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "ISO timestamp of when the class was created."
+    },
+    "isActive": {
+      "type": "boolean",
+      "default": true,
+      "description": "False once the teacher archives the class. Archived classes keep their history and can no longer be joined."
+    }
+  },
+  "required": [
+    "teacherUserId",
+    "className",
+    "classCode"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -12,6 +12,10 @@
       "type": "string",
       "description": "The ReaderProfile this progress belongs to. Empty (null) for the parent's own reading, and for every record written before profiles existed \u2014 those stay exactly as they are."
     },
+    "classroomStudentId": {
+      "type": "string",
+      "description": "Optional ClassroomStudent this progress belongs to when the reading happened as part of a class. Empty (null) for every non-classroom record, which stay exactly as they are."
+    },
     "currentPage": {
       "type": "number",
       "default": 1

@@ -3,9 +3,10 @@ import { cleanText, isHoneypotFilled, readJsonBody, validateEmail } from "../../
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { internalError } from "../../shared/internalError.ts";
 
-// "Request a quote" from /ForSchools. Name, school, email, class size and an
-// optional message are length-clamped and re-checked here; the entity itself
-// takes no client writes. Each IP is capped and a honeypot drops bots.
+// Quote requests from /ForSchools and /schools. Contact name, school, email are
+// required; teacher count, country, district, purchase-order details and notes
+// are optional and length-clamped. The entity takes no client writes, each IP is
+// capped and a honeypot drops bots.
 export default async function (req: Request): Promise<Response> {
   try {
     const body = await readJsonBody(req);
@@ -23,6 +24,11 @@ export default async function (req: Request): Promise<Response> {
     const classSize = cleanText(body.classSize, 40);
     const message = cleanText(body.message, 4000);
     const source = cleanText(body.source, 40) || "for_schools";
+    const district = cleanText(body.district, 120);
+    const teacherCount = cleanText(body.teacherCount, 40);
+    const country = cleanText(body.country, 60);
+    const poReference = cleanText(body.poReference, 60);
+    const poInvoiceRequired = body.poInvoiceRequired === true || body.poInvoiceRequired === "yes";
 
     const base44 = createClientFromRequest(req);
     const allowed = await checkIpRateLimit(base44, req, {
@@ -39,6 +45,11 @@ export default async function (req: Request): Promise<Response> {
       class_size: classSize,
       message,
       source,
+      district,
+      teacher_count: teacherCount,
+      country,
+      po_invoice_required: poInvoiceRequired,
+      po_reference: poReference,
     });
 
     return Response.json({ ok: true });

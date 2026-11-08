@@ -12,6 +12,7 @@ import BookRail from "@/components/books/BookRail";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
+import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
@@ -180,6 +181,10 @@ export default function BookPage() {
             </div>
 
             <BookProductDetails book={book} />
+
+            <div className="mt-6">
+              <ClassroomModeLink bookId={book.id} />
+            </div>
 
             {hasText(description) && (
               <section className="mt-12 max-w-3xl">

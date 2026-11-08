@@ -24,7 +24,9 @@ export default function ReadAlongClub() {
   const [bookCount, setBookCount] = useState(0);
 
   useEffect(() => {
-    base44.entities.Book.count({ isPublished: true }).then(setBookCount).catch(() => {});
+    base44.entities.Book.count({ isPublished: true, readAlongEnabled: { $ne: false } })
+      .then(setBookCount)
+      .catch(() => {});
   }, []);
 
   if (loading || plansLoading) return <PageLoader />;

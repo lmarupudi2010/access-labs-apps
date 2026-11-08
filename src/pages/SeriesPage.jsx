@@ -70,8 +70,6 @@ export default function SeriesPage() {
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
-  const linkedCount = series && series.books ? series.books.length : 0;
-
   // The series page groups its books into volumes; anything without a volume is
   // listed on its own underneath.
   const byVolume = new Map();
@@ -138,9 +136,7 @@ export default function SeriesPage() {
                     ? `${books.length} ${books.length === 1 ? "story" : "stories"} in this series${
                         volumeGroups.length > 0 ? ` · ${volumeGroups.length} volumes` : " · in reading order"
                       }`
-                    : linkedCount > 0
-                      ? `${linkedCount} ${linkedCount === 1 ? "book" : "books"} in this series · publishing soon`
-                      : "Series"}
+                    : "Coming soon"}
                 </p>
               </div>
             </header>
@@ -149,9 +145,7 @@ export default function SeriesPage() {
 
             {books.length === 0 ? (
               <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-muted-foreground">
-                {linkedCount > 0
-                  ? "The books in this series are being prepared. They'll appear here in reading order as soon as they're published."
-                  : "No books are linked to this series yet."}
+                Coming soon.
               </div>
             ) : volumeGroups.length > 0 ? (
               <>

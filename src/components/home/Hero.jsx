@@ -34,7 +34,7 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
 
   const subText =
     publishedBookCount > 0
-      ? `${publishedBookCount}+ original illustrated stories your child can read along with, plus printable activities and family safety guides.`
+      ? `${publishedBookCount} original illustrated stories your child can read along with, plus printable activities and family safety guides.`
       : "Original illustrated stories your child can read along with, plus printable activities and family safety guides.";
 
   return (

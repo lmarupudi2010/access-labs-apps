@@ -1,31 +1,59 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from "../../shared/internalError.ts";
 
-// Live catalogue totals for the marketing copy. BookPage is admin-only, so the
-// counts are made with the service role; the function is a deliberately public
-// read and returns nothing but totals.
+// The single source of every figure the site shows. One definition each, so the
+// hero, the totals band, the pillars, About, the Shop and the club page can
+// never disagree:
+//   stories    → published read-along books (readAlongEnabled is not false)
+//   pages      → sum of pageCount across those same published read-along books
+//   printables → published Printable records (the /Catalog/Printables catalogue)
+//   safety     → published SafetyPrintable records (the /safety-printables catalogue)
+//   digital    → published paid digital items (status on_sale and a price above 0)
+//   menus      → published WeeklyMenu records
+// The function is a deliberately public read and returns nothing but totals.
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const safe = (promise: Promise<any>, fallback: number) => promise.catch(() => fallback);
+    const safe = (promise: Promise<any>, fallback: any) => promise.catch(() => fallback);
 
-    const [books, products, pages, safety, printables, menus] = await Promise.all([
+    const [publishedBooks, optedOut, readAlongBooks, printables, safety, digital, menus] = await Promise.all([
       safe(base44.asServiceRole.entities.Book.count({ isPublished: true }), 0),
-      safe(base44.asServiceRole.entities.DigitalProduct.count({ isPublished: true }), 0),
-      safe(base44.asServiceRole.entities.BookPage.count({}), 0),
-      safe(base44.asServiceRole.entities.SafetyPrintable.count({ status: "published" }), 0),
+      safe(base44.asServiceRole.entities.Book.count({ isPublished: true, readAlongEnabled: false }), 0),
+      safe(
+        base44.asServiceRole.entities.Book.filter(
+          { isPublished: true, readAlongEnabled: { $ne: false } },
+          "sortOrder",
+          500
+        ),
+        []
+      ),
       safe(base44.asServiceRole.entities.Printable.count({ isPublished: true }), 0),
+      safe(base44.asServiceRole.entities.SafetyPrintable.count({ status: "published" }), 0),
+      safe(
+        base44.asServiceRole.entities.DigitalProduct.count({
+          isPublished: true,
+          status: "on_sale",
+          price_usd: { $gt: 0 },
+        }),
+        0
+      ),
       safe(base44.asServiceRole.entities.WeeklyMenu.count({ isPublished: true }), 0),
     ]);
 
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
+    const stories = Math.max(0, num(publishedBooks) - num(optedOut));
+    const pages = (Array.isArray(readAlongBooks) ? readAlongBooks : []).reduce(
+      (total: number, book: any) => total + num(Number(book?.pageCount)),
+      0
+    );
+
     return Response.json({
-      books: num(books),
-      products: num(products),
-      pages: num(pages),
-      safety: num(safety),
+      stories,
+      pages,
       printables: num(printables),
+      safety: num(safety),
+      digital: num(digital),
       menus: num(menus),
     });
   } catch (error) {

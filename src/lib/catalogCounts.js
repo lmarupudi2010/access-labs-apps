@@ -1,18 +1,15 @@
 import { base44 } from "@/api/base44Client";
 import { reviewSummary } from "@/lib/reviewStats";
 
-// One source of truth for every catalogue figure the site advertises, so the
-// hero, the home bands, the Shop and About can never drift apart. The counts
-// are made server-side (BookPage is admin-only, so the browser cannot count it)
-// and are the exact number of records the page each one points at lists:
-//   books      → /books and /Catalog/Books        (published)
-//   products   → /Shop and /Catalog/Digital       (published)
-//   pages      → the illustrated spreads inside the books
-//   safety     → /safety-printables               (published)
-//   printables → /Catalog/Printables              (published)
-//   menus      → /nutrition                       (published)
-// The rating counts only approved reviews written by a real account — sample
-// rows sit outside the average and the review count, exactly as reviewStats does.
+// The browser side of the one count definition (base44/functions/getCatalogCounts).
+// Every page reads these keys and nothing else, so a figure shown in two places
+// is the same number by construction:
+//   stories    → published read-along books        (/books, "Read-along stories")
+//   pages      → sum of pageCount of those books   ("Illustrated story pages")
+//   printables → published Printable records       (/Catalog/Printables)
+//   safety     → published SafetyPrintable records (/safety-printables)
+//   digital    → published paid digital items      (/Shop, /Catalog/Digital)
+//   menus      → published WeeklyMenu records      (/nutrition)
 export async function fetchCatalogCounts() {
   const [response, reviews] = await Promise.all([
     base44.functions.invoke("getCatalogCounts").catch(() => null),
@@ -23,11 +20,11 @@ export async function fetchCatalogCounts() {
   const { average, count } = reviewSummary(reviews);
 
   return {
-    books: num(counts.books),
-    products: num(counts.products),
+    stories: num(counts.stories),
     pages: num(counts.pages),
-    safety: num(counts.safety),
     printables: num(counts.printables),
+    safety: num(counts.safety),
+    digital: num(counts.digital),
     menus: num(counts.menus),
     rating: { average, count },
   };

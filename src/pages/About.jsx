@@ -112,8 +112,8 @@ export default function About() {
         {totals && (
           <section className="mt-14 grid grid-cols-2 md:grid-cols-3 gap-4">
             {[
-              { value: totals.books, label: "Published stories" },
-              { value: totals.products, label: "Digital products" },
+              { value: totals.stories, label: "Read-along stories" },
+              { value: totals.digital, label: "Paid digital products" },
               { value: totals.pages, label: "Illustrated story pages" },
             ]
               .filter((stat) => stat.value > 0)
@@ -126,6 +126,13 @@ export default function About() {
                 </div>
               ))}
           </section>
+        )}
+
+        {totals && (
+          <p className="mt-4 text-xs text-muted-foreground">
+            Paid digital products include eBooks, printable packs, bundles and book collections. Free
+            downloads are counted separately and are not included.
+          </p>
         )}
 
         <section className="mt-14">

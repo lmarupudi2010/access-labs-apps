@@ -111,7 +111,7 @@ export default function Shop() {
       });
       setRatings(map);
       setStats({
-        books: counts.books,
+        books: counts.stories,
         safety: counts.safety,
         menus: counts.menus,
         printables: counts.printables,

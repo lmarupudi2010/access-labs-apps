@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Star, Sparkles, BookOpen } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import { resolveImage } from "@/lib/recordImage";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
 const DEFAULT_HIGHLIGHT = "Read-along stories";
@@ -101,14 +102,14 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
             </div>
           )}
 
-          {heroBook && hasText(heroBook.coverImageUrl) ? (
+          {heroBook && resolveImage(heroBook) ? (
             <Link
               to={hasText(heroBook.slug) ? `/books/${heroBook.slug}` : "/books"}
               className="group block rounded-3xl overflow-hidden border border-border bg-card soft-shadow-lg"
             >
               <div className="relative">
                 <Image
-                  src={heroBook.coverImageUrl}
+                  src={resolveImage(heroBook)}
                   alt={`Cover of ${heroBook.title}`}
                   className="w-full aspect-[4/3] md:aspect-[5/4] object-cover"
                   fittingType="fill"

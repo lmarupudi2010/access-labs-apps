@@ -10,6 +10,7 @@ import { Image } from "@/components/ui/image";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { applySeo, setHreflang } from "@/lib/seo";
+import { resolveImage } from "@/lib/recordImage";
 
 // The Spanish view of a book, served at /es/<existing-slug>. It maps to the same
 // Book record as the English page — nothing is duplicated or rewritten — and its
@@ -42,7 +43,7 @@ export default function EsBookPage() {
       applySeo({
         title: `${found.esTitle || found.title} (Español)`,
         description: found.esDescription || found.short_description || found.description || "",
-        image: found.coverImageUrl,
+        image: resolveImage(found),
         path: enPath,
         type: "book",
       });
@@ -112,9 +113,9 @@ export default function EsBookPage() {
 
             <div className="mt-8 grid gap-8 md:grid-cols-[300px_1fr] md:items-start">
               <div className="mx-auto w-full max-w-[300px]">
-                {book.coverImageUrl ? (
+                {resolveImage(book) ? (
                   <Image
-                    src={book.coverImageUrl}
+                    src={resolveImage(book)}
                     alt={book.esTitle || book.title}
                     className="w-full rounded-2xl soft-shadow"
                     fittingType="fit"

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Sparkles, ArrowRight, RefreshCw, BookOpen, FileText } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
+import { resolveImage } from "@/lib/recordImage";
 import SafetyPrintableCard from "@/components/safety/SafetyPrintableCard";
 
 // A brief two-question quiz for the safety hub: the child's age band, then the
@@ -236,8 +237,8 @@ export default function SafetyQuiz({ items }) {
                     className="rounded-2xl bg-background border border-border p-4 hover:-translate-y-0.5 hover:border-primary/30 transition-all"
                   >
                     <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted mb-3">
-                      {b.coverImageUrl ? (
-                        <Image src={b.coverImageUrl} fittingType="fill" className="w-full h-full" />
+                      {resolveImage(b) ? (
+                        <Image src={resolveImage(b)} fittingType="fill" className="w-full h-full" />
                       ) : null}
                     </div>
                     <h4 className="font-bold text-foreground leading-tight">{b.title}</h4>

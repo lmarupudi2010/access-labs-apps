@@ -44,7 +44,8 @@ export default function ReadAlongLibraryCard({ book }) {
       <Link to={linkTo} className="block">
         <div className="relative aspect-[3/4] bg-muted overflow-hidden">
           <BookCover
-            src={book.coverImageUrl}
+            record={book}
+            title={book.title}
             alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
             zoom
           />

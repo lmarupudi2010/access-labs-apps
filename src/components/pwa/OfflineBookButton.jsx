@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Download, Check, Loader2, Trash2, WifiOff } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { resolveImage } from "@/lib/recordImage";
 import {
   downloadBookForOffline,
   formatBytes,
@@ -54,7 +55,7 @@ export default function OfflineBookButton({ book }) {
     try {
       const res = await downloadBookForOffline(bookId, {
         title: book?.title,
-        coverImageUrl: book?.coverImageUrl,
+        coverImageUrl: resolveImage(book),
         onProgress: ({ stage, page, total }) => {
           if (stage === "page" && total > 0) setProgress(Math.round((page / total) * 100));
         },

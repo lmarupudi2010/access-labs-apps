@@ -103,7 +103,7 @@ export default function SafetyPrintableDetail() {
     applySeo({
       title: `${record.title}${suffix} — free printable`,
       description: record.description,
-      image: record.preview_image,
+      image: resolveImage(record),
       path,
       type: "article",
     });

@@ -1,6 +1,7 @@
 import React from "react";
 import { BookOpen, Headphones, Eye } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import { resolveImage } from "@/lib/recordImage";
 import AuthorLink from "@/components/shared/AuthorLink";
 
 // Start/cover screen shown before reading begins, on the same warm paper
@@ -12,8 +13,8 @@ export default function ReaderStartScreen({ book, pageCount, onModeSelect }) {
     <div className="reader-shell min-h-screen flex flex-col items-center justify-center px-4 py-10">
       <div className="max-w-md w-full animate-fade-up">
         <div className="reader-paper reader-paper-grain overflow-hidden aspect-[4/3] flex items-center justify-center mb-8 p-3">
-          {book?.coverImageUrl ? (
-            <Image src={book.coverImageUrl} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} className="w-full h-full rounded" fittingType="fit" />
+          {resolveImage(book) ? (
+            <Image src={resolveImage(book)} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} className="w-full h-full rounded" fittingType="fit" />
           ) : (
             <BookOpen className="w-16 h-16 text-[#5C6B6A]/40" strokeWidth={1.5} />
           )}

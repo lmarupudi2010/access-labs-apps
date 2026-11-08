@@ -18,6 +18,7 @@ import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
+import { resolveImage } from "@/lib/recordImage";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
@@ -117,7 +118,7 @@ export default function BookPage() {
         title: bookSeoTitle(found),
         fullTitle: true,
         description: bookSeoDescription(found),
-        image: found.coverImageUrl,
+        image: resolveImage(found),
         path: `/books/${found.slug || found.id}`,
         type: "book",
         jsonLd: [bookJsonLd(found), breadcrumbJsonLd(trail)],

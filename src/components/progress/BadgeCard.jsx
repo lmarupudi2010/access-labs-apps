@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Award, CheckCircle2, BookOpen } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import { resolveImage } from "@/lib/recordImage";
 
 // A digital badge awarded for completing a story — the book cover with a
 // completed seal, ribbon, and the date it was earned.
@@ -20,8 +21,8 @@ export default function BadgeCard({ book, finishedDate }) {
       className="group block rounded-2xl bg-card border border-border soft-shadow overflow-hidden hover:-translate-y-1 transition-transform duration-300"
     >
       <div className="relative aspect-[4/5] bg-muted">
-        {book.coverImageUrl ? (
-          <Image src={book.coverImageUrl} alt={book.title} className="w-full h-full object-cover" fittingType="fill" />
+        {resolveImage(book) ? (
+          <Image src={resolveImage(book)} alt={book.title} className="w-full h-full object-cover" fittingType="fill" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
             <BookOpen className="w-10 h-10" strokeWidth={1.5} />

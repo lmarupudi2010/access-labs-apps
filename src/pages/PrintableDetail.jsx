@@ -54,7 +54,7 @@ export default function PrintableDetail() {
         applySeo({
           title: p.title,
           description: p.description,
-          image: p.imageUrl,
+          image: resolveImage(p),
           path: `/Catalog/Printables/${p.id}`,
           type: "article",
           jsonLd: {
@@ -62,7 +62,7 @@ export default function PrintableDetail() {
             "@type": "CreativeWork",
             name: p.title,
             description: p.description || undefined,
-            image: p.imageUrl || undefined,
+            image: resolveImage(p) || undefined,
             isAccessibleForFree: true,
             publisher: { "@type": "Organization", name: "Access Labs Apps" },
           },

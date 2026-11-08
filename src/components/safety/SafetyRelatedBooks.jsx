@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
+import { resolveImage } from "@/lib/recordImage";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
 
 // The books a printable pairs with. The Amazon button appears only for books
@@ -41,9 +42,9 @@ export default function SafetyRelatedBooks({ bookIds }) {
           return (
             <div key={book.id} className="flex gap-4 rounded-2xl bg-card border border-border p-4">
               <Link to={bookHref} className="w-20 h-28 shrink-0 rounded-xl overflow-hidden bg-muted">
-                {book.coverImageUrl ? (
+                {resolveImage(book) ? (
                   <Image
-                    src={book.coverImageUrl}
+                    src={resolveImage(book)}
                     alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
                     className="w-full h-full object-cover"
                     fittingType="fill"

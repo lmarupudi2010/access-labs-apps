@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
+import { resolveImage } from "@/lib/recordImage";
 
 // Shown by the reader when a book has no book pages yet — its read-along content
 // is still being prepared. The book's own cover, title and blurb keep the page
@@ -30,9 +31,9 @@ export default function ReaderEmptyScreen({ book, onExit }) {
   return (
     <div className="reader-shell min-h-screen flex items-center justify-center px-4 py-16">
       <div className="reader-paper reader-paper-grain rounded-3xl w-full max-w-lg p-6 md:p-8 text-center">
-        {book?.coverImageUrl && (
+        {resolveImage(book) && (
           <Image
-            src={book.coverImageUrl}
+            src={resolveImage(book)}
             alt={title}
             className="mx-auto w-36 md:w-40 aspect-[3/4] rounded-xl overflow-hidden soft-shadow"
             fittingType="fill"

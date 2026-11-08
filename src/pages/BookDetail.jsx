@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
+import { resolveImage } from "@/lib/recordImage";
 import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import ReviewSection from "@/components/reviews/ReviewSection";
@@ -90,7 +91,7 @@ export default function BookDetail() {
     applySeo({
       title: book.title,
       description: summary,
-      image: book.coverImageUrl,
+      image: resolveImage(book),
       path: book.slug ? `/books/${book.slug}` : `/Catalog/Books/${book.id}`,
       type: "book",
       jsonLd: bookJsonLd(book),

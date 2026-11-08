@@ -4,6 +4,7 @@ import { Star, ChevronLeft, ChevronRight, BookOpen, Smartphone, ArrowRight } fro
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
+import { resolveImage } from "@/lib/recordImage";
 import HeroPhotoRotator from "@/components/home/HeroPhotoRotator";
 
 const SLIDE_MS = 5500;
@@ -22,7 +23,7 @@ function buildSlides(books, apps, ratings) {
     type: "Book",
     title: b.title,
     subtitle: hasText(b.author) ? `by ${b.author}` : hasText(b.themes) ? b.themes : "",
-    image: b.coverImageUrl,
+    image: resolveImage(b),
     category: b.category,
   }));
   return items

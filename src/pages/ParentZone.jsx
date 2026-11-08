@@ -7,6 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { getBadgeStats } from "@/lib/badges";
 import { Image } from "@/components/ui/image";
+import { resolveImage } from "@/lib/recordImage";
 import WeeklyMinutesChart from "@/components/parentzone/WeeklyMinutesChart";
 
 // PIN-gated Parent Zone. Read-only dashboard of the household's reading
@@ -140,8 +141,8 @@ export default function ParentZone() {
                 {inProgress.map(({ progress, book }) => (
                   <Link key={progress.id} to={`/read-along/${book.id}`} className="flex items-center gap-4 p-3 rounded-2xl bg-card border border-border hover:soft-shadow transition-all">
                     <div className="w-14 h-14 rounded-xl overflow-hidden bg-muted flex-shrink-0">
-                      {book.coverImageUrl ? (
-                        <Image src={book.coverImageUrl} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} className="w-full h-full" fittingType="fill" />
+                      {resolveImage(book) ? (
+                        <Image src={resolveImage(book)} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} className="w-full h-full" fittingType="fill" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
                           <BookOpen className="w-5 h-5 text-muted-foreground/40" />

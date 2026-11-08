@@ -9,6 +9,8 @@ import { categoryLabel } from "@/lib/categoryLabels";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { StarDisplay } from "@/components/reviews/StarRating";
 import { isFillable } from "@/lib/printableFill";
+import MembershipIncludedNote from "@/components/shop/MembershipIncludedNote";
+import { bundleSavings, includedInMembership } from "@/lib/shopPricing";
 
 // One card in the Shop grid.
 //  · Free products keep the download + "Fill online" flow they have in the
@@ -27,6 +29,9 @@ export default function ShopCard({ product, rating }) {
   const isFree = product.isFree === true;
   // A coloring book is a printable: the card offers the file itself, never a read-along.
   const coloring = storedCategory.toLowerCase() === "coloring book";
+  // A saving is quoted only when the parts really cost more bought separately.
+  const savings = isFree ? null : bundleSavings(product);
+  const membershipIncluded = includedInMembership(product);
 
   return (
     <div className="group relative rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full">
@@ -63,6 +68,17 @@ export default function ShopCard({ product, rating }) {
             <span className="text-[10px] font-bold uppercase tracking-wide text-primary bg-primary/10 rounded-full px-2.5 py-1">
               {category}
             </span>
+          </div>
+        )}
+
+        {(membershipIncluded || savings) && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {membershipIncluded && <MembershipIncludedNote />}
+            {savings && (
+              <span className="text-[11px] font-bold text-muted-foreground">
+                Save ${savings.saveUsd.toFixed(2)} ({savings.savePct}%) on the single price
+              </span>
+            )}
           </div>
         )}
 

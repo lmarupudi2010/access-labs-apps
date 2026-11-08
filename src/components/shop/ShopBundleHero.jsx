@@ -4,6 +4,8 @@ import { BookOpen, ShieldCheck, Apple, Layers, ArrowRight } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import { formatProductPrice } from "@/lib/digitalProducts";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import MembershipIncludedNote from "@/components/shop/MembershipIncludedNote";
+import { bundleSavings } from "@/lib/shopPricing";
 
 // Four-pillar hero for the Shop page: merchandise the unique advantage that
 // stories, safety, nutrition, and printables all live in one place — no
@@ -19,6 +21,7 @@ export default function ShopBundleHero({ stats, bundle }) {
   ];
   const buy = String(bundle?.buy_url || "").trim();
   const priceLabel = formatProductPrice(bundle, currency);
+  const savings = bundleSavings(bundle);
 
   return (
     <section className="rounded-3xl bg-gradient-to-br from-primary/10 via-card to-accent/10 border border-border p-6 md:p-10 soft-shadow">
@@ -56,6 +59,17 @@ export default function ShopBundleHero({ stats, bundle }) {
             {hasText(priceLabel) && (
               <span className="font-display text-xl font-extrabold text-foreground">{priceLabel}</span>
             )}
+            <div className="flex flex-col items-start gap-1.5">
+              {savings && (
+                <span className="text-xs font-bold text-muted-foreground">
+                  Save ${savings.saveUsd.toFixed(2)} ({savings.savePct}%) on the single price
+                </span>
+              )}
+              <span className="text-xs font-semibold text-muted-foreground">
+                or included with Access Labs Family
+              </span>
+              <MembershipIncludedNote />
+            </div>
             {hasText(buy) && (
               <a
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"

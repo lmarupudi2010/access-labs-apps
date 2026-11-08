@@ -1,0 +1,67 @@
+// The shop's four shelves. Every published product lands on exactly one, so a
+// buyer reads the catalogue as four kinds of thing rather than one long grid,
+// and a new record files itself the moment it is published.
+const BOOK_SINGLES = new Set(["eBook"]);
+const SERIES_BUNDLES = new Set(["Book Collection"]);
+const PRINTABLES = new Set(["Printable", "Bundle"]);
+
+export const SHOP_GROUPS = [
+  {
+    key: "singles",
+    title: "Single books",
+    blurb: "One story at a time — eBook and read-along editions $4.99–$6.99.",
+    cta: { label: "Browse every story", to: "/books" },
+  },
+  {
+    key: "series",
+    title: "Series bundles",
+    blurb: "A whole series in one purchase, for less than the stories bought one by one.",
+    cta: { label: "See the series", to: "/series" },
+  },
+  {
+    key: "printables",
+    title: "Printable packs",
+    blurb: "Fillable family sheets and activity packs you print at home, as often as you like.",
+    cta: { label: "All printables", to: "/Catalog/Printables" },
+  },
+  {
+    key: "apps",
+    title: "Family apps",
+    blurb: "Our own little apps for the household — free to open and use.",
+    cta: { label: "All apps", to: "/Apps" },
+  },
+];
+
+function groupKeyFor(product) {
+  const category = String(product?.category || "");
+  if (BOOK_SINGLES.has(category)) return "singles";
+  if (SERIES_BUNDLES.has(category)) return "series";
+  // Everything else that is a file — a printable pack, a coloring book, a sheet
+  // with no category typed in — belongs on the printables shelf, so no free
+  // download ever falls off the shop.
+  return "printables";
+}
+
+// Returns the groups that actually hold something, each with its items already
+// ordered: paid before free, then by the catalogue's own sortOrder.
+export function groupShop({ products = [], apps = [] } = {}) {
+  const buckets = { singles: [], series: [], printables: [], apps: [] };
+
+  for (const product of products) {
+    const key = groupKeyFor(product);
+    if (key) buckets[key].push(product);
+  }
+
+  const order = (a, b) => {
+    const paid = (Number(b.price_usd) > 0 ? 1 : 0) - (Number(a.price_usd) > 0 ? 1 : 0);
+    if (paid !== 0) return paid;
+    return (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0);
+  };
+  Object.values(buckets).forEach((list) => list.sort(order));
+
+  return SHOP_GROUPS.map((group) => ({
+    ...group,
+    items: group.key === "apps" ? apps : buckets[group.key],
+    kind: group.key === "apps" ? "app" : "product",
+  })).filter((group) => group.items.length > 0);
+}

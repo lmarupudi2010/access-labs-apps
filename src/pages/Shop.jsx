@@ -6,12 +6,11 @@ import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
-import ShopCard from "@/components/shop/ShopCard";
 import FreeChartSignup from "@/components/shop/FreeChartSignup";
 import ShopTrustBand from "@/components/shop/ShopTrustBand";
 import ShopBundleHero from "@/components/shop/ShopBundleHero";
-import ShopCollection from "@/components/shop/ShopCollection";
-import { buildShopCollections } from "@/lib/shopCollections";
+import ShopGroupSection from "@/components/shop/ShopGroupSection";
+import { groupShop } from "@/lib/shopGroups";
 
 import { hasText } from "@/lib/homeUtils";
 import { fetchCatalogCounts } from "@/lib/catalogCounts";
@@ -34,6 +33,7 @@ export default function Shop() {
   // A buyer returning from Base44 Payments lands here with ?paid=1 — show the receipt toast.
   useCheckoutReturn();
   const [products, setProducts] = useState([]);
+  const [apps, setApps] = useState([]);
   const [books, setBooks] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [ratings, setRatings] = useState({});
@@ -90,6 +90,20 @@ export default function Shop() {
     return () => { cancelled = true; };
   }, []);
 
+  // The family apps have a shelf of their own in the shop.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await base44.entities.App.list("-created_date", 30);
+        if (!cancelled) setApps((list || []).filter((app) => app.isPublished !== false));
+      } catch {
+        // the shop then simply shows the four product shelves
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   // Live credibility + content-volume numbers: per-product review ratings and
   // real catalog counts for the four-pillar hero. All from approved reviews
   // and published records — nothing fabricated.
@@ -120,8 +134,13 @@ export default function Shop() {
     return () => { cancelled = true; };
   }, []);
 
+  // The hero leads with the complete Amazing Me collection — the one purchase
+  // that holds the whole series.
   const bundle = useMemo(
-    () => products.find((p) => p.category === "Bundle" && hasText(String(p.buy_url || ""))) || null,
+    () =>
+      products.find(
+        (p) => p.series_slug === "amazing-me" && (p.unlock_volumes || []).length === 0
+      ) || null,
     [products]
   );
 
@@ -132,16 +151,13 @@ export default function Shop() {
     [products, bundle]
   );
 
-  // The two curated shelves (Holiday Favorites, Safety Essentials) — relevance is
-  // read from the live catalogue, so a newly published story or pack joins on its own.
-  const collections = useMemo(
-    () => buildShopCollections({ books, products: gridProducts }),
-    [books, gridProducts]
-  );
+  // Four shelves instead of one long grid: single books, series bundles,
+  // printable packs and family apps. Nothing is hand-listed.
+  const groups = useMemo(() => groupShop({ products: gridProducts, apps }), [gridProducts, apps]);
 
   if (loading) return <PageLoader />;
 
-  const empty = !loadingProducts && gridProducts.length === 0;
+  const empty = !loadingProducts && groups.length === 0;
 
   return (
     <PageShell setting={setting}>
@@ -167,29 +183,21 @@ export default function Shop() {
         <ShopBundleHero stats={stats} bundle={bundle} />
       </section>
 
-      {collections.map((collection) => (
-        <section key={collection.key} className="container-pad mx-auto max-w-pad pb-12">
-          <ShopCollection collection={collection} />
-        </section>
-      ))}
-
-      <section className="container-pad mx-auto max-w-pad pb-16">
-        {loadingProducts ? (
+      {loadingProducts ? (
+        <section className="container-pad mx-auto max-w-pad pb-16">
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center text-muted-foreground">
             Loading the shop…
           </div>
-        ) : empty ? (
+        </section>
+      ) : empty ? (
+        <section className="container-pad mx-auto max-w-pad pb-16">
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center text-muted-foreground">
             Nothing to show here right now — please check back later.
           </div>
-        ) : (
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {gridProducts.map((p) => (
-              <ShopCard key={p.id} product={p} rating={ratings[p.id]} />
-            ))}
-          </div>
-        )}
-      </section>
+        </section>
+      ) : (
+        groups.map((group) => <ShopGroupSection key={group.key} group={group} ratings={ratings} />)
+      )}
 
       <section className="container-pad mx-auto max-w-pad pb-16">
         <div className="rounded-3xl bg-card border border-border p-6 md:p-10 soft-shadow flex flex-wrap items-center justify-between gap-5">

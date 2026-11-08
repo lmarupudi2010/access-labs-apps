@@ -1,0 +1,114 @@
+{
+  "name": "GiftOrder",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "string",
+      "description": "The Book being given as a gift."
+    },
+    "bookTitle": {
+      "type": "string",
+      "description": "Denormalised book title, so the admin queue reads without extra lookups."
+    },
+    "buyerUserId": {
+      "type": "string",
+      "description": "The signed-in user who sent the gift. Written from the browser session."
+    },
+    "buyerEmail": {
+      "type": "string",
+      "description": "The buyer's own email at the time of the gift, kept so the admin queue can show who sent it even if the account changes."
+    },
+    "recipientEmail": {
+      "type": "string",
+      "description": "The address the gift is addressed to. Never shown on any public page."
+    },
+    "giftMessage": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The buyer's own message, up to 300 characters. Never edited by the site."
+    },
+    "sendDate": {
+      "type": "string",
+      "format": "date",
+      "description": "The day the gift email should go (ISO YYYY-MM-DD). Today or later only when the gift is created."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "sent",
+        "cancelled",
+        "failed"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "gray",
+        "red"
+      ],
+      "default": "scheduled",
+      "description": "scheduled = waiting for its send date; sent = the email really went; cancelled = the buyer stopped it; failed = the send attempt failed and the record was kept."
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "ISO timestamp of when the gift was created."
+    },
+    "sentAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the gift email was actually sent. Empty until a send succeeds."
+    },
+    "lastError": {
+      "type": "string",
+      "description": "Why the last send attempt did not go, in plain words. Empty otherwise."
+    }
+  },
+  "required": [
+    "bookId",
+    "buyerUserId",
+    "recipientEmail",
+    "sendDate"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.buyerUserId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "data.buyerUserId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.buyerUserId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -11,6 +11,8 @@ import BookProductDetails from "@/components/books/BookProductDetails";
 import BookRail from "@/components/books/BookRail";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
+import PaperbackOffer from "@/components/books/PaperbackOffer";
+import GiftBookButton from "@/components/books/GiftBookButton";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
 import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
@@ -204,6 +206,12 @@ export default function BookPage() {
                 </div>
               )}
             </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <GiftBookButton book={book} />
+            </div>
+
+            <PaperbackOffer book={book} setting={setting} className="mt-4 max-w-xl" />
 
             <BookProductDetails book={book} />
 

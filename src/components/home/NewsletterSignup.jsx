@@ -3,6 +3,7 @@ import { Mail, Send, Check } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import LegalLinks from "@/components/legal/LegalLinks";
 import { AGE_BANDS, BAND_LABELS } from "@/lib/ageStarters";
+import useBookplate from "@/hooks/useBookplate";
 
 // Footer signup: an email address and an optional age band, nothing else — no
 // name, nothing about a child. Submissions go through the submitNewsletter
@@ -10,6 +11,7 @@ import { AGE_BANDS, BAND_LABELS } from "@/lib/ageStarters";
 // rate limits per IP; the entity itself does not accept client writes.
 export default function NewsletterSignup({ variant = "dark", showHeading = true }) {
   const light = variant === "light";
+  const bookplate = useBookplate();
   const [email, setEmail] = useState("");
   const [band, setBand] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
@@ -71,10 +73,30 @@ export default function NewsletterSignup({ variant = "dark", showHeading = true 
         </>
       )}
 
+      <p className={`mt-2 text-sm font-semibold ${light ? "text-primary" : "text-background"}`}>
+        Get our free 'This book belongs to…' bookplate
+      </p>
+
       {done ? (
-        <p className={`mt-3 inline-flex items-center gap-2 text-sm font-semibold ${label}`}>
-          <Check className="w-4 h-4" /> Check your inbox to confirm — then your starter arrives.
-        </p>
+        <div className="mt-3">
+          <p className={`inline-flex items-center gap-2 text-sm font-semibold ${label}`}>
+            <Check className="w-4 h-4" /> Check your inbox to confirm — then your starter arrives.
+          </p>
+          {bookplate?.downloadUrl && (
+            <p className="mt-2">
+              <a
+                href={bookplate.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ${
+                  light ? "border border-border bg-card text-foreground" : "bg-background text-foreground"
+                }`}
+              >
+                Download your free bookplate
+              </a>
+            </p>
+          )}
+        </div>
       ) : (
         <form onSubmit={submit} className="mt-3 max-w-sm space-y-3">
           <div className="flex flex-col gap-2 sm:flex-row">

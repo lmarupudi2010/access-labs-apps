@@ -79,6 +79,7 @@ import AdminDigitalProducts from './pages/admin/AdminDigitalProducts';
 import AdminPrintables from './pages/admin/AdminPrintables';
 import AdminSafetyPrintables from './pages/admin/AdminSafetyPrintables';
 import AdminTpt from './pages/admin/AdminTpt';
+import AdminGifts from './pages/admin/AdminGifts';
 import AdminCountries from "./pages/admin/AdminCountries";
 import AdminAccessCodes from './pages/admin/AdminAccessCodes';
 import AdminBlogPosts from './pages/admin/AdminBlogPosts';
@@ -237,6 +238,7 @@ const AuthenticatedApp = () => {
           <Route path="/Admin/Printables" element={<AdminPrintables />} />
           <Route path="/Admin/SafetyPrintables" element={<AdminSafetyPrintables />} />
           <Route path="/Admin/Tpt" element={<AdminTpt />} />
+          <Route path="/Admin/Gifts" element={<AdminGifts />} />
           <Route path="/Admin/Countries" element={<AdminCountries />} />
           <Route path="/Admin/AccessCodes" element={<AdminAccessCodes />} />
           <Route path="/Admin/BlogPosts" element={<AdminBlogPosts />} />

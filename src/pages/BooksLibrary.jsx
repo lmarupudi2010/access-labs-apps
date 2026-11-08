@@ -10,6 +10,7 @@ import BookTile from "@/components/books/BookTile";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import { BOOK_SORTS, filterBooks, sortBooks } from "@/lib/bookFilters";
+import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
 
 const PAGE_SIZE = 24;
 
@@ -75,6 +76,7 @@ export default function BooksLibrary() {
     categories: params.getAll("category"),
     prices: params.getAll("price"),
     query: params.get("q") || "",
+    occasion: params.get("occasion") || "",
   };
 
   const seriesOptions = useMemo(
@@ -110,12 +112,15 @@ export default function BooksLibrary() {
 
   const filtered = useMemo(
     () =>
-      sortBooks(
-        filterBooks(booksWithSeries, {
-          ...state,
-          series: state.series.map((v) => seriesIdOf[v] || v),
-        }),
-        sort
+      booksForOccasion(
+        sortBooks(
+          filterBooks(booksWithSeries, {
+            ...state,
+            series: state.series.map((v) => seriesIdOf[v] || v),
+          }),
+          sort
+        ),
+        state.occasion
       ),
     [
       booksWithSeries,
@@ -126,7 +131,9 @@ export default function BooksLibrary() {
   );
 
   const hasActive =
-    FILTER_KEYS.some((k) => state[BUCKETS[k]].length > 0) || state.query.trim() !== "";
+    FILTER_KEYS.some((k) => state[BUCKETS[k]].length > 0) ||
+    state.query.trim() !== "" ||
+    state.occasion !== "";
 
   const writeParams = (key, values) => {
     const next = new URLSearchParams(params);
@@ -153,6 +160,7 @@ export default function BooksLibrary() {
     const next = new URLSearchParams(params);
     FILTER_KEYS.forEach((k) => next.delete(k));
     next.delete("q");
+    next.delete("occasion");
     setParams(next, { replace: true });
     setVisible(PAGE_SIZE);
   };
@@ -189,6 +197,20 @@ export default function BooksLibrary() {
         <p className="mt-1 text-sm text-muted-foreground">
           {loading ? "Loading…" : `${filtered.length} ${filtered.length === 1 ? "book" : "books"}`}
         </p>
+        {state.occasion && (
+          <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
+            {(OCCASIONS.find((o) => o.key === state.occasion) || {}).label || "Occasion"}
+            <button
+              type="button"
+              onClick={() => {
+                writeParams("occasion", []);
+              }}
+              className="font-semibold underline underline-offset-2"
+            >
+              Clear
+            </button>
+          </p>
+        )}
         <div className="mt-5">
           <ColoringBooksButton />
         </div>

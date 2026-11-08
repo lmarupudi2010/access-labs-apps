@@ -47,6 +47,13 @@
       },
       "description": "Canonical theme slugs used by the library filter: kindness, sharing, empathy, friendship, courage, patience, manners, feelings, curiosity, safety, teamwork, self-worth, perseverance, apologies, responsibility, imagination"
     },
+    "occasions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Occasions this title genuinely suits, taken only from its own title or description: birthday, first-day-of-school, bedtime, new-sibling. Written by the backfillBookOccasions function. Empty when nothing in the record supports an occasion, and an empty list keeps the book out of that occasion's shelf."
+    },
     "ageRange": {
       "type": "string"
     },

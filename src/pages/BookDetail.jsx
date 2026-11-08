@@ -28,6 +28,8 @@ import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import TagChips from "@/components/shared/TagChips";
 import { recordView } from "@/lib/recommendations";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
+import PaperbackOffer from "@/components/books/PaperbackOffer";
+import GiftBookButton from "@/components/books/GiftBookButton";
 import PaperbackButton from "@/components/shared/PaperbackButton";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { applySeo, bookJsonLd } from "@/lib/seo";
@@ -165,6 +167,10 @@ export default function BookDetail() {
                         withPrice
                         className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
                       />
+                    </div>
+                    <PaperbackOffer book={book} setting={setting} className="mt-4 max-w-xl" />
+                    <div className="mt-4">
+                      <GiftBookButton book={book} />
                     </div>
                     <div className="mt-4">
                       <BookFinishButton bookId={book.id} bookTitle={book.title} />

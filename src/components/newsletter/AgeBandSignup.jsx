@@ -6,6 +6,7 @@ import LegalLinks from "@/components/legal/LegalLinks";
 import StarterList from "@/components/newsletter/StarterList";
 import ToConfirm from "@/components/books/ToConfirm";
 import useAgeStarters from "@/hooks/useAgeStarters";
+import useBookplate from "@/hooks/useBookplate";
 import { AGE_BANDS, BAND_LABELS } from "@/lib/ageStarters";
 
 // The one sign-up for the free starters: email address and an optional age band,
@@ -13,6 +14,7 @@ import { AGE_BANDS, BAND_LABELS } from "@/lib/ageStarters";
 // this component, so the ask, the tags and the freebie are identical.
 export default function AgeBandSignup({ source = "home", variant = "section" }) {
   const starters = useAgeStarters();
+  const bookplate = useBookplate();
   const [email, setEmail] = useState("");
   const [band, setBand] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
@@ -68,6 +70,9 @@ export default function AgeBandSignup({ source = "home", variant = "section" }) 
         Pick an age band and we&rsquo;ll send one free read-along story and one free printable for it,
         plus the My Safe Adults worksheet. Email address only — we never ask for a child&rsquo;s name.
       </p>
+      <p className="mt-2 font-semibold text-primary">
+        Get our free 'This book belongs to…' bookplate
+      </p>
 
       <StarterList
         starters={starters}
@@ -115,6 +120,18 @@ export default function AgeBandSignup({ source = "home", variant = "section" }) 
                 className="font-semibold text-primary underline underline-offset-2"
               >
                 {result.weeklyPrintable.title}
+              </a>
+            </p>
+          )}
+          {bookplate?.downloadUrl && (
+            <p className="mt-4">
+              <a
+                href={bookplate.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 font-semibold text-foreground hover:border-primary/40"
+              >
+                <Download className="h-4 w-4" /> Download your free bookplate
               </a>
             </p>
           )}

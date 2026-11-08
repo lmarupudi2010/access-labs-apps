@@ -10,6 +10,7 @@ import FreeChartSignup from "@/components/shop/FreeChartSignup";
 import ShopTrustBand from "@/components/shop/ShopTrustBand";
 import ShopBundleHero from "@/components/shop/ShopBundleHero";
 import ShopGroupSection from "@/components/shop/ShopGroupSection";
+import OccasionRow from "@/components/shop/OccasionRow";
 import { groupShop } from "@/lib/shopGroups";
 
 import { hasText } from "@/lib/homeUtils";
@@ -182,6 +183,8 @@ export default function Shop() {
       <section className="container-pad mx-auto max-w-pad pb-10">
         <ShopBundleHero stats={stats} bundle={bundle} />
       </section>
+
+      <OccasionRow />
 
       {loadingProducts ? (
         <section className="container-pad mx-auto max-w-pad pb-16">

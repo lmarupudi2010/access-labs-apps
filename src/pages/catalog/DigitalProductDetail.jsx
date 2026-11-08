@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { ChevronRight, ArrowLeft, FileText, Check } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -23,6 +23,7 @@ const LICENSE_LINE =
 // download controls and related products.
 export default function DigitalProductDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [product, setProduct] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -37,6 +38,14 @@ export default function DigitalProductDetail() {
       try {
         const found = await base44.entities.DigitalProduct.get(id);
         if (cancelled) return;
+        // The Parent Guides Collection is withdrawn: the guides are free to read,
+        // so its address leads to the guides rather than to a dead product page.
+        const isGuidesCollection =
+          String(found?.title || "").trim().toLowerCase() === "the parent guides collection";
+        if (found && !found.isPublished && isGuidesCollection) {
+          navigate("/guides", { replace: true });
+          return;
+        }
         if (!found || !found.isPublished) {
           setStatus("notfound");
           return;
@@ -59,7 +68,7 @@ export default function DigitalProductDetail() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, navigate]);
 
   if (settingLoading || status === "loading") return <PageLoader />;
 

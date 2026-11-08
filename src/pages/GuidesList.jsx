@@ -66,6 +66,7 @@ export default function GuidesList() {
             Short, calm guides for the conversations that matter — with the stories and printables
             that go with them.
           </p>
+          <p className="mt-3 text-base font-bold text-primary">All our parent guides are free.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-card border border-border text-foreground/80">
               <Heart className="w-3.5 h-3.5 text-coral" /> Calm, practical

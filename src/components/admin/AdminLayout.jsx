@@ -44,6 +44,7 @@ const NAV = [
   { to: "/Admin/DigitalProducts", label: "Digital Products", Icon: FileText },
   { to: "/Admin/Printables", label: "Printables", Icon: Printer },
   { to: "/Admin/SafetyPrintables", label: "Safety Printables", Icon: ShieldCheck },
+  { to: "/Admin/Tpt", label: "TpT Prep (export)", Icon: Download },
   { to: "/Admin/Countries", label: "Countries", Icon: Globe },
   { to: "/Admin/AccessCodes", label: "Access Codes", Icon: KeyRound },
   { to: "/Admin/BlogPosts", label: "Blog Posts", Icon: Newspaper },

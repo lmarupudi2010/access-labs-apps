@@ -207,6 +207,65 @@
         "type": "number"
       },
       "description": "Month numbers (1-12) this hazard is in season in the southern hemisphere. Drives the seasonal strip for southern visitors."
+    },
+    "tpt_title": {
+      "type": "string",
+      "description": "Admin-only: the listing title used in the Teachers Pay Teachers export. Empty means the export falls back to the printable's own title."
+    },
+    "grade_levels": {
+      "type": "string",
+      "description": "Admin-only: grade range derived from age_min / age_max with the fixed age-to-grade map (4 = PreK \u2026 13 = 8th), e.g. '3rd - 5th'. 'TO CONFIRM' when either age is missing or outside that map. Never guessed."
+    },
+    "subject": {
+      "type": "string",
+      "description": "Admin-only: Teachers Pay Teachers subject, taken from the fixed category map. 'TO CONFIRM' for a category the map does not cover."
+    },
+    "resource_type": {
+      "type": "string",
+      "enum": [
+        "Worksheets",
+        "Printables",
+        "Posters",
+        "Activities",
+        "For Parents",
+        "TO CONFIRM"
+      ],
+      "description": "Admin-only: listing type derived from the record's own layout (format) and content shape. Never set to a type the supplied files do not match."
+    },
+    "tpt_description": {
+      "type": "string",
+      "format": "long",
+      "description": "Admin-only: 300-600 word teacher-facing listing description, written only from this record's own title, description, category, age band and the file variants it actually has."
+    },
+    "price_usd": {
+      "type": "number",
+      "description": "Admin-only: listing price in US dollars. Empty everywhere until a price is decided \u2014 the app holds no price data for these sheets."
+    },
+    "preview_images": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Admin-only: the record's real preview image URLs, in listing order."
+    },
+    "file_url": {
+      "type": "string",
+      "description": "Admin-only: the primary PDF offered for sale \u2014 the colour US Letter file, falling back to the colour A4 file when Letter is missing."
+    },
+    "preview_pdf_url": {
+      "type": "string",
+      "description": "Admin-only: 3-page watermarked preview PDF built from the first three pages of the colour file."
+    },
+    "thumbnail_square_url": {
+      "type": "string",
+      "description": "Admin-only: 1000x1000 square cover thumbnail made from the record's preview image."
+    },
+    "tpt_flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Admin-only: the literal 'TO CONFIRM: \u2026' items still missing for this listing, computed from real data only."
     }
   },
   "required": [

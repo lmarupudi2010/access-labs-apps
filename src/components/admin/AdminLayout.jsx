@@ -24,6 +24,7 @@ import {
   Download,
   Upload,
   KeyRound,
+  LineChart,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -46,6 +47,7 @@ const NAV = [
   { to: "/Admin/BlogPosts", label: "Blog Posts", Icon: Newspaper },
   { to: "/Admin/Messages", label: "Messages", Icon: Mail },
   { to: "/Admin/Reviews", label: "Reviews", Icon: Star },
+  { to: "/Admin/SearchConsole", label: "Search Console", Icon: LineChart },
   { to: "/Admin/Subscribers", label: "Subscribers", Icon: Users },
   { to: "/Admin/Downloads", label: "Top Downloads", Icon: Download },
   { to: "/Admin/Site", label: "Site Settings", Icon: Settings },

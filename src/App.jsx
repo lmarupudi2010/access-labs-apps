@@ -75,6 +75,7 @@ import AdminBlogPosts from './pages/admin/AdminBlogPosts';
 import AdminSite from './pages/admin/AdminSite';
 import AdminMessages from './pages/admin/AdminMessages';
 import AdminReviews from './pages/admin/AdminReviews';
+import AdminSearchConsole from './pages/admin/AdminSearchConsole';
 import AdminPdfImport from './pages/admin/AdminPdfImport';
 import AdminPdfReview from './pages/admin/AdminPdfReview';
 import AdminDriveSync from './pages/admin/AdminDriveSync';
@@ -202,6 +203,7 @@ const AuthenticatedApp = () => {
           <Route path="/Admin/BlogPosts" element={<AdminBlogPosts />} />
           <Route path="/Admin/Messages" element={<AdminMessages />} />
           <Route path="/Admin/Reviews" element={<AdminReviews />} />
+          <Route path="/Admin/SearchConsole" element={<AdminSearchConsole />} />
           <Route path="/Admin/Site" element={<AdminSite />} />
           <Route path="/Admin/PdfImport" element={<AdminPdfImport />} />
           <Route path="/Admin/PdfReview/:bookId" element={<AdminPdfReview />} />

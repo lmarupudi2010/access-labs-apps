@@ -56,16 +56,6 @@ export default function ActivitySheetCard({ item }) {
             {/^\s*\d/.test(item.ageRange) ? `Ages ${item.ageRange}` : item.ageRange}
           </span>
         )}
-        {hasText(item.category) && (
-          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-muted-foreground backdrop-blur">
-            {categoryLabel(item.category)}
-          </span>
-        )}
-        {hasText(item.category) && (
-          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-muted-foreground backdrop-blur">
-            {categoryLabel(item.category)}
-          </span>
-        )}
       </Link>
 
       <div className="p-5 flex flex-col flex-1">

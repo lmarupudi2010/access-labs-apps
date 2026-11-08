@@ -61,7 +61,9 @@ export default function PrintablesCatalog() {
             </>
           );
         }}
-        headerSlot={({ records }) => <ActivitySheetGallery records={records} />}
+        headerSlot={({ records, hasActiveFilters }) =>
+          hasActiveFilters ? null : <ActivitySheetGallery records={records} />
+        }
         valueFilters={[
           {
             key: "age",

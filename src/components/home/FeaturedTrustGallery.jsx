@@ -1,16 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, Download, FileText, Star } from "lucide-react";
+import { ArrowRight, Download, FileText } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import BookCover from "@/components/shared/BookCover";
+import FeaturedTitleCard from "@/components/home/FeaturedTitleCard";
 import ParentTestimonials from "@/components/reviews/ParentTestimonials";
 import { hasText } from "@/lib/homeUtils";
 
 const LIMIT = 3;
 const rows = (page) => (Array.isArray(page) ? page : page?.items || []);
 
-function Tile({ to, image, contain, label, title, meta, icon }) {
+function Tile({ to, image, label, title, meta, icon }) {
   return (
     <Link
       to={to}
@@ -18,18 +18,14 @@ function Tile({ to, image, contain, label, title, meta, icon }) {
     >
       <div className="relative aspect-[4/5] bg-muted overflow-hidden">
         {hasText(image) ? (
-          contain ? (
-            <BookCover src={image} alt={`Cover of ${title}`} zoom />
-          ) : (
-            <Image
-              src={image}
-              alt={`${title} preview`}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              fittingType="fill"
-              loading="lazy"
-              decoding="async"
-            />
-          )
+          <Image
+            src={image}
+            alt={`${title} preview`}
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            fittingType="fill"
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
             {icon}
@@ -66,6 +62,10 @@ function GroupHeading({ title, to, linkLabel }) {
 
 export default function FeaturedTrustGallery() {
   const [data, setData] = useState({ books: [], printables: [], loading: true });
+  // The quote column only earns its width once there are approved reviews to
+  // fill it; until then the titles take the whole row instead of leaving a gap.
+  const [hasTestimonials, setHasTestimonials] = useState(false);
+  const handleTestimonials = useCallback((count) => setHasTestimonials(count >= 3), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,12 +87,20 @@ export default function FeaturedTrustGallery() {
       // Average of every approved review a title has, so a single five-star note
       // cannot outrank a title with a long record of happy readers.
       const tally = new Map();
+      // The newest note per title that is long enough to read as a testimonial,
+      // so each spotlighted book carries a real parent quote of its own. Reviews
+      // arrive newest first, so the first one that qualifies is the one kept.
+      const quotes = new Map();
       for (const review of rows(reviewPage)) {
         if (!hasText(review.targetId)) continue;
         const entry = tally.get(review.targetId) || { total: 0, count: 0 };
         entry.total += review.rating || 0;
         entry.count += 1;
         tally.set(review.targetId, entry);
+        const body = typeof review.body === "string" ? review.body.trim() : "";
+        if (body.length >= 60 && (review.rating || 0) >= 4 && !quotes.has(review.targetId)) {
+          quotes.set(review.targetId, review);
+        }
       }
       const ranked = [...tally.entries()]
         .map(([id, entry]) => ({ id, average: entry.total / entry.count, count: entry.count }))
@@ -110,7 +118,11 @@ export default function FeaturedTrustGallery() {
         );
         const byId = new Map(rows(bookPage).map((book) => [book.id, book]));
         books = ranked
-          .map((r) => (byId.has(r.id) ? { book: byId.get(r.id), average: r.average, count: r.count } : null))
+          .map((r) =>
+            byId.has(r.id)
+              ? { book: byId.get(r.id), average: r.average, count: r.count, quote: quotes.get(r.id) || null }
+              : null
+          )
           .filter(Boolean);
       }
       if (!books.length) {
@@ -142,34 +154,31 @@ export default function FeaturedTrustGallery() {
             Top-rated books &amp; most-loved printables
           </h2>
           <p className="mt-2 text-muted-foreground">
-            The stories and sheets families come back to — with real notes from parents beside them.
+            Our most-loved stories and the printables downloaded most often, gathered in one
+            place.
           </p>
         </div>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
+        <div
+          className={`mt-10 grid gap-10 lg:gap-12 ${
+            hasTestimonials ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""
+          }`}
+        >
           <div className="space-y-10">
             {books.length > 0 && (
               <div>
                 <GroupHeading title="Top-rated books" to="/Catalog/Books" linkLabel="All books" />
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 md:gap-6">
-                  {books.map(({ book, average, count }) => (
-                    <Tile
+                  {books.map(({ book, average, count, quote }) => (
+                    <FeaturedTitleCard
                       key={book.id}
                       to={`/Catalog/Books/${book.id}`}
-                      image={book.coverImageUrl}
-                      contain
-                      label={
-                        average > 0 ? (
-                          <>
-                            <Star className="w-3 h-3 fill-current" />
-                            {average.toFixed(1)}
-                            {count > 1 && <span className="font-semibold text-muted-foreground">({count})</span>}
-                          </>
-                        ) : null
-                      }
+                      cover={book.coverImageUrl}
                       title={book.title}
                       meta={[book.ageRange, book.author].filter(hasText).join(" · ")}
-                      icon={<BookOpen className="w-10 h-10" strokeWidth={1.5} />}
+                      average={average}
+                      count={count}
+                      quote={quote}
                     />
                   ))}
                 </div>
@@ -211,9 +220,11 @@ export default function FeaturedTrustGallery() {
             )}
           </div>
 
-          <aside className="lg:sticky lg:top-24">
-            <ParentTestimonials variant="column" limit={3} />
-          </aside>
+          {/* One instance: it loads its reviews, tells the grid how many it found,
+              and stays out of sight until there are enough to fill the column. */}
+          <div className={hasTestimonials ? "lg:sticky lg:top-24" : "hidden"}>
+            <ParentTestimonials variant="column" limit={3} onLoaded={handleTestimonials} />
+          </div>
         </div>
       </div>
     </section>

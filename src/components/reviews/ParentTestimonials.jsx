@@ -11,6 +11,7 @@ export default function ParentTestimonials({
   excludeType,
   excludeId,
   limit = 3,
+  onLoaded,
 }) {
   const [items, setItems] = useState([]);
 
@@ -43,14 +44,22 @@ export default function ParentTestimonials({
         for (const b of books?.items || []) titles[b.id] = b.title;
         for (const a of apps?.items || []) titles[a.id] = a.name;
 
-        if (!cancelled) setItems(list.map((r) => ({ review: r, sourceTitle: titles[r.targetId] || "" })));
+        if (cancelled) return;
+        setItems(list.map((r) => ({ review: r, sourceTitle: titles[r.targetId] || "" })));
+        // Told to the parent so a layout that only makes sense with testimonials
+        // beside it can stay out of the way while there are none to show.
+        onLoaded?.(list.length);
       } catch {
-        if (!cancelled) setItems([]);
+        if (!cancelled) {
+          setItems([]);
+          onLoaded?.(0);
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [excludeType, excludeId, limit]);
 
   if (!items.length) return null;

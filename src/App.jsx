@@ -72,6 +72,7 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminMemberships from './pages/admin/AdminMemberships';
 import AdminBooks from './pages/admin/AdminBooks';
 import AdminReadingLevels from './pages/admin/AdminReadingLevels';
+import AdminPhonics from './pages/admin/AdminPhonics';
 import AdminBookQuestions from './pages/admin/AdminBookQuestions';
 import AdminBookImport from './pages/admin/AdminBookImport';
 import AdminSubscribers from './pages/admin/AdminSubscribers';
@@ -108,6 +109,9 @@ import ParentDashboard from './pages/ParentDashboard';
 import ParentZone from './pages/ParentZone';
 import SickDayPlanner from './pages/SickDayPlanner';
 import ReadAlongLibrary from './pages/ReadAlongLibrary';
+import LearnToRead from './pages/LearnToRead';
+import PhonicsUnitPage from './pages/PhonicsUnitPage';
+import PhonicsLesson from './pages/PhonicsLesson';
 import ReadShortLink from './pages/ReadShortLink';
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 import OfflineSyncManager from '@/components/pwa/OfflineSyncManager';
@@ -198,6 +202,12 @@ const AuthenticatedApp = () => {
       <Route path="/club" element={<ReadAlongClub />} />
       <Route path="/read/:slug" element={<ReadShortLink />} />
       <Route path="/read-along-library" element={<ReadAlongLibrary />} />
+      {/* Learn to Read: the phonics strand for ages 3-7, kept separate from the
+          story library. Public so a child can open the path without an account;
+          progress is only kept once a child profile is chosen. */}
+      <Route path="/learn-to-read" element={<LearnToRead />} />
+      <Route path="/learn-to-read/:unitOrder" element={<PhonicsUnitPage />} />
+      <Route path="/learn-to-read/:unitOrder/:lessonType" element={<PhonicsLesson />} />
       <Route path="/Catalog/Digital" element={<DigitalCatalog />} />
       <Route path="/Catalog/Digital/:id" element={<DigitalProductDetail />} />
       <Route path="/Catalog/Printables" element={<PrintablesCatalog />} />
@@ -237,6 +247,7 @@ const AuthenticatedApp = () => {
           <Route path="/Admin/Memberships" element={<AdminMemberships />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />
           <Route path="/Admin/ReadingLevels" element={<AdminReadingLevels />} />
+          <Route path="/Admin/Phonics" element={<AdminPhonics />} />
           <Route path="/Admin/BookQuestions" element={<AdminBookQuestions />} />
           <Route path="/Admin/BookImport" element={<AdminBookImport />} />
           <Route path="/Admin/Subscribers" element={<AdminSubscribers />} />

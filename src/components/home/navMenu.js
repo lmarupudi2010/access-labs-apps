@@ -16,6 +16,10 @@ export const navGroups = [
     ],
   },
   {
+    label: "Learn to Read",
+    links: [{ label: "Phonics · ages 3–7", to: "/learn-to-read" }],
+  },
+  {
     label: "Membership",
     links: [
       { label: "Access Labs Family", to: "/membership" },

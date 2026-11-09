@@ -67,7 +67,7 @@
     "title"
   ],
   "rls": {
-    "read": {},
+    "read": null,
     "create": {
       "user_condition": {
         "role": "admin"

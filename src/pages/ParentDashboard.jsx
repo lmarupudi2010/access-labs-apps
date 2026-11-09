@@ -14,6 +14,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import RecommendedStorybooks from "@/components/dashboard/RecommendedStorybooks";
 import ThisWeekCard from "@/components/dashboard/ThisWeekCard";
+import PhonicsProgressCard from "@/components/dashboard/PhonicsProgressCard";
 import ProfileManager from "@/components/profiles/ProfileManager";
 import PlacementCard from "@/components/placement/PlacementCard";
 import MyPrintables from "@/components/dashboard/MyPrintables";
@@ -92,6 +93,7 @@ export default function ParentDashboard() {
         </header>
 
         <ThisWeekCard />
+        <PhonicsProgressCard />
 
         <AllAccessPanel setting={setting} />
 

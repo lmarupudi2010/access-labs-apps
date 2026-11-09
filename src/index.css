@@ -392,14 +392,17 @@
 .reader-ghost:hover { color: #1C2B2B; background: rgba(28, 43, 42, 0.06); }
 .reader-ghost:disabled { opacity: 0.3; cursor: not-allowed; }
 .reader-ghost[data-active="1"] { color: #A8842F; }
-/* Antique-gold karaoke highlight on the cream page. */
+/* Karaoke highlight on the cream page. The colour comes from the reader's own
+   choice (--rs-hl-rgb, set on the reader shell from the three high-contrast
+   options) and falls back to antique gold; the story text itself is always the
+   dark ink, so it stays above WCAG AA on every tint. */
 .reader-paper .rs-word[data-active="1"] {
-  background: rgba(176, 138, 62, 0.22);
+  background: rgba(var(--rs-hl-rgb, 176, 138, 62), 0.26);
   font-weight: 700;
 }
 .reader-paper .rs-sentence[data-active="1"] {
-  background: rgba(176, 138, 62, 0.10);
-  box-shadow: inset 0 -2px 0 rgba(176, 138, 62, 0.6);
+  background: rgba(var(--rs-hl-rgb, 176, 138, 62), 0.12);
+  box-shadow: inset 0 -2px 0 rgba(var(--rs-hl-rgb, 176, 138, 62), 0.6);
 }
 /* Soft cross-fade page turn (250–320ms, never a jarring cut). */
 .spread-layer.flip-out { z-index: 2; animation: spread-fade-out 300ms ease-in forwards; }

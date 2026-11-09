@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { getReaderTextStyles, isReducedMotion } from "@/lib/readerStyles";
+import { getReaderTextStyles, isReducedMotion, HIGHLIGHT_COLORS } from "@/lib/readerStyles";
+import { getActiveProfileId } from "@/lib/readerProfiles";
 import { getSceneTheme, pageThemeName } from "@/lib/readerThemes";
 import { saveProgress } from "@/lib/readerProgress";
 import { awardCompletionBadge } from "@/lib/badges";
@@ -29,6 +30,8 @@ import ReaderEmptyScreen from "@/components/reader/ReaderEmptyScreen";
 import WordGlossaryCard from "@/components/reader/WordGlossaryCard";
 import AudioModeOverlay from "@/components/reader/AudioModeOverlay";
 import OfflineReaderNotice from "@/components/reader/OfflineReaderNotice";
+import CaptionBar from "@/components/reader/CaptionBar";
+import ReaderPageTurnButtons from "@/components/reader/ReaderPageTurnButtons";
 
 // Focused, full-screen page-by-page reader. Receives already-entitled content
 // from the orchestrator (ReadAlong.jsx), so no protected text is mounted before
@@ -85,7 +88,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const stopAllRef = useRef(() => {});
   const advanceRef = useRef(() => {});
 
-  const prefs = useReaderPreferences({ userId, onRestart: () => restartRef.current() });
+  // Reading settings belong to the child profile in view, so they follow that
+  // child to any device. Switching profile reloads the reader, which re-reads them.
+  const profileId = useMemo(() => getActiveProfileId(), []);
+  const prefs = useReaderPreferences({ userId, profileId, onRestart: () => restartRef.current() });
   // English / Español for this book only. The switch exists only when every page
   // carries a Spanish translation (book.hasSpanishEdition); English stays the
   // default and the saved reader language is never rewritten.
@@ -162,11 +168,17 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const hasAudio = !!(recs.recordingTracks[page?.pageNumber] || page?.audioUrl || narrationAudioUrl);
   const sceneTheme = useMemo(() => getSceneTheme(pageThemeName(page)), [page]);
   const textStyles = useMemo(() => getReaderTextStyles({
-    dyslexiaFont: prefs.dyslexiaFont,
+    typeface: prefs.typeface,
     fontSize: prefs.fontSize,
-    lineSpacing: prefs.lineSpacing,
+    textSpacing: prefs.textSpacing,
     backgroundTint: prefs.backgroundTint,
-  }), [prefs.dyslexiaFont, prefs.fontSize, prefs.lineSpacing, prefs.backgroundTint]);
+  }), [prefs.typeface, prefs.fontSize, prefs.textSpacing, prefs.backgroundTint]);
+  // Captions: the sentence being narrated, in full, for a reader who cannot hear
+  // the audio. Shown only while the narration is actually running.
+  const captionText = useMemo(() => {
+    if (!prefs.captions || timings.activeSentence < 0) return "";
+    return flatSentences(page)[timings.activeSentence] || "";
+  }, [prefs.captions, timings.activeSentence, page]);
   // Tapping a word opens the glossary card for it. The word and the sentence it
   // sits in come straight from the spread, so the meaning is looked up in the
   // sense the child actually met the word in.
@@ -339,6 +351,17 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     goToPage(pagesApi.pageIndex - 1, { keepPlaying: narration.isPlaying });
   };
 
+  // Tap-to-turn (the "Tap" page-turning method): a tap on the left half of the
+  // page goes back, a tap on the right half goes on. A tap on a word still opens
+  // its glossary card, and a tap on any control is left to that control.
+  const onStageClick = (e) => {
+    if (prefs.pageTurnRef.current !== "tap") return;
+    if (e.target.closest("button, a, input, select, textarea, .rs-word")) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (e.clientX - rect.left < rect.width / 2) handlePrev();
+    else handleNext();
+  };
+
   // Keep the latest navigation handlers in a ref so the key listener below
   // always turns the spread that is actually on screen (never a stale page).
   useEffect(() => {
@@ -373,19 +396,26 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     }
   }, [showSettings, showCompanion, recs.showStudio, completed, showEndCard, showChrome]);
 
-  // Keyboard navigation — ArrowLeft / ArrowRight turn one spread at a time.
+  // Keyboard navigation — a whole book can be read without a mouse: the arrow
+  // keys turn one spread at a time and Space plays or pauses the narration. A
+  // key pressed while a panel is open or inside a control is left to that
+  // control, so typing and toggling behave normally.
   useEffect(() => {
     const onKey = (e) => {
       if (completed) return;
+      if (showSettings || showCompanion || showAudioMode || recs.showStudio || showEndCard) return;
       const tag = (e.target && e.target.tagName) || "";
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "ArrowRight") { e.preventDefault(); navRef.current.next(); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); navRef.current.prev(); }
-      else if (e.key === " " && mode === "readToMe") { e.preventDefault(); navRef.current.play(); }
+      else if ((e.key === " " || e.key === "Spacebar") && tag !== "BUTTON" && tag !== "A") {
+        e.preventDefault();
+        navRef.current.play();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [completed, mode]);
+  }, [completed, showSettings, showCompanion, showAudioMode, recs.showStudio, showEndCard]);
 
   // Choosing a mode only decides how narration behaves: the spread on screen —
   // and the page index behind it — is left exactly where it is. Narration is
@@ -458,7 +488,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     ? <ReaderPdfPane canvasRef={pdf.canvasRef} loading={pdf.pdfLoading} error={pdf.pdfError} />
     : null;
   return (
-    <div className="reader-shell min-h-screen flex flex-col relative">
+    <div
+      className="reader-shell min-h-screen flex flex-col relative"
+      style={{ "--rs-hl-rgb": (HIGHLIGHT_COLORS[prefs.highlightColor] || HIGHLIGHT_COLORS.gold).rgb }}
+    >
       {/* Thin gold progress line — always visible, even when chrome is hidden. */}
       <div className="fixed top-0 left-0 right-0 h-[2px] z-40 bg-[#B08A3E]/15">
         <div className="h-full bg-[#B08A3E] transition-all duration-300" style={{ width: `${progressPct}%` }} />
@@ -550,16 +583,35 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               theme={sceneTheme}
               author={book?.author}
               textStyles={textStyles}
-              activeSentence={timings.activeSentence}
-              activeWord={timings.activeWord}
+              activeSentence={prefs.highlightStyle === "line" ? timings.activeSentence : -1}
+              activeWord={prefs.highlightStyle === "word" ? timings.activeWord : -1}
               onWordTap={onWordTap}
               notice={pageNotice}
-              onTouchStart={onTouchStart}
-              onTouchEnd={onTouchEnd}
+              onStageClick={onStageClick}
+              onTouchStart={prefs.pageTurn === "swipe" ? onTouchStart : undefined}
+              onTouchEnd={prefs.pageTurn === "swipe" ? onTouchEnd : undefined}
             />
           )}
         </div>
       </main>
+
+      {/* Captions for the narration that is playing right now. */}
+      <CaptionBar
+        text={captionText}
+        visible={prefs.captions && (narration.isPlaying || narration.isPaused)}
+        lifted={prefs.pageTurn === "buttons"}
+      />
+
+      {/* Large Previous / Next buttons, for the "Buttons" page-turning method. */}
+      {!completed && !showEndCard && prefs.pageTurn === "buttons" && (
+        <ReaderPageTurnButtons
+          onPrev={handlePrev}
+          onNext={handleNext}
+          atStart={pagesApi.pageIndex <= 0}
+          atEnd={pagesApi.pageIndex + 1 >= totalPages}
+          chromeVisible={chromeVisible}
+        />
+      )}
 
       {/* Bottom controls */}
       {!completed && !showEndCard && (
@@ -661,10 +713,14 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           speed: prefs.speed,
           pitch: prefs.pitch,
           autoNext: prefs.autoRead,
-          dyslexiaFont: prefs.dyslexiaFont,
+          typeface: prefs.typeface,
           fontSize: prefs.fontSize,
-          lineSpacing: prefs.lineSpacing,
+          textSpacing: prefs.textSpacing,
+          highlightStyle: prefs.highlightStyle,
+          highlightColor: prefs.highlightColor,
           backgroundTint: prefs.backgroundTint,
+          pageTurn: prefs.pageTurn,
+          captions: prefs.captions,
           reducedMotion: prefs.reducedMotionPref,
           language: prefs.language,
         }}

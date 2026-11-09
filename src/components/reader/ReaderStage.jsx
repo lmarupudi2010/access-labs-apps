@@ -21,10 +21,16 @@ export default function ReaderStage({
   notice,
   onTouchStart,
   onTouchEnd,
+  onStageClick,
 }) {
   return (
     <div className="rs-page-enter w-full">
-      <div className="spread-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div
+        className="spread-stage"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onClick={onStageClick}
+      >
         {/* Incoming spread — rendered first so karaoke queries always find the
             visible page's spans during a turn. */}
         <div

@@ -1,7 +1,15 @@
 import React from "react";
-import { X, Type, Eye, Gauge } from "lucide-react";
+import { X, Type, Eye, Gauge, BookOpen } from "lucide-react";
 import { VOICES } from "@/lib/voices";
-import { FONT_SIZES, LINE_SPACINGS, BACKGROUND_TINTS } from "@/lib/readerStyles";
+import {
+  FONT_SIZES,
+  TYPEFACES,
+  TEXT_SPACINGS,
+  HIGHLIGHT_COLORS,
+  HIGHLIGHT_STYLES,
+  BACKGROUND_TINTS,
+  PAGE_TURNS,
+} from "@/lib/readerStyles";
 import { SPEEDS as READER_SPEEDS } from "@/lib/readerSpeeds";
 
 // The three paces come from the shared preset list, so the control shows the
@@ -10,9 +18,8 @@ const SPEEDS = READER_SPEEDS;
 
 // Refined slide-over settings panel for the reader, in the warm light theme.
 // Receives current prefs and fires onChange for each setting change so the
-// parent can persist + apply them. Voice and speed live here (not in the
-// floating control bar); the browser-voice picker is included when the browser
-// exposes Web Speech voices.
+// parent can persist + apply them. Every display control here is also saved
+// against the child profile in view, so it follows that child to any device.
 export default function ReaderSettingsPanel({
   open,
   onClose,
@@ -25,10 +32,17 @@ export default function ReaderSettingsPanel({
   if (!open) return null;
   const set = (key, value) => onChange({ ...prefs, [key]: value });
 
+  const typeface = prefs.typeface || "default";
+  const highlightStyle = prefs.highlightStyle || "word";
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-sm bg-[#FFFBF3] border-l border-[#E5E3DC] shadow-2xl overflow-y-auto">
+      <div
+        className="relative w-full max-w-sm bg-[#FFFBF3] border-l border-[#E5E3DC] shadow-2xl overflow-y-auto"
+        role="dialog"
+        aria-label="Reading settings"
+      >
         <div className="sticky top-0 bg-[#FFFBF3]/95 backdrop-blur border-b border-[#E5E3DC] px-6 py-5 flex items-center justify-between">
           <h2 className="reader-display text-lg font-medium text-[#1C2B2B] flex items-center gap-2">
             <Type className="w-4 h-4 text-[#A8842F]" strokeWidth={1.5} /> Settings
@@ -75,11 +89,7 @@ export default function ReaderSettingsPanel({
               </Field>
             )}
             <Field label="Playback speed">
-              <Segmented
-                value={prefs.speed || "normal"}
-                options={SPEEDS}
-                onChange={(v) => set("speed", v)}
-              />
+              <Segmented value={prefs.speed || "normal"} options={SPEEDS} onChange={(v) => set("speed", v)} />
             </Field>
             <Field label={`Pitch (${(prefs.pitch ?? 1).toFixed(1)}×)`}>
               <input
@@ -90,61 +100,89 @@ export default function ReaderSettingsPanel({
                 value={prefs.pitch ?? 1}
                 onChange={(e) => set("pitch", Number(e.target.value))}
                 className="w-full reader-volume"
+                aria-label="Narration pitch"
               />
             </Field>
             <Toggle
-              label="Auto-turn pages"
-              checked={!!prefs.autoNext}
-              onChange={(v) => set("autoNext", v)}
+              label="Captions"
+              description="Show the sentence being narrated as large text"
+              checked={prefs.captions !== false}
+              onChange={(v) => set("captions", v)}
             />
           </Section>
 
-          {/* Accessibility */}
-          <Section title="Display & Accessibility" icon={Eye}>
-            <Toggle
-              label="Dyslexia-friendly text"
-              description="Extra letter & word spacing"
-              checked={!!prefs.dyslexiaFont}
-              onChange={(v) => set("dyslexiaFont", v)}
-            />
-            <Field label="Text size">
+          {/* Reading text */}
+          <Section title="Reading text" icon={Eye}>
+            <Field label="Typeface" hint="Lexend is an open-licence font made to be easier to read for dyslexic readers.">
               <Segmented
-                value={prefs.fontSize || "medium"}
-                options={Object.entries(FONT_SIZES).map(([key, v]) => ({ key, label: v.label }))}
-                onChange={(v) => set("fontSize", v)}
+                value={typeface}
+                options={Object.entries(TYPEFACES).map(([key, v]) => ({ key, label: v.label, sub: v.sub }))}
+                onChange={(v) => set("typeface", v)}
               />
             </Field>
-            <Field label="Line spacing">
+            {typeface !== "xlarge" && (
+              <Field label="Text size">
+                <Segmented
+                  value={prefs.fontSize || "medium"}
+                  options={Object.entries(FONT_SIZES).map(([key, v]) => ({ key, label: v.label }))}
+                  onChange={(v) => set("fontSize", v)}
+                />
+              </Field>
+            )}
+            <Field label="Text spacing">
               <Segmented
-                value={prefs.lineSpacing || "normal"}
-                options={Object.entries(LINE_SPACINGS).map(([key, v]) => ({ key, label: v.label }))}
-                onChange={(v) => set("lineSpacing", v)}
+                value={prefs.textSpacing || "normal"}
+                options={Object.entries(TEXT_SPACINGS).map(([key, v]) => ({ key, label: v.label }))}
+                onChange={(v) => set("textSpacing", v)}
               />
             </Field>
             <Field label="Background tint">
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(BACKGROUND_TINTS).map(([key, v]) => (
-                  <button
-                    key={key}
-                    onClick={() => set("backgroundTint", key)}
-                    className={`w-9 h-9 rounded-lg border-2 transition-all ${
-                      (prefs.backgroundTint || "none") === key
-                        ? "border-[#A8842F] scale-105"
-                        : "border-[#E5E3DC]"
-                    }`}
-                    style={v.color ? { backgroundColor: v.color } : { backgroundColor: "transparent" }}
-                    title={v.label}
-                    aria-label={v.label}
-                  />
-                ))}
-              </div>
+              <Swatches value={prefs.backgroundTint || "none"} options={BACKGROUND_TINTS} onChange={(v) => set("backgroundTint", v)} />
             </Field>
+            <Field label="Highlight while reading">
+              <Segmented
+                value={highlightStyle}
+                options={Object.entries(HIGHLIGHT_STYLES).map(([key, v]) => ({ key, label: v.label }))}
+                onChange={(v) => set("highlightStyle", v)}
+              />
+            </Field>
+            {highlightStyle !== "off" && (
+              <Field label="Highlight colour">
+                <Swatches
+                  value={prefs.highlightColor || "gold"}
+                  options={HIGHLIGHT_COLORS}
+                  onChange={(v) => set("highlightColor", v)}
+                  round
+                />
+              </Field>
+            )}
             <Toggle
               label="Reduced motion"
-              description="Disable page-flip animations"
+              description="No page-turn animation. Your device's setting is respected too."
               checked={!!prefs.reducedMotion}
               onChange={(v) => set("reducedMotion", v)}
             />
+          </Section>
+
+          {/* Page turning */}
+          <Section title="Page turning" icon={BookOpen}>
+            <Field label="Turn pages with">
+              <Segmented
+                value={prefs.pageTurn || "swipe"}
+                options={Object.entries(PAGE_TURNS).map(([key, v]) => ({ key, label: v.label }))}
+                onChange={(v) => set("pageTurn", v)}
+              />
+            </Field>
+            <Toggle
+              label="Auto-turn after narration"
+              description="The next page opens when the narration finishes"
+              checked={!!prefs.autoNext}
+              onChange={(v) => set("autoNext", v)}
+            />
+            <p className="text-xs text-[#5C6B6A] leading-relaxed">
+              Keyboard always works: arrow keys turn the page, Space plays or pauses, and Tab
+              moves through the controls.
+            </p>
           </Section>
         </div>
       </div>
@@ -163,12 +201,13 @@ function Section({ title, icon: Icon, children }) {
   );
 }
 
-function Field({ label, children }) {
+function Field({ label, hint, children }) {
   return (
-    <label className="block">
+    <div>
       <span className="block text-sm font-medium text-[#1C2B2B]/80 mb-2">{label}</span>
       {children}
-    </label>
+      {hint && <span className="block mt-2 text-xs text-[#5C6B6A] leading-relaxed">{hint}</span>}
+    </div>
   );
 }
 
@@ -176,6 +215,7 @@ function Toggle({ label, description, checked, onChange }) {
   return (
     <button
       onClick={() => onChange(!checked)}
+      aria-pressed={checked}
       className="w-full flex items-center justify-between text-left py-1"
     >
       <span>
@@ -213,6 +253,39 @@ function Segmented({ value, options, onChange }) {
                 }`}
               >
                 {o.sub}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Colour options shown as their real swatch, with the chosen one ringed and a
+// tick, so the choice never depends on colour alone.
+function Swatches({ value, options, onChange, round = false }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {Object.entries(options).map(([key, v]) => {
+        const selected = value === key;
+        const color = v.swatch || v.color;
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onChange(key)}
+            aria-pressed={selected}
+            className={`w-9 h-9 border-2 transition-all flex items-center justify-center text-xs font-bold ${
+              round ? "rounded-full" : "rounded-lg"
+            } ${selected ? "border-[#A8842F] scale-105" : "border-[#E5E3DC]"}`}
+            style={color ? { backgroundColor: color } : { backgroundColor: "transparent" }}
+            title={v.label}
+            aria-label={v.label}
+          >
+            {selected && (
+              <span className={key === "blue" || key === "grey" || key === "cream" || key === "none" ? "text-[#1C2B2B]" : "text-white"}>
+                ✓
               </span>
             )}
           </button>

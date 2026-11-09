@@ -6,6 +6,7 @@ import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
+import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 
 // A compact card for the Library page. Shows cover, title, progress bar,
 // completed badge, and a single primary action supplied by the page.
@@ -33,6 +34,9 @@ export default function LibraryBookCard({
           {badge}
         </div>
         {hasText(book.author) && <p className="text-xs text-muted-foreground mt-1">by {book.author}</p>}
+        <div className="mt-2">
+          <ReadingLevelBadge book={book} />
+        </div>
 
         {progressPct != null && !completed && (
           <div className="mt-3">

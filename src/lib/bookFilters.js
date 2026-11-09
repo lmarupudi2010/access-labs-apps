@@ -6,6 +6,7 @@
 
 import { digitalPrice, isBookFree } from "@/lib/bookPricing";
 import { bandById, recordAgeRange } from "@/lib/ageBands";
+import { matchesLevelBands } from "@/lib/readingLevels";
 
 export const THEME_ORDER = [
   "kindness",
@@ -227,7 +228,7 @@ function matchesAny(list, ids) {
 // Filter a list of books. Empty selections mean "no restriction".
 export function filterBooks(
   books,
-  { ages = [], themes = [], lengths = [], series = [], categories = [], prices = [], skills = [], formats = [], query = "" } = {}
+  { ages = [], themes = [], lengths = [], series = [], categories = [], prices = [], skills = [], formats = [], levels = [], query = "" } = {}
 ) {
   const q = query.trim().toLowerCase();
   const selectedAges = ages.map(ageBand).filter(Boolean);
@@ -244,6 +245,7 @@ export function filterBooks(
       const overlaps = selectedAges.some((band) => range[0] <= band.max && range[1] >= band.min);
       if (!overlaps) return false;
     }
+    if (levels.length && !matchesLevelBands(book.reading_level, levels)) return false;
     if (themes.length && !matchesAny(themeTags(book), themes)) return false;
     if (selectedSkills.length && !selectedSkills.some((s) => s.match(book))) return false;
     if (selectedFormats.length && !selectedFormats.some((s) => s.match(book))) return false;

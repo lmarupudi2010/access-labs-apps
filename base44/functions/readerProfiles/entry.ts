@@ -138,6 +138,20 @@ export default async function (req) {
       return Response.json({ ok: true, favourites: (list || []).map((f) => f.bookId) });
     }
 
+    // The reading level placed by the placement check, or changed by the parent.
+    if (action === 'setLevel') {
+      const raw = body.level;
+      const level = raw === null || raw === '' ? null : Math.round(Number(raw));
+      if (level !== null && (!Number.isFinite(level) || level < 1 || level > 12)) {
+        return Response.json({ error: 'A reading level is 1 to 12.' }, { status: 400 });
+      }
+      const updated = await profiles.update(profileId, {
+        reading_level: level,
+        placed_on: level === null ? null : new Date().toISOString().slice(0, 10),
+      });
+      return Response.json({ ok: true, profile: updated });
+    }
+
     if (action === 'read') {
       const [badges, favs] = await Promise.all([
         ProfileBadge.filter({ profileId }),

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { BookOpen, Star } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
+import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 
 // One spotlighted title in the home page gallery: the cover, the rating families
 // gave it, and — when a parent left a note long enough to quote — their own words
@@ -45,6 +46,9 @@ export default function FeaturedTitleCard({ to, record, title, meta, average, co
           </Link>
         </h4>
         {hasText(meta) && <p className="mt-1 text-xs text-muted-foreground line-clamp-1">{meta}</p>}
+        <div className="mt-2">
+          <ReadingLevelBadge book={record} />
+        </div>
 
         {quoteBody && (
           <figure className="mt-3 rounded-xl bg-secondary/60 p-3">

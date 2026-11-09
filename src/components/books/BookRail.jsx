@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen } from "lucide-react";
 import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, bookPath } from "@/lib/bookFilters";
+import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 
 // Compact row of books, used for "More from this series" and "Similar themes".
 // Renders nothing when there is nothing to show.
@@ -41,6 +42,9 @@ export default function BookRail({ title, books, viewAllTo, viewAllLabel = "View
             {hasText(ageText(book)) && (
               <p className="text-xs text-muted-foreground mt-0.5">{ageText(book)}</p>
             )}
+            <div className="mt-1.5">
+              <ReadingLevelBadge book={book} />
+            </div>
           </Link>
         ))}
       </div>

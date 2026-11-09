@@ -15,6 +15,15 @@
       "type": "string",
       "description": "One of the age-band strings that already exist in Book.ageRange, e.g. 'Ages 3-5'. Drives the profile's book suggestions."
     },
+    "reading_level": {
+      "type": "number",
+      "description": "The child's reading level on the site-wide 1-12 scale, shown to parents as a level name (1-2 First Words, 3-4 Early Reader, 5-6 Developing Reader, 7-8 Confident Reader, 9-10 Independent Reader, 11-12 Advanced Reader). Written when the parent finishes the placement check, or changed by the parent at any time. Empty means no level has been placed yet."
+    },
+    "placed_on": {
+      "type": "string",
+      "format": "date",
+      "description": "The day the child's reading level was placed (ISO YYYY-MM-DD). Empty until a level is set."
+    },
     "parentUserId": {
       "type": "string",
       "description": "The parent account that owns and manages this profile."

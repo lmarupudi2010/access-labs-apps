@@ -7,6 +7,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookTile from "@/components/books/BookTile";
+import JustRightRow from "@/components/books/JustRightRow";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import { BOOK_SORTS, filterBooks, sortBooks } from "@/lib/bookFilters";
@@ -22,6 +23,7 @@ const BUCKETS = {
   format: "formats",
   length: "lengths",
   series: "series",
+  level: "levels",
   category: "categories",
   price: "prices",
 };
@@ -73,6 +75,7 @@ export default function BooksLibrary() {
     formats: params.getAll("format"),
     lengths: params.getAll("length"),
     series: params.getAll("series"),
+    levels: params.getAll("level"),
     categories: params.getAll("category"),
     prices: params.getAll("price"),
     query: params.get("q") || "",
@@ -221,6 +224,8 @@ export default function BooksLibrary() {
           </aside>
 
           <div>
+            <JustRightRow books={books} />
+
             <div className="relative mb-6">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
               <input

@@ -73,6 +73,34 @@
       "type": "string",
       "description": "Reading level label, e.g. Pre-Reader, Early Reader, Beginning Reader, Fluent Reader"
     },
+    "reading_level": {
+      "type": "number",
+      "description": "The book's reading level on the site-wide 1-12 scale shown to parents: 1-2 First Words, 3-4 Early Reader, 5-6 Developing Reader, 7-8 Confident Reader, 9-10 Independent Reader, 11-12 Advanced Reader. Written by estimateReadingLevels (level_source 'estimated') or set by an admin (level_source 'reviewed'). Drives the library level filter, the level badge and the 'Just right for' row."
+    },
+    "level_source": {
+      "type": "string",
+      "enum": [
+        "estimated",
+        "reviewed"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ],
+      "description": "Where reading_level came from: 'estimated' when estimateReadingLevels computed it from the book's own page text, 'reviewed' once an admin has read the estimate and marked it correct."
+    },
+    "word_count": {
+      "type": "number",
+      "description": "Words in the book's own page text, counted by estimateReadingLevels."
+    },
+    "avg_sentence_length": {
+      "type": "number",
+      "description": "Average words per sentence in the book's page text, used by estimateReadingLevels."
+    },
+    "unique_word_ratio": {
+      "type": "number",
+      "description": "Share of the book's words that appear only once (distinct words divided by all words), used by estimateReadingLevels."
+    },
     "price": {
       "type": "number",
       "default": 0

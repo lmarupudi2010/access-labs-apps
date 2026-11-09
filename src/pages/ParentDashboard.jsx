@@ -14,6 +14,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import RecommendedStorybooks from "@/components/dashboard/RecommendedStorybooks";
 import ProfileManager from "@/components/profiles/ProfileManager";
+import PlacementCard from "@/components/placement/PlacementCard";
 import MyPrintables from "@/components/dashboard/MyPrintables";
 import AllAccessPanel from "@/components/dashboard/AllAccessPanel";
 import { getBadgeStats, computeReadingStreak } from "@/lib/badges";
@@ -232,6 +233,8 @@ export default function ParentDashboard() {
         </div>
 
         <ProfileManager />
+
+        <PlacementCard />
 
         <MyPrintables />
 

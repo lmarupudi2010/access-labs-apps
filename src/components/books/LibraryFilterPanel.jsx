@@ -10,6 +10,7 @@ import {
   themeLabel,
 } from "@/lib/bookFilters";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { LEVEL_BANDS } from "@/lib/readingLevels";
 
 function Group({ title, children }) {
   return (
@@ -55,6 +56,17 @@ export default function LibraryFilterPanel({ state, onToggle, onClear, hasActive
             label={b.label}
             checked={state.ages.includes(b.id)}
             onChange={() => onToggle("age", b.id)}
+          />
+        ))}
+      </Group>
+
+      <Group title="Reading level">
+        {LEVEL_BANDS.map((b) => (
+          <Check
+            key={b.id}
+            label={`${b.name} (${b.min}–${b.max})`}
+            checked={(state.levels || []).includes(b.id)}
+            onChange={() => onToggle("level", b.id)}
           />
         ))}
       </Group>

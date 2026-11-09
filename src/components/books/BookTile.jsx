@@ -10,6 +10,7 @@ import LookInsideModal from "@/components/books/LookInsideModal";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { formatDigitalPrice, formatPaperPrice, isBookFree } from "@/lib/bookPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 
 const PAID_PRINT_FORMATS = ["Picture Book", "Chapter Book"];
 
@@ -47,6 +48,9 @@ export default function BookTile({ book }) {
               <Headphones className="w-3 h-3" /> Read-along
             </span>
           )}
+          <div className="absolute top-3 left-3">
+            <ReadingLevelBadge book={book} onCover />
+          </div>
         </div>
       </Link>
 

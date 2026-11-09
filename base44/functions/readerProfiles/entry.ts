@@ -78,7 +78,7 @@ export default async function (req) {
       return Response.json({ error: 'Profile not found' }, { status: 404 });
     }
 
-    const { ReadingProgress, ReadingSession, FinishedBook, ProfileFavourite, ProfileBadge } =
+    const { ReadingProgress, ReadingSession, FinishedBook, ProfileFavourite, ProfileBadge, ReadingActivity, WeeklySummary } =
       base44.asServiceRole.entities;
 
     if (action === 'counts') {
@@ -108,6 +108,10 @@ export default async function (req) {
         FinishedBook.deleteMany({ profileId }),
         ProfileFavourite.deleteMany({ profileId }),
         ProfileBadge.deleteMany({ profileId }),
+        // This child's reading-time rows and week summaries belong to the
+        // profile too; without this they would outlive it.
+        ReadingActivity.deleteMany({ profileId }),
+        WeeklySummary.deleteMany({ profileId }),
       ]);
       await profiles.delete(profileId);
 

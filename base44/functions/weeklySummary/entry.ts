@@ -63,17 +63,16 @@ async function handleRun(base44: any, body: any) {
   const only = body.userId ? String(body.userId) : '';
   const s = base44.asServiceRole.entities;
 
-  const [allProfiles, books, users] = await Promise.all([
-    s.ReaderProfile.list(),
-    s.Book.filter({ isPublished: true }),
-    s.User.list(),
-  ]);
-  const userMap = new Map<string, any>((users || []).map((u: any) => [u.id, u]));
-
+  const allProfiles = await s.ReaderProfile.list();
   const parentIds = Array.from(
     new Set<string>((allProfiles || []).map((p: any) => p.parentUserId).filter(Boolean))
   );
   const targets = only ? [only] : parentIds;
+
+  // The hourly schedule mostly finds nobody at 6pm, so the book list and the
+  // user list are only read once a parent actually passes the time gate.
+  let books: any[] | null = null;
+  let userMap: Map<string, any> | null = null;
 
   const results = [];
   for (const parentUserId of targets) {
@@ -96,6 +95,7 @@ async function handleRun(base44: any, body: any) {
 
       const profiles = (await s.ReaderProfile.filter({ parentUserId })) || [];
       if (!profiles.length) continue;
+      if (!books) books = await s.Book.filter({ isPublished: true });
 
       if ((existing || []).length && force) {
         await s.WeeklySummary.deleteMany({ parentUserId, weekStart: window.start });
@@ -103,7 +103,7 @@ async function handleRun(base44: any, body: any) {
 
       const children = [];
       for (const profile of profiles) {
-        const summary = await buildProfileSummary(base44, { profile, window, books });
+        const summary = await buildProfileSummary(base44, { profile, window, books: books || [] });
         const saved = await s.WeeklySummary.create({
           parentUserId,
           profileId: summary.profileId,
@@ -137,6 +137,10 @@ async function handleRun(base44: any, body: any) {
         continue;
       }
 
+      if (!userMap) {
+        const users = await s.User.list();
+        userMap = new Map<string, any>((users || []).map((u: any) => [u.id, u]));
+      }
       const user = userMap.get(parentUserId);
       if (!user?.email) {
         results.push({ parentUserId, generated: children.length, emailed: false, reason: 'no_email' });

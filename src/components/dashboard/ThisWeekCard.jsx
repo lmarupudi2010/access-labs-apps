@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { BookOpen, Clock, Flame, HelpCircle, Mic, Sparkles, ChevronRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
-import { getUserProfile, updateUserProfile } from "@/lib/userProfile";
+import { ensureUserProfile, updateUserProfile } from "@/lib/userProfile";
 
 // "This week" for every child profile: the same numbers the Sunday email
 // carries, built live so the card is current even mid-week. Each child's
@@ -50,9 +50,12 @@ export default function ThisWeekCard() {
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
     if (!timeZone) return;
     (async () => {
-      const profile = await getUserProfile(user.id);
-      if (!alive || !profile || profile.timeZone) return;
-      await updateUserProfile(profile.id, { timeZone }).catch(() => {});
+      const profile = await ensureUserProfile(user.id, {
+        displayName: user.full_name || "",
+        timeZone,
+      });
+      if (!alive || !profile) return;
+      if (!profile.timeZone) await updateUserProfile(profile.id, { timeZone }).catch(() => {});
     })();
     return () => {
       alive = false;

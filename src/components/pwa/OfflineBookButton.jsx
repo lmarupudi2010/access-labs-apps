@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { resolveImage } from "@/lib/recordImage";
 import { DEFAULT_VOICE } from "@/lib/voices";
 import { loadReaderPreference } from "@/lib/readerPreferences";
+import { getActiveProfileId } from "@/lib/readerProfiles";
 import { useAuth } from "@/lib/AuthContext";
 import {
   downloadBookForOffline,
@@ -77,7 +78,9 @@ export default function OfflineBookButton({ book, entitled, compact = false }) {
   // applied on play, so every speed works from the same audio.
   const resolveVoice = async () => {
     try {
-      const pref = user?.id ? await loadReaderPreference(user.id) : null;
+      // The voice is saved per child profile, so the download uses the voice of
+      // the child reading right now.
+      const pref = user?.id ? await loadReaderPreference(user.id, getActiveProfileId()) : null;
       return pref?.voiceName || DEFAULT_VOICE;
     } catch {
       return DEFAULT_VOICE;

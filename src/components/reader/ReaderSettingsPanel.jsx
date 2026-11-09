@@ -63,6 +63,7 @@ export default function ReaderSettingsPanel({
               <select
                 value={prefs.voiceName || "honey"}
                 onChange={(e) => set("voiceName", e.target.value)}
+                aria-label="Narration voice"
                 className="w-full h-10 rounded-lg bg-white/60 border border-[#E5E3DC] text-[#1C2B2B] px-3 text-sm focus:outline-none focus:border-[#A8842F]/60"
               >
                 {VOICES.map((v) => (

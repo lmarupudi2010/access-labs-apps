@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
+import { saveClassroomSession } from "@/lib/classroomSession";
 
 // A student joins with the code from the board and a nickname. Nothing else is
 // asked for, because nothing else can be stored on ClassroomStudent.
@@ -23,6 +24,13 @@ export default function JoinClass() {
       const res = await base44.functions.invoke("classroomJoin", {
         classCode,
         nickname,
+      });
+      saveClassroomSession({
+        classroomId: res.data.classroom?.id,
+        className: res.data.classroom?.className,
+        studentId: res.data.student?.id,
+        nickname: res.data.student?.nickname,
+        joinedAt: new Date().toISOString(),
       });
       setJoined(res.data);
     } catch (err) {

@@ -7,6 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookHeroPanel from "@/components/books/BookHeroPanel";
 import BookInfoTabs from "@/components/books/BookInfoTabs";
+import BookTeacherStandards from "@/components/books/BookTeacherStandards";
 import BookProductDetails from "@/components/books/BookProductDetails";
 import BookRail from "@/components/books/BookRail";
 import MoreInSeries from "@/components/books/MoreInSeries";
@@ -235,6 +236,10 @@ export default function BookPage() {
             )}
 
             <BookInfoTabs book={book} />
+
+            {/* Teaching standards, the printable lesson plan and, for a verified
+                teacher, setting this book for a class. */}
+            <BookTeacherStandards bookId={book.id} />
 
             <RelatedPrintables bookId={book.id} />
 

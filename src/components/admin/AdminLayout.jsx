@@ -39,6 +39,7 @@ const NAV = [
   { to: "/Admin/Books", label: "Books", Icon: BookOpen },
   { to: "/Admin/ReadingLevels", label: "Reading Levels", Icon: Gauge },
   { to: "/Admin/Phonics", label: "Learn to Read", Icon: Sparkles },
+  { to: "/Admin/Standards", label: "Standards", Icon: GraduationCap },
   { to: "/Admin/BookQuestions", label: "Story Questions", Icon: MessageCircleQuestion },
   { to: "/Admin/BookImport", label: "Book Import (CSV)", Icon: Upload },
   { to: "/Admin/BookPages", label: "Book Pages", Icon: Layers },

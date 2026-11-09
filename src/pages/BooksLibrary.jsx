@@ -12,6 +12,7 @@ import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import { BOOK_SORTS, filterBooks, sortBooks } from "@/lib/bookFilters";
 import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
+import useTeacherAccess from "@/hooks/useTeacherAccess";
 
 const PAGE_SIZE = 24;
 
@@ -26,6 +27,7 @@ const BUCKETS = {
   level: "levels",
   category: "categories",
   price: "prices",
+  standard: "standards",
 };
 const FILTER_KEYS = Object.keys(BUCKETS);
 
@@ -78,6 +80,7 @@ export default function BooksLibrary() {
     levels: params.getAll("level"),
     categories: params.getAll("category"),
     prices: params.getAll("price"),
+    standards: params.getAll("standard"),
     query: params.get("q") || "",
     occasion: params.get("occasion") || "",
   };
@@ -113,11 +116,64 @@ export default function BooksLibrary() {
     return books.map((book) => ({ ...book, seriesName: nameOf[book.series] || "" }));
   }, [books, seriesNames]);
 
+  // A verified teacher can narrow the library by a standard a book has been
+  // approved for. The links are read once and turned into a code → book ids map.
+  const { isTeacher } = useTeacherAccess();
+  const [standardOptions, setStandardOptions] = useState([]);
+  const [booksByCode, setBooksByCode] = useState({});
+
+  useEffect(() => {
+    if (!isTeacher) {
+      setStandardOptions([]);
+      setBooksByCode({});
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      const [links, standards] = await Promise.all([
+        base44.entities.BookStandard
+          .filter({ status: "approved" }, "-created_date", 1000)
+          .catch(() => []),
+        base44.entities.Standard.list("-created_date", 200).catch(() => []),
+      ]);
+      const byStandard = {};
+      (links || []).forEach((link) => {
+        if (!byStandard[link.standard_id]) byStandard[link.standard_id] = new Set();
+        byStandard[link.standard_id].add(link.book_id);
+      });
+      const options = [];
+      const codeToBooks = {};
+      (standards || []).forEach((standard) => {
+        const books = byStandard[standard.id];
+        if (!books || books.size === 0) return;
+        options.push({ value: standard.code, label: `${standard.code} · ${standard.grade}` });
+        codeToBooks[standard.code] = books;
+      });
+      options.sort((a, b) => a.value.localeCompare(b.value, undefined, { numeric: true }));
+      if (!cancelled) {
+        setStandardOptions(options);
+        setBooksByCode(codeToBooks);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isTeacher]);
+
+  const standardScoped = useMemo(() => {
+    if (state.standards.length === 0) return booksWithSeries;
+    const allowed = new Set();
+    state.standards.forEach((code) => {
+      (booksByCode[code] || []).forEach((id) => allowed.add(id));
+    });
+    return booksWithSeries.filter((book) => allowed.has(book.id));
+  }, [booksWithSeries, booksByCode, state.standards.join(",")]);
+
   const filtered = useMemo(
     () =>
       booksForOccasion(
         sortBooks(
-          filterBooks(booksWithSeries, {
+          filterBooks(standardScoped, {
             ...state,
             series: state.series.map((v) => seriesIdOf[v] || v),
           }),
@@ -125,12 +181,7 @@ export default function BooksLibrary() {
         ),
         state.occasion
       ),
-    [
-      booksWithSeries,
-      seriesIdOf,
-      sort,
-      params.toString(),
-    ]
+    [standardScoped, seriesIdOf, sort, params.toString()]
   );
 
   const hasActive =
@@ -178,6 +229,7 @@ export default function BooksLibrary() {
       onClear={clearAll}
       hasActive={hasActive}
       seriesOptions={seriesOptions}
+      standardOptions={standardOptions}
     />
   );
 

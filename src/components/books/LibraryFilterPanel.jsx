@@ -37,7 +37,14 @@ function Check({ label, checked, onChange }) {
 
 // Age · category · price · theme · reading length · series, all checkbox groups
 // mirroring the catalogue's existing filter styling.
-export default function LibraryFilterPanel({ state, onToggle, onClear, hasActive, seriesOptions }) {
+export default function LibraryFilterPanel({
+  state,
+  onToggle,
+  onClear,
+  hasActive,
+  seriesOptions,
+  standardOptions = [],
+}) {
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -59,6 +66,20 @@ export default function LibraryFilterPanel({ state, onToggle, onClear, hasActive
           />
         ))}
       </Group>
+
+      {/* Teaching standards only appear for a verified teacher's account. */}
+      {standardOptions.length > 0 && (
+        <Group title="Teaching standard">
+          {standardOptions.map((option) => (
+            <Check
+              key={option.value}
+              label={option.label}
+              checked={(state.standards || []).includes(option.value)}
+              onChange={() => onToggle("standard", option.value)}
+            />
+          ))}
+        </Group>
+      )}
 
       <Group title="Reading level">
         {LEVEL_BANDS.map((b) => (

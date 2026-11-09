@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Sparkles, Volume2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { getActiveProfileId } from "@/lib/readerProfiles";
+import { getClassroomSession } from "@/lib/classroomSession";
 import { setQuizVoice, stopQuizSpeech } from "@/lib/quizSpeech";
 import { enqueueOfflineOp } from "@/lib/offlineQueue";
 import StoryTalkQuestion from "@/components/reader/StoryTalkQuestion";
@@ -49,6 +50,7 @@ export default function StoryTalkCheck({ book, questions, userId, voiceURI, onRe
     const payload = {
       bookId: book.id,
       profileId: getActiveProfileId(),
+      classroomStudentId: getClassroomSession()?.studentId || null,
       answers: answersRef.current,
     };
     // Answered with no connection: the check is kept on the device and sent to

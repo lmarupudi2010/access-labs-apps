@@ -73,6 +73,8 @@ import AdminMemberships from './pages/admin/AdminMemberships';
 import AdminBooks from './pages/admin/AdminBooks';
 import AdminReadingLevels from './pages/admin/AdminReadingLevels';
 import AdminPhonics from './pages/admin/AdminPhonics';
+import AdminStandards from './pages/admin/AdminStandards';
+import LessonPlan from './pages/LessonPlan';
 import AdminBookQuestions from './pages/admin/AdminBookQuestions';
 import AdminBookImport from './pages/admin/AdminBookImport';
 import AdminSubscribers from './pages/admin/AdminSubscribers';
@@ -189,6 +191,8 @@ const AuthenticatedApp = () => {
       <Route path="/DigitalAdvisor" element={<Navigate to="/Catalog/Digital" replace />} />
       <Route path="/guides" element={<GuidesList />} />
       <Route path="/guides/:slug" element={<GuidePage />} />
+      {/* Print-ready lesson plan for one book, for teachers on the classroom tier. */}
+      <Route path="/lesson-plan/:bookId" element={<LessonPlan />} />
       <Route path="/safety" element={<SafetyCorner />} />
       <Route path="/emergency-contacts" element={<EmergencyContacts />} />
       <Route path="/nutrition" element={<NutritionCorner />} />
@@ -248,6 +252,7 @@ const AuthenticatedApp = () => {
           <Route path="/Admin/Books" element={<AdminBooks />} />
           <Route path="/Admin/ReadingLevels" element={<AdminReadingLevels />} />
           <Route path="/Admin/Phonics" element={<AdminPhonics />} />
+          <Route path="/Admin/Standards" element={<AdminStandards />} />
           <Route path="/Admin/BookQuestions" element={<AdminBookQuestions />} />
           <Route path="/Admin/BookImport" element={<AdminBookImport />} />
           <Route path="/Admin/Subscribers" element={<AdminSubscribers />} />

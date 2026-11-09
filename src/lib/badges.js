@@ -5,6 +5,7 @@
 // creating duplicates.
 
 import { base44 } from "@/api/base44Client";
+import { getClassroomSession } from "@/lib/classroomSession";
 
 // Count-based milestone badges. threshold = number of finished stories needed.
 export const MILESTONES = [
@@ -29,6 +30,7 @@ export async function awardCompletionBadge(bookId, userId, profileId = null) {
       await base44.entities.FinishedBook.create({
         bookId,
         profileId: profileId || null,
+        classroomStudentId: getClassroomSession()?.studentId || null,
         finishedDate: new Date().toISOString().slice(0, 10),
       });
     }

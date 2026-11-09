@@ -5,6 +5,7 @@
 import { base44 } from "@/api/base44Client";
 import { getActiveProfileId } from "@/lib/readerProfiles";
 import { logReadingMinutes } from "@/lib/readingActivity";
+import { getClassroomSession } from "@/lib/classroomSession";
 
 // Time in the reader, counted between progress saves (a save happens on every
 // page turn). Only time with the reader actually on screen is counted, and a
@@ -79,6 +80,9 @@ export async function saveProgress({
       bookId,
       userId,
       profileId: getActiveProfileId() || null,
+      // When the reading happens in a class the teacher set up, the record is
+      // credited to that student so their report is built from real activity.
+      classroomStudentId: getClassroomSession()?.studentId || null,
       ...payload,
     });
     return created;

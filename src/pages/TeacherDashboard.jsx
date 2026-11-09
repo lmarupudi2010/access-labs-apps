@@ -12,6 +12,8 @@ import RosterCard from "@/components/teachers/RosterCard";
 import TeacherLockedPanel from "@/components/teachers/TeacherLockedPanel";
 import AssignBookCard from "@/components/teachers/AssignBookCard";
 import ProgressGrid from "@/components/teachers/ProgressGrid";
+import ClassReportCard from "@/components/teachers/ClassReportCard";
+import ClassStandardsCard from "@/components/teachers/ClassStandardsCard";
 
 // The teacher's own workspace: verification state, classes, the roster, the
 // books assigned and the progress that comes from real reading records.
@@ -23,6 +25,8 @@ export default function TeacherDashboard() {
   const [classrooms, setClassrooms] = useState([]);
   const [activeId, setActiveId] = useState("");
   const [progress, setProgress] = useState(null);
+  const [report, setReport] = useState(null);
+  const [reportLoading, setReportLoading] = useState(false);
   const [error, setError] = useState("");
 
   const loadProfile = useCallback(async () => {
@@ -59,6 +63,27 @@ export default function TeacherDashboard() {
     }
   }, []);
 
+  // The class report (per student, per assignment and by standard) is built
+  // server-side from this class's own records only.
+  const loadReport = useCallback(async (classroomId) => {
+    if (!classroomId) {
+      setReport(null);
+      return;
+    }
+    setReportLoading(true);
+    try {
+      const res = await base44.functions.invoke("classroomTeacher", {
+        action: "report",
+        classroomId,
+      });
+      setReport(res.data);
+    } catch {
+      setReport(null);
+    } finally {
+      setReportLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!user?.id) return;
     loadProfile();
@@ -77,7 +102,8 @@ export default function TeacherDashboard() {
 
   useEffect(() => {
     loadProgress(activeId);
-  }, [activeId, loadProgress]);
+    loadReport(activeId);
+  }, [activeId, loadProgress, loadReport]);
 
   const handleCreated = async (classroom) => {
     setError("");
@@ -172,6 +198,12 @@ export default function TeacherDashboard() {
                       assignments={progress?.assignments || []}
                       statuses={progress?.statuses || {}}
                     />
+                    <ClassReportCard
+                      report={report}
+                      className={activeClassroom?.className}
+                      loading={reportLoading}
+                    />
+                    <ClassStandardsCard report={report} />
                   </>
                 ) : (
                   <TeacherLockedPanel />

@@ -1,0 +1,115 @@
+{
+  "name": "WeeklySummary",
+  "type": "object",
+  "properties": {
+    "parentUserId": {
+      "type": "string",
+      "description": "The parent account this summary belongs to. Written by the weeklySummary function under the service role, never by a browser."
+    },
+    "profileId": {
+      "type": "string",
+      "description": "The ReaderProfile this summary is about."
+    },
+    "nickname": {
+      "type": "string",
+      "maxLength": 24,
+      "description": "The child's nickname at the moment the summary was built, so a stored week reads without extra lookups."
+    },
+    "weekStart": {
+      "type": "string",
+      "format": "date",
+      "description": "First day of the seven-day window (ISO YYYY-MM-DD, the parent's local calendar). Together with profileId it identifies one week's summary."
+    },
+    "weekEnd": {
+      "type": "string",
+      "format": "date",
+      "description": "Last day of the seven-day window (ISO YYYY-MM-DD), the Sunday the summary was made."
+    },
+    "booksFinished": {
+      "type": "number",
+      "default": 0,
+      "description": "Stories this profile finished inside the week."
+    },
+    "minutesRead": {
+      "type": "number",
+      "default": 0,
+      "description": "Minutes this profile spent in the read-along readers during the week, from ReadingActivity."
+    },
+    "questionsAnswered": {
+      "type": "number",
+      "default": 0,
+      "description": "End-of-story check questions answered this week by this profile."
+    },
+    "questionsCorrect": {
+      "type": "number",
+      "default": 0,
+      "description": "How many of those answers matched the best answer."
+    },
+    "correctPct": {
+      "type": "number",
+      "default": 0,
+      "description": "questionsCorrect as a whole-number percentage of questionsAnswered; 0 when nothing was answered."
+    },
+    "recordings": {
+      "type": "number",
+      "default": 0,
+      "description": "Voice recordings this profile made this week. Only the count is ever stored or emailed, never audio."
+    },
+    "streak": {
+      "type": "number",
+      "default": 0,
+      "description": "Consecutive days with reading activity, counted back from the end of the week."
+    },
+    "suggestedBookId": {
+      "type": "string",
+      "description": "The one book suggested next: same reading level or one above, not yet read, matching themes this child has finished."
+    },
+    "suggestedBookTitle": {
+      "type": "string",
+      "description": "That book's title at the time of the summary."
+    },
+    "suggestedBookSlug": {
+      "type": "string",
+      "description": "That book's public slug, so the summary can link to it."
+    },
+    "emailedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment this week's summary went out to the parent. Empty when the parent receives no summary email."
+    }
+  },
+  "required": [
+    "parentUserId",
+    "profileId",
+    "weekStart",
+    "weekEnd"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.parentUserId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

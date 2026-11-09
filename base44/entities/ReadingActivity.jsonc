@@ -1,0 +1,69 @@
+{
+  "name": "ReadingActivity",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string",
+      "description": "The signed-in parent whose reader was open (mirrors created_by_id)."
+    },
+    "profileId": {
+      "type": "string",
+      "description": "The ReaderProfile that was reading. Empty for the parent's own reading."
+    },
+    "day": {
+      "type": "string",
+      "format": "date",
+      "description": "The reader's local calendar day (ISO YYYY-MM-DD). One record per profile per day."
+    },
+    "minutes": {
+      "type": "number",
+      "default": 0,
+      "description": "Minutes spent in the read-along reader that day, added in small ticks as the reader turns pages."
+    }
+  },
+  "required": [
+    "userId",
+    "day"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.userId": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

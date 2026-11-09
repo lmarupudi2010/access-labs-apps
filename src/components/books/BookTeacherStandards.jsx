@@ -63,7 +63,7 @@ export default function BookTeacherStandards({ bookId }) {
   };
 
   const hasStandards = sorted.length > 0;
-  if (!hasStandards && classrooms.length === 0) return null;
+  if (!hasStandards && classrooms.length === 0 && !isTeacher) return null;
 
   return (
     <section className="mt-10 rounded-2xl border border-border bg-card p-6">

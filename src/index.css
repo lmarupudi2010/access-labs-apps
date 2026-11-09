@@ -556,3 +556,38 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
     .hero-slide-fade { animation: none !important; }
   }
 }
+
+/* ── Printable lesson plan ───────────────────────────────────────────────
+   The plan prints on its own: the back link and the print button stay off the
+   paper, and the type is sized to fit one or two sheets. */
+.lp-page { font-size: 14px; line-height: 1.5; }
+.lp-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #5c6b6a; }
+.lp-block { margin-top: 16px; }
+.lp-h2 { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #2d6a6a; margin: 0 0 6px; }
+.lp-list { margin: 0; padding-left: 20px; list-style: disc; }
+.lp-list li { margin-bottom: 5px; }
+.lp-text { margin: 0; }
+.lp-tag { margin-left: 8px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #5c6b6a; }
+.lp-link { display: block; margin-top: 4px; font-size: 12px; color: #2d6a6a; text-decoration: underline; word-break: break-all; }
+.lp-foot { margin-top: 18px; padding-top: 10px; border-top: 1px solid #e5e3dc; font-size: 12px; }
+.lp-muted { color: #5c6b6a; }
+
+@media print {
+  @page { margin: 14mm; }
+  body * { visibility: hidden; }
+  .lp-page, .lp-page * { visibility: visible; }
+  .lp-page {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    font-size: 11.5pt;
+  }
+  .lp-no-print { display: none !important; }
+  .lp-page section,
+  .lp-page .lp-foot { break-inside: avoid; page-break-inside: avoid; }
+}

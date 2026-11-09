@@ -130,6 +130,9 @@ export default function Schools() {
                 "Any published title assigned to the class, with an optional due date and note.",
                 "A progress view: not started, in progress or finished, from real reading records.",
                 "Classroom mode on a projector: large text, illustration beside the story, arrow keys.",
+                "Every title tagged with the Common Core ELA and CASEL standards it really meets, and a library filter to find books by standard.",
+                "A printable lesson plan for any book: objectives, its standards, vocabulary and the discussion questions.",
+                "A class report per student and per assignment — books finished, minutes read, quiz scores and reading level — with a CSV export, plus a standards coverage report for the term.",
                 "Each title's own guide and worksheets gathered in one panel.",
               ].map((line) => (
                 <li key={line} className="flex gap-2.5">

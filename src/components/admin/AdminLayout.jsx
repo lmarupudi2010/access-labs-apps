@@ -29,6 +29,7 @@ import {
   GraduationCap,
   Gift,
   Gauge,
+  MessageCircleQuestion,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -36,6 +37,7 @@ const NAV = [
   { to: "/Admin", label: "Dashboard", Icon: LayoutDashboard, end: true },
   { to: "/Admin/Books", label: "Books", Icon: BookOpen },
   { to: "/Admin/ReadingLevels", label: "Reading Levels", Icon: Gauge },
+  { to: "/Admin/BookQuestions", label: "Story Questions", Icon: MessageCircleQuestion },
   { to: "/Admin/BookImport", label: "Book Import (CSV)", Icon: Upload },
   { to: "/Admin/BookPages", label: "Book Pages", Icon: Layers },
   { to: "/Admin/PdfImport", label: "PDF Import", Icon: FileUp },

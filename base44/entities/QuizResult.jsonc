@@ -4,25 +4,38 @@
   "properties": {
     "userId": {
       "type": "string",
-      "description": "The user who took this quiz (denormalized; mirrors created_by_id)"
+      "description": "The signed-in parent whose session took the check (denormalized; mirrors created_by_id)"
     },
     "bookId": {
       "type": "string",
-      "description": "The book this quiz was for"
+      "description": "The book this check was for"
+    },
+    "child_profile_id": {
+      "type": "string",
+      "description": "The ReaderProfile that answered the check. Empty when no child profile was active. Written by the bookCheck function after it confirms the profile belongs to the signed-in parent."
+    },
+    "answers": {
+      "type": "string",
+      "format": "long",
+      "description": "JSON array of {questionId, type, selected, correct} \u2014 one entry per question shown, with the question type so the parent dashboard can report by type without extra lookups."
     },
     "questions": {
       "type": "string",
       "format": "long",
-      "description": "JSON array of {question, options[], correctIndex, selectedIndex}"
+      "description": "Legacy free-quiz summary: JSON array of {question, options[], correctIndex, selectedIndex}"
     },
     "score": {
       "type": "number",
       "default": 0,
-      "description": "Number of correct answers"
+      "description": "Number of correct answers (0-3 for the story check)"
     },
     "totalQuestions": {
       "type": "number",
       "default": 0
+    },
+    "completed_at": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the check was finished."
     },
     "completedDate": {
       "type": "string",

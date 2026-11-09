@@ -1,0 +1,98 @@
+{
+  "name": "BookQuestion",
+  "type": "object",
+  "properties": {
+    "book_id": {
+      "type": "string",
+      "description": "The Book this question belongs to. Its three questions are read in `order` after the last page."
+    },
+    "order": {
+      "type": "number",
+      "description": "Position in the check: 1, 2 or 3. The reader shows them one per screen in this order."
+    },
+    "question_text": {
+      "type": "string",
+      "description": "The question the child is asked, read aloud and shown in large type."
+    },
+    "question_type": {
+      "type": "string",
+      "enum": [
+        "recall",
+        "inference",
+        "feeling"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "yellow"
+      ],
+      "description": "What the question asks about: recall = something that happened in the story, inference = why or what it means, feeling = how a character felt."
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Three or four short answers, in the order the child sees them."
+    },
+    "correct_option": {
+      "type": "number",
+      "description": "Zero-based index into `options` for the best answer. Sent to the child only through the bookCheck function, after they have answered."
+    },
+    "explanation": {
+      "type": "string",
+      "description": "One friendly sentence shown after any answer, gently naming what happens in the story. Never says the child was wrong."
+    },
+    "audio_url": {
+      "type": "string",
+      "description": "Optional pre-recorded reading of the question. When empty the device's narrator voice reads it aloud."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ],
+      "default": "draft",
+      "description": "draft = written by the drafting action, waiting for an admin to read it. approved = an admin has read and kept it. Only approved questions are ever shown to a child."
+    },
+    "reviewed_at": {
+      "type": "string",
+      "description": "ISO timestamp of the moment an admin approved this question. Empty while it is a draft."
+    }
+  },
+  "required": [
+    "book_id",
+    "order",
+    "question_text",
+    "question_type",
+    "options",
+    "correct_option"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -9,6 +9,7 @@ import {
 } from "@/lib/readerProfiles";
 import ProfileAvatar from "@/components/profiles/ProfileAvatar";
 import ProfileStatsGrid from "@/components/profiles/ProfileStatsGrid";
+import ProfileComprehensionPanel from "@/components/profiles/ProfileComprehensionPanel";
 import ProfileBadgeList from "@/components/profiles/ProfileBadgeList";
 import ProfileNextBooks from "@/components/profiles/ProfileNextBooks";
 
@@ -122,6 +123,8 @@ export default function ProfileReadingPanel({ profile }) {
         valuesCovered={stats.valuesCovered}
         badgeCount={badges.length}
       />
+
+      <ProfileComprehensionPanel profile={profile} booksFinished={finished.length} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <ProfileBadgeList badges={badges} />

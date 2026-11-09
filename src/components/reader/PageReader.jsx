@@ -7,6 +7,7 @@ import { awardCompletionBadge } from "@/lib/badges";
 import { logBookReadEvent } from "@/lib/bookReadEvents";
 import { flatSentences } from "@/lib/readerPages";
 import { isColoringBook } from "@/lib/coloringBooks";
+import { base44 } from "@/api/base44Client";
 import useSyncedRef from "@/hooks/useSyncedRef";
 import useReaderPages from "@/hooks/reader/useReaderPages";
 import useReaderPreferences from "@/hooks/reader/useReaderPreferences";
@@ -45,6 +46,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const [showCompanion, setShowCompanion] = useState(false);
   const [showQuiz, setShowQuiz] = useState(false);
   const [showEndCard, setShowEndCard] = useState(false);
+  // The end-of-story check: the book's approved questions, loaded when the last
+  // page is turned. Empty for a book with nothing approved, so a child never
+  // meets a draft. checkDone lets the check hand over to the completion screen.
+  const [checkQuestions, setCheckQuestions] = useState([]);
+  const [checkDone, setCheckDone] = useState(false);
   // Active CSS 3D page-turn: { from, dir } while a spread is flipping.
   const [flip, setFlip] = useState(null);
   // Holds the narration audio URL for the current page. It lives here because
@@ -218,6 +224,24 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     if (flipTimerRef.current) clearTimeout(flipTimerRef.current);
   }, []);
 
+  // After the last page, ask the server for this book's approved check. Nothing
+  // approved means nothing to show, and the completion screen follows as before.
+  useEffect(() => {
+    if (!completed || !book?.id) return;
+    let alive = true;
+    base44.functions
+      .invoke("bookCheck", { action: "questions", bookId: book.id })
+      .then((response) => {
+        if (alive) setCheckQuestions(response?.data?.questions || []);
+      })
+      .catch(() => {
+        if (alive) setCheckQuestions([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [completed, book?.id]);
+
   const completeBook = useCallback(() => {
     narration.stop();
     setCompleted(true);
@@ -372,6 +396,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const readAgain = () => {
     setCompleted(false);
     setShowEndCard(false);
+    setCheckDone(false);
+    setCheckQuestions([]);
     goToPage(0, { keepPlaying: false });
   };
 
@@ -496,6 +522,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               discussionQuestions={content?.book?.discussionQuestions || []}
               showEndCard={showEndCard}
               showQuiz={showQuiz}
+              checkQuestions={checkQuestions}
+              checkDone={checkDone}
+              voiceURI={narration.selectedVoiceURI}
+              onCheckDone={() => setCheckDone(true)}
               onReadAgain={readAgain}
               onOpenQuiz={() => setShowQuiz(true)}
               onCloseQuiz={() => setShowQuiz(false)}

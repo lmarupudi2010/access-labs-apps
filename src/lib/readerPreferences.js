@@ -2,16 +2,27 @@ import { base44 } from "@/api/base44Client";
 import { normalizeVoice } from "@/lib/voices";
 import { speedForRate, speedRate } from "@/lib/readerSpeeds";
 
-// Per-user reader preferences (voice, auto-read, rate). Stored in the
-// ReaderPreference entity (one record per user via unique userId).
-// Guests (no userId) are skipped silently. Voice values are always normalized
-// to the five Base44 voices (river/honey/sunny/storm/spark) on read and write.
+// Reader preferences, one record per account per child profile. A child's
+// settings (typeface, spacing, highlights, tint, page turning, captions) are
+// stored against their ReaderProfile id, so they follow that child from device
+// to device instead of sticking to one browser. Guests (no userId) are skipped
+// silently. Voice values are always normalized to the five Base44 voices
+// (river/honey/sunny/storm/spark) on read and write.
 
-export async function loadReaderPreference(userId) {
+function sameProfile(record, profileId) {
+  return (record?.profileId || null) === (profileId || null);
+}
+
+async function findPreference(userId, profileId) {
+  const list = await base44.entities.ReaderPreference.filter({ userId });
+  const rows = Array.isArray(list) ? list : list?.items || [];
+  return rows.find((r) => sameProfile(r, profileId)) || null;
+}
+
+export async function loadReaderPreference(userId, profileId = null) {
   if (!userId) return null;
   try {
-    const list = await base44.entities.ReaderPreference.filter({ userId });
-    const pref = list && list[0] ? list[0] : null;
+    const pref = await findPreference(userId, profileId);
     if (pref && pref.voiceName != null) {
       const normalized = normalizeVoice(pref.voiceName);
       if (normalized !== pref.voiceName) {
@@ -43,18 +54,22 @@ export async function loadReaderPreference(userId) {
   }
 }
 
-export async function saveReaderPreference(userId, data) {
+export async function saveReaderPreference(userId, data, profileId = null) {
   if (!userId) return null;
   try {
     const payload = { ...data };
     if (payload.voiceName != null) {
       payload.voiceName = normalizeVoice(payload.voiceName);
     }
-    const existing = await base44.entities.ReaderPreference.filter({ userId });
-    if (existing && existing[0]) {
-      return await base44.entities.ReaderPreference.update(existing[0].id, payload);
+    const existing = await findPreference(userId, profileId);
+    if (existing) {
+      return await base44.entities.ReaderPreference.update(existing.id, payload);
     }
-    return await base44.entities.ReaderPreference.create({ userId, ...payload });
+    return await base44.entities.ReaderPreference.create({
+      userId,
+      ...(profileId ? { profileId } : {}),
+      ...payload,
+    });
   } catch {
     return null;
   }

@@ -8,56 +8,99 @@ export const FONT_SIZES = {
   xlarge: { className: "text-3xl md:text-4xl", label: "Extra Large" },
 };
 
-// Line spacing is a unitless inline line-height, applied in getReaderTextStyles
-// below — deliberately not a Tailwind leading-* class. Every font-size utility
-// (text-2xl …) carries its own line-height, and the two rules collide: whichever
-// comes later in the generated stylesheet wins, which pinned both "Compact" and
-// "Relaxed" to the font-size default and made the setting look dead. An inline
-// value beats both, and a unitless one scales with whatever text size is chosen.
-export const LINE_SPACINGS = {
-  compact: { lineHeight: 1.35, label: "Compact" },
-  normal: { lineHeight: 1.65, label: "Normal" },
-  relaxed: { lineHeight: 2, label: "Relaxed" },
+// Reading typeface. Lexend is open licence (SIL Open Font License) and is the
+// face the "dyslexia" option uses; "xlarge" is the default face at the largest
+// size, for a reader who only needs bigger letters.
+export const TYPEFACES = {
+  default: {
+    label: "Default",
+    sub: "Serif",
+    fontFamily: "'Source Serif 4', Georgia, serif",
+  },
+  dyslexia: {
+    label: "Dyslexia",
+    sub: "Lexend",
+    fontFamily: "'Lexend', 'Inter', sans-serif",
+    wideSpacing: true,
+  },
+  xlarge: {
+    label: "Extra large",
+    sub: "Biggest",
+    fontFamily: "'Source Serif 4', Georgia, serif",
+    forceXLarge: true,
+  },
 };
 
+// Text spacing is a unitless inline line-height, applied in getReaderTextStyles
+// below — deliberately not a Tailwind leading-* class. Every font-size utility
+// (text-2xl …) carries its own line-height, and the two rules collide: an inline
+// value beats both, and a unitless one scales with whatever text size is chosen.
+export const TEXT_SPACINGS = {
+  normal: { label: "Normal", lineHeight: 1.65 },
+  wide: {
+    label: "Wide",
+    lineHeight: 1.95,
+    letterSpacing: "0.07em",
+    wordSpacing: "0.14em",
+  },
+};
+
+// Three tinted highlight options. Each is drawn at low opacity behind the dark
+// story text, so the text keeps a contrast ratio well above WCAG AA (4.5:1)
+// on every tint and on the plain paper.
+export const HIGHLIGHT_COLORS = {
+  gold: { label: "Gold", rgb: "176, 138, 62", swatch: "#B08A3E" },
+  teal: { label: "Teal", rgb: "45, 106, 106", swatch: "#2D6A6A" },
+  plum: { label: "Plum", rgb: "110, 74, 122", swatch: "#6E4A7A" },
+};
+
+export const HIGHLIGHT_STYLES = {
+  word: { label: "Word" },
+  line: { label: "Line" },
+  off: { label: "Off" },
+};
+
+// The four background tints are all light: the story text is #1C2B2B, which
+// keeps a contrast ratio above 12:1 on each of them.
 export const BACKGROUND_TINTS = {
   none: { color: null, label: "None" },
   cream: { color: "#FBF5E9", label: "Cream" },
-  sepia: { color: "#F4ECD8", label: "Sepia" },
-  mint: { color: "#E8F5E9", label: "Mint" },
-  sky: { color: "#E3F2FD", label: "Sky" },
-  night: { color: "#1a1a2e", label: "Night", dark: true },
+  blue: { color: "#E7EFF9", label: "Blue" },
+  grey: { color: "#EFEFEC", label: "Grey" },
+};
+
+export const PAGE_TURNS = {
+  swipe: { label: "Swipe" },
+  tap: { label: "Tap" },
+  buttons: { label: "Buttons" },
 };
 
 export function getReaderTextStyles(prefs = {}) {
-  const fontSize = FONT_SIZES[prefs.fontSize] || FONT_SIZES.medium;
-  const lineSpacing = LINE_SPACINGS[prefs.lineSpacing] || LINE_SPACINGS.normal;
+  const typeface = TYPEFACES[prefs.typeface] || TYPEFACES.default;
+  const sizeKey = typeface.forceXLarge ? "xlarge" : prefs.fontSize || "medium";
+  const fontSize = FONT_SIZES[sizeKey] || FONT_SIZES.medium;
+  const spacing = TEXT_SPACINGS[prefs.textSpacing] || TEXT_SPACINGS.normal;
   const tint = BACKGROUND_TINTS[prefs.backgroundTint] || BACKGROUND_TINTS.none;
-  const isNight = tint.dark;
-  const className = `rs-text ${fontSize.className} ${
-    isNight ? "text-slate-100" : "text-foreground"
-  }`;
-  const style = { lineHeight: lineSpacing.lineHeight };
+  const className = `rs-text ${fontSize.className} text-foreground`;
+  const style = { lineHeight: spacing.lineHeight };
   if (tint.color) {
     style.backgroundColor = tint.color;
     style.padding = "1rem";
     style.borderRadius = "0.75rem";
   }
-  if (prefs.dyslexiaFont) {
-    style.letterSpacing = "0.08em";
-    style.wordSpacing = "0.12em";
-    style.fontFamily = "'Lexend', 'Inter', sans-serif";
-  } else {
-    style.fontFamily = "'Source Serif 4', Georgia, serif";
-  }
+  const letterSpacing = spacing.letterSpacing || (typeface.wideSpacing ? "0.07em" : null);
+  const wordSpacing = spacing.wordSpacing || (typeface.wideSpacing ? "0.14em" : null);
+  if (letterSpacing) style.letterSpacing = letterSpacing;
+  if (wordSpacing) style.wordSpacing = wordSpacing;
+  style.fontFamily = typeface.fontFamily;
   style.maxWidth = "65ch";
   style.marginLeft = "auto";
   style.marginRight = "auto";
   return { className, style };
 }
 
-// Whether reduced-motion mode should be active. True when the user explicitly
-// enabled it OR the OS prefers reduced motion (respected by default).
+// Whether reduced-motion mode should be active. True when the reader turned it
+// on OR the device asks for it (respected by default).
 export function isReducedMotion(pref = false) {
   if (pref) return true;
   return (

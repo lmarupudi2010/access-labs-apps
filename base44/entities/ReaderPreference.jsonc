@@ -4,7 +4,11 @@
   "properties": {
     "userId": {
       "type": "string",
-      "unique": true
+      "description": "The signed-in parent account this record belongs to (mirrors created_by_id)."
+    },
+    "profileId": {
+      "type": "string",
+      "description": "The ReaderProfile these settings belong to. Empty for the parent's own reading. One record per account per profile, so a child's reading settings follow them from device to device."
     },
     "voiceName": {
       "type": "string"
@@ -23,32 +27,134 @@
     },
     "autoNext": {
       "type": "boolean",
-      "default": true
+      "default": true,
+      "description": "Turn the page by itself when the narration for a page finishes."
+    },
+    "typeface": {
+      "type": "string",
+      "enum": [
+        "default",
+        "dyslexia",
+        "xlarge"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "blue"
+      ],
+      "default": "default",
+      "description": "Reading typeface: default serif, dyslexia-friendly (Lexend, with wider letter and word spacing), or extra large (the default face at the biggest size)."
+    },
+    "fontSize": {
+      "type": "string",
+      "enum": [
+        "small",
+        "medium",
+        "large",
+        "xlarge"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "pink"
+      ],
+      "default": "medium",
+      "description": "Reader text size. Ignored while typeface is 'xlarge', which always uses the biggest size."
+    },
+    "textSpacing": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "wide"
+      ],
+      "enumColors": [
+        "gray",
+        "green"
+      ],
+      "default": "normal",
+      "description": "Wide adds letter and word spacing and a taller line, which helps some readers separate letters."
+    },
+    "highlightStyle": {
+      "type": "string",
+      "enum": [
+        "word",
+        "line",
+        "off"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "default": "word",
+      "description": "What is highlighted while the page is narrated: the word being spoken, the whole line it sits in, or nothing."
+    },
+    "highlightColor": {
+      "type": "string",
+      "enum": [
+        "gold",
+        "teal",
+        "plum"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "purple"
+      ],
+      "default": "gold",
+      "description": "Highlight colour, chosen from three tinted options that keep the dark story text above WCAG AA contrast."
+    },
+    "backgroundTint": {
+      "type": "string",
+      "enum": [
+        "none",
+        "cream",
+        "blue",
+        "grey"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "gray"
+      ],
+      "default": "none",
+      "description": "Tint behind the story text: none, cream, blue or grey. Each tint keeps the dark text above WCAG AA contrast."
+    },
+    "pageTurn": {
+      "type": "string",
+      "enum": [
+        "swipe",
+        "tap",
+        "buttons"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "default": "swipe",
+      "description": "How a page is turned: swipe the page, tap the left or right half of the page, or use the large Previous and Next buttons. Keyboard arrow keys always work."
+    },
+    "captions": {
+      "type": "boolean",
+      "default": true,
+      "description": "Show the sentence being narrated as a large caption strip, so a deaf or hard-of-hearing reader can follow any narrated content."
+    },
+    "reducedMotion": {
+      "type": "boolean",
+      "default": false,
+      "description": "Never animate the page turn. The device's own reduced-motion setting is respected as well."
     },
     "dyslexiaFont": {
       "type": "boolean",
       "default": false,
-      "description": "Apply dyslexia-friendly text styling (letter/word spacing) to reader text"
-    },
-    "fontSize": {
-      "type": "string",
-      "default": "medium",
-      "description": "Reader text size: small, medium, large, xlarge"
+      "description": "Legacy flag replaced by `typeface`; kept so older records still read correctly."
     },
     "lineSpacing": {
       "type": "string",
-      "default": "normal",
-      "description": "Reader line spacing: compact, normal, relaxed"
-    },
-    "backgroundTint": {
-      "type": "string",
-      "default": "none",
-      "description": "Reader text background tint: none, cream, sepia, mint, sky, night"
-    },
-    "reducedMotion": {
-      "type": "boolean",
-      "default": "false",
-      "description": "Disable page-flip animations and heavy transitions in the reader"
+      "description": "Legacy spacing value replaced by `textSpacing`; kept so older records still read correctly."
     },
     "description": {
       "type": "string",

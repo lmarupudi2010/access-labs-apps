@@ -1,0 +1,67 @@
+{
+  "name": "NarrationSample",
+  "type": "object",
+  "properties": {
+    "voice": {
+      "type": "string",
+      "enum": [
+        "river",
+        "honey",
+        "sunny",
+        "storm",
+        "spark"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "green",
+        "purple",
+        "pink"
+      ],
+      "description": "The narrator voice this recording speaks in, from the app's fixed voice list. One record per voice."
+    },
+    "audioUrl": {
+      "type": "string",
+      "description": "Public URL of the stored sample recording. Generated once and reused, never generated on play."
+    },
+    "bookId": {
+      "type": "string",
+      "description": "The free Book the sample was taken from."
+    },
+    "bookTitle": {
+      "type": "string",
+      "description": "That book's title at the time the sample was made, so the player can credit it without a lookup."
+    },
+    "bookSlug": {
+      "type": "string",
+      "description": "That book's slug, so the player can link straight to the free story."
+    },
+    "sortOrder": {
+      "type": "number",
+      "default": 0,
+      "description": "Order the voices are listed in the sample player."
+    }
+  },
+  "required": [
+    "voice",
+    "audioUrl"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

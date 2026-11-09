@@ -3,28 +3,22 @@ import { applySeo } from "@/lib/seo";
 import { useHomeData } from "@/hooks/useHomeData";
 import SiteHeader from "@/components/home/SiteHeader";
 import Hero from "@/components/home/Hero";
-import TrustBar from "@/components/home/TrustBar";
-import PrivacyNote from "@/components/home/PrivacyNote";
-import ContentTotals from "@/components/home/ContentTotals";
+import HearTheDifference from "@/components/home/HearTheDifference";
 import PillarsBundle from "@/components/home/PillarsBundle";
-import SpotlightGallery from "@/components/home/SpotlightGallery";
-import AppsSection from "@/components/home/AppsSection";
-import BooksSection from "@/components/home/BooksSection";
-import FeaturedBooksCarousel from "@/components/home/FeaturedBooksCarousel";
+import FeaturedTrustGallery from "@/components/home/FeaturedTrustGallery";
+import MembershipSummary from "@/components/home/MembershipSummary";
 import SeriesStrip from "@/components/home/SeriesStrip";
 import AgeBandSignup from "@/components/newsletter/AgeBandSignup";
-import PaperbackBand from "@/components/home/PaperbackBand";
-import ReadingGallery from "@/components/home/ReadingGallery";
-import DigitalProductsSection from "@/components/home/DigitalProductsSection";
-import PrintablesSection from "@/components/home/PrintablesSection";
-import RecommendedByAge from "@/components/home/RecommendedByAge";
-import RecommendedForYou from "@/components/home/RecommendedForYou";
-import BlogSection from "@/components/home/BlogSection";
+import PrivacyNote from "@/components/home/PrivacyNote";
 import AuthorSection from "@/components/home/AuthorSection";
-import FeaturedTrustGallery from "@/components/home/FeaturedTrustGallery";
 import ContactSection from "@/components/home/ContactSection";
 import SiteFooter from "@/components/home/SiteFooter";
 
+// Nine sections, in the order the page argues its case: what we are, what makes
+// the read-along different (a sample you can try), the four pillars, the proof
+// (top-rated books and printables), the membership, the series, the free starter
+// with the privacy promise, then the authors and a way to reach us. The full
+// catalogues live one link away rather than on this page.
 export default function Home() {
   React.useEffect(() => {
     applySeo({
@@ -34,7 +28,9 @@ export default function Home() {
       path: "/",
     });
   }, []);
-  const { setting, apps, books, digital, printables, posts, publishedBookCount, productCount, safetyPrintableCount, weeklyMenuCount, printableCount, pageCount, ageMin, ageMax, rating, loading } = useHomeData();
+  const { setting, books, publishedBookCount, ageMin, ageMax, rating, loading } = useHomeData();
+
+  const heroBookIds = React.useMemo(() => (books || []).map((book) => book.id), [books]);
 
   if (loading) {
     return (
@@ -55,26 +51,17 @@ export default function Home() {
           books={books}
           ageCoverage={ageMin === null || ageMax === null ? null : { min: ageMin, max: ageMax }}
         />
-        <TrustBar setting={setting} />
-        {/* The featured spotlight: our highest-rated books and most-downloaded
-            resources, first thing under the hero so it lands immediately. */}
-        <FeaturedTrustGallery />
-        <PrivacyNote />
-        <ContentTotals bookCount={publishedBookCount} safetyCount={safetyPrintableCount} menuCount={weeklyMenuCount} pageCount={pageCount} />
+        <HearTheDifference />
         <PillarsBundle />
-        <SpotlightGallery apps={apps} books={books} />
-        <FeaturedBooksCarousel />
+        <FeaturedTrustGallery excludeBookIds={heroBookIds} publishedBookCount={publishedBookCount} />
+        <MembershipSummary />
         <SeriesStrip />
-        <AgeBandSignup source="home" />
-        <AppsSection setting={setting} apps={apps} />
-        <BooksSection setting={setting} books={books} />
-        <ReadingGallery />
-        <DigitalProductsSection setting={setting} items={digital} />
-        <PrintablesSection setting={setting} items={printables} />
-        <PaperbackBand />
-        <RecommendedByAge />
-        <RecommendedForYou />
-        <BlogSection setting={setting} posts={posts} />
+        <section className="bg-background">
+          <div className="container-pad mx-auto max-w-pad py-12 md:py-16">
+            <AgeBandSignup source="home" variant="bare" />
+            <PrivacyNote variant="bare" />
+          </div>
+        </section>
         <AuthorSection setting={setting} />
         <ContactSection setting={setting} />
       </main>

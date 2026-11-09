@@ -8,10 +8,17 @@ import ParentTestimonials from "@/components/reviews/ParentTestimonials";
 import { hasText } from "@/lib/homeUtils";
 import { ageText } from "@/lib/ageBands";
 
-const LIMIT = 3;
+const BOOK_LIMIT = 6;
+const PRINTABLE_LIMIT = 3;
 const rows = (page) => (Array.isArray(page) ? page : page?.items || []);
 
-function Tile({ to, record, image, label, title, meta, icon }) {
+// Sideways on a phone, a grid from the small breakpoint up: six tall cards
+// stacked would push everything under this section far below the fold.
+const RAIL =
+  "-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-1 hide-scrollbar sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0";
+const RAIL_ITEM = "w-[64%] shrink-0 snap-start sm:w-auto";
+
+function Tile({ to, record, label, title, meta, icon }) {
   return (
     <Link
       to={to}
@@ -20,7 +27,6 @@ function Tile({ to, record, image, label, title, meta, icon }) {
       <div className="relative aspect-[4/5] bg-muted overflow-hidden">
         <RecordImage
           record={record}
-          src={image}
           title={title}
           icon={icon}
           className="group-hover:scale-105 transition-transform duration-500"
@@ -39,33 +45,43 @@ function Tile({ to, record, image, label, title, meta, icon }) {
   );
 }
 
-function GroupHeading({ title, to, linkLabel }) {
+// The heading carries the single links that replaced the full catalogues this
+// page used to list.
+function GroupHeading({ title, links = [] }) {
   return (
-    <div className="mb-5 flex items-end justify-between gap-4">
-      <h3 className="text-xl md:text-2xl font-extrabold text-foreground">{title}</h3>
-      <Link
-        to={to}
-        className="group inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
-      >
-        {linkLabel}
-        <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-      </Link>
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-5 gap-y-1">
+      <h3 className="text-xl font-extrabold text-foreground md:text-2xl">{title}</h3>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {links.map(({ to, label }) => (
+          <Link
+            key={label}
+            to={to}
+            className="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
+          >
+            {label}
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
 
-export default function FeaturedTrustGallery() {
+export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBookCount = 0 }) {
   const [data, setData] = useState({ books: [], printables: [], loading: true });
   // The quote column only earns its width once there are approved reviews to
   // fill it; until then the titles take the whole row instead of leaving a gap.
   const [hasTestimonials, setHasTestimonials] = useState(false);
   const handleTestimonials = useCallback((count) => setHasTestimonials(count >= 3), []);
 
+  const excludedKey = excludeBookIds.join("|");
+
   useEffect(() => {
     let cancelled = false;
+    const excluded = new Set(excludeBookIds);
     (async () => {
       const safe = (p, fallback) => p.catch(() => fallback);
-      const [reviewPage, printablePage, sheetPage, featuredPage] = await Promise.all([
+      const [reviewPage, printablePage, publishedPage] = await Promise.all([
         safe(
           base44.entities.Review.filter(
             { status: "approved", targetType: "Book" },
@@ -73,9 +89,8 @@ export default function FeaturedTrustGallery() {
           ),
           null
         ),
-        safe(base44.entities.Printable.filter({ isPublished: true }, "-download_count", 8), null),
-        safe(base44.entities.SafetyPrintable.filter({ status: "published" }, "-download_count", 6), null),
-        safe(base44.entities.Book.filter({ isPublished: true, featured: true }, "sortOrder", 6), null),
+        safe(base44.entities.Printable.filter({ isPublished: true }, { sort: "-download_count", limit: 12 }), null),
+        safe(base44.entities.Book.filter({ isPublished: true }, { sort: "sortOrder", limit: 200 }), null),
       ]);
       if (cancelled) return;
 
@@ -83,8 +98,7 @@ export default function FeaturedTrustGallery() {
       // cannot outrank a title with a long record of happy readers.
       const tally = new Map();
       // The newest note per title that is long enough to read as a testimonial,
-      // so each spotlighted book carries a real parent quote of its own. Reviews
-      // arrive newest first, so the first one that qualifies is the one kept.
+      // so each spotlighted book carries a real parent quote of its own.
       const quotes = new Map();
       for (const review of rows(reviewPage)) {
         if (!hasText(review.targetId)) continue;
@@ -100,15 +114,14 @@ export default function FeaturedTrustGallery() {
       const ranked = [...tally.entries()]
         .map(([id, entry]) => ({ id, average: entry.total / entry.count, count: entry.count }))
         .sort((a, b) => b.average - a.average || b.count - a.count)
-        .slice(0, LIMIT);
+        // A cover already rotating in the hero is never shown again here.
+        .filter((entry) => !excluded.has(entry.id));
 
       let books = [];
       if (ranked.length) {
+        const ids = ranked.slice(0, BOOK_LIMIT * 2).map((r) => r.id);
         const bookPage = await safe(
-          base44.entities.Book.filter(
-            { id: { $in: ranked.map((r) => r.id) }, isPublished: true },
-            { limit: 20 }
-          ),
+          base44.entities.Book.filter({ id: { $in: ids }, isPublished: true }, { limit: 40 }),
           null
         );
         const byId = new Map(rows(bookPage).map((book) => [book.id, book]));
@@ -120,68 +133,82 @@ export default function FeaturedTrustGallery() {
           )
           .filter(Boolean);
       }
-      if (!books.length) {
-        books = rows(featuredPage).slice(0, LIMIT).map((book) => ({ book, average: 0, count: 0 }));
+
+      // Top up to a full row from the catalogue — never with a title whose cover
+      // is already on the page, and never the same book twice.
+      if (books.length < BOOK_LIMIT) {
+        const taken = new Set(books.map((entry) => entry.book.id));
+        for (const book of rows(publishedPage)) {
+          if (books.length >= BOOK_LIMIT) break;
+          if (excluded.has(book.id) || taken.has(book.id)) continue;
+          books.push({ book, average: 0, count: 0 });
+        }
       }
+      books = books.slice(0, BOOK_LIMIT);
 
       const printables = rows(printablePage)
         .slice()
         .sort((a, b) => (b.download_count || 0) - (a.download_count || 0))
-        .slice(0, LIMIT);
+        .slice(0, PRINTABLE_LIMIT);
 
-      // The family safety sheets are ranked by the same real download counter, so
-      // the whole printables half of the gallery is ordered by what families
-      // actually print rather than by a hand-picked list.
-      const sheets = rows(sheetPage).slice(0, LIMIT);
-
-      if (!cancelled) setData({ books, printables, sheets, loading: false });
+      if (!cancelled) setData({ books, printables, loading: false });
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [excludedKey]);
 
-  const { books = [], printables = [], sheets = [], loading } = data;
+  const { books = [], printables = [], loading } = data;
   if (loading) return null;
-  if (!books.length && !printables.length && !sheets.length) return null;
+  if (!books.length && !printables.length) return null;
 
   return (
-    <section id="reviews" className="bg-secondary/40 border-y border-border scroll-mt-24">
-      <div className="container-pad mx-auto max-w-pad py-16 md:py-20">
+    <section id="top-rated" className="bg-secondary/40 border-y border-border scroll-mt-24">
+      <div className="container-pad mx-auto max-w-pad py-12 md:py-20">
         <div className="max-w-2xl">
           <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-coral">
-            <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" /> Featured spotlight
+            <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" /> Top rated
           </p>
-          <h2 className="mt-2 text-3xl md:text-4xl font-extrabold text-foreground text-balance">
+          <h2 className="mt-2 text-2xl md:text-4xl font-extrabold text-foreground text-balance">
             The books and resources families rate highest
           </h2>
           <p className="mt-2 text-muted-foreground">
-            Ranked by the star ratings parents leave and the sheets families print most, so the
-            first thing you see is what other families already chose.
+            Ranked by the star ratings parents leave and the sheets families print most, so the first
+            thing you see is what other families already chose.
           </p>
         </div>
 
         <div
-          className={`mt-10 grid gap-10 lg:gap-12 ${
-            hasTestimonials ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""
+          className={`mt-8 grid gap-8 lg:gap-12 ${
+            hasTestimonials ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""
           }`}
         >
-          <div className="space-y-10">
+          <div className="space-y-8">
             {books.length > 0 && (
               <div>
-                <GroupHeading title="Top-rated books" to="/Catalog/Books" linkLabel="All books" />
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 md:gap-6">
+                <GroupHeading
+                  title="Top-rated books"
+                  links={[
+                    {
+                      to: "/Catalog/Books",
+                      label: publishedBookCount > 0 ? `All ${publishedBookCount} books` : "All books",
+                    },
+                    { to: "/books", label: "Shop paperbacks" },
+                  ]}
+                />
+                <div className={RAIL}>
                   {books.map(({ book, average, count, quote }) => (
-                    <FeaturedTitleCard
-                      key={book.id}
-                      to={`/Catalog/Books/${book.id}`}
-                      record={book}
-                      title={book.title}
-                      meta={[book.ageRange, book.author].filter(hasText).join(" · ")}
-                      average={average}
-                      count={count}
-                      quote={quote}
-                    />
+                    <div key={book.id} className={RAIL_ITEM}>
+                      <FeaturedTitleCard
+                        to={`/Catalog/Books/${book.id}`}
+                        record={book}
+                        title={book.title}
+                        meta={[book.ageRange, book.author].filter(hasText).join(" · ")}
+                        average={average}
+                        count={count}
+                        quote={quote}
+                      />
+                    </div>
                   ))}
                 </div>
               </div>
@@ -191,65 +218,32 @@ export default function FeaturedTrustGallery() {
               <div>
                 <GroupHeading
                   title="Most popular printables"
-                  to="/Catalog/Printables"
-                  linkLabel="All printables"
+                  links={[
+                    { to: "/Catalog/Printables?skill=Colouring", label: "Coloring books" },
+                    { to: "/Catalog/Printables", label: "All printables" },
+                  ]}
                 />
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 md:gap-6">
+                <div className={RAIL}>
                   {printables.map((printable) => (
-                    <Tile
-                      key={printable.id}
-                      to={`/Catalog/Printables/${printable.id}`}
-                      record={printable}
-                      label={
-                        printable.download_count > 0 ? (
-                          <>
-                            <Download className="w-3 h-3" />
-                            {printable.download_count}
-                          </>
-                        ) : (
-                          printable.category || null
-                        )
-                      }
-                      title={printable.title}
-                      meta={[printable.category, ageText(printable)]
-                        .filter(hasText)
-                        .join(" · ")}
-                      icon={FileText}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {sheets.length > 0 && (
-              <div>
-                <GroupHeading
-                  title="Safety sheets families print"
-                  to="/safety-printables"
-                  linkLabel="All safety sheets"
-                />
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 md:gap-6">
-                  {sheets.map((sheet) => (
-                    <Tile
-                      key={sheet.id}
-                      to={`/safety-printables/${sheet.slug}`}
-                      record={sheet}
-                      label={
-                        sheet.download_count > 0 ? (
-                          <>
-                            <Download className="w-3 h-3" />
-                            {sheet.download_count}
-                          </>
-                        ) : (
-                          sheet.category || null
-                        )
-                      }
-                      title={sheet.title}
-                      meta={[sheet.category, ageText(sheet)]
-                        .filter(hasText)
-                        .join(" · ")}
-                      icon={FileText}
-                    />
+                    <div key={printable.id} className={RAIL_ITEM}>
+                      <Tile
+                        to={`/Catalog/Printables/${printable.id}`}
+                        record={printable}
+                        label={
+                          printable.download_count > 0 ? (
+                            <>
+                              <Download className="w-3 h-3" />
+                              {printable.download_count}
+                            </>
+                          ) : (
+                            printable.category || null
+                          )
+                        }
+                        title={printable.title}
+                        meta={[printable.category, ageText(printable)].filter(hasText).join(" · ")}
+                        icon={FileText}
+                      />
+                    </div>
                   ))}
                 </div>
               </div>

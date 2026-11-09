@@ -2,10 +2,20 @@ import React, { useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 
+// Turns the stamped PDF the server sends back into a file the tab can open.
+// Nothing is stored: the teacher's copy lives only in this browser tab.
+function pdfBlobUrl(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+}
+
 // Download button for a safety printable. The click opens a tab immediately (so
-// the browser never blocks it), then asks the server for the file's URL — the
-// server checks that variant really exists and counts the download, so a button
-// is only ever shown for a file that is there.
+// the browser never blocks it), then asks the server for the file — the server
+// checks that variant really exists and counts the download, so a button is only
+// ever shown for a file that is there. A verified teacher receives a copy
+// stamped with their name and school code.
 export default function SafetyDownloadButton({ record, variant, label, className }) {
   const [state, setState] = useState("idle"); // idle | preparing | error
   const [error, setError] = useState("");
@@ -20,6 +30,17 @@ export default function SafetyDownloadButton({ record, variant, label, className
         variant,
       });
       const data = res?.data || {};
+
+      // A stamped copy for a verified teacher arrives as a file, not a URL.
+      if (data.base64) {
+        const blobUrl = pdfBlobUrl(data.base64);
+        if (tab) tab.location.href = blobUrl;
+        else window.open(blobUrl, "_blank", "noopener");
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5 * 60 * 1000);
+        setState("idle");
+        return;
+      }
+
       if (!data.url) {
         if (tab) tab.close();
         setError(

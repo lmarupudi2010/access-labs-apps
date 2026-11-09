@@ -52,6 +52,7 @@ export default async function (req) {
         teacherVerification: 'verified',
         teacherVerifiedAt: profile.teacherVerifiedAt,
         teacherSchool: profile.teacherSchool || '',
+        teacherSchoolCode: profile.teacherSchoolCode || '',
       });
     }
 
@@ -60,6 +61,9 @@ export default async function (req) {
       teacherVerification: 'verified',
       teacherVerifiedAt: verifiedAt,
       teacherSchool: school.schoolName,
+      // Kept so the printables this teacher downloads can be stamped with the
+      // code their school was given, without ever asking them to retype it.
+      teacherSchoolCode: school.code,
     };
 
     if (profile) {
@@ -78,6 +82,7 @@ export default async function (req) {
       teacherVerification: 'verified',
       teacherVerifiedAt: verifiedAt,
       teacherSchool: school.schoolName,
+      teacherSchoolCode: school.code,
     });
   } catch (error) {
     console.error('redeemTeacherCode failed', error);

@@ -74,6 +74,10 @@
       "type": "string",
       "description": "The school whose access code verified this teacher, copied from the SchoolAccessCode record. Empty until they redeem a code, and never typed by the teacher."
     },
+    "teacherSchoolCode": {
+      "type": "string",
+      "description": "The school access code this teacher redeemed, copied from the SchoolAccessCode record by redeemTeacherCode. Used only to stamp the teacher's name and school code onto the safety printables they download, so a printed sheet can be traced back to its school. Empty until they redeem a code, and never typed by the teacher."
+    },
     "description": {
       "type": "string",
       "maxLength": 1000,

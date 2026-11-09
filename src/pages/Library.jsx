@@ -7,6 +7,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import LibraryBookCard from "@/components/library/LibraryBookCard";
+import UpNextRow from "@/components/upnext/UpNextRow";
 
 // Signed-in reader's library: Continue Reading, My Books (purchases),
 // Completed, and Available Through Subscription. Purchases stay visible
@@ -115,7 +116,10 @@ export default function Library() {
           </p>
         )}
 
-        <div className="rounded-2xl border border-accent/40 bg-accent/10 p-5 mb-2 flex flex-wrap items-center justify-between gap-3">
+        {/* The first row a child sees: three books picked for them. */}
+        <UpNextRow />
+
+        <div className="rounded-2xl border border-accent/40 bg-accent/10 p-5 mb-2 mt-8 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="font-bold text-foreground flex items-center gap-2">
               <Wand2 className="w-4 h-4 text-accent" /> Narrate your own storybook

@@ -12,6 +12,7 @@ import ProfileStatsGrid from "@/components/profiles/ProfileStatsGrid";
 import ProfileComprehensionPanel from "@/components/profiles/ProfileComprehensionPanel";
 import ProfileBadgeList from "@/components/profiles/ProfileBadgeList";
 import ProfileNextBooks from "@/components/profiles/ProfileNextBooks";
+import UpNextManage from "@/components/dashboard/UpNextManage";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const asArray = (page) => page?.items ?? (Array.isArray(page) ? page : []);
@@ -142,6 +143,8 @@ export default function ProfileReadingPanel({ profile }) {
           )}
         </div>
       </div>
+
+      <UpNextManage profile={profile} />
 
       <ProfileNextBooks
         books={suggestions}

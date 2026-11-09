@@ -5,6 +5,7 @@ import confetti from "canvas-confetti";
 import AllAccessButton from "@/components/shared/AllAccessButton";
 import DiscussionQuestionsCard from "@/components/reader/DiscussionQuestionsCard";
 import AgeBandSignup from "@/components/newsletter/AgeBandSignup";
+import UpNextNextButton from "@/components/upnext/UpNextNextButton";
 
 // Friendly end-of-book screen. Does not auto-close — the child picks the next
 // action. When badges were earned by finishing, they're shown here with a
@@ -62,6 +63,8 @@ export default function CompletionScreen({ book, earnedBadges = [], discussionQu
       <DiscussionQuestionsCard questions={discussionQuestions} />
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        {/* The next story, straight from the child's own path. */}
+        <UpNextNextButton currentBookId={book?.id} />
         {onTryQuiz && (
           <button
             type="button"
@@ -74,7 +77,7 @@ export default function CompletionScreen({ book, earnedBadges = [], discussionQu
         <button
           type="button"
           onClick={onReadAgain}
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-accent/15 text-accent-foreground font-semibold hover:bg-accent/25 transition-colors"
         >
           <RotateCcw className="w-5 h-5" /> Read Again
         </button>

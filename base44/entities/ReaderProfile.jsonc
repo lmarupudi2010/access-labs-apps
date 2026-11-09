@@ -31,6 +31,20 @@
     "createdAt": {
       "type": "string",
       "description": "ISO timestamp of when the parent created the profile."
+    },
+    "upNextPinned": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Book ids the parent pinned to the front of this child's 'Up next' path. Written only by the upNext function after it confirms the profile belongs to the signed-in parent."
+    },
+    "upNextHidden": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Book ids the parent hid from this child's 'Up next' path. A hidden book never appears in the path. Written only by the upNext function after it confirms the profile belongs to the signed-in parent."
     }
   },
   "required": [

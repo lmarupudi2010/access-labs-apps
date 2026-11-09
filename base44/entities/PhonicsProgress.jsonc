@@ -1,0 +1,92 @@
+{
+  "name": "PhonicsProgress",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string",
+      "description": "The signed-in parent account whose child did the lesson (mirrors created_by_id)."
+    },
+    "profileId": {
+      "type": "string",
+      "description": "The ReaderProfile that finished the lesson. Progress belongs to the child, not the device."
+    },
+    "unitOrder": {
+      "type": "number",
+      "description": "The unit this lesson belongs to."
+    },
+    "lessonType": {
+      "type": "string",
+      "enum": [
+        "hear",
+        "find",
+        "blend",
+        "read"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "yellow",
+        "purple"
+      ],
+      "description": "Which of the unit's four lessons was finished."
+    },
+    "sounds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The sounds the child heard in this lesson, kept so a parent dashboard can count sounds mastered without re-reading the unit."
+    },
+    "completedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the lesson was finished."
+    }
+  },
+  "required": [
+    "userId",
+    "profileId",
+    "unitOrder",
+    "lessonType"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.userId": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "name": "PhonicsUnit",
+  "type": "object",
+  "properties": {
+    "order": {
+      "type": "number",
+      "description": "Position in the whole Learn to Read strand, 1-12. A unit unlocks once every lesson in the unit before it is done."
+    },
+    "level": {
+      "type": "number",
+      "description": "Level 1-4 of the strand: 1 single letter sounds, 2 digraphs, 3 long vowels and blends, 4 tricky and two-syllable words."
+    },
+    "title": {
+      "type": "string",
+      "description": "What the unit is called, shown to the child, e.g. 's a t p'."
+    },
+    "focus_sounds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The sounds this unit teaches, in teaching order, e.g. ['s','a','t','p']. Shown to parents as the unit's sounds."
+    },
+    "graphemes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The spellings this unit adds to the child's toolkit, used by the decodable-book checker. Only words built from these (plus every earlier unit's) can appear in a mini-book, e.g. ['s','a','t','p'] or ['sh','ch','th','ng']."
+    },
+    "tricky_words": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Words taught by sight in this unit that break the sound rules, e.g. 'the', 'said'. Allowed in this unit's mini-books and every later one."
+    },
+    "summary": {
+      "type": "string",
+      "description": "One parent-facing sentence about what the unit covers."
+    },
+    "isPublished": {
+      "type": "boolean",
+      "default": true,
+      "description": "False hides the unit from the Learn to Read path while it is being prepared."
+    }
+  },
+  "required": [
+    "order",
+    "title"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

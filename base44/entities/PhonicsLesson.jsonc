@@ -1,0 +1,87 @@
+{
+  "name": "PhonicsLesson",
+  "type": "object",
+  "properties": {
+    "unit_id": {
+      "type": "string",
+      "description": "The PhonicsUnit this lesson belongs to."
+    },
+    "unit_order": {
+      "type": "number",
+      "description": "Copy of the unit's order, so gating can be worked out without extra lookups."
+    },
+    "order": {
+      "type": "number",
+      "description": "Position inside the unit: 1 Hear it, 2 Find it, 3 Blend it, 4 Read it."
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "hear",
+        "find",
+        "blend",
+        "read"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "yellow",
+        "purple"
+      ],
+      "description": "hear = letter-sound with mouth shape and audio; find = tap the picture starting with the sound; blend = build a word from letters and hear it; read = a decodable mini-book."
+    },
+    "title": {
+      "type": "string",
+      "description": "Lesson title shown to the child, e.g. 'Hear it: s a t p'."
+    },
+    "content": {
+      "type": "object",
+      "description": "The lesson's own data. hear: {sounds:[{grapheme,mouth,say,words:[]}], words:[]}. find: {rounds:[{sound,say,options:[{word,emoji,correct}]}]}. blend: {words:[{word,letters:[],emoji}]}. read: {title,pages:[{text}],words:[],approved,flagged:[{word,reason}]}."
+    },
+    "audio": {
+      "type": "string",
+      "description": "Optional recorded audio for the lesson's sound or book. Empty means the device's own voice reads it aloud."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "approved"
+      ],
+      "enumColors": [
+        "gray",
+        "green"
+      ],
+      "default": "approved",
+      "description": "A decodable mini-book stays draft until an admin has read it and approved it; only approved books are shown to a child."
+    },
+    "reviewed_at": {
+      "type": "string",
+      "description": "ISO timestamp of the moment an admin approved this lesson."
+    }
+  },
+  "required": [
+    "unit_id",
+    "order",
+    "type",
+    "title"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

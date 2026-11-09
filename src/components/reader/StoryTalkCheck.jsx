@@ -3,6 +3,7 @@ import { Sparkles, Volume2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { getActiveProfileId } from "@/lib/readerProfiles";
 import { setQuizVoice, stopQuizSpeech } from "@/lib/quizSpeech";
+import { enqueueOfflineOp } from "@/lib/offlineQueue";
 import StoryTalkQuestion from "@/components/reader/StoryTalkQuestion";
 import StoryTalkCelebration from "@/components/reader/StoryTalkCelebration";
 
@@ -45,15 +46,21 @@ export default function StoryTalkCheck({ book, questions, userId, voiceURI, onRe
     stopQuizSpeech();
     if (savedRef.current || !userId || answersRef.current.length === 0) return;
     savedRef.current = true;
+    const payload = {
+      bookId: book.id,
+      profileId: getActiveProfileId(),
+      answers: answersRef.current,
+    };
+    // Answered with no connection: the check is kept on the device and sent to
+    // the parent's dashboard once the family is back online.
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueueOfflineOp("quiz", payload);
+      return;
+    }
     base44.functions
-      .invoke("bookCheck", {
-        action: "submit",
-        bookId: book.id,
-        profileId: getActiveProfileId(),
-        answers: answersRef.current,
-      })
+      .invoke("bookCheck", { action: "submit", ...payload })
       .catch(() => {
-        /* the child still gets their celebration */
+        enqueueOfflineOp("quiz", payload);
       });
   };
 

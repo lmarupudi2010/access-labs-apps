@@ -234,8 +234,17 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       .then((response) => {
         if (alive) setCheckQuestions(response?.data?.questions || []);
       })
-      .catch(() => {
-        if (alive) setCheckQuestions([]);
+      .catch(async () => {
+        // Offline: use the check saved with the downloaded copy, so a child can
+        // still answer it and have the result sync later.
+        if (!alive) return;
+        try {
+          const { getOfflineQuestions } = await import("@/lib/offlineLibrary");
+          const stored = await getOfflineQuestions(book.id);
+          if (alive) setCheckQuestions(stored || []);
+        } catch {
+          if (alive) setCheckQuestions([]);
+        }
       });
     return () => {
       alive = false;

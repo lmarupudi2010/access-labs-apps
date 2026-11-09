@@ -7,6 +7,7 @@ import { hasText } from "@/lib/homeUtils";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
+import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 
 // A compact card for the Library page. Shows cover, title, progress bar,
 // completed badge, and a single primary action supplied by the page.
@@ -21,6 +22,7 @@ export default function LibraryBookCard({
   actionVariant = "primary",
   badge,
   unavailable = false,
+  canSaveOffline = false,
 }) {
   const to = actionTo || `/read-along/${book.id}`;
   return (
@@ -88,6 +90,10 @@ export default function LibraryBookCard({
             </Link>
           )}
         </div>
+
+        {canSaveOffline && !isColoringBook(book) && (
+          <OfflineBookButton book={book} entitled compact />
+        )}
       </div>
     </div>
   );

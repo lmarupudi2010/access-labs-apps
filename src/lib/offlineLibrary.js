@@ -14,9 +14,9 @@ const DB_NAME = "access-labs-offline";
 const DB_VERSION = 1;
 const STORE = "books"; // key: bookId
 
-// How many books one account may keep for offline reading.
-export const MAX_OFFLINE_BOOKS = 10;
-export const OFFLINE_LIMIT_MESSAGE = `You can download up to ${MAX_OFFLINE_BOOKS} books for offline reading.`;
+// How many books one device may keep for offline reading.
+export const MAX_OFFLINE_BOOKS = 20;
+export const OFFLINE_LIMIT_MESSAGE = `You can keep up to ${MAX_OFFLINE_BOOKS} books for offline reading on this device.`;
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -156,6 +156,15 @@ export async function downloadBookForOffline(bookId, opts = {}) {
   const content = contentRes?.data;
   if (!content || !content.hasAccess) throw new Error("no_access");
 
+  // The book's end-of-story check, so a child can answer it with no connection.
+  let questions = [];
+  try {
+    const q = await base44.functions.invoke("bookCheck", { action: "questions", bookId });
+    questions = (q?.data && q.data.questions) || [];
+  } catch {
+    questions = [];
+  }
+
   const cover = (content.book && content.book.coverImageUrl) || coverImageUrl || null;
   const builtPages = buildPagesFromBookPages(content.pages || [], cover);
 
@@ -216,6 +225,7 @@ export async function downloadBookForOffline(bookId, opts = {}) {
     content,
     narration,
     timings,
+    questions,
     voice,
     title: title || (content.book && content.book.title) || already?.title || "Downloaded book",
     coverImageUrl: cover,
@@ -312,6 +322,85 @@ export function formatBytes(bytes) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// About how large a book's offline copy will be, so the size is known before the
+// download starts: each illustration's real size (a HEAD request) plus the
+// narration, estimated from the page text.
+const AUDIO_BYTES_PER_CHARACTER = 220;
+const ILLUSTRATION_FALLBACK_BYTES = 420 * 1024;
+
+export async function estimateDownloadSize(bookId) {
+  if (!bookId) return 0;
+  try {
+    const { base44 } = await import("@/api/base44Client");
+    const res = await base44.functions.invoke("getBookReaderContent", { bookId });
+    const content = res?.data;
+    if (!content || !content.hasAccess) return 0;
+    const pages = buildPagesFromBookPages(
+      content.pages || [],
+      content.book && content.book.coverImageUrl
+    );
+    const urls = pages.map((p) => p.illustrationUrl).filter(Boolean);
+    let bytes = 0;
+    for (let i = 0; i < urls.length; i += 4) {
+      const sizes = await Promise.all(
+        urls.slice(i, i + 4).map(async (url) => {
+          try {
+            const head = await fetch(url, { method: "HEAD" });
+            return head.ok ? Number(head.headers.get("content-length")) || 0 : 0;
+          } catch {
+            return 0;
+          }
+        })
+      );
+      sizes.forEach((n) => {
+        bytes += n || ILLUSTRATION_FALLBACK_BYTES;
+      });
+    }
+    const characters = pages.reduce((n, p) => n + flatSentences(p).join(" ").length, 0);
+    return bytes + Math.round(characters * AUDIO_BYTES_PER_CHARACTER);
+  } catch {
+    return 0;
+  }
+}
+
+// The book's saved end-of-story check, so it can be answered with no connection.
+export async function getOfflineQuestions(bookId) {
+  try {
+    const rec = await getRecord(bookId);
+    return (rec && rec.questions) || [];
+  } catch {
+    return [];
+  }
+}
+
+// When a saved book's entitlement has ended, its copy is taken off the device
+// the next time the app opens online. Only an explicit "no access" answer
+// removes anything, and a signed-out visitor never clears the shelf.
+export async function purgeLostEntitlements() {
+  const { base44 } = await import("@/api/base44Client");
+  try {
+    if (typeof navigator !== "undefined" && !navigator.onLine) return { removed: 0 };
+    if (!(await base44.auth.isAuthenticated())) return { removed: 0 };
+    const records = await allRecords();
+    let removed = 0;
+    for (const rec of records) {
+      try {
+        const res = await base44.functions.invoke("verifyBookAccess", { bookId: rec.bookId });
+        if (res?.data && res.data.book && res.data.hasAccess === false) {
+          await removeBookFromOffline(rec.bookId);
+          removed += 1;
+        }
+      } catch {
+        /* an unanswered check keeps the book */
+      }
+    }
+    if (removed) window.dispatchEvent(new Event("offline-library-changed"));
+    return { removed };
+  } catch {
+    return { removed: 0 };
+  }
+}
+
 export async function getOfflineContent(bookId) {
   try {
     const rec = await getRecord(bookId);
@@ -328,7 +417,15 @@ export async function getOfflineNarration(bookId, pageIndex, voice, language = "
     if (!rec) return null;
     // New language-suffixed key, with fallback to the pre-language key format
     // so existing offline downloads still resolve after the Hindi pilot change.
-    return rec.narration[`${pageIndex}_${voice}_${language}`] || rec.narration[`${pageIndex}_${voice}`] || null;
+    // Last of all, the voice the book was saved with: offline the reader cannot
+    // load the family's saved preference, so the stored copy is what plays.
+    return (
+      rec.narration[`${pageIndex}_${voice}_${language}`] ||
+      rec.narration[`${pageIndex}_${voice}`] ||
+      rec.narration[`${pageIndex}_${rec.voice}_${language}`] ||
+      rec.narration[`${pageIndex}_${rec.voice}`] ||
+      null
+    );
   } catch {
     return null;
   }
@@ -339,7 +436,13 @@ export async function getOfflineTiming(bookId, pageIndex, voice, language = "en"
   try {
     const rec = await getRecord(bookId);
     if (!rec) return null;
-    return rec.timings[`${pageIndex}_${voice}_${language}`] || rec.timings[`${pageIndex}_${voice}`] || null;
+    return (
+      rec.timings[`${pageIndex}_${voice}_${language}`] ||
+      rec.timings[`${pageIndex}_${voice}`] ||
+      rec.timings[`${pageIndex}_${rec.voice}_${language}`] ||
+      rec.timings[`${pageIndex}_${rec.voice}`] ||
+      null
+    );
   } catch {
     return null;
   }

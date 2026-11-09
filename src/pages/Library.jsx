@@ -8,6 +8,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import LibraryBookCard from "@/components/library/LibraryBookCard";
 import UpNextRow from "@/components/upnext/UpNextRow";
+import OfflineDownloadsPanel from "@/components/pwa/OfflineDownloadsPanel";
 
 // Signed-in reader's library: Continue Reading, My Books (purchases),
 // Completed, and Available Through Subscription. Purchases stay visible
@@ -116,6 +117,10 @@ export default function Library() {
           </p>
         )}
 
+        {/* Books kept on this device — the shelf that still works with no
+            connection. */}
+        <OfflineDownloadsPanel />
+
         {/* The first row a child sees: three books picked for them. */}
         <UpNextRow />
 
@@ -153,6 +158,7 @@ export default function Library() {
                   actionLabel: "Continue Reading",
                   actionTo: `/read-along/${book.id}?page=${Math.max(1, progress.currentPage || 1)}`,
                   actionIcon: BookOpen,
+                  canSaveOffline: ownedIds.has(book.id) || hasActiveSub,
                 })
               )}
             </div>
@@ -171,6 +177,7 @@ export default function Library() {
                   actionLabel: done ? "Read Again" : p ? "Continue Reading" : "Read Along",
                   actionTo: `/read-along/${book.id}?page=${done ? 1 : p ? Math.max(1, p.currentPage || 1) : 1}`,
                   actionIcon: done ? CheckCircle2 : p ? BookOpen : Headphones,
+                  canSaveOffline: true,
                 });
               })}
             </div>
@@ -186,6 +193,7 @@ export default function Library() {
                   actionLabel: "Read Again",
                   actionTo: `/read-along/${book.id}?page=1`,
                   actionIcon: CheckCircle2,
+                  canSaveOffline: ownedIds.has(book.id) || hasActiveSub,
                 })
               )}
             </div>
@@ -223,6 +231,7 @@ export default function Library() {
                     actionTo: hasActiveSub ? `/read-along/${book.id}` : "/club",
                     actionIcon: hasActiveSub ? Headphones : Crown,
                     actionVariant: hasActiveSub ? "primary" : "muted",
+                    canSaveOffline: hasActiveSub,
                   })
                 )}
               </div>

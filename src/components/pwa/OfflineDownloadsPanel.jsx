@@ -49,7 +49,7 @@ export default function OfflineDownloadsPanel() {
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
           You can keep up to {state.max} books on this device to read and listen with no
-          connection. Open a book you have access to and choose &ldquo;Download for
+          connection. Open a book you have access to and choose &ldquo;Save for
           offline&rdquo;.
         </p>
       </section>

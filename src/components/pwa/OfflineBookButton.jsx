@@ -2,24 +2,31 @@ import React, { useEffect, useState } from "react";
 import { Download, Check, Loader2, Trash2, WifiOff } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { resolveImage } from "@/lib/recordImage";
+import { DEFAULT_VOICE } from "@/lib/voices";
+import { loadReaderPreference } from "@/lib/readerPreferences";
+import { useAuth } from "@/lib/AuthContext";
 import {
   downloadBookForOffline,
+  estimateDownloadSize,
   formatBytes,
-  isBookDownloaded,
+  listDownloads,
   removeBookFromOffline,
   OFFLINE_LIMIT_MESSAGE,
 } from "@/lib/offlineLibrary";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 
-// "Download for offline" button for an entitled book. Verifies access first,
-// then downloads content + narration + timings and primes the media cache.
-// Shows download progress, a downloaded state with its size, and a remove
-// action. Hidden when the user has no access or while access is being checked.
-export default function OfflineBookButton({ book }) {
+// "Save for offline" for an entitled book: the pages, illustrations, the
+// narration for the reader's chosen voice and the word timings. Shows about how
+// much space it will take before it starts, progress while it downloads, and a
+// remove action once saved. `entitled` skips the access check where the page
+// already knows the family has the book.
+export default function OfflineBookButton({ book, entitled, compact = false }) {
   const { online } = useOnlineStatus();
-  const [hasAccess, setHasAccess] = useState(null); // null = checking
+  const { user } = useAuth();
+  const [hasAccess, setHasAccess] = useState(entitled === true ? true : null);
   const [downloaded, setDownloaded] = useState(false);
   const [sizeBytes, setSizeBytes] = useState(0);
+  const [estimate, setEstimate] = useState(0);
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState(null);
@@ -30,13 +37,18 @@ export default function OfflineBookButton({ book }) {
     let cancelled = false;
     (async () => {
       if (!bookId) return;
-      try {
-        const res = await base44.functions.invoke("verifyBookAccess", { bookId });
-        if (!cancelled) setHasAccess(!!res?.data?.hasAccess);
-      } catch {
+      if (entitled === false) {
         if (!cancelled) setHasAccess(false);
+        return;
       }
-      const { listDownloads } = await import("@/lib/offlineLibrary");
+      if (entitled !== true) {
+        try {
+          const res = await base44.functions.invoke("verifyBookAccess", { bookId });
+          if (!cancelled) setHasAccess(!!res?.data?.hasAccess);
+        } catch {
+          if (!cancelled) setHasAccess(false);
+        }
+      }
       const { downloads } = await listDownloads();
       const row = downloads.find((d) => d.bookId === bookId);
       if (!cancelled) {
@@ -45,7 +57,30 @@ export default function OfflineBookButton({ book }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [bookId]);
+  }, [bookId, entitled]);
+
+  // About how much space the download will take, worked out before it starts.
+  useEffect(() => {
+    let cancelled = false;
+    if (!bookId || !online || hasAccess !== true || downloaded || estimate) return undefined;
+    estimateDownloadSize(bookId)
+      .then((bytes) => {
+        if (!cancelled && bytes) setEstimate(bytes);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [bookId, online, hasAccess, downloaded, estimate]);
+
+  // The voice saved for this reader is the one that gets downloaded; the pace is
+  // applied on play, so every speed works from the same audio.
+  const resolveVoice = async () => {
+    try {
+      const pref = user?.id ? await loadReaderPreference(user.id) : null;
+      return pref?.voiceName || DEFAULT_VOICE;
+    } catch {
+      return DEFAULT_VOICE;
+    }
+  };
 
   const handleDownload = async () => {
     if (!bookId || downloading || !online) return;
@@ -53,7 +88,9 @@ export default function OfflineBookButton({ book }) {
     setError(null);
     setProgress(0);
     try {
+      const voice = await resolveVoice();
       const res = await downloadBookForOffline(bookId, {
+        voice,
         title: book?.title,
         coverImageUrl: resolveImage(book),
         onProgress: ({ stage, page, total }) => {
@@ -86,49 +123,72 @@ export default function OfflineBookButton({ book }) {
   };
 
   if (hasAccess === null) return null; // checking access
-  if (!hasAccess) return null; // not entitled — no download option
+  if (!hasAccess) return null; // not entitled — nothing to save
+
+  const sizeLabel = sizeBytes ? formatBytes(sizeBytes) : estimate ? `About ${formatBytes(estimate)}` : "";
 
   if (downloaded && !downloading) {
     return (
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary/10 text-primary text-sm font-semibold">
-          <Check className="w-4 h-4" /> Downloaded{sizeBytes ? ` · ${formatBytes(sizeBytes)}` : ""}
+      <div className={compact ? "mt-2 flex items-center justify-between gap-2" : "mt-4 flex flex-wrap items-center gap-2"}>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-xl bg-primary/10 text-primary font-semibold ${
+            compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2 text-sm"
+          }`}
+        >
+          <Check className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} /> Saved{sizeLabel ? ` · ${sizeLabel}` : ""}
         </span>
         <button
           type="button"
           onClick={handleRemove}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-muted text-foreground text-sm font-semibold hover:bg-muted/70 transition-colors"
+          className={`inline-flex items-center gap-1.5 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors ${
+            compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2 text-sm"
+          }`}
         >
-          <Trash2 className="w-4 h-4" /> Remove
+          <Trash2 className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} /> Remove
         </button>
       </div>
     );
   }
 
   return (
-    <div className="mt-4">
+    <div className={compact ? "mt-2" : "mt-4"}>
       <button
         type="button"
         onClick={handleDownload}
         disabled={downloading || !online}
-        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border text-foreground font-semibold hover:border-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+        className={`inline-flex items-center gap-2 rounded-xl bg-card border border-border text-foreground font-semibold hover:border-primary transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
+          compact ? "px-2.5 py-1.5 text-xs w-full justify-center" : "px-4 py-2.5"
+        }`}
       >
         {downloading ? (
           <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Downloading… {progress}%
+            <Loader2 className={`animate-spin ${compact ? "w-3.5 h-3.5" : "w-4 h-4"}`} />
+            Saving… {progress}%
           </>
         ) : !online ? (
           <>
-            <WifiOff className="w-4 h-4" /> Go online to download
+            <WifiOff className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} /> Needs internet to save
           </>
         ) : (
           <>
-            <Download className="w-4 h-4" /> Download for offline
+            <Download className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} /> Save for offline
           </>
         )}
       </button>
-      {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
+
+      {downloading && (
+        <div className="mt-2 h-1.5 rounded-full bg-muted overflow-hidden" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-full bg-accent transition-all" style={{ width: `${Math.max(4, progress)}%` }} />
+        </div>
+      )}
+
+      {!downloading && online && sizeLabel && (
+        <p className={`mt-1.5 text-muted-foreground ${compact ? "text-[11px]" : "text-xs"}`}>
+          {sizeLabel} on this device · reads and plays with no connection
+        </p>
+      )}
+
+      {error && <p className={`mt-2 text-destructive ${compact ? "text-xs" : "text-sm"}`}>{error}</p>}
     </div>
   );
 }

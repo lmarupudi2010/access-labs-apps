@@ -110,6 +110,7 @@ import SickDayPlanner from './pages/SickDayPlanner';
 import ReadAlongLibrary from './pages/ReadAlongLibrary';
 import ReadShortLink from './pages/ReadShortLink';
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
+import OfflineSyncManager from '@/components/pwa/OfflineSyncManager';
 import OrganizationSchema from '@/components/seo/OrganizationSchema';
 import ConsentBanner from '@/components/ConsentBanner';
 import StoreModeProvider from '@/components/store/StoreModeProvider';
@@ -284,6 +285,7 @@ function App() {
             <ScrollToTop />
             <OrganizationSchema />
             <OfflineIndicator />
+            <OfflineSyncManager />
             <StoreModeProvider>
               <AuthenticatedApp />
               <ConsentBanner />

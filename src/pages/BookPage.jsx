@@ -15,6 +15,7 @@ import BookPriceBlock from "@/components/books/BookPriceBlock";
 import AmazonPaperbackLine from "@/components/books/AmazonPaperbackLine";
 import GiftBookButton from "@/components/books/GiftBookButton";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
+import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
@@ -214,6 +215,9 @@ export default function BookPage() {
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <GiftBookButton book={book} />
             </div>
+
+            {/* Entitled families can keep this story on the device to read offline. */}
+            <OfflineBookButton book={book} />
 
             <AmazonPaperbackLine book={book} className="mt-4 max-w-xl" />
 

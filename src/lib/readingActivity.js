@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { enqueueOfflineOp } from "@/lib/offlineQueue";
 
 // Minutes spent in the read-along reader, kept per child profile per day (one
 // ReadingActivity record each). The reader ticks this as pages turn, so a
@@ -17,6 +18,12 @@ export async function logReadingMinutes({ userId, profileId, minutes }) {
   if (!userId || amount <= 0) return;
   const day = localDay();
   const profile = profileId || null;
+  // No connection: the minutes wait on the device and are added to this same
+  // day once the family is back online.
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    await enqueueOfflineOp("activity", { userId, profileId: profile, day, minutes: amount });
+    return;
+  }
   try {
     const rows = await base44.entities.ReadingActivity.filter({ userId, day });
     const row = (rows || []).find((r) => (r.profileId || null) === profile);
@@ -33,6 +40,7 @@ export async function logReadingMinutes({ userId, profileId, minutes }) {
       });
     }
   } catch {
-    /* reading must never break because of a stats write */
+    // A write that could not reach the server is kept for the next connection.
+    await enqueueOfflineOp("activity", { userId, profileId: profile, day, minutes: amount });
   }
 }

@@ -1,0 +1,55 @@
+{
+  "name": "BookStandard",
+  "type": "object",
+  "properties": {
+    "book_id": {
+      "type": "string",
+      "description": "The Book this link is about."
+    },
+    "standard_id": {
+      "type": "string",
+      "description": "The Standard record the book is being linked to."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "suggested",
+        "approved"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ],
+      "default": "suggested",
+      "description": "suggested = written by the suggestion tool and waiting for an admin to read it. approved = an admin has read the link and kept it; only approved links are shown on the book page and used by the reports."
+    },
+    "reason": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "Why this book was suggested for this standard, in one sentence, taken from the book's own text, themes or questions."
+    }
+  },
+  "required": [
+    "book_id",
+    "standard_id",
+    "status"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

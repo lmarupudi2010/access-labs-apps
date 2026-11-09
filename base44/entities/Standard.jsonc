@@ -1,0 +1,55 @@
+{
+  "name": "Standard",
+  "type": "object",
+  "properties": {
+    "framework": {
+      "type": "string",
+      "enum": [
+        "ccss-ela",
+        "casel"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "description": "Which framework this standard belongs to: ccss-ela (US Common Core English Language Arts, Reading Literature) or casel (CASEL social-emotional competencies)."
+    },
+    "code": {
+      "type": "string",
+      "description": "The standard's own code, shown to teachers and used in the library filter: 'RL.2.3', or a CASEL key such as 'self-awareness'. Unique within its framework."
+    },
+    "grade": {
+      "type": "string",
+      "description": "The grade the standard is written for, e.g. 'Grade 2' or 'K-5'. Shown beside the code so a teacher can tell at a glance."
+    },
+    "description": {
+      "type": "string",
+      "format": "long",
+      "description": "The standard's own wording, so a teacher can read it without looking anything up."
+    }
+  },
+  "required": [
+    "framework",
+    "code",
+    "grade",
+    "description"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

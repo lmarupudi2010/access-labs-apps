@@ -42,6 +42,9 @@ export default async function (req) {
       Book,
       ReadingProgress,
       FinishedBook,
+      QuizResult,
+      BookStandard,
+      Standard,
     } = base44.asServiceRole.entities;
 
     if (action === 'create') {
@@ -218,6 +221,165 @@ export default async function (req) {
           book: books.find((b) => b.id === a.bookId) || null,
         })),
         statuses,
+      });
+    }
+
+    // Everything a teacher needs to report on: per student, per assignment and
+    // by standard. Reads only this class's own students, so no other classroom's
+    // records can ever reach the numbers or the CSV built from them.
+    if (action === 'report') {
+      const [students, assignments] = await Promise.all([
+        ClassroomStudent.filter({ classroomId }, 'joinedAt', 100),
+        ClassroomAssignment.filter({ classroomId }, 'assignedAt', 50),
+      ]);
+      const studentIds = (students || []).map((s) => s.id);
+
+      let progressRows = [];
+      let finishedRows = [];
+      let quizRows = [];
+      if (studentIds.length > 0) {
+        [progressRows, finishedRows, quizRows] = await Promise.all([
+          ReadingProgress.filter({ classroomStudentId: { $in: studentIds } }, '-lastReadAt', 1000).catch(() => []),
+          FinishedBook.filter({ classroomStudentId: { $in: studentIds } }, '-finishedDate', 1000).catch(() => []),
+          QuizResult.filter({ classroomStudentId: { $in: studentIds } }, '-completed_at', 500).catch(() => []),
+        ]);
+      }
+
+      const bookIds = [
+        ...new Set(
+          [
+            ...(assignments || []).map((a) => a.bookId),
+            ...(progressRows || []).map((r) => r.bookId),
+            ...(finishedRows || []).map((r) => r.bookId),
+          ].filter(Boolean)
+        ),
+      ];
+      const bookRows =
+        bookIds.length > 0
+          ? await Book.filter({ id: { $in: bookIds } }, 'title', 200).catch(() => [])
+          : [];
+      const bookById = {};
+      (bookRows || []).forEach((b) => {
+        bookById[b.id] = b;
+      });
+      const levelOf = (bookId) => {
+        const level = Number(bookById[bookId]?.reading_level);
+        return Number.isFinite(level) && level > 0 ? level : null;
+      };
+
+      // "This term" is the last 90 days of real reading, and the date is sent
+      // back so the teacher knows exactly what window they are looking at.
+      const termStart = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const nicknameOf = (id) => (students || []).find((s) => s.id === id)?.nickname || '';
+
+      const studentRows = (students || []).map((student) => {
+        const mineFinished = (finishedRows || []).filter((r) => r.classroomStudentId === student.id);
+        const mineProgress = (progressRows || []).filter((r) => r.classroomStudentId === student.id);
+        const mineQuiz = (quizRows || []).filter((r) => r.classroomStudentId === student.id);
+        const answered = mineQuiz.reduce((sum, r) => sum + Number(r.totalQuestions || 0), 0);
+        const correct = mineQuiz.reduce((sum, r) => sum + Number(r.score || 0), 0);
+        const minutes = Math.round(
+          mineProgress.reduce((sum, r) => sum + Number(r.totalReadingMin || 0), 0)
+        );
+        const latestFinished = [...mineFinished].sort((a, b) =>
+          String(b.finishedDate || '').localeCompare(String(a.finishedDate || ''))
+        )[0];
+        const latestReading = [...mineProgress].sort((a, b) =>
+          String(b.lastReadAt || '').localeCompare(String(a.lastReadAt || ''))
+        )[0];
+
+        return {
+          id: student.id,
+          nickname: student.nickname,
+          booksFinished: mineFinished.length,
+          minutesRead: minutes,
+          quizAnswered: answered,
+          quizPct: answered > 0 ? Math.round((correct / answered) * 100) : null,
+          readingLevel: levelOf(latestFinished?.bookId) || levelOf(latestReading?.bookId),
+          lastActiveAt: student.lastActiveAt || null,
+        };
+      });
+
+      const assignmentRows = (assignments || []).map((assignment) => {
+        let finished = 0;
+        let inProgress = 0;
+        for (const studentId of studentIds) {
+          if (
+            (finishedRows || []).some(
+              (r) => r.classroomStudentId === studentId && r.bookId === assignment.bookId
+            )
+          ) {
+            finished += 1;
+            continue;
+          }
+          const reading = (progressRows || []).find(
+            (r) => r.classroomStudentId === studentId && r.bookId === assignment.bookId
+          );
+          if (reading && (Number(reading.completionPct) > 0 || Number(reading.highestPage) > 1)) {
+            inProgress += 1;
+          }
+        }
+        return {
+          id: assignment.id,
+          bookId: assignment.bookId,
+          title: bookById[assignment.bookId]?.title || 'Untitled book',
+          dueDate: assignment.dueDate || null,
+          finished,
+          inProgress,
+          notStarted: Math.max(0, studentIds.length - finished - inProgress),
+        };
+      });
+
+      // Standards the class actually covered: approved links on books this
+      // class finished inside the term window, nothing else.
+      const termFinished = (finishedRows || []).filter(
+        (r) => String(r.finishedDate || '').slice(0, 10) >= termStart
+      );
+      const coveredBookIds = [...new Set(termFinished.map((r) => r.bookId).filter(Boolean))];
+      const links =
+        coveredBookIds.length > 0
+          ? await BookStandard.filter({
+              book_id: { $in: coveredBookIds },
+              status: 'approved',
+            }).catch(() => [])
+          : [];
+      const standardIds = [...new Set((links || []).map((l) => l.standard_id).filter(Boolean))];
+      const standardRows =
+        standardIds.length > 0
+          ? await Standard.filter({ id: { $in: standardIds } }).catch(() => [])
+          : [];
+
+      const coverage = (standardRows || [])
+        .map((standard) => {
+          const bookIdsFor = [
+            ...new Set(
+              (links || []).filter((l) => l.standard_id === standard.id).map((l) => l.book_id)
+            ),
+          ];
+          const readersFor = new Set(
+            termFinished
+              .filter((r) => bookIdsFor.includes(r.bookId))
+              .map((r) => nicknameOf(r.classroomStudentId))
+              .filter(Boolean)
+          );
+          return {
+            code: standard.code,
+            framework: standard.framework,
+            grade: standard.grade,
+            description: standard.description,
+            books: bookIdsFor.map((id) => bookById[id]?.title || '').filter(Boolean),
+            students: readersFor.size,
+          };
+        })
+        .sort((a, b) => String(a.code).localeCompare(String(b.code)));
+
+      return Response.json({
+        ok: true,
+        classroom,
+        termStart,
+        students: studentRows,
+        assignments: assignmentRows,
+        coverage,
       });
     }
 

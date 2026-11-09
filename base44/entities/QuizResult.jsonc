@@ -14,6 +14,10 @@
       "type": "string",
       "description": "The ReaderProfile that answered the check. Empty when no child profile was active. Written by the bookCheck function after it confirms the profile belongs to the signed-in parent."
     },
+    "classroomStudentId": {
+      "type": "string",
+      "description": "The ClassroomStudent who answered the check when the reading happened as part of a class. Empty (null) for every non-classroom record. Written by bookCheck after it confirms the student exists in an active class; it only ever feeds the class report."
+    },
     "answers": {
       "type": "string",
       "format": "long",

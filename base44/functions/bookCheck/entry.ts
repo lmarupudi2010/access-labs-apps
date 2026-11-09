@@ -43,6 +43,18 @@ async function ownedProfileId(base44, user, profileId) {
   return id;
 }
 
+// A classroom student may be credited for a check only while their class is
+// still active; anything else is ignored rather than trusted.
+async function activeClassroomStudentId(base44, classroomStudentId) {
+  const id = String(classroomStudentId || '');
+  if (!id) return null;
+  const student = await base44.asServiceRole.entities.ClassroomStudent.get(id).catch(() => null);
+  if (!student) return null;
+  const classroom = await base44.asServiceRole.entities.Classroom.get(student.classroomId).catch(() => null);
+  if (!classroom || classroom.isActive === false) return null;
+  return id;
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -110,6 +122,7 @@ export default async function (req) {
 
       const score = answers.filter((answer) => answer.correct).length;
       const profileId = await ownedProfileId(base44, user, body.profileId);
+      const classroomStudentId = await activeClassroomStudentId(base44, body.classroomStudentId);
 
       // One record per completed check: a double tap on the last button returns
       // the record already written moments ago instead of adding a second one.
@@ -123,6 +136,7 @@ export default async function (req) {
       const duplicate = recent.find(
         (row) =>
           (row.child_profile_id || null) === (profileId || null) &&
+          (row.classroomStudentId || null) === (classroomStudentId || null) &&
           row.completed_at &&
           Date.now() - new Date(row.completed_at).getTime() < 5 * 60 * 1000
       );
@@ -140,6 +154,7 @@ export default async function (req) {
         userId: user.id,
         bookId,
         child_profile_id: profileId || null,
+        classroomStudentId: classroomStudentId || null,
         answers: JSON.stringify(answers),
         score,
         totalQuestions: questions.length,

@@ -1,17 +1,48 @@
 {
+  "name": "User",
+  "type": "object",
   "properties": {
     "role": {
       "type": "string",
-      "description": "The role of the user in the app",
+      "description": "The role of the user in the app.",
       "enum": [
         "admin",
         "user"
       ]
+    },
+    "translator": {
+      "type": "boolean",
+      "default": false,
+      "description": "Reviewer access for the translation studio. Set only by an admin; it lets this account read machine translations, edit them and mark them reviewed. Publishing stays with admins."
+    },
+    "translatorLanguages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The language codes this reviewer is responsible for, e.g. ['es']. Empty means every language. Set only by an admin."
     }
   },
   "required": [
     "role"
   ],
-  "name": "User",
-  "type": "object"
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
 }

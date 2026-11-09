@@ -4,38 +4,97 @@
   "properties": {
     "bookId": {
       "type": "string",
-      "description": "The Book this translation belongs to"
+      "description": "The Book this translation belongs to."
     },
     "language": {
       "type": "string",
-      "description": "ISO-639-1 language code, e.g. 'hi' for Hindi"
+      "description": "ISO-639-1 language code, e.g. 'hi' for Hindi."
     },
     "title": {
       "type": "string",
-      "description": "Translated book title (optional)"
+      "description": "The book's title in this language. Character and place names stay as they are."
     },
     "text": {
       "type": "string",
-      "format": "rich",
-      "description": "Translated story text (HTML). Parallel to Book.storyText \u2014 never overwrites Book.storyText or BookPage.pageText."
+      "format": "long",
+      "description": "The whole translated story as HTML (all pages joined). Parallel to Book.storyText \u2014 never overwrites the English text. Kept alongside page_texts so older records and the story fallback still read."
+    },
+    "page_texts": {
+      "type": "array",
+      "description": "Per-page translation, aligned to the English BookPage numbers: [{ pageNumber, text }]. This is what the reader renders and what narration is generated from, so highlighting follows the translated words on the same spread.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pageNumber": {
+            "type": "number"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "machine",
+        "reviewed",
+        "published"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "blue"
+      ],
+      "default": "machine",
+      "description": "machine = produced by machine translation and not human-checked; reviewed = a human reviewer has read and corrected it; published = reviewed and live for readers. Only reviewed translations can be published, and moving a translation back to machine withdraws it."
+    },
+    "reviewer_name": {
+      "type": "string",
+      "description": "The reviewer who marked this translation reviewed. Set by the review action from the signed-in translator's account, never typed by hand."
+    },
+    "reviewed_at": {
+      "type": "string",
+      "description": "ISO timestamp of the moment a reviewer marked this translation reviewed. Cleared when the text is edited again."
+    },
+    "published_at": {
+      "type": "string",
+      "description": "ISO timestamp of the moment this translation was published to readers."
+    },
+    "translated_at": {
+      "type": "string",
+      "description": "ISO timestamp of when the machine translation was produced."
+    },
+    "audio_ready": {
+      "type": "boolean",
+      "default": false,
+      "description": "True once narration audio and word timings exist for every page of this translation, in this language's voice. Written by the audio preparation action."
+    },
+    "audio_voice": {
+      "type": "string",
+      "description": "The narration voice used for this language (river/honey/sunny/storm/spark), so every page of one language sounds the same."
     },
     "isPilot": {
       "type": "boolean",
       "default": false,
-      "description": "True for pilot/swappable translations that can be replaced by professional translations later"
+      "description": "True for pilot/swappable translations created before the reviewed workflow. A pilot that is not published is shown to visitors as a 'Preview translation'."
     },
     "notes": {
       "type": "string",
-      "description": "Optional notes about this translation, e.g. 'pilot \u2014 replace with professional translation'"
+      "maxLength": 1000,
+      "description": "Optional internal note about this translation."
     }
   },
   "required": [
     "bookId",
-    "language",
-    "text"
+    "language"
   ],
   "rls": {
-    "read": null,
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
     "create": {
       "user_condition": {
         "role": "admin"

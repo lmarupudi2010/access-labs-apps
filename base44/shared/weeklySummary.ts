@@ -121,13 +121,13 @@ export function pickSuggestedBook({ books, readIds, themes, level }: {
   );
   if (!candidates.length) return null;
 
-  const overlap = (b: any) => themeList(b).filter((t) => themes.includes(t)).length;
-  const distance = (b: any) => (level ? Math.abs(bookLevel(b) - (level + 0.5)) : 0);
+  const score = (b: any) => {
+    const overlap = themeList(b).filter((t) => themes.includes(t)).length;
+    const distance = level ? Math.abs(bookLevel(b) - (level + 0.5)) : 0;
+    return overlap * 10 - distance;
+  };
   const ordered = [...candidates].sort(
-    (a, b) =>
-      overlap(b) * 10 + (themes.length ? 0 : 1) - distance(b) -
-        (overlap(a) * 10 + (themes.length ? 0 : 1) - distance(a)) ||
-      (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0)
+    (a, b) => score(b) - score(a) || (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0)
   );
 
   const atRightLevel = level

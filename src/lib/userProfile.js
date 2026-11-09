@@ -31,6 +31,11 @@ export async function ensureUserProfile(userId, defaults = {}) {
       readingGoalType: defaults.readingGoalType || "none",
       readingGoalValue: defaults.readingGoalValue || 0,
       notifications: defaults.notifications !== false,
+      // The weekly summary is on by default, with the parent's own time zone
+      // filled in from their browser on first visit.
+      summaryEmailEnabled: defaults.summaryEmailEnabled !== false,
+      summaryFrequency: defaults.summaryFrequency || "weekly",
+      timeZone: defaults.timeZone || "",
       onboardingCompleted: !!defaults.onboardingCompleted,
     });
   } catch {

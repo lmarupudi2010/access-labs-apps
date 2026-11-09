@@ -13,6 +13,8 @@ export default function PreferencesSection({ profile, onSave }) {
   const [goalType, setGoalType] = useState(profile?.readingGoalType || "none");
   const [goalValue, setGoalValue] = useState(profile?.readingGoalValue || 0);
   const [notifications, setNotifications] = useState(profile?.notifications !== false);
+  const [summaryEmailEnabled, setSummaryEmailEnabled] = useState(profile?.summaryEmailEnabled !== false);
+  const [summaryFrequency, setSummaryFrequency] = useState(profile?.summaryFrequency || "weekly");
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
 
@@ -27,6 +29,9 @@ export default function PreferencesSection({ profile, onSave }) {
         readingGoalType: goalType,
         readingGoalValue: Number(goalValue) || 0,
         notifications,
+        summaryEmailEnabled,
+        summaryFrequency,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || profile?.timeZone || "",
       });
       toast({ title: "Preferences saved" });
     } catch {
@@ -80,6 +85,37 @@ export default function PreferencesSection({ profile, onSave }) {
           <p className="text-xs text-muted-foreground">Reading tips, new releases, and progress nudges.</p>
         </div>
         <Switch id="notifications" checked={notifications} onCheckedChange={setNotifications} />
+      </div>
+      <div className="border-t border-border pt-5 space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <Label htmlFor="summaryEmail">Reading summary email</Label>
+            <p className="text-xs text-muted-foreground">
+              One message for all your children, sent at 6pm your time. Turn it off whenever you like.
+            </p>
+          </div>
+          <Switch
+            id="summaryEmail"
+            checked={summaryEmailEnabled}
+            onCheckedChange={setSummaryEmailEnabled}
+          />
+        </div>
+        {summaryEmailEnabled && (
+          <div>
+            <Label htmlFor="summaryFrequency" className="mb-2 block">
+              How often
+            </Label>
+            <select
+              id="summaryFrequency"
+              value={summaryFrequency}
+              onChange={(e) => setSummaryFrequency(e.target.value)}
+              className="w-full h-10 rounded-lg border border-input bg-card px-3 text-sm"
+            >
+              <option value="weekly">Every Sunday</option>
+              <option value="monthly">First Sunday of the month</option>
+            </select>
+          </div>
+        )}
       </div>
       <Button onClick={save} disabled={saving}>
         {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}

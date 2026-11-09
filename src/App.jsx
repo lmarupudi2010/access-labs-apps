@@ -66,6 +66,7 @@ import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import ConfirmSubscription from './pages/ConfirmSubscription';
+import Unsubscribe from './pages/Unsubscribe';
 import AdminLayout from '@/components/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminMemberships from './pages/admin/AdminMemberships';
@@ -145,6 +146,9 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/confirm-subscription" element={<ConfirmSubscription />} />
+      {/* Public one-click unsubscribe for the app's own emails, reached from the
+          footer of every marketing email. Never behind auth. */}
+      <Route path="/unsubscribe" element={<Unsubscribe />} />
       <Route path="/" element={<Home />} />
       <Route path="/Shop" element={<Shop />} />
       <Route path="/membership" element={<Membership />} />

@@ -14,12 +14,13 @@ export async function listRecordings(bookId) {
   }
 }
 
-export async function saveRecording({ bookId, title, voiceLabel, tracks }) {
+export async function saveRecording({ bookId, title, voiceLabel, tracks, profileId }) {
   const res = await base44.functions.invoke("saveUserRecording", {
     bookId,
     title,
     voiceLabel,
     tracks,
+    profileId: profileId || null,
   });
   return res?.data?.recording || null;
 }

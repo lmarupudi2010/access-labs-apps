@@ -56,10 +56,21 @@ export default async function(req) {
       return Response.json({ error: 'limit_reached', limit: MAX_RECORDINGS_PER_BOOK }, { status: 409 });
     }
 
+    // Optional: the child profile that was reading. Accepted only when it is
+    // one of the caller's own profiles, so a recording can never be attached to
+    // somebody else's child.
+    let profileId = '';
+    const rawProfileId = (body.profileId || '').toString();
+    if (rawProfileId) {
+      const profile = await base44.asServiceRole.entities.ReaderProfile.get(rawProfileId).catch(() => null);
+      if (profile && profile.parentUserId === user.id) profileId = rawProfileId;
+    }
+
     const durationMs = cleanTracks.reduce((a, t) => a + (t.durationMs || 0), 0);
     const created = await base44.entities.UserBookRecording.create({
       book_id: bookId,
       user_id: user.id,
+      profileId,
       title,
       voice_label: voiceLabel,
       tracksJson: JSON.stringify(cleanTracks),

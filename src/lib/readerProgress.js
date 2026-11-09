@@ -4,6 +4,32 @@
 
 import { base44 } from "@/api/base44Client";
 import { getActiveProfileId } from "@/lib/readerProfiles";
+import { logReadingMinutes } from "@/lib/readingActivity";
+
+// Time in the reader, counted between progress saves (a save happens on every
+// page turn). Only time with the reader actually on screen is counted, and a
+// single gap is capped so a reader left open overnight cannot invent hours of
+// reading.
+const MIN_TICK_MS = 45000;
+const MAX_TICK_MIN = 15;
+let lastTickAt = Date.now();
+
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    lastTickAt = Date.now();
+  });
+}
+
+function trackMinutes(userId) {
+  const now = Date.now();
+  const elapsed = now - lastTickAt;
+  lastTickAt = now;
+  if (elapsed < MIN_TICK_MS) return;
+  if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+  const minutes = Math.min(MAX_TICK_MIN, Math.round((elapsed / 60000) * 10) / 10);
+  if (minutes <= 0) return;
+  logReadingMinutes({ userId, profileId: getActiveProfileId() || null, minutes });
+}
 
 // Progress belongs to whichever profile is reading: the parent's own records
 // carry no profileId, a child profile's carry its id, so the two histories never
@@ -29,6 +55,7 @@ export async function saveProgress({
   completed,
 }) {
   if (!bookId || !userId) return null;
+  trackMinutes(userId);
   try {
     const existing = await getProgress(bookId);
     const now = new Date().toISOString();

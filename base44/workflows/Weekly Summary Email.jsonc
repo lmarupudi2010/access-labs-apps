@@ -1,0 +1,47 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Chicago",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Weekly Summary Email",
+  "description": "Every hour the summary function runs; it emails the parents whose own local clock has just reached Sunday 6pm",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "weekly_summary_email",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_weekly_summaries": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "weeklySummary",
+            "args": {
+              "action": "run"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Send weekly summaries",
+            "description": "Build each child's week and email the parent once"
+          }
+        }
+      }
+    ]
+  }
+}

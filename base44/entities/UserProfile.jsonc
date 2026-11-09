@@ -47,6 +47,28 @@
       "type": "boolean",
       "default": true
     },
+    "summaryEmailEnabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether the parent receives the reading summary email. On unless the parent turns it off; the This week card always shows regardless."
+    },
+    "summaryFrequency": {
+      "type": "string",
+      "enum": [
+        "weekly",
+        "monthly"
+      ],
+      "enumColors": [
+        "green",
+        "blue"
+      ],
+      "default": "weekly",
+      "description": "How often the summary email is sent: every Sunday, or the first Sunday of the month. Default weekly."
+    },
+    "timeZone": {
+      "type": "string",
+      "description": "The parent's IANA time zone, captured from their browser. The summary is sent at 6pm on Sunday in this zone, so it never arrives in the middle of their night."
+    },
     "onboardingCompleted": {
       "type": "boolean",
       "default": false

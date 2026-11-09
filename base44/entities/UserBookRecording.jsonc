@@ -10,6 +10,10 @@
       "type": "string",
       "description": "The recording owner (denormalized; mirrors created_by_id for querying)"
     },
+    "profileId": {
+      "type": "string",
+      "description": "The ReaderProfile that was reading when the recording was made. Empty for the parent's own reading and for recordings saved before profiles were linked."
+    },
     "title": {
       "type": "string",
       "description": "Display name for this recording, e.g. 'Mom's bedtime voice'"

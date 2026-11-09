@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Mic, Square, RotateCcw, Play, Pause, X, Loader2, Save } from "lucide-react";
 import { uploadRecordingBlob, saveRecording } from "@/lib/userRecordings";
+import { getActiveProfileId } from "@/lib/readerProfiles";
 import { useToast } from "@/components/ui/use-toast";
 
 // Per-page mic recording studio for the "Record your own voice" perk. Records
@@ -144,6 +145,7 @@ export default function RecordingStudio({ book, pages, onClose, onSaved }) {
         title: finalTitle,
         voiceLabel: voiceLabel.trim(),
         tracks: trackList,
+        profileId: getActiveProfileId() || null,
       });
       if (!rec) throw new Error("Could not save recording.");
       toast({ title: "Recording saved", description: "Your narration is ready in the voice picker." });

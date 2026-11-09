@@ -38,7 +38,9 @@ export default function HeroBookSlideshow({ books = [] }) {
         {/* The cover stage. The cover on screen links straight to its own book
             page, and the arrows are its siblings, so neither swallows the
             other. */}
-        <div className="relative aspect-[3/4] sm:aspect-square lg:aspect-auto lg:h-[calc((100svh-8rem)*0.9)] lg:min-h-[18rem] lg:max-h-[46rem]">
+        {/* Capped on a phone so the sample player and the pillars stay close to
+            the top of the page; the cover is contained, never cropped. */}
+        <div className="relative aspect-[4/5] max-h-[19rem] sm:max-h-none sm:aspect-square lg:aspect-auto lg:h-[calc((100svh-8rem)*0.9)] lg:min-h-[18rem] lg:max-h-[46rem]">
           {/* Previous artwork stays underneath until the loaded cover fades in. */}
           {layers.map((i) => (
             <HeroBookSlide

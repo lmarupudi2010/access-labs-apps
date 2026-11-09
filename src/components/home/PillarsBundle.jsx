@@ -61,12 +61,14 @@ export default function PillarsBundle() {
         </p>
       </div>
 
-      <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* Two columns on a phone: four full-width cards would push the membership
+          price well past the first three screens. */}
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4">
         {pillars.map(({ Icon, title, blurb, to, cta, tint }) => (
           <Link
             key={title}
             to={to}
-            className="group rounded-2xl bg-card border border-border p-6 soft-shadow flex flex-col hover:-translate-y-1 hover:border-primary/40 transition-all duration-300"
+            className="group rounded-2xl bg-card border border-border p-4 sm:p-6 soft-shadow flex flex-col hover:-translate-y-1 hover:border-primary/40 transition-all duration-300"
           >
             <span className={`w-11 h-11 rounded-xl ${tint} flex items-center justify-center shrink-0`}>
               <Icon className="w-5 h-5" strokeWidth={2} />

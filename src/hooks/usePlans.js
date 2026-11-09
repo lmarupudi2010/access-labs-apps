@@ -43,6 +43,7 @@ function decorate(plan, currency) {
       .replace(/^_+|_+$/g, ""),
     monthly,
     yearly,
+    trialDays: Math.max(0, Math.floor(Number(plan.trial_days) || 0)),
     monthlyShort: monthly ? `${monthly.label}${monthly.cadence}` : "",
     hrefs: {
       monthly: planHrefForRecord(plan, "monthly", currency),

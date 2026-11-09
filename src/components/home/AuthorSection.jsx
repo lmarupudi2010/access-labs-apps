@@ -59,13 +59,23 @@ export default function AuthorSection({ setting }) {
         </div>
       )}
 
-      <Link
-        to="/Catalog/Books"
-        className="mt-8 inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
-      >
-        Browse Books
-        <ArrowRight className="w-4 h-4" />
-      </Link>
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Link
+          to="/Catalog/Books"
+          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
+        >
+          Browse Books
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+        {/* The blog row is gone from the page; this is its one link. */}
+        <Link
+          to="/Blogs"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
+        >
+          Read the blog
+          <ArrowRight className="w-4 h-4" />
+        </Link>
+      </div>
     </section>
   );
 }

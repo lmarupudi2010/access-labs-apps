@@ -1,7 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Star, Sparkles } from "lucide-react";
+import { ArrowRight, Star, Sparkles, Headphones } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
+import usePlans from "@/hooks/usePlans";
 import HeroBookSlideshow from "@/components/home/HeroBookSlideshow";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
@@ -36,6 +37,15 @@ function fillTokens(text, stories) {
 export default function Hero({ setting, publishedBookCount = 0, rating = null, books = [], ageCoverage = null }) {
   const s = setting || {};
   const hasRealRating = !!rating && rating.count > 0;
+
+  // The entry price of the family membership, read from the Plans entity so the
+  // hero can never quote a figure the checkout does not charge. It sits here so
+  // the price is on screen immediately, not four screens down.
+  const { plans } = usePlans();
+  const membership =
+    plans.find((plan) => /access labs family/i.test(plan.name) && plan.monthly) ||
+    plans.find((plan) => !plan.isFree && !plan.isSchool && plan.monthly && plan.yearly) ||
+    null;
 
   // The promise states only the ages the published stories really cover: the
   // full 0 to 13 once books reach both ends, otherwise the standing 3 to 12.
@@ -74,6 +84,11 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
 
           <p className="mt-6 text-lg text-muted-foreground max-w-xl leading-relaxed">{subText}</p>
 
+          <p className="mt-3 flex items-start gap-2 text-base font-semibold text-foreground">
+            <Headphones className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            Choose from five narrator voices and three reading speeds.
+          </p>
+
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to={startTo}
@@ -89,6 +104,18 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
               Browse by age
             </Link>
           </div>
+
+          {membership && (
+            <p className="mt-4 text-sm">
+              <Link
+                to="/membership"
+                className="font-semibold text-primary underline underline-offset-2 hover:text-accent transition-colors"
+              >
+                Membership from {membership.monthly.label}
+                {membership.monthly.cadence}
+              </Link>
+            </p>
+          )}
 
           <p className="mt-5 text-sm text-muted-foreground">
             <span className="font-semibold text-foreground">{agePromise}</span>

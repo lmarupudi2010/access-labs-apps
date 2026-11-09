@@ -32,7 +32,7 @@ export default function SeriesStrip() {
     <section className="container-pad mx-auto max-w-pad py-16 bg-secondary/30">
       <SectionHeading title="Series to grow with" viewAllLabel="All series" viewAllTo="/series" />
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {series.map((s) => (
+        {series.slice(0, 5).map((s) => (
           <SeriesCard key={s.id} series={s} publishedCount={s.publishedCount} />
         ))}
       </div>

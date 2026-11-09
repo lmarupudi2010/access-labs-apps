@@ -34,7 +34,7 @@ export default function Home() {
       path: "/",
     });
   }, []);
-  const { setting, apps, books, digital, printables, posts, publishedBookCount, productCount, safetyPrintableCount, weeklyMenuCount, printableCount, pageCount, rating, loading } = useHomeData();
+  const { setting, apps, books, digital, printables, posts, publishedBookCount, productCount, safetyPrintableCount, weeklyMenuCount, printableCount, pageCount, ageMin, ageMax, rating, loading } = useHomeData();
 
   if (loading) {
     return (
@@ -48,7 +48,13 @@ export default function Home() {
     <div className="min-h-screen bg-background text-foreground">
       <SiteHeader />
       <main>
-        <Hero setting={setting} publishedBookCount={publishedBookCount} rating={rating} books={books} />
+        <Hero
+          setting={setting}
+          publishedBookCount={publishedBookCount}
+          rating={rating}
+          books={books}
+          ageCoverage={ageMin === null || ageMax === null ? null : { min: ageMin, max: ageMax }}
+        />
         <TrustBar setting={setting} />
         {/* The featured spotlight: our highest-rated books and most-downloaded
             resources, first thing under the hero so it lands immediately. */}

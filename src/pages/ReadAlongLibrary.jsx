@@ -8,28 +8,17 @@ import PageLoader from "@/components/layout/PageLoader";
 import ReadAlongLibraryCard from "@/components/readalong/ReadAlongLibraryCard";
 import ReadAlongFilters from "@/components/readalong/ReadAlongFilters";
 import OfflineDownloadsPanel from "@/components/pwa/OfflineDownloadsPanel";
-import { ageMatches, parseAgeRange } from "@/lib/ageMatch";
+import { AGE_BANDS, recordAgeRange, rangeOverlapsBand } from "@/lib/ageBands";
 import { hasText } from "@/lib/homeUtils";
 
 const PAGE_SIZE = 12;
 
-const BAND_WIDTH = 3;
-
-// Groups the catalog's free-text age ranges ("Ages 3-7", "Ages 4-8"…) into
-// readable three-year bands, so a parent picks their child's age instead of
-// choosing between overlapping labels. A book shows in every band its range
-// overlaps, and bands with no books are dropped.
+// The site-wide bands, offered only where books actually sit. A book shows in
+// every band its own range overlaps, so a 5–10 title sits in 3–5, 6–8 and 9–12.
 function buildAgeBands(books) {
-  const ranges = books.map((b) => parseAgeRange(b.ageRange)).filter(Boolean);
-  if (ranges.length === 0) return [];
-  const min = Math.floor(Math.min(...ranges.map((r) => r[0])) / BAND_WIDTH) * BAND_WIDTH;
-  const max = Math.max(...ranges.map((r) => r[1]));
-  const bands = [];
-  for (let start = min; start <= max; start += BAND_WIDTH) {
-    const range = `${start}-${start + BAND_WIDTH - 1}`;
-    bands.push({ key: `band:${range}`, range, label: `Ages ${range}` });
-  }
-  return bands.filter((band) => books.some((b) => ageMatches(b.ageRange, band.range)));
+  return AGE_BANDS.filter((band) =>
+    books.some((b) => rangeOverlapsBand(recordAgeRange(b), band.id))
+  ).map((band) => ({ key: band.id, label: band.label }));
 }
 
 // Book types (Picture Book, Chapter Book, Anthology) present in the library.
@@ -113,7 +102,7 @@ export default function ReadAlongLibrary() {
     const band = ageBands.find((b) => b.key === activeBand);
     return books.filter((b) => {
       if (activeBand === "free" && b.isFree !== true) return false;
-      if (band && !ageMatches(b.ageRange, band.range)) return false;
+      if (band && !rangeOverlapsBand(recordAgeRange(b), band.key)) return false;
       if (activeTopic && !matchesTopic(b, activeTopic)) return false;
       if (activeCategory && b.category !== activeCategory) return false;
       if (q && !matchesQuery(b, q)) return false;

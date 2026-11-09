@@ -48,6 +48,20 @@ export default async function (req: Request): Promise<Response> {
       0
     );
 
+    // The ages the published stories actually cover, so the site's own
+    // "for ages X to Y" line can only ever state what the catalogue holds.
+    const ranges = (Array.isArray(readAlongBooks) ? readAlongBooks : [])
+      .map((book: any) => {
+        const min = Number(book?.age_min);
+        const max = Number(book?.age_max);
+        return Number.isFinite(min) && Number.isFinite(max) && min >= 0 && max >= min
+          ? [min, max]
+          : null;
+      })
+      .filter(Boolean) as number[][];
+    const ageMin = ranges.length ? Math.min(...ranges.map((range) => range[0])) : null;
+    const ageMax = ranges.length ? Math.min(13, Math.max(...ranges.map((range) => range[1]))) : null;
+
     return Response.json({
       stories,
       pages,
@@ -55,6 +69,8 @@ export default async function (req: Request): Promise<Response> {
       safety: num(safety),
       digital: num(digital),
       menus: num(menus),
+      ageMin,
+      ageMax,
     });
   } catch (error) {
     console.error("getCatalogCounts failed", error);

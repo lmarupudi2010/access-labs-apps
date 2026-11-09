@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import BookCard from "@/components/shared/BookCard";
 import { ageMatches, parseAgeRange } from "@/lib/ageMatch";
+import { bandLabel } from "@/lib/ageBands";
 
 const MAX_RECS = 4;
 
@@ -88,7 +89,7 @@ export default function RecommendedStorybooks({ excludeBookIds }) {
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
             {ageGroup
-              ? `Storybooks matched to ages ${ageGroup}${readingLevel ? ` · ${readingLevel}` : ""}`
+              ? `Storybooks matched to ${bandLabel(ageGroup) || `ages ${ageGroup}`}${readingLevel ? ` · ${readingLevel}` : ""}`
               : "Set your reader's age to get story picks for their stage."}
           </p>
         </div>

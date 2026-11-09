@@ -45,10 +45,20 @@
     "age_band": {
       "type": "string",
       "enum": [
-        "4-7",
-        "8-10"
+        "0-2",
+        "3-5",
+        "6-8",
+        "9-12",
+        "13+"
       ],
-      "description": "Single school-age band the sheet is written for. Leave empty when the sheet spans bands or is for all ages."
+      "enumColors": [
+        "blue",
+        "green",
+        "yellow",
+        "purple",
+        "pink"
+      ],
+      "description": "One band from the site-wide list (0\u20132, 3\u20135, 6\u20138, 9\u201312, 13+) that the sheet is written for. Leave empty when the sheet spans bands or is for all ages \u2014 the page then shows the sheet's own exact age range. Age filtering reads age_min / age_max, so a spanning sheet still appears in every band it overlaps."
     },
     "age_min": {
       "type": "number",

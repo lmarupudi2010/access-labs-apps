@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { ageText } from "@/lib/ageBands";
 
 // One sheet in the printables gallery: a clear preview thumbnail that opens the
 // sheet, its kind and age band, and a download button that saves the PDF straight
@@ -50,7 +51,7 @@ export default function ActivitySheetCard({ item }) {
         />
         {hasText(item.ageRange) && (
           <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-primary backdrop-blur">
-            {/^\s*\d/.test(item.ageRange) ? `Ages ${item.ageRange}` : item.ageRange}
+            {ageText(item) || item.ageRange}
           </span>
         )}
       </Link>

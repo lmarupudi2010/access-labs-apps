@@ -33,9 +33,16 @@ function fillTokens(text, stories) {
 // catalogue, two buttons, and one true trust line. The image is a real book
 // from the library — a free title when one exists, so "Start reading free"
 // actually opens something a parent can read without paying.
-export default function Hero({ setting, publishedBookCount = 0, rating = null, books = [] }) {
+export default function Hero({ setting, publishedBookCount = 0, rating = null, books = [], ageCoverage = null }) {
   const s = setting || {};
   const hasRealRating = !!rating && rating.count > 0;
+
+  // The promise states only the ages the published stories really cover: the
+  // full 0 to 13 once books reach both ends, otherwise the standing 3 to 12.
+  const coversAll = ageCoverage && ageCoverage.min <= 0 && ageCoverage.max >= 13;
+  const agePromise = coversAll
+    ? `For ages ${ageCoverage.min} to ${ageCoverage.max}`
+    : "For ages 3 to 12";
 
   const freeBook = (books || []).find((b) => b.isFree === true) || null;
   const startTo = freeBook && hasText(freeBook.slug) ? `/books/${freeBook.slug}` : "/books";
@@ -84,6 +91,8 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
           </div>
 
           <p className="mt-5 text-sm text-muted-foreground">
+            <span className="font-semibold text-foreground">{agePromise}</span>
+            <span aria-hidden="true" className="mx-2">·</span>
             Original stories by Rao Marupudi and Namu Marupudi · No ads in our stories · Read on any device
           </p>
         </div>

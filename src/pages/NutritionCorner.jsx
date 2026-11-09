@@ -8,16 +8,21 @@ import PageLoader from "@/components/layout/PageLoader";
 import DietitianAdviceCard from "@/components/nutrition/DietitianAdviceCard";
 import WeeklyMenuSection from "@/components/nutrition/WeeklyMenuSection";
 import { applySeo } from "@/lib/seo";
+import { AGE_BANDS as NUTRITION_BANDS, recordAgeRange } from "@/lib/ageBands";
 
 // Nutrition Corner — nutrition advice for children aged 3 to 12, delivered as
 // free printables. Each guide covers the recommended diet, its nutritional
 // values, and what is best about those values for the age band. The same items
 // also appear in the Printables catalogue under the "Dietitian Advice" category.
+// The one site-wide band list, plus "All ages" for the full shelf.
 const AGE_BANDS = [
   { slug: "all", label: "All ages", min: 0, max: 99 },
-  { slug: "3-5", label: "Ages 3–5", min: 3, max: 5 },
-  { slug: "6-8", label: "Ages 6–8", min: 6, max: 8 },
-  { slug: "9-12", label: "Ages 9–12", min: 9, max: 12 },
+  ...NUTRITION_BANDS.map((band) => ({
+    slug: band.id,
+    label: band.label,
+    min: band.min,
+    max: band.max,
+  })),
 ];
 
 const PROMISES = [
@@ -58,13 +63,9 @@ export default function NutritionCorner() {
     const b = AGE_BANDS.find((x) => x.slug === band);
     if (!b || b.slug === "all") return guides;
     return guides.filter((g) => {
-      const min = Number(g.age_min);
-      const max = Number(g.age_max);
-      if (Number.isFinite(min) && Number.isFinite(max)) return min <= b.max && max >= b.min;
-      const text = String(g.ageRange || "");
-      const pair = text.match(/(\d+)\s*(?:-|–|—|to)\s*(\d+)/i);
-      if (pair) return Number(pair[1]) <= b.max && Number(pair[2]) >= b.min;
-      return false;
+      const range = recordAgeRange(g);
+      if (!range) return false;
+      return range[0] <= b.max && range[1] >= b.min;
     });
   }, [guides, band]);
 

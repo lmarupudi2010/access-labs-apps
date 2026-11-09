@@ -3,12 +3,11 @@ import { CalendarDays, Download, Apple, Sun, Cookie, Moon, Info, ShoppingBasket,
 import { base44 } from "@/api/base44Client";
 import { downloadWeeklyMenuPdf } from "@/lib/weeklyMenuPdf";
 import { hasText } from "@/lib/homeUtils";
+import { AGE_BANDS } from "@/lib/ageBands";
 
-const BANDS = [
-  { slug: "3-5", label: "Ages 3–5" },
-  { slug: "6-8", label: "Ages 6–8" },
-  { slug: "9-12", label: "Ages 9–12" },
-];
+// Menus are filed under the one site-wide band list. A band with no published
+// menu yet simply offers nothing, rather than inventing its own label.
+const BANDS = AGE_BANDS.map((band) => ({ slug: band.id, label: band.label }));
 
 const MEALS = [
   { key: "breakfast", label: "Breakfast", Icon: Sun },

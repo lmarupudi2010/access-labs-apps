@@ -7,6 +7,7 @@ import ReadAlongButton from "@/components/shared/ReadAlongButton";
 import BookCardPurchase from "@/components/shared/BookCardPurchase";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
 import { isColoringBook } from "@/lib/coloringBooks";
+import { ageText } from "@/lib/ageBands";
 
 export default function BookCard({ book }) {
   return (
@@ -21,7 +22,7 @@ export default function BookCard({ book }) {
         <div className="absolute inset-0 bg-gradient-to-t from-foreground/85 via-foreground/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
           <div className="text-primary-foreground text-xs font-medium leading-snug">
             {hasText(book.themes) && <div>{book.themes}</div>}
-            {hasText(book.ageRange) && <div className="opacity-80 mt-0.5">{book.ageRange}</div>}
+            {ageText(book) && <div className="opacity-80 mt-0.5">{ageText(book)}</div>}
           </div>
         </div>
       </div></Link>

@@ -10,10 +10,11 @@ import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { ensureUserProfile, ensureUserConsent, updateUserProfile } from "@/lib/userProfile";
 import AvatarUploader from "@/components/shared/AvatarUploader";
+import { AGE_BAND_IDS, bandLabel } from "@/lib/ageBands";
 
 const INTERESTS = ["Adventure", "Animals", "Friendship", "Nature", "Bedtime", "Learning", "Family", "Funny", "Science", "Art", "Kindness", "Imagination"];
 const CATEGORIES = ["Picture Book", "Chapter Book", "Guide", "Anthology"];
-const AGE_GROUPS = ["3-5", "6-8", "9-12", "13+"];
+const AGE_GROUPS = AGE_BAND_IDS;
 const LEVELS = ["Beginner", "Intermediate", "Advanced"];
 
 export default function Onboarding() {
@@ -166,7 +167,7 @@ export default function Onboarding() {
                 <Label>Age group</Label>
                 <select value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)} className="w-full h-10 rounded-lg border border-input bg-card px-3 text-sm">
                   <option value="">Prefer not to say</option>
-                  {AGE_GROUPS.map((g) => <option key={g} value={g}>{g}</option>)}
+                  {AGE_GROUPS.map((g) => <option key={g} value={g}>{bandLabel(g)}</option>)}
                 </select>
               </div>
               <div className="space-y-2">

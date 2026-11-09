@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, ShieldCheck, Smartphone } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
+import { ageText } from "@/lib/ageBands";
 
 const SAFETY_RE = /safety|safe|protection/i;
 const TILES_PER_GROUP = 4;
@@ -32,7 +33,7 @@ function SpotlightTile({ kind, record }) {
   const title = isApp ? record.name : record.title;
   const meta = isApp
     ? record.tagline || record.themes
-    : [record.ageRange, record.themes].filter(hasText).join(" · ");
+    : [ageText(record), record.themes].filter(hasText).join(" · ");
 
   return (
     <Link

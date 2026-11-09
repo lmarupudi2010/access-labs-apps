@@ -16,6 +16,8 @@ export function useHomeData() {
     weeklyMenuCount: 0,
     printableCount: 0,
     pageCount: 0,
+    ageMin: null,
+    ageMax: null,
     rating: { average: 0, count: 0 },
   });
   const [loading, setLoading] = useState(true);
@@ -47,6 +49,8 @@ export function useHomeData() {
         weeklyMenuCount: counts.menus,
         printableCount: counts.printables,
         pageCount: counts.pages,
+        ageMin: counts.ageMin,
+        ageMax: counts.ageMax,
         rating: counts.rating,
       });
       setLoading(false);

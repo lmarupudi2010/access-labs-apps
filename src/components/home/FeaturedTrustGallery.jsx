@@ -6,6 +6,7 @@ import RecordImage from "@/components/shared/RecordImage";
 import FeaturedTitleCard from "@/components/home/FeaturedTitleCard";
 import ParentTestimonials from "@/components/reviews/ParentTestimonials";
 import { hasText } from "@/lib/homeUtils";
+import { ageText } from "@/lib/ageBands";
 
 const LIMIT = 3;
 const rows = (page) => (Array.isArray(page) ? page : page?.items || []);
@@ -210,7 +211,7 @@ export default function FeaturedTrustGallery() {
                         )
                       }
                       title={printable.title}
-                      meta={[printable.category, printable.ageRange && `Ages ${printable.ageRange}`]
+                      meta={[printable.category, ageText(printable)]
                         .filter(hasText)
                         .join(" · ")}
                       icon={FileText}
@@ -244,7 +245,7 @@ export default function FeaturedTrustGallery() {
                         )
                       }
                       title={sheet.title}
-                      meta={[sheet.category, sheet.age_band && `Ages ${sheet.age_band}`]
+                      meta={[sheet.category, ageText(sheet)]
                         .filter(hasText)
                         .join(" · ")}
                       icon={FileText}

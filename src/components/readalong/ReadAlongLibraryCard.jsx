@@ -7,6 +7,7 @@ import { hasText } from "@/lib/homeUtils";
 import { formatDigitalPrice } from "@/lib/bookPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { base44 } from "@/api/base44Client";
+import { ageText } from "@/lib/ageBands";
 
 // Card for the Read-Along Library. Checks entitlement via verifyBookAccess:
 // - Free or accessible books link straight to the read-along reader.
@@ -72,8 +73,8 @@ export default function ReadAlongLibraryCard({ book }) {
             {book.title}
           </h3>
         </Link>
-        {hasText(book.ageRange) && (
-          <p className="text-sm text-muted-foreground mt-1">{book.ageRange}</p>
+        {ageText(book) && (
+          <p className="text-sm text-muted-foreground mt-1">{ageText(book)}</p>
         )}
         <div className="mt-4 flex items-center justify-between gap-3">
           <span className="text-sm font-bold text-foreground">

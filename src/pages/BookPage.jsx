@@ -24,6 +24,7 @@ import BookReviews from "@/components/books/BookReviews";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks, themeTags } from "@/lib/bookFilters";
+import { recordAgeRange } from "@/lib/ageBands";
 import { isColoringBook } from "@/lib/coloringBooks";
 import {
   applySeo,
@@ -34,15 +35,9 @@ import {
   setHreflang,
 } from "@/lib/seo";
 
-// The age band a book advertises, as two numbers — from age_min/age_max, or
-// from the ageRange label. Null when the record carries no age at all.
-function ageBounds(book) {
-  const min = Number(book?.age_min);
-  const max = Number(book?.age_max);
-  if (Number.isFinite(min) && min > 0 && Number.isFinite(max) && max >= min) return [min, max];
-  const pair = String(book?.ageRange || "").match(/(\d+)\D{0,4}(\d+)/);
-  return pair ? [Number(pair[1]), Number(pair[2])] : null;
-}
+// The age band a book advertises, as two numbers, read through the one shared
+// age helper so every page agrees. Null when the record carries no age at all.
+const ageBounds = recordAgeRange;
 
 // Three related titles for the foot of the page: the same age band first, then
 // shared themes. A book with neither adds nothing rather than an unrelated row.

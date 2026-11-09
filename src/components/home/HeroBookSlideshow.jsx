@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { resolveImage } from "@/lib/recordImage";
 import { hasText } from "@/lib/homeUtils";
+import { ageText } from "@/lib/ageBands";
 import useHeroBookSlideshow from "@/hooks/useHeroBookSlideshow";
 import HeroBookSlide from "@/components/home/HeroBookSlide";
 import HeroBookControls from "@/components/home/HeroBookControls";
@@ -77,7 +78,7 @@ export default function HeroBookSlideshow({ books = [] }) {
         >
           <div className="min-w-0">
             <h2 className="line-clamp-2 font-display text-xl font-extrabold leading-tight text-foreground md:text-2xl">{book.title}</h2>
-            <p className="mt-1 truncate text-sm text-muted-foreground">{[hasText(book.author) ? `by ${book.author}` : null, book.ageRange].filter(Boolean).join(" · ")}</p>
+            <p className="mt-1 truncate text-sm text-muted-foreground">{[hasText(book.author) ? `by ${book.author}` : null, ageText(book)].filter(Boolean).join(" · ")}</p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-primary transition-colors group-hover:text-accent">
             <span className="hidden sm:inline">Open the story</span><ArrowRight className="h-5 w-5" />

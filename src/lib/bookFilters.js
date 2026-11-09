@@ -5,6 +5,7 @@
 // filtered out of the library.
 
 import { digitalPrice, isBookFree } from "@/lib/bookPricing";
+import { bandById, recordAgeRange } from "@/lib/ageBands";
 
 export const THEME_ORDER = [
   "kindness",
@@ -54,20 +55,11 @@ const THEME_KEYWORDS = {
   imagination: ["imagin", "creativ", "dream", "pretend"],
 };
 
-export const AGE_BANDS = [
-  { id: "0-2", label: "Ages 0–2", min: 0, max: 2 },
-  { id: "3-5", label: "Ages 3–5", min: 3, max: 5 },
-  { id: "6-8", label: "Ages 6–8", min: 6, max: 8 },
-  { id: "9-12", label: "Ages 9–12", min: 9, max: 12 },
-];
+// The bands themselves live in one place (src/lib/ageBands.js) and are re-exported
+// here, so every existing import keeps working while nothing can drift.
+export { AGE_BANDS, AGE_BAND_IDS, AGE_BAND_LABELS, ageText, bandsForRecord } from "@/lib/ageBands";
 
-// Older shared links used narrower bands; they still resolve to a band today.
-const AGE_ALIASES = { "3-4": "3-5", "5-6": "3-5", "7-8": "6-8", "9-10": "9-12" };
-
-export function ageBand(id) {
-  const key = AGE_ALIASES[id] || id;
-  return AGE_BANDS.find((b) => b.id === key) || null;
-}
+export const ageBand = bandById;
 
 // Skills are read from the data each book already carries: its reading level,
 // its themes and (when an admin has set them) explicit skill tags.
@@ -201,24 +193,7 @@ export function themeLabel(slug) {
   return THEME_LABELS[slug] || slug.charAt(0).toUpperCase() + slug.slice(1);
 }
 
-// [min, max] ages from the numeric fields, falling back to the "Ages 3-7" text.
-export function ageRangeOf(book) {
-  const min = Number(book?.age_min);
-  const max = Number(book?.age_max);
-  if (Number.isFinite(min) && Number.isFinite(max) && min > 0 && max >= min) return [min, max];
-  const text = String(book?.ageRange || "");
-  const pair = text.match(/(\d+)\s*(?:-|–|—|to)\s*(\d+)/i);
-  if (pair) return [Number(pair[1]), Number(pair[2])];
-  const plus = text.match(/(\d+)\s*\+/);
-  if (plus) return [Number(plus[1]), 12];
-  return null;
-}
-
-export function ageText(book) {
-  const range = ageRangeOf(book);
-  if (range) return `Ages ${range[0]}–${range[1]}`;
-  return "";
-}
+export const ageRangeOf = recordAgeRange;
 
 export function readingMinutes(book) {
   const n = Number(book?.reading_time_minutes);

@@ -22,6 +22,7 @@ import {
   SP_PAPERS,
   SP_VARIANTS,
   ageBadgeLabel,
+  ageLabel,
   anyVariant,
   audienceLabel,
   formatLabel,
@@ -148,7 +149,7 @@ export default function SafetyPrintableDetail() {
   const slots = resolveSlots(ctx);
   const guide = sanitizeHtml(fillTemplate(record.parent_guide || "", slots));
   const filledDescription = fillTemplate(record.description || "", slots);
-  const footerLine = buildFooter(record.title, record.age_band, ctx);
+  const footerLine = buildFooter(record.title, ageLabel(record), ctx);
   const downloads = Number(record.download_count || 0);
   const isArabic = languageOf(record) === "Arabic";
   const scriptFont =

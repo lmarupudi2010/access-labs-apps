@@ -26,6 +26,9 @@ export async function fetchCatalogCounts() {
     safety: num(counts.safety),
     digital: num(counts.digital),
     menus: num(counts.menus),
+    // The ages the published stories cover — null when the catalogue is empty.
+    ageMin: typeof counts.ageMin === "number" ? counts.ageMin : null,
+    ageMax: typeof counts.ageMax === "number" ? counts.ageMax : null,
     rating: { average, count },
   };
 }

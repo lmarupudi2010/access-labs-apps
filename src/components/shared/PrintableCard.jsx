@@ -5,6 +5,7 @@ import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 import { isFillable } from "@/lib/printableFill";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { ageText } from "@/lib/ageBands";
 
 // Catalogue card for a free printable. The card body opens the detail page;
 // sheets that have a fill template also offer "Fill online" beneath it, which
@@ -31,8 +32,8 @@ export default function PrintableCard({ item }) {
           {hasText(item.description) && (
             <p className="mt-2 text-sm text-muted-foreground line-clamp-2 flex-1">{item.description}</p>
           )}
-          {hasText(item.ageRange) && (
-            <p className="mt-2 text-xs text-muted-foreground">Ages: {item.ageRange}</p>
+          {(ageText(item) || hasText(item.ageRange)) && (
+            <p className="mt-2 text-xs text-muted-foreground">{ageText(item) || item.ageRange}</p>
           )}
           {item.is_weekly_free && (
             <span className="mt-3 inline-block self-start px-2.5 py-1 rounded-full text-[11px] font-bold bg-coral/10 text-coral">

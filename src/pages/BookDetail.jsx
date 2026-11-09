@@ -23,6 +23,7 @@ import AuthorLink from "@/components/shared/AuthorLink";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { ageText } from "@/lib/ageBands";
 import BookFinishButton from "@/components/progress/BookFinishButton";
 import ContinueReading from "@/components/reader/ContinueReading";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
@@ -147,7 +148,7 @@ export default function BookDetail() {
                   </div>
                 )}
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-                  {hasText(book.ageRange) && <span>Ages: {book.ageRange}</span>}
+                  {ageText(book) && <span>{ageText(book)}</span>}
                   {hasText(book.readingLevel) && <span>Reading Level: {book.readingLevel}</span>}
                 </div>
                 {coloring ? (

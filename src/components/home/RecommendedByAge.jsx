@@ -3,6 +3,7 @@ import { Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import BookCard from "@/components/shared/BookCard";
 import { ageMatches } from "@/lib/ageMatch";
+import { bandLabel } from "@/lib/ageBands";
 
 // Age-aware "Recommended for You" shelf. Reads the signed-in user's
 // UserProfile.ageGroup and surfaces published books whose ageRange overlaps.
@@ -58,7 +59,7 @@ export default function RecommendedByAge() {
     <section id="recommended-age" className="container-pad mx-auto max-w-pad py-20 scroll-mt-24">
       <div className="mb-10">
         <div className="inline-flex items-center gap-2 text-sm font-semibold text-accent-foreground bg-accent/15 px-3 py-1 rounded-full">
-          <Sparkles className="w-4 h-4" /> For ages {ageGroup}
+          <Sparkles className="w-4 h-4" /> {bandLabel(ageGroup) || `For ages ${ageGroup}`}
         </div>
         <h2 className="mt-3 text-3xl md:text-4xl font-extrabold text-foreground text-balance">
           Recommended for You

@@ -5,16 +5,16 @@ import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { resolveImage } from "@/lib/recordImage";
 import SafetyPrintableCard from "@/components/safety/SafetyPrintableCard";
+import { AGE_BAND_IDS, bandLabel } from "@/lib/ageBands";
 
 // A brief two-question quiz for the safety hub: the child's age band, then the
 // topics the family is working on. It then suggests matching safety printables
 // (from the hub's loaded items) and published books (loaded here), ranked by
 // age overlap and topic. Purely client-side; nothing is sent anywhere.
 
+// The site-wide bands, so the quiz asks the same ages everything else uses.
 const AGE_BANDS = [
-  { id: "3-5", label: "Ages 3-5" },
-  { id: "6-8", label: "Ages 6-8" },
-  { id: "9-12", label: "Ages 9-12" },
+  ...AGE_BAND_IDS.map((id) => ({ id, label: bandLabel(id) })),
   { id: "all", label: "All ages" },
 ];
 

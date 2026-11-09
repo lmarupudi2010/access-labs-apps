@@ -21,8 +21,25 @@ export const CHILD_AVATARS = [
   { key: "am109", url: "https://base44.app/api/apps/6a3249c8a143df5d4a35ec1f/files/mp/public/6a3249c8a143df5d4a35ec1f/8d29353fe_109.png" },
 ];
 
-// Exact strings that already appear in Book.ageRange — no new scale is invented.
-export const AGE_BANDS = ["Ages 0-3", "Ages 3-5", "Ages 5-8", "Ages 9-11", "Ages 10-13"];
+// The site-wide age bands (src/lib/ageBands.js), written as the same labels the
+// rest of the app shows. A child profile picks one of these and nothing else.
+export const AGE_BANDS = ["Ages 0–2", "Ages 3–5", "Ages 6–8", "Ages 9–12", "Ages 13+"];
+
+// Profiles created before the standard bands hold one of the older strings; they
+// still resolve to the band they sit in rather than becoming invalid.
+const LEGACY_BAND_BY_LABEL: Record<string, string> = {
+  "ages 0-3": "Ages 0–2",
+  "ages 3-5": "Ages 3–5",
+  "ages 5-8": "Ages 6–8",
+  "ages 9-11": "Ages 9–12",
+  "ages 10-13": "Ages 13+",
+};
+
+export function standardAgeBand(band: string) {
+  if (!band) return "";
+  if (AGE_BANDS.includes(band)) return band;
+  return LEGACY_BAND_BY_LABEL[String(band).trim().toLowerCase()] || "";
+}
 
 // Values taken from strings that actually appear in Book.theme_tags.
 export const PROFILE_VALUES = [
@@ -52,7 +69,7 @@ export function isAllowedAvatar(key: string) {
 }
 
 export function isAllowedAgeBand(band: string) {
-  return AGE_BANDS.includes(band);
+  return Boolean(standardAgeBand(band));
 }
 
 // Nickname: trimmed, 1-24 characters, and no address in it — the one free-text

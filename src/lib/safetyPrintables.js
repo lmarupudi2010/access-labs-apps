@@ -2,6 +2,8 @@
 // place so the grid, its filters, the printable page and the admin all agree on
 // the same categories, formats, audiences, languages, hazards and PDF variants.
 
+import { AGE_BANDS, bandById, formatAgeRange, recordAgeRange } from "@/lib/ageBands";
+
 export const SP_CATEGORIES = [
   "Emergency & Contacts",
   "Safe Adults",
@@ -85,12 +87,11 @@ export function trafficLabel(value) {
   return SP_TRAFFIC_VARIANTS.find((t) => t.value === value)?.label || "";
 }
 
-// A sheet written for one school-age band shows that band; sheets that span
-// bands (or suit every age) keep the numeric range.
+// A sheet written for one band of the site-wide list shows that band; a sheet
+// that spans bands (or suits every age) shows its exact numeric range instead.
 export function ageBadgeLabel(record) {
-  const band = record?.age_band;
-  if (!band) return ageLabel(record);
-  return `Ages ${String(band).replace("-", "–")}`;
+  const band = bandById(record?.age_band);
+  return band ? band.label : ageLabel(record);
 }
 
 export const SP_FORMATS = [
@@ -126,12 +127,11 @@ export const SP_VARIANTS = [
   { key: "letter_bw", paper: "letter", mode: "bw", label: "US Letter · Ink-saver" },
 ];
 
+// The same five bands the rest of the site filters by, plus "all ages" for sheets
+// that suit every band.
 export const SP_AGE_BANDS = [
   { key: "all", label: "All ages" },
-  { key: "0-3", label: "0–3", min: 0, max: 3 },
-  { key: "4-8", label: "4–8", min: 4, max: 8 },
-  { key: "9-12", label: "9–12", min: 9, max: 12 },
-  { key: "13+", label: "13 and up", min: 13, max: 99 },
+  ...AGE_BANDS.map((band) => ({ key: band.id, label: band.label, min: band.min, max: band.max })),
 ];
 
 export const variantKey = (paper, mode) => `${paper}_${mode}`;
@@ -154,10 +154,8 @@ export function anyVariant(record) {
 }
 
 export function ageLabel(record) {
-  const min = record?.age_min;
-  const max = record?.age_max;
-  if (min == null || max == null) return "All ages";
-  return `Ages ${min}–${max}`;
+  const range = recordAgeRange(record);
+  return range ? formatAgeRange(range[0], range[1]) : "All ages";
 }
 
 export function formatLabel(value) {

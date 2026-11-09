@@ -65,9 +65,10 @@ export function fillTemplate(text, slots) {
 
 // The footer that appears on every printable page:
 //   {{SITE}} . [title] . Ages X-Y . Numbers for {{COUNTRY}}, check with your local authority.
-export function buildFooter(title, ageBand, ctx) {
+// `ages` is the sheet's own age label, already formatted from its exact range.
+export function buildFooter(title, ages, ctx) {
   const slots = resolveSlots(ctx);
-  const ages = ageBand ? `Ages ${ageBand.replace("-", "\u2013")}` : "All ages";
-  const text = `${SITE_DOMAIN} \u00b7 ${title} \u00b7 ${ages} \u00b7 Numbers for {{COUNTRY}}, check with your local authority.`;
+  const agesText = String(ages || "").trim() || "All ages";
+  const text = `${SITE_DOMAIN} \u00b7 ${title} \u00b7 ${agesText} \u00b7 Numbers for {{COUNTRY}}, check with your local authority.`;
   return fillTemplate(text, slots);
 }

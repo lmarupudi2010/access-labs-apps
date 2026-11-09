@@ -62,7 +62,9 @@ export default function OfflineBookButton({ book, entitled, compact = false }) {
   // About how much space the download will take, worked out before it starts.
   useEffect(() => {
     let cancelled = false;
-    if (!bookId || !online || hasAccess !== true || downloaded || estimate) return undefined;
+    // Only the full button on a book's own page works the size out ahead of
+    // time; a card in a grid waits until it is actually saved.
+    if (compact || !bookId || !online || hasAccess !== true || downloaded || estimate) return undefined;
     estimateDownloadSize(bookId)
       .then((bytes) => {
         if (!cancelled && bytes) setEstimate(bytes);

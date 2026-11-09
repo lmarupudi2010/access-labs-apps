@@ -44,13 +44,17 @@ export default function Library() {
   if (!isAuthenticated) {
     return (
       <PageShell setting={setting}>
-        <div className="container-pad mx-auto max-w-xl py-16 text-center">
-          <LibraryIcon className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" strokeWidth={1.5} />
-          <h1 className="text-2xl font-extrabold text-foreground">Your library</h1>
-          <p className="mt-2 text-muted-foreground">Sign in to see your books, progress, and subscription.</p>
-          <Link to="/login" className="mt-6 inline-flex px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors">
-            Sign in
-          </Link>
+        <div className="container-pad mx-auto max-w-pad py-10">
+          <div className="max-w-xl mx-auto text-center py-6">
+            <LibraryIcon className="w-12 h-12 text-muted-foreground/40 mx-auto mb-4" strokeWidth={1.5} />
+            <h1 className="text-2xl font-extrabold text-foreground">Your library</h1>
+            <p className="mt-2 text-muted-foreground">Sign in to see your books, progress, and subscription.</p>
+            <Link to="/login" className="mt-6 inline-flex px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors">
+              Sign in
+            </Link>
+          </div>
+          {/* Books kept on this device open with no connection, signed in or not. */}
+          <OfflineDownloadsPanel />
         </div>
       </PageShell>
     );

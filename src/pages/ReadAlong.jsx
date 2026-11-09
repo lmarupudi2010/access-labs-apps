@@ -99,7 +99,21 @@ export default function ReadAlong() {
         }
         setStatus("checking");
       } catch {
-        if (!cancelled) setStatus("notfound");
+        if (cancelled) return;
+        // The browser may still believe it is online while the request fails.
+        // A saved copy opens anyway; without one, say the book needs internet.
+        try {
+          const { getOfflineContent } = await import("@/lib/offlineLibrary");
+          const offlineContent = await getOfflineContent(bookId);
+          if (cancelled) return;
+          if (offlineContent) {
+            setBook(offlineContent.book || { id: bookId, title: "Offline book" });
+            setContent(offlineContent);
+            setStatus("ready");
+            return;
+          }
+        } catch {}
+        setStatus(navigator.onLine === false ? "offline_missing" : "notfound");
       }
     })();
     return () => {
@@ -188,10 +202,11 @@ export default function ReadAlong() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted text-muted-foreground mb-5">
             <WifiOff className="w-8 h-8" strokeWidth={1.5} />
           </div>
-          <h1 className="text-2xl font-extrabold text-foreground">You&rsquo;re offline</h1>
+          <h1 className="text-2xl font-extrabold text-foreground">Needs internet</h1>
           <p className="mt-2 text-muted-foreground">
-            This book isn&rsquo;t downloaded on this device. Reconnect to read it, or download
-            it for offline reading the next time you&rsquo;re online.
+            This book isn&rsquo;t saved on this device, so it can&rsquo;t open without a
+            connection. Reconnect to read it, or save it for offline reading the next time
+            you&rsquo;re online.
           </p>
           <Link to="/read-along-library" className="mt-6 inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold">
             Your offline books

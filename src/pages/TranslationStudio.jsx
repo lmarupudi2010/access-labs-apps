@@ -7,11 +7,17 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import TranslationList from "@/components/translator/TranslationList";
 import TranslationEditor from "@/components/translator/TranslationEditor";
 import ReviewerAccessCard from "@/components/translator/ReviewerAccessCard";
+import LanguageProgress from "@/components/translator/LanguageProgress";
+
+// The pilot goal: twenty stories read by a reviewer in each language.
+const PILOT_TARGET = 20;
+// The languages the pilot starts with, so they sit first in the progress strip.
+const LAUNCH_ORDER = ["es", "hi", "te", "ta"];
 
 const STATUS_TABS = [
   { id: "all", label: "All" },
   { id: "machine", label: "Needs review" },
-  { id: "reviewed", label: "Reviewed" },
+  { id: "reviewed", label: "Ready to publish" },
   { id: "published", label: "Published" },
 ];
 
@@ -49,6 +55,32 @@ export default function TranslationStudio() {
     const seen = new Map();
     rows.forEach((row) => seen.set(row.language, row.languageLabel));
     return Array.from(seen.entries()).map(([code, label]) => ({ code, label }));
+  }, [rows]);
+
+  // One line of progress per language: reviewed means a human has read it and
+  // it is ready to publish.
+  const languageProgress = useMemo(() => {
+    const byLanguage = new Map();
+    rows.forEach((row) => {
+      const current = byLanguage.get(row.language) || {
+        code: row.language,
+        label: row.languageLabel,
+        total: 0,
+        machine: 0,
+        reviewed: 0,
+        published: 0,
+      };
+      current.total += 1;
+      current[row.status] = (current[row.status] || 0) + 1;
+      byLanguage.set(row.language, current);
+    });
+    const rank = (code) => {
+      const index = LAUNCH_ORDER.indexOf(code);
+      return index === -1 ? LAUNCH_ORDER.length : index;
+    };
+    return Array.from(byLanguage.values()).sort(
+      (a, b) => rank(a.code) - rank(b.code) || b.reviewed - a.reviewed || a.label.localeCompare(b.label)
+    );
   }, [rows]);
 
   const visible = useMemo(
@@ -113,6 +145,15 @@ export default function TranslationStudio() {
               </div>
             ) : (
               <>
+                <div className="mt-8">
+                  <LanguageProgress
+                    languages={languageProgress}
+                    active={language}
+                    onSelect={setLanguage}
+                    target={PILOT_TARGET}
+                  />
+                </div>
+
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap gap-2">
                     {STATUS_TABS.map((tab) => {

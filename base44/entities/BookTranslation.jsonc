@@ -57,6 +57,18 @@
       "type": "string",
       "description": "ISO timestamp of the moment a reviewer marked this translation reviewed. Cleared when the text is edited again."
     },
+    "assigned_to_id": {
+      "type": "string",
+      "description": "The translator account this story is assigned to. Written only by the assign action in the translation studio, which an admin runs."
+    },
+    "assigned_to_name": {
+      "type": "string",
+      "description": "That translator's name at the time of assignment, so the list and the studio read without an extra lookup."
+    },
+    "assigned_at": {
+      "type": "string",
+      "description": "ISO timestamp of the moment this story was assigned to its translator. Empty while the story is unassigned."
+    },
     "published_at": {
       "type": "string",
       "description": "ISO timestamp of the moment this translation was published to readers."

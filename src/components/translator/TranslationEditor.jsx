@@ -19,6 +19,10 @@ export default function TranslationEditor({ id, onBack, onChanged }) {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState("");
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [translators, setTranslators] = useState([]);
+  const [assignedTo, setAssignedTo] = useState("");
+  const [assignedName, setAssignedName] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -32,6 +36,13 @@ export default function TranslationEditor({ id, onBack, onChanged }) {
         setTitle(res.data.translation.title || "");
         setPages(res.data.pages || []);
         setDirty(false);
+        setAssignedTo(res.data.translation.assigned_to_id || "");
+        setAssignedName(res.data.translation.assigned_to_name || "");
+        setIsAdmin(res.data.isAdmin === true);
+        if (res.data.isAdmin) {
+          const people = await base44.functions.invoke("translationStudio", { action: "reviewers" });
+          if (!cancelled) setTranslators(people.data.reviewers || []);
+        }
       } catch (err) {
         if (!cancelled) setError(err?.response?.data?.error || "This translation could not be opened.");
       } finally {
@@ -82,6 +93,27 @@ export default function TranslationEditor({ id, onBack, onChanged }) {
     } catch (err) {
       toast({ title: "Could not save", description: err?.response?.data?.error || "Please try again." });
       return false;
+    } finally {
+      setBusy("");
+    }
+  };
+
+  // Hand the story to a translator, or clear it back to the unassigned pool.
+  const assign = async (userId) => {
+    setBusy("assign");
+    try {
+      const res = await base44.functions.invoke("translationStudio", { action: "assign", id, userId });
+      setAssignedTo(res.data.assigned_to_id || "");
+      setAssignedName(res.data.assigned_to_name || "");
+      onChanged?.();
+      toast({
+        title: res.data.assigned_to_id ? "Story assigned" : "Assignment cleared",
+        description: res.data.assigned_to_name
+          ? `${res.data.assigned_to_name} is now reading this story.`
+          : "This story is back in the unassigned pool.",
+      });
+    } catch (err) {
+      toast({ title: "Could not assign", description: err?.response?.data?.error || "Please try again." });
     } finally {
       setBusy("");
     }
@@ -184,6 +216,33 @@ export default function TranslationEditor({ id, onBack, onChanged }) {
               }}
             />
           </div>
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assigned to</p>
+            <p className="mt-1 text-sm text-foreground">{assignedName || "Nobody yet"}</p>
+          </div>
+          {isAdmin && (
+            <label className="text-sm text-muted-foreground">
+              Hand this story to a translator
+              <select
+                value={assignedTo}
+                onChange={(event) => assign(event.target.value)}
+                disabled={busy === "assign"}
+                className="mt-1 block w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm text-foreground sm:w-64"
+              >
+                <option value="">Nobody</option>
+                {translators.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.full_name || person.email}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       </div>
 

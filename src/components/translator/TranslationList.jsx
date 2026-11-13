@@ -32,6 +32,7 @@ export default function TranslationList({ rows, onOpen }) {
             <p className="mt-0.5 text-sm text-muted-foreground">
               {row.languageLabel}
               {row.pageCount ? ` · ${row.pageCount} pages` : ""}
+              {row.assigned_to_name ? ` · assigned to ${row.assigned_to_name}` : ""}
               {row.reviewer_name ? ` · reviewed by ${row.reviewer_name}` : ""}
             </p>
           </div>

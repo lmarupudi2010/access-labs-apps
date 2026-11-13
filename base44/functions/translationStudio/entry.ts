@@ -9,6 +9,7 @@ import { languageLabel } from '../../shared/languages.ts';
 //   get           one translation with its English pages beside it
 //   save          save edited page text (an edit withdraws a review)
 //   review        mark reviewed (a human has read it)
+//   assign        admin: hand one story to one translator
 //   reviewers     admin: who has review access
 //   grantAccess   admin: give a user review access for languages
 //   revokeAccess  admin: take it away
@@ -100,6 +101,8 @@ export default async function (req: Request): Promise<Response> {
           status: row.status || 'machine',
           reviewer_name: row.reviewer_name || '',
           reviewed_at: row.reviewed_at || null,
+          assigned_to_id: row.assigned_to_id || '',
+          assigned_to_name: row.assigned_to_name || '',
           audio_ready: row.audio_ready === true,
           pageCount: Array.isArray(row.page_texts) ? row.page_texts.length : 0,
           updated_date: row.updated_date || row.created_date || null,
@@ -147,6 +150,9 @@ export default async function (req: Request): Promise<Response> {
           status: row.status || 'machine',
           reviewer_name: row.reviewer_name || '',
           reviewed_at: row.reviewed_at || null,
+          assigned_to_id: row.assigned_to_id || '',
+          assigned_to_name: row.assigned_to_name || '',
+          assigned_at: row.assigned_at || null,
           published_at: row.published_at || null,
         },
         book: {
@@ -160,6 +166,7 @@ export default async function (req: Request): Promise<Response> {
           sourceText: english[number] || '',
           translatedText: translated[number] || '',
         })),
+        isAdmin,
       });
     }
 
@@ -216,6 +223,44 @@ export default async function (req: Request): Promise<Response> {
         reviewed_at: new Date().toISOString(),
       });
       return Response.json({ ok: true, status: updated?.status || 'reviewed', reviewer_name: reviewer });
+    }
+
+    if (action === 'assign') {
+      if (!isAdmin) return Response.json({ error: 'Admins only' }, { status: 403 });
+      const id = String(body.id || '');
+      if (!id) return Response.json({ error: 'id is required' }, { status: 400 });
+      const row = await base44.asServiceRole.entities.BookTranslation
+        .get(id)
+        .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      if (!row) return Response.json({ error: 'Translation not found' }, { status: 404 });
+
+      const userId = String(body.userId || '');
+      if (!userId) {
+        // Clearing the assignment: the story goes back to the unassigned pool.
+        await base44.asServiceRole.entities.BookTranslation.update(id, {
+          assigned_to_id: '',
+          assigned_to_name: '',
+          assigned_at: null,
+        });
+        return Response.json({ ok: true, assigned_to_id: '', assigned_to_name: '', assigned_at: null });
+      }
+
+      const users = await base44.asServiceRole.entities.User.list('-created_date', 200).catch(() => []);
+      const person = (users || []).find((entry: any) => entry.id === userId);
+      if (!person) return Response.json({ error: 'That account was not found' }, { status: 404 });
+      if (person.translator !== true) {
+        return Response.json({ error: 'Give them review access first' }, { status: 400 });
+      }
+
+      const assigned_to_name = person.full_name || person.email || 'Translator';
+      const assigned_at = new Date().toISOString();
+      await base44.asServiceRole.entities.BookTranslation.update(id, {
+        assigned_to_id: person.id,
+        assigned_to_name,
+        assigned_at,
+      });
+      console.log(`translationStudio: assigned ${id} to ${person.email || person.id}`);
+      return Response.json({ ok: true, assigned_to_id: person.id, assigned_to_name, assigned_at });
     }
 
     if (action === 'reviewers') {

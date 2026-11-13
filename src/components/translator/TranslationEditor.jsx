@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Check, Loader2, Save } from "lucide-react";
+import { ArrowLeft, Check, Eye, Loader2, Save } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/use-toast";
 import TranslationStatusBadge from "@/components/translator/TranslationStatusBadge";
+import TranslationPreview from "@/components/translator/TranslationPreview";
 
 // The side-by-side workspace: the English page on the left, the translation on
 // the right, one row per page so the two always line up.
@@ -17,6 +18,7 @@ export default function TranslationEditor({ id, onBack, onChanged }) {
   const [pages, setPages] = useState([]);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState("");
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,6 +147,9 @@ export default function TranslationEditor({ id, onBack, onChanged }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setPreviewOpen(true)} disabled={pages.length === 0}>
+            <Eye className="mr-1 h-4 w-4" /> Preview
+          </Button>
           <Button variant="outline" onClick={save} disabled={!dirty || !!busy}>
             {busy === "save" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
             Save changes
@@ -222,6 +227,15 @@ export default function TranslationEditor({ id, onBack, onChanged }) {
           </p>
         )}
       </div>
+
+      <TranslationPreview
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        title={title}
+        language={meta?.language}
+        languageLabel={meta?.languageLabel}
+        pages={pages}
+      />
     </div>
   );
 }

@@ -70,15 +70,19 @@ export const accountGroup = {
     { label: "Progress", to: "/Progress" },
     { label: "Teacher dashboard", to: "/Teacher" },
     { label: "My Profile", to: "/settings" },
+    { label: "Translation studio", to: "/Translate" },
     { label: "Admin", to: "/Admin" },
   ],
 };
 
-export function buildNavGroups(isAuthenticated, isAdmin = false) {
+export function buildNavGroups(isAuthenticated, isAdmin = false, isTranslator = false) {
   if (!isAuthenticated) return navGroups;
-  // Admin opens a panel only admins can use, so it only appears for them.
-  const links = isAdmin
-    ? accountGroup.links
-    : accountGroup.links.filter((l) => l.to !== "/Admin");
+  // Admin opens a panel only admins can use; the translation studio is for
+  // admins and the reviewers an admin has added.
+  const links = accountGroup.links.filter((l) => {
+    if (l.to === "/Admin") return isAdmin;
+    if (l.to === "/Translate") return isAdmin || isTranslator;
+    return true;
+  });
   return [...navGroups, { ...accountGroup, links }];
 }

@@ -1,0 +1,227 @@
+import React, { useEffect, useState } from "react";
+import { ArrowLeft, Check, Loader2, Save } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/use-toast";
+import TranslationStatusBadge from "@/components/translator/TranslationStatusBadge";
+
+// The side-by-side workspace: the English page on the left, the translation on
+// the right, one row per page so the two always line up.
+export default function TranslationEditor({ id, onBack, onChanged }) {
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [meta, setMeta] = useState(null);
+  const [title, setTitle] = useState("");
+  const [pages, setPages] = useState([]);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await base44.functions.invoke("translationStudio", { action: "get", id });
+        if (cancelled) return;
+        setMeta({ ...res.data.translation, book: res.data.book });
+        setTitle(res.data.translation.title || "");
+        setPages(res.data.pages || []);
+        setDirty(false);
+      } catch (err) {
+        if (!cancelled) setError(err?.response?.data?.error || "This translation could not be opened.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  const editPage = (pageNumber, text) => {
+    setPages((prev) => prev.map((p) => (p.pageNumber === pageNumber ? { ...p, translatedText: text } : p)));
+    setDirty(true);
+  };
+
+  const save = async () => {
+    const pageTexts = pages
+      .filter((p) => (p.translatedText || "").trim())
+      .map((p) => ({ pageNumber: p.pageNumber, text: p.translatedText }));
+    if (pageTexts.length === 0) {
+      toast({ title: "Nothing to save", description: "Add the translated text for at least one page." });
+      return false;
+    }
+    setBusy("save");
+    try {
+      const res = await base44.functions.invoke("translationStudio", {
+        action: "save",
+        id,
+        title,
+        page_texts: pageTexts,
+      });
+      setDirty(false);
+      setMeta((prev) => ({
+        ...prev,
+        status: res.data.status,
+        reviewer_name: res.data.withdrewReview ? "" : prev.reviewer_name,
+        reviewed_at: res.data.withdrewReview ? null : prev.reviewed_at,
+      }));
+      onChanged?.();
+      toast({
+        title: "Saved",
+        description: res.data.withdrewReview
+          ? "Your edits are saved. This translation needs reviewing again before it can be published."
+          : "Your edits are saved.",
+      });
+      return true;
+    } catch (err) {
+      toast({ title: "Could not save", description: err?.response?.data?.error || "Please try again." });
+      return false;
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const markReviewed = async () => {
+    if (dirty) {
+      const ok = await save();
+      if (!ok) return;
+    }
+    setBusy("review");
+    try {
+      const res = await base44.functions.invoke("translationStudio", { action: "review", id });
+      setMeta((prev) => ({
+        ...prev,
+        status: res.data.status,
+        reviewer_name: res.data.reviewer_name,
+        reviewed_at: new Date().toISOString(),
+      }));
+      onChanged?.();
+      toast({ title: "Marked as reviewed", description: "This translation is ready to publish." });
+    } catch (err) {
+      toast({ title: "Could not mark as reviewed", description: err?.response?.data?.error || "Please try again." });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center gap-2 py-12 text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading the story…
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-6">
+        <p className="text-sm text-foreground">{error}</p>
+        <Button variant="outline" size="sm" className="mt-4" onClick={onBack}>
+          <ArrowLeft className="mr-1 h-4 w-4" /> Back to the list
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          <ArrowLeft className="mr-1 h-4 w-4" /> All translations
+        </Button>
+        <TranslationStatusBadge status={meta?.status} />
+      </div>
+
+      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-extrabold text-foreground">{meta?.book?.title}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Translating into {meta?.languageLabel}
+            {meta?.reviewer_name ? ` · reviewed by ${meta.reviewer_name}` : ""}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={save} disabled={!dirty || !!busy}>
+            {busy === "save" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}
+            Save changes
+          </Button>
+          <Button onClick={markReviewed} disabled={!!busy || meta?.status === "reviewed"}>
+            {busy === "review" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Check className="mr-1 h-4 w-4" />}
+            Mark as reviewed
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-6 rounded-2xl border border-border bg-card p-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Title (English)</p>
+            <p className="mt-1 text-sm text-foreground">{meta?.book?.title}</p>
+          </div>
+          <div>
+            <label
+              htmlFor="translated-title"
+              className="text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+            >
+              Title ({meta?.languageLabel})
+            </label>
+            <Input
+              id="translated-title"
+              className="mt-1"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                setDirty(true);
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-6 space-y-4">
+        {pages.map((page) => (
+          <div key={page.pageNumber} className="rounded-2xl border border-border bg-card overflow-hidden">
+            <div className="flex items-center justify-between border-b border-border bg-muted/40 px-4 py-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Page {page.pageNumber}
+              </span>
+            </div>
+            <div className="grid gap-0 sm:grid-cols-2">
+              <div className="border-b border-border p-4 sm:border-b-0 sm:border-r">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Original · English</p>
+                <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-foreground">
+                  {page.sourceText || "—"}
+                </p>
+              </div>
+              <div className="p-4">
+                <label
+                  htmlFor={`page-${page.pageNumber}`}
+                  className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                >
+                  Translation · {meta?.languageLabel}
+                </label>
+                <textarea
+                  id={`page-${page.pageNumber}`}
+                  value={page.translatedText}
+                  onChange={(e) => editPage(page.pageNumber, e.target.value)}
+                  rows={Math.max(4, Math.ceil((page.translatedText || "").length / 60))}
+                  className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-[15px] leading-relaxed text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  placeholder="Write the translation for this page…"
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+        {pages.length === 0 && (
+          <p className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            This book has no pages to compare yet.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

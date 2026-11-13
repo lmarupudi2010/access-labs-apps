@@ -31,6 +31,7 @@ import {
   Gauge,
   MessageCircleQuestion,
   Sparkles,
+  Languages,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -63,6 +64,7 @@ const NAV = [
   { to: "/Admin/NarrationCoverage", label: "Narration Coverage", Icon: Headphones },
   { to: "/Admin/Memberships", label: "Memberships", Icon: Users },
   { to: "/Admin/Teachers", label: "Teachers", Icon: GraduationCap },
+  { to: "/Translate", label: "Translation studio", Icon: Languages },
   { to: "/Admin/Subscribers", label: "Subscribers", Icon: Users },
   { to: "/Admin/Downloads", label: "Top Downloads", Icon: Download },
   { to: "/Admin/Site", label: "Site Settings", Icon: Settings },

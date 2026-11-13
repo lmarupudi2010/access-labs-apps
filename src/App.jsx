@@ -75,6 +75,7 @@ import AdminReadingLevels from './pages/admin/AdminReadingLevels';
 import AdminPhonics from './pages/admin/AdminPhonics';
 import AdminStandards from './pages/admin/AdminStandards';
 import LessonPlan from './pages/LessonPlan';
+import TranslationStudio from './pages/TranslationStudio';
 import AdminBookQuestions from './pages/admin/AdminBookQuestions';
 import AdminBookImport from './pages/admin/AdminBookImport';
 import AdminSubscribers from './pages/admin/AdminSubscribers';
@@ -246,6 +247,9 @@ const AuthenticatedApp = () => {
         <Route path="/Dashboard" element={<ParentDashboard />} />
         <Route path="/ParentZone" element={<ParentZone />} />
         <Route path="/sick-day-planner" element={<SickDayPlanner />} />
+        {/* Translator dashboard: original and translation side by side, with
+            edits and review. Admins and flagged reviewers only. */}
+        <Route path="/Translate" element={<TranslationStudio />} />
         <Route element={<AdminLayout />}>
           <Route path="/Admin" element={<AdminDashboard />} />
           <Route path="/Admin/Memberships" element={<AdminMemberships />} />

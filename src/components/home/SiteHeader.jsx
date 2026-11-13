@@ -16,7 +16,7 @@ export default function SiteHeader() {
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
   const [pinOpen, setPinOpen] = useState(false);
-  const groups = buildNavGroups(isAuthenticated, user?.role === "admin");
+  const groups = buildNavGroups(isAuthenticated, user?.role === "admin", user?.translator === true);
 
   const submitSearch = (e) => {
     e.preventDefault();

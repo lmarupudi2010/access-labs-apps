@@ -19,7 +19,7 @@ const TRUST_POINTS = [
   {
     Icon: ShieldCheck,
     title: "What we collect",
-    body: "Your email address when you sign up or create an account, a record of what you buy, and any message you choose to send us. Nothing about your child, and no location on this site.",
+    body: "Your email address when you sign up or create an account, a record of what you buy, and any message you choose to send us. A child reading profile holds only a nickname, an avatar and an age band a parent chooses, and this site never asks for your location.",
   },
   {
     Icon: Leaf,
@@ -46,7 +46,7 @@ export default function About() {
     applySeo({
       title: "About & Trust",
       description:
-        "Who we are, what we collect (an email address you give us, nothing about your child), and our print imprint — Access Labs Apps.",
+        "Who we are, what we collect from parents and teachers, how we handle data, and our print imprint — Access Labs Apps.",
       path: "/About",
     });
   }, []);

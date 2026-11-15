@@ -49,7 +49,7 @@ const sections = [
   {
     heading: "7. Who Processes the Payment",
     paragraphs: [
-      "Purchases in US dollars are processed by Gumroad, which is the merchant of record for those orders. Payments in Indian rupees (INR) are processed by Razorpay. Depending on the order, the refund is issued by them or by us, and their confirmation email is your receipt.",
+      "Purchases are processed by Base44 Payments, the payment provider built into the platform that hosts this site. Depending on the order, the refund is issued by them or by us, and their confirmation email is your receipt.",
       "Approved refunds go back to the original payment method, normally within 5 to 10 business days. Your bank or card issuer may take a little longer to show the money.",
     ],
   },

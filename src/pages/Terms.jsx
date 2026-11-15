@@ -33,7 +33,7 @@ const sections = [
   {
     heading: "5. Payments",
     paragraphs: [
-      "Paid downloads and memberships are sold through our payment providers. Gumroad acts as the merchant of record for purchases made in US dollars, and Razorpay handles purchases made in Indian rupees (INR). The provider named at checkout is the seller of record for your order, and its own terms of service and privacy policy also apply to that purchase.",
+      "Paid downloads and memberships are sold through Base44 Payments, the payment provider built into the platform that hosts this site. The provider is the seller of record for your order, and its own terms of service and privacy policy also apply to that purchase. Your card or bank details are entered on the provider's own checkout page and never reach us.",
       "Prices are charged in the currency shown to you at checkout and include any taxes we are required to add. Where a provider is the merchant of record, your receipt and any payment dispute are handled through that provider.",
     ],
   },

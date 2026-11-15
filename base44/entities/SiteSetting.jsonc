@@ -16,8 +16,8 @@
     },
     "heroBookImages": {
       "type": "array",
-      "maxItems": 100,
-      "description": "Home hero cover selection imported from Google Drive. Each image belongs to a published Book and overrides its cover only in the hero, leaving catalogue covers and reader content unchanged. Empty uses the default catalogue selection.",
+      "maxItems": 220,
+      "description": "The covers the home hero scrolls, one entry per published book, refreshed from Google Drive by the refreshHeroCovers function. Each entry overrides that book's cover in the hero only, leaving catalogue covers and reader content unchanged. Empty falls back to the newest published titles.",
       "items": {
         "type": "object",
         "properties": {
@@ -26,6 +26,35 @@
           },
           "imageUrl": {
             "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "The book's title at refresh time, so the hero needs no extra lookup."
+          },
+          "slug": {
+            "type": "string",
+            "description": "The book's page slug at refresh time, so a hero cover links to its own page."
+          },
+          "author": {
+            "type": "string",
+            "description": "The book's author at refresh time, shown under the cover."
+          },
+          "ageRange": {
+            "type": "string"
+          },
+          "age_min": {
+            "type": "number"
+          },
+          "age_max": {
+            "type": "number"
+          },
+          "sourceFileId": {
+            "type": "string",
+            "description": "The Google Drive file this cover came from, so a re-run skips a book whose Drive cover has not changed."
+          },
+          "refreshedAt": {
+            "type": "string",
+            "description": "ISO timestamp of the moment this cover was copied out of Google Drive."
           }
         },
         "required": [

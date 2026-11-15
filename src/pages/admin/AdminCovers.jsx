@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import CoverRow from "@/components/admin/covers/CoverRow";
 import DriveCoverSync from "@/components/admin/covers/DriveCoverSync";
+import CoverChecklistPdfButton from "@/components/admin/covers/CoverChecklistPdfButton";
 import { Loader2 } from "lucide-react";
 
 // Admin → Covers to replace. Every book whose cover artwork prints an author
@@ -55,9 +56,12 @@ export default function AdminCovers() {
 
       <DriveCoverSync onChanged={load} />
 
-      <p className="mt-5 text-sm font-semibold text-foreground">
-        {rows.length} {rows.length === 1 ? "book" : "books"} on this list
-      </p>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-foreground">
+          {rows.length} {rows.length === 1 ? "book" : "books"} on this list
+        </p>
+        <CoverChecklistPdfButton rows={rows} />
+      </div>
 
       {rows.length === 0 ? (
         <p className="mt-8 text-muted-foreground">No covers need replacing.</p>

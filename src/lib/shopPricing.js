@@ -9,7 +9,8 @@
 export const SINGLE_PRICE_USD = {
   story: 6.99, // a single story, eBook + read-along (the standard single price)
   ebook: 4.99, // the four Growing Good Kids eBoards are sold at 4.99
-  pack: 3.99, // one printable activity / coloring pack
+  pack: 3.99, // one printable activity pack
+  coloringPack: 4.99, // one ten-page printable coloring pack
 };
 
 // A volume of the Amazing Me series holds 15 stories.
@@ -21,7 +22,7 @@ const VOLUME_PRICE_USD = 19.99;
 // The few bundles whose components are fixed and known. Keyed on the product's
 // real composition, never on a guess.
 const COMPOSITIONS = [
-  { match: /all 8 printable coloring packs/i, parts: [8, SINGLE_PRICE_USD.pack] },
+  { match: /all 8 printable coloring packs/i, parts: [8, SINGLE_PRICE_USD.coloringPack] },
   { match: /growing good kids: complete collection/i, parts: [4, SINGLE_PRICE_USD.ebook], extra: [4, SINGLE_PRICE_USD.pack] },
   { match: /growing good kids: printable bundle/i, parts: [4, SINGLE_PRICE_USD.pack] },
   { match: /family essentials bundle/i, parts: [5.99, 9.99, 5.99] },

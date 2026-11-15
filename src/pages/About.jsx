@@ -113,7 +113,13 @@ export default function About() {
           <section className="mt-14 grid grid-cols-2 md:grid-cols-3 gap-4">
             {[
               { value: totals.stories, label: "Read-along stories" },
-              { value: totals.digital, label: "Paid digital products" },
+              {
+                value: totals.digital,
+                label: "Paid digital products",
+                // A paid digital item is any published download or collection
+                // priced above zero — the note says exactly what is counted.
+                note: "Includes story collections, printable packs and bundles.",
+              },
               { value: totals.pages, label: "Illustrated story pages" },
             ]
               .filter((stat) => stat.value > 0)
@@ -123,6 +129,9 @@ export default function About() {
                     {stat.value.toLocaleString()}
                   </div>
                   <div className="mt-1 text-sm text-muted-foreground">{stat.label}</div>
+                  {stat.note && (
+                    <div className="mt-1 text-xs text-muted-foreground/80">{stat.note}</div>
+                  )}
                 </div>
               ))}
           </section>

@@ -69,6 +69,9 @@ export default async function (req: Request): Promise<Response> {
       safety: num(safety),
       digital: num(digital),
       menus: num(menus),
+      // Every published book record, read-along or not. A catalogue-wide label
+      // ("All N books") must use this, never `stories`.
+      books: num(publishedBooks),
       ageMin,
       ageMax,
     });

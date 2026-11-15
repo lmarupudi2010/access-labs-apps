@@ -191,7 +191,12 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                   links={[
                     {
                       to: "/Catalog/Books",
-                      label: publishedBookCount > 0 ? `All ${publishedBookCount} books` : "All books",
+                      // The number is the catalogue's read-along total, so the
+                      // label names that, not a vaguer "books".
+                      label:
+                        publishedBookCount > 0
+                          ? `All ${publishedBookCount} read-along stories`
+                          : "All read-along stories",
                     },
                     { to: "/books", label: "Shop paperbacks" },
                   ]}

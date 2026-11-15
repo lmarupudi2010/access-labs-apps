@@ -5,6 +5,7 @@ import { reviewSummary } from "@/lib/reviewStats";
 // Every page reads these keys and nothing else, so a figure shown in two places
 // is the same number by construction:
 //   stories    → published read-along books        (/books, "Read-along stories")
+//   books      → every published book record       (catalogue-wide labels only)
 //   pages      → sum of pageCount of those books   ("Illustrated story pages")
 //   printables → published Printable records       (/Catalog/Printables)
 //   safety     → published SafetyPrintable records (/safety-printables)
@@ -21,6 +22,7 @@ export async function fetchCatalogCounts() {
 
   return {
     stories: num(counts.stories),
+    books: num(counts.books),
     pages: num(counts.pages),
     printables: num(counts.printables),
     safety: num(counts.safety),

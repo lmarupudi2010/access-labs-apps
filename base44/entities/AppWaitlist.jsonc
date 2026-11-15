@@ -14,13 +14,27 @@
       "type": "string",
       "description": "Denormalized app name, so the admin list reads without extra lookups."
     },
+    "age_band": {
+      "type": "string",
+      "enum": [
+        "3-5",
+        "6-8",
+        "9-12"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "purple"
+      ],
+      "description": "Optional age band the visitor chose for their child, from the site's bands. Empty when they preferred not to say. Never required."
+    },
     "child_age": {
       "type": "number",
-      "description": "Optional age the visitor entered for their child. Never required."
+      "description": "Legacy field: an exact age saved by the old form. The form now asks for an age band, and any exact age already stored was converted to its band in age_band. Kept so older rows still read."
     },
     "source": {
       "type": "string",
-      "description": "Where the signup came from, e.g. app_page."
+      "description": "Where the signup came from, e.g. app_page or shop_apps."
     }
   },
   "required": [

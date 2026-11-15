@@ -20,8 +20,19 @@ export default async function (req: Request): Promise<Response> {
     const appId = cleanText(body.appId, 60);
     if (!appId) return Response.json({ error: "invalid_request" }, { status: 400 });
 
-    const ageRaw = Number(body.childAge);
-    const childAge = Number.isFinite(ageRaw) && ageRaw > 0 && ageRaw <= 18 ? Math.round(ageRaw) : null;
+    // The form asks for one of the site's age bands and nothing more. An exact age
+    // is still accepted, and converted to its band, so an older form or a stored
+    // exact age can never put a precise birth year in the record.
+    const AGE_BANDS = ["3-5", "6-8", "9-12"];
+    const bandRaw = cleanText(body.ageBand, 10);
+    const legacyAge = Number(body.childAge);
+    let ageBand: string | null = AGE_BANDS.includes(bandRaw) ? bandRaw : null;
+    if (!ageBand && Number.isFinite(legacyAge) && legacyAge > 0) {
+      const age = Math.round(legacyAge);
+      if (age <= 5) ageBand = "3-5";
+      else if (age <= 8) ageBand = "6-8";
+      else if (age <= 12) ageBand = "9-12";
+    }
     const source = cleanText(body.source, 40) || "app_page";
 
     const base44 = createClientFromRequest(req);
@@ -48,7 +59,7 @@ export default async function (req: Request): Promise<Response> {
         email,
         appId,
         appName: cleanText(app.name, 120),
-        child_age: childAge,
+        age_band: ageBand || undefined,
         source,
       });
     }

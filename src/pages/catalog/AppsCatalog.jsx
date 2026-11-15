@@ -7,13 +7,14 @@ import CatalogLayout from "@/components/catalog/CatalogLayout";
 import { APP_BANDS, APP_BANDS_USD } from "@/components/catalog/FilterSidebar";
 import { AppCard } from "@/components/catalog/CatalogCards";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import AppMembershipNote from "@/components/apps/AppMembershipNote";
 
 export default function AppsCatalog() {
   React.useEffect(() => {
     applySeo({
       title: "Family safety & wellbeing apps",
       description:
-        "SafeCircle, Nutri Plan, Health Plan and the rest of our family apps: what each one does, what it costs, and how to get started.",
+        "SafeCircle, Nutri Plan 360, Health Plan 360 and the rest of our family apps: what each one does, what it costs, and when it opens. The reading membership does not include them.",
       path: "/Apps",
     });
   }, []);
@@ -40,6 +41,7 @@ export default function AppsCatalog() {
           { key: "theme", label: "Theme", accessor: (a) => a.themes, splitOn: "," },
         ]}
         renderCard={(a) => <AppCard app={a} />}
+        headerSlot={() => <AppMembershipNote className="mt-4 max-w-2xl" />}
       />
     </PageShell>
   );

@@ -27,7 +27,7 @@ export const SHOP_GROUPS = [
   {
     key: "apps",
     title: "Family apps",
-    blurb: "Our own little apps for the household — free to open and use.",
+    blurb: "Apps we are building for the household — each one a separate monthly subscription.",
     cta: { label: "All apps", to: "/Apps" },
   },
 ];

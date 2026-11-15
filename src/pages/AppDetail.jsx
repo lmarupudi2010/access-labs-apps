@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
 import { ChevronRight, ArrowLeft, Smartphone } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -14,12 +14,16 @@ import RelatedItems from "@/components/shared/RelatedItems";
 import ShareButtons from "@/components/shared/ShareButtons";
 import TagChips from "@/components/shared/TagChips";
 import AppWaitlistForm from "@/components/apps/AppWaitlistForm";
-import { appPriceLabel } from "@/lib/appPricing";
+import AppFactsPanel from "@/components/apps/AppFactsPanel";
+import AppMembershipNote from "@/components/apps/AppMembershipNote";
+import AppCtaLink from "@/components/apps/AppCtaLink";
+import { appCta, appStatusLabel } from "@/lib/appPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { applySeo } from "@/lib/seo";
 
 export default function AppDetail() {
   const { id } = useParams();
+  const { hash } = useLocation();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [app, setApp] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -57,12 +61,18 @@ export default function AppDetail() {
     });
   }, [status, app]);
 
+  // A "Join the waitlist" button elsewhere on the site links to this page with
+  // #waitlist. The form renders after the record loads, so the scroll waits for it.
+  useEffect(() => {
+    if (status !== "found" || hash !== "#waitlist") return;
+    const timer = window.setTimeout(() => {
+      document.getElementById("waitlist")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [status, hash]);
+
   const currency = useVisitorCurrency();
-  const priceLabel = appPriceLabel(app, currency);
-  // Only a real outside link is offered here: the record's own /Apps/<id> path
-  // or a "#" is never rendered as a call to action.
-  const rawCta = String(app?.ctaUrl || "").trim();
-  const externalCta = /^https?:\/\//i.test(rawCta) ? rawCta : "";
+  const priceStatus = appStatusLabel(app, currency);
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
@@ -101,23 +111,20 @@ export default function AppDetail() {
                 {hasText(app.tagline) && <p className="mt-2 text-lg text-muted-foreground">{app.tagline}</p>}
                 <div className="mt-2"><RatingBadge targetType="App" targetId={app.id} /></div>
                 <div className="mt-5 flex flex-wrap items-center gap-4">
-                  {hasText(priceLabel) && (
-                    <span className="text-2xl font-extrabold text-primary">{priceLabel}</span>
+                  {hasText(priceStatus) && (
+                    <span className="text-2xl font-extrabold text-primary">{priceStatus}</span>
                   )}
-                  {externalCta && (
-                    <a
-                      href={externalCta}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-                    >
-                      Open {app.name}
-                    </a>
-                  )}
+                  <AppCtaLink
+                    app={app}
+                    className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                  >
+                    {appCta(app).label}
+                  </AppCtaLink>
                 </div>
                 {hasText(app.description) && (
                   <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">{app.description}</p>
                 )}
+                <AppMembershipNote className="mt-5" />
                 {hasText(app.themes) && (
                   <div className="mt-5">
                     <TagChips themes={app.themes} catalogRoute="/Catalog/Apps" />
@@ -126,7 +133,9 @@ export default function AppDetail() {
               </div>
             </div>
 
-            <div className="mt-8">
+            <AppFactsPanel app={app} />
+
+            <div id="waitlist" className="mt-8 scroll-mt-24">
               <AppWaitlistForm app={app} />
             </div>
 

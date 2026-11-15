@@ -5,15 +5,16 @@ import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import BookCard from "@/components/shared/BookCard";
 import DigitalProductCard from "@/components/shared/DigitalProductCard";
-import { appPriceLabel } from "@/lib/appPricing";
+import { appCta, appStatusLabel } from "@/lib/appPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import AppCtaLink from "@/components/apps/AppCtaLink";
 
 export { BookCard };
 export { DigitalProductCard as DigitalCard };
 
 export function AppCard({ app }) {
   const currency = useVisitorCurrency();
-  const price = appPriceLabel(app, currency);
+  const status = appStatusLabel(app, currency);
   const href = `/Apps/${app.id}`;
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
@@ -29,7 +30,9 @@ export function AppCard({ app }) {
       <div className="p-6 flex flex-col flex-1">
         <div className="flex items-start justify-between gap-3">
           <Link to={href}><h3 className="text-xl font-bold text-foreground hover:text-primary transition-colors">{app.name}</h3></Link>
-          {hasText(price) && <span className="text-sm font-bold text-primary whitespace-nowrap">{price}</span>}
+          {hasText(status) && (
+            <span className="text-right text-xs font-bold text-primary">{status}</span>
+          )}
         </div>
         {hasText(app.tagline) && (
           <p className="mt-2 text-sm font-semibold text-foreground/80 line-clamp-2">{app.tagline}</p>
@@ -38,12 +41,12 @@ export function AppCard({ app }) {
           <p className="mt-2 text-sm text-muted-foreground line-clamp-3 flex-1">{app.description}</p>
         )}
         <div className="mt-5">
-          <Link
-            to={href}
+          <AppCtaLink
+            app={app}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent"
           >
-            Get Started <ArrowRight className="w-4 h-4" />
-          </Link>
+            {appCta(app).label} <ArrowRight className="w-4 h-4" />
+          </AppCtaLink>
         </div>
       </div>
     </article>

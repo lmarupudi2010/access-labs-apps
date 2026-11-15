@@ -5,12 +5,14 @@ import { Image } from "@/components/ui/image";
 import SectionHeading from "@/components/home/SectionHeading";
 import { hasText } from "@/lib/homeUtils";
 
-import { appPriceLabel } from "@/lib/appPricing";
+import { appCta, appStatusLabel } from "@/lib/appPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import AppCtaLink from "@/components/apps/AppCtaLink";
+import AppMembershipNote from "@/components/apps/AppMembershipNote";
 
 function AppCard({ app }) {
   const currency = useVisitorCurrency();
-  const price = appPriceLabel(app, currency);
+  const status = appStatusLabel(app, currency);
 
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col hover:-translate-y-1 transition-transform duration-300">
@@ -28,20 +30,20 @@ function AppCard({ app }) {
           <Link to={`/Apps/${app.id}`}>
             <h3 className="text-xl font-bold text-foreground hover:text-primary transition-colors">{app.name}</h3>
           </Link>
-          {price && (
-            <span className="text-sm font-bold text-primary whitespace-nowrap">{price}</span>
+          {hasText(status) && (
+            <span className="text-right text-xs font-bold text-primary">{status}</span>
           )}
         </div>
         {hasText(app.description) && (
           <p className="mt-2 text-sm text-muted-foreground line-clamp-3 flex-1">{app.description}</p>
         )}
-        <Link
-          to={`/Apps/${app.id}`}
+        <AppCtaLink
+          app={app}
           className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
         >
-          Get Started
+          {appCta(app).label}
           <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-        </Link>
+        </AppCtaLink>
       </div>
     </article>
   );
@@ -56,6 +58,7 @@ export default function AppsSection({ setting, apps }) {
         viewAllLabel="View All Apps"
         viewAllTo="/Apps"
       />
+      <AppMembershipNote className="mt-4 max-w-2xl" />
       {list.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center text-muted-foreground">
           No apps published yet.

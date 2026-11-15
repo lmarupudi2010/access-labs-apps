@@ -1,12 +1,16 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import LegalLinks from "@/components/legal/LegalLinks";
+import { AGE_BANDS } from "@/lib/ageBands";
 
-const AGES = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+// The site's own age bands, so the answer matches every other age question on
+// the site. The question stays optional: "Prefer not to say" is the default.
+const BAND_CHOICES = AGE_BANDS.filter((band) => ["3-5", "6-8", "9-12"].includes(band.id));
 
-// "Join the waitlist" on an app page. Email plus an optional child age, saved
-// against this app through the submitAppWaitlist function (which re-checks the
-// address server-side). The thank-you is inline — the visitor stays put.
+// "Join the waitlist" on an app page. Email plus an optional child age band,
+// saved against this app through the submitAppWaitlist function (which re-checks
+// the address and the band server-side). The thank-you is inline — the visitor
+// stays put.
 export default function AppWaitlistForm({ app }) {
   const [email, setEmail] = useState("");
   const [childAge, setChildAge] = useState("");
@@ -24,7 +28,7 @@ export default function AppWaitlistForm({ app }) {
     try {
       const res = await base44.functions.invoke("submitAppWaitlist", {
         email: value,
-        childAge: childAge || undefined,
+        ageBand: childAge || undefined,
         appId: app.id,
         source: "app_page",
         website,
@@ -83,9 +87,9 @@ export default function AppWaitlistForm({ app }) {
             className="mt-1 w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">Prefer not to say</option>
-            {AGES.map((age) => (
-              <option key={age} value={age}>
-                {age}
+            {BAND_CHOICES.map((band) => (
+              <option key={band.id} value={band.id}>
+                {band.label}
               </option>
             ))}
           </select>

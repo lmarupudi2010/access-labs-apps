@@ -30,6 +30,52 @@
         "one-time"
       ]
     },
+    "status": {
+      "type": "string",
+      "enum": [
+        "coming_soon",
+        "open"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ],
+      "default": "coming_soon",
+      "description": "Whether a visitor can open and pay for this app today. coming_soon shows 'Coming soon \u00b7 <price> when it opens' and a 'Join the waitlist' button. open shows the price, and a 'Get Started' button once an outside sign-up link is set in CTA URL."
+    },
+    "audience": {
+      "type": "string",
+      "description": "Who the app is for, in one line, shown on the app page. Leave empty to hide the line."
+    },
+    "minAge": {
+      "type": "number",
+      "description": "TO CONFIRM \u2014 youngest age the app is meant for, shown as 'Ages N and up'. Nothing is shown while this is empty."
+    },
+    "dataKept": {
+      "type": "string",
+      "description": "What data the app keeps, in one short line, shown in the app page's 'Your family's data' block."
+    },
+    "dataVisible": {
+      "type": "string",
+      "description": "Who can see that data, in one short line."
+    },
+    "dataDelete": {
+      "type": "string",
+      "description": "How a family has it deleted, in one short line."
+    },
+    "cancelHow": {
+      "type": "string",
+      "description": "TO CONFIRM \u2014 how a member cancels, shown beside 'Cancel any time' once status is open."
+    },
+    "runtimeNote": {
+      "type": "string",
+      "description": "TO CONFIRM \u2014 which platforms this app runs on (web, iPhone, Android). Admin-only note: never rendered on the site."
+    },
+    "wellnessDisclaimer": {
+      "type": "boolean",
+      "default": false,
+      "description": "True shows the general-wellness disclaimer on the app page: information for families, not medical advice."
+    },
     "imageUrl": {
       "type": "string"
     },

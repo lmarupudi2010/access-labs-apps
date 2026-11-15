@@ -7,7 +7,13 @@ import { savePendingAccessCode } from "@/lib/pendingAccessCode";
 // Redeem an access code on the locked reader screen. A signed-in reader is
 // unlocked straight away; a brand-new visitor gets the code checked, then is
 // offered a free account, and the same code is applied when they come back.
-export default function AccessCodeForm({ onRedeemed, initialCode = "" }) {
+export default function AccessCodeForm({
+  onRedeemed,
+  initialCode = "",
+  title = "Have a code or password?",
+  helper = "Enter it to open this book — or every book, if your code covers the collection. No payment needed.",
+  autoFocus = false,
+}) {
   const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -62,18 +68,16 @@ export default function AccessCodeForm({ onRedeemed, initialCode = "" }) {
       className="mt-8 mx-auto w-full max-w-md text-left rounded-2xl border border-border bg-card p-5 soft-shadow"
     >
       <label htmlFor="access-code" className="flex items-center gap-2 text-sm font-bold text-foreground">
-        <KeyRound className="w-4 h-4 text-primary" /> Have a code or password?
+        <KeyRound className="w-4 h-4 text-primary" /> {title}
       </label>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Enter it to open this book — or every book, if your code covers the collection. No payment
-        needed.
-      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{helper}</p>
       <div className="mt-3 flex flex-col sm:flex-row gap-2">
         <input
           id="access-code"
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="Your access code"
+          autoFocus={autoFocus}
           autoComplete="one-time-code"
           spellCheck={false}
           className="flex-1 h-11 rounded-xl border border-input bg-background px-3 text-sm font-semibold uppercase tracking-wide text-foreground placeholder:normal-case placeholder:font-normal placeholder:tracking-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

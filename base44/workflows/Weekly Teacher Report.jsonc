@@ -1,0 +1,47 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Chicago",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Weekly Teacher Report",
+  "description": "Every hour the report function runs; it emails each verified teacher whose own local clock has just reached Sunday 6pm a copy of their class reading reports",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "weekly_teacher_report",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_teacher_reports": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "teacherWeeklySummary",
+            "args": {
+              "action": "run"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Send class reading reports",
+            "description": "Count each class's week and email the teacher once"
+          }
+        }
+      }
+    ]
+  }
+}

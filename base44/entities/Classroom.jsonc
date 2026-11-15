@@ -13,7 +13,7 @@
     },
     "classCode": {
       "type": "string",
-      "description": "Unique 6-character join code: uppercase letters and digits only, and never 0, O, 1 or I. Generated server-side by classroomTeacher; shared on the board so students can join."
+      "description": "Unique 6-character join code: uppercase letters and digits only, and never 0, O, 1 or I. Generated server-side by classroomTeacher; shared on the board so students join."
     },
     "studentLimit": {
       "type": "number",
@@ -28,6 +28,10 @@
       "type": "boolean",
       "default": true,
       "description": "False once the teacher archives the class. Archived classes keep their history and can no longer be joined."
+    },
+    "lastReportWeek": {
+      "type": "string",
+      "description": "The week (ISO YYYY-MM-DD, its first day) whose reading report has already been emailed to the teacher. Written only by the teacherWeeklySummary function, so one week's report is never sent twice."
     }
   },
   "required": [

@@ -1,7 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
-import { buildProfileSummary, weekWindowEnding, zonedParts } from '../../shared/weeklySummary.ts';
+import {
+  buildProfileSummary,
+  weekLabel,
+  weekWindowEnding,
+  zonedParts,
+} from '../../shared/weeklySummary.ts';
 
 // The week in words for the parent: on screen and by email.
 //
@@ -189,16 +194,6 @@ function isQuietWeek(child: any) {
     child.questionsAnswered === 0 &&
     child.recordings === 0
   );
-}
-
-function weekLabel(window: { start: string; end: string }) {
-  const start = new Date(`${window.start}T12:00:00Z`);
-  const end = new Date(`${window.end}T12:00:00Z`);
-  const month = (d: Date) => d.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
-  if (month(start) === month(end)) {
-    return `${start.getUTCDate()}–${end.getUTCDate()} ${month(end)}`;
-  }
-  return `${start.getUTCDate()} ${month(start)} – ${end.getUTCDate()} ${month(end)}`;
 }
 
 async function sendSummaryEmail(base44: any, { user, children, window }: any) {

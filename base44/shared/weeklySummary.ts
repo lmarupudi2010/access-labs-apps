@@ -76,6 +76,18 @@ export function weekWindowEnding(day: string): WeekWindow {
   return { start: shiftDay(day, -6), end: day };
 }
 
+// "10–16 November", or both months when the week straddles one. Shared by the
+// parent summary email and the teacher report so both label the week the same.
+export function weekLabel(window: WeekWindow): string {
+  const start = new Date(`${window.start}T12:00:00Z`);
+  const end = new Date(`${window.end}T12:00:00Z`);
+  const month = (d: Date) => d.toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' });
+  if (month(start) === month(end)) {
+    return `${start.getUTCDate()}–${end.getUTCDate()} ${month(end)}`;
+  }
+  return `${start.getUTCDate()} ${month(start)} – ${end.getUTCDate()} ${month(end)}`;
+}
+
 function dayOf(value: unknown): string {
   if (!value) return '';
   const raw = String(value);

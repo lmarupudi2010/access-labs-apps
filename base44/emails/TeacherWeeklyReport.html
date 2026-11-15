@@ -1,0 +1,85 @@
+<mjml>
+  <mj-head>
+    <mj-title>Your class reading report — {{week_label}}</mj-title>
+    <mj-preview>{{class_summary_line}}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Nunito, Helvetica, Arial, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 36px" />
+      <mj-text color="#1c2b2b" font-size="15px" line-height="1.6" padding="0" />
+      <mj-button background-color="#2e6b6b" color="#ffffff" border-radius="16px" font-weight="700" inner-padding="14px 28px" align="left" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#faf9f5">
+    <mj-section background-color="#2e6b6b" padding="24px 36px">
+      <mj-column>
+        <mj-image src="https://media.base44.com/images/public/6aac5b702d3cebcc19353126/e6446bb34_logo.png" alt="Access Labs Apps" width="44px" align="left" padding="0 0 8px 0" />
+        <mj-text color="#ffffff" font-family="Baloo 2, Nunito, Arial, sans-serif" font-size="18px" font-weight="700" padding="0">Access Labs Apps</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="36px 36px 4px">
+      <mj-column>
+        <mj-text font-family="Baloo 2, Nunito, Arial, sans-serif" font-size="28px" line-height="1.2" font-weight="700" color="#1c2b2b">
+          Your week in class
+        </mj-text>
+        <mj-text padding="10px 0 0 0" color="#5c6a6a">
+          Hello {{first_name}}, here is how reading went across your classes for {{week_label}}.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="18px 36px 0">
+      <mj-column>
+        <mj-text font-size="14px" font-weight="700" color="#2e6b6b">{{class_summary_line}}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="14px 36px 0">
+      <mj-column background-color="#ffffff" border="1px solid #e5e3dc" border-radius="16px" padding="18px 24px 20px">
+        <mj-text font-family="Baloo 2, Nunito, Arial, sans-serif" font-size="17px" font-weight="700" color="#1c2b2b" padding="8px 0 0 0">{{class_1_name}}</mj-text>
+        <mj-text padding="4px 0 0 0" color="#1c2b2b">{{class_1_stats}}</mj-text>
+        <mj-text padding="4px 0 0 0" color="#5c6a6a" font-style="italic">{{class_1_note}}</mj-text>
+
+        <mj-divider border-color="#e5e3dc" padding="18px 0 4px 0" />
+
+        <mj-text font-family="Baloo 2, Nunito, Arial, sans-serif" font-size="17px" font-weight="700" color="#1c2b2b" padding="8px 0 0 0">{{class_2_name}}</mj-text>
+        <mj-text padding="4px 0 0 0" color="#1c2b2b">{{class_2_stats}}</mj-text>
+        <mj-text padding="4px 0 0 0" color="#5c6a6a" font-style="italic">{{class_2_note}}</mj-text>
+
+        <mj-divider border-color="#e5e3dc" padding="18px 0 4px 0" />
+
+        <mj-text font-family="Baloo 2, Nunito, Arial, sans-serif" font-size="17px" font-weight="700" color="#1c2b2b" padding="8px 0 0 0">{{class_3_name}}</mj-text>
+        <mj-text padding="4px 0 0 0" color="#1c2b2b">{{class_3_stats}}</mj-text>
+        <mj-text padding="4px 0 0 0" color="#5c6a6a" font-style="italic">{{class_3_note}}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="16px 36px 0">
+      <mj-column>
+        <mj-text color="#5c6a6a" font-size="13px">{{extra_line}}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="22px 36px 8px">
+      <mj-column>
+        <mj-button href="{{dashboard_url}}">Open the teacher dashboard</mj-button>
+        <mj-text padding="16px 0 0 0" color="#5c6a6a" font-size="13px">
+          The dashboard has the full report for each class: every student's reading, the titles you
+          assigned and the standards covered, ready to print or share.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#faf9f5" padding="24px 36px 36px">
+      <mj-column>
+        <mj-divider border-color="#e5e3dc" padding="0 0 16px 0" />
+        <mj-text align="center" font-size="12px" color="#5c6a6a" padding="0">
+          Access Labs Apps &middot; accesslabsapps.com
+        </mj-text>
+        <mj-text align="center" font-size="12px" color="#5c6a6a" padding="8px 0 0 0">
+          You get this weekly report because you teach with Access Labs Apps.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

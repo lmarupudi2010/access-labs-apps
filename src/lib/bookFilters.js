@@ -276,12 +276,17 @@ export function filterBooks(
         book.readingLevel,
         book.description,
         book.short_description,
+        book.long_description,
+        book.lesson_learned,
         themeTags(book).map(themeLabel).join(" "),
       ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
-      if (!haystack.includes(q)) return false;
+      // Every word has to appear somewhere, in any order, so "pillow bunny"
+      // finds "Bunny's Calm Pillow" just as "bunny pillow" does.
+      const words = q.split(/\s+/).filter(Boolean);
+      if (!words.every((word) => haystack.includes(word))) return false;
     }
     return true;
   });

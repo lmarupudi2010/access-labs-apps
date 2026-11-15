@@ -36,7 +36,7 @@ const sections = [
   {
     heading: "5. Physical Books",
     paragraphs: [
-      "Printed books are sold and shipped by third-party retailers such as Amazon KDP. Returns and refunds for those orders follow the retailer's own policy — please contact the retailer named on your order confirmation.",
+      "Printed books are sold and shipped by Amazon. Returns follow Amazon's policy for your order.",
     ],
   },
   {
@@ -78,7 +78,7 @@ export default function Refund() {
     applySeo({
       title: "Refund policy",
       description:
-        "How refunds work for digital downloads and club memberships, and how to ask for one.",
+        "How refunds work for digital downloads and the Reader and Family Plus memberships, and how to ask for one.",
       path: "/refund",
     });
   }, []);
@@ -88,8 +88,8 @@ export default function Refund() {
     <PageShell setting={setting}>
       <LegalPage
         title="Refund Policy"
-        lastUpdated="October 22, 2026"
-        intro="Our goal is your satisfaction. This policy explains refund options for our apps, books, and digital products."
+        lastUpdated="November 15, 2026"
+        intro="Our goal is your satisfaction. This policy explains refund options for our books and digital products."
         sections={sections}
       />
     </PageShell>

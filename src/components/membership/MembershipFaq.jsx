@@ -14,7 +14,10 @@ export const MEMBERSHIP_FAQ = [
   },
   {
     q: "What about refunds?",
-    a: "A yearly membership is fully refundable within 14 days of the charge. Ask us from the contact page with the email you joined with and we will refund it.",
+    a: "We do not give partial refunds. Cancel any time and you keep access until the end of the period you have paid for.",
+    // The answer itself stays plain text so the FAQ schema above can publish it;
+    // the refund policy link is rendered beside it.
+    link: { to: "/refund", label: "Read the Refund Policy" },
   },
 ];
 
@@ -28,7 +31,18 @@ export default function MembershipFaq() {
         {MEMBERSHIP_FAQ.map((item) => (
           <div key={item.q} className="rounded-2xl border border-border bg-card p-5">
             <dt className="font-bold text-foreground">{item.q}</dt>
-            <dd className="mt-1.5 text-sm text-muted-foreground">{item.a}</dd>
+            <dd className="mt-1.5 text-sm text-muted-foreground">
+              {item.a}
+              {item.link && (
+                <>
+                  {" "}
+                  <Link to={item.link.to} className="font-semibold text-primary hover:underline">
+                    {item.link.label}
+                  </Link>
+                  .
+                </>
+              )}
+            </dd>
           </div>
         ))}
         <div className="rounded-2xl border border-border bg-card p-5">

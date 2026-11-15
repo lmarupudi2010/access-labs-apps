@@ -45,10 +45,12 @@ export default function ClubFaq({ storyCount = null }) {
         <div className="rounded-2xl border border-border bg-card p-5">
           <dt className="font-bold text-foreground">What about refunds?</dt>
           <dd className="mt-1.5 text-sm text-muted-foreground">
+            We do not give partial refunds. Cancel any time and you keep access until the end of the
+            period you have paid for.{" "}
             <Link to="/refund" className="font-semibold text-primary hover:underline">
-              Read our refund policy
-            </Link>{" "}
-            — if the membership isn&rsquo;t right for your family, just ask.
+              Read the Refund Policy
+            </Link>
+            .
           </dd>
         </div>
       </dl>

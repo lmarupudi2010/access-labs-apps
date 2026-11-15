@@ -1,0 +1,47 @@
+{
+  "description": "Every night, copies the latest cover artwork for each published book out of its Google Drive folder into the home page hero, so new or corrected covers appear automatically without anyone touching the site.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 3 * * *",
+      "one_time_date": null,
+      "timezone": "America/Chicago",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "hero_cover_refresh",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "refresh_covers": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "refreshHeroCovers",
+            "args": {
+              "limit": 120
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Refresh hero covers from Drive",
+            "description": "Reads each book's Drive folder and copies its cover art"
+          }
+        }
+      }
+    ]
+  },
+  "name": "Hero Cover Refresh"
+}

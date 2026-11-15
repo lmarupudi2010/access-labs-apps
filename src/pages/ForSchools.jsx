@@ -6,13 +6,14 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import QuoteForm from "@/components/schools/QuoteForm";
+import SampleLessonPlans from "@/components/schools/SampleLessonPlans";
 import usePlans from "@/hooks/usePlans";
 
 const INCLUDED = [
   {
     Icon: Users,
-    title: "Free teacher plan",
-    body: "One teacher, one class, no card. The stories and read-alongs you use in the classroom stay free.",
+    title: "30 days free for verified teachers",
+    body: "Verify with your school's access code and the first 30 days cost nothing. One teacher, up to 35 students.",
   },
   {
     Icon: GraduationCap,
@@ -43,13 +44,18 @@ export default function ForSchools() {
     applySeo({
       title: "For schools: classroom licences & printable packs",
       description:
-        "A free teacher plan, class and school licences, classroom-licensed printable packs and reading progress — with invoices and purchase orders.",
+        "A $59-a-year classroom licence for one teacher and up to 35 students, with sample lesson plan templates, classroom printable packs and reading progress.",
       path: "/ForSchools",
     });
   }, []);
   const { setting, loading } = useSiteSetting();
   const { plans } = usePlans();
   const classroom = plans.find((plan) => plan.isSchool) || null;
+  // The Classroom tier is sold as a yearly licence only, so its price is read
+  // from the plan record. $59 is the fallback if that record is unavailable.
+  const amount = Number(classroom?.yearly?.amount ?? 59);
+  const price = `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
+  const trialDays = classroom?.trialDays || 30;
 
   if (loading) return <PageLoader />;
 
@@ -68,15 +74,15 @@ export default function ForSchools() {
           Stories, read-alongs and printables for your classroom
         </h1>
         <p className="mt-4 text-lg text-muted-foreground max-w-2xl">
-          Start with the free teacher plan, then add a class or school licence when you need more
-          teachers, more classes, or classroom printing for the whole year.
+          {price} a year for one teacher and up to 35 students, with the first {trialDays} days free
+          for verified teachers — plus printable lesson plan templates you can keep.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             to="/register"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
           >
-            Start the free teacher plan <ArrowRight className="w-4 h-4" />
+            Create a teacher account <ArrowRight className="w-4 h-4" />
           </Link>
           <a
             href="#quote"
@@ -108,9 +114,15 @@ export default function ForSchools() {
               <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground">
                 {classroom ? classroom.name : "Classroom"} licence
               </h2>
+              <p className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="font-display text-4xl font-extrabold text-foreground">{price}</span>
+                <span className="text-sm font-semibold text-muted-foreground">
+                  a year · one teacher · up to 35 students
+                </span>
+              </p>
               <p className="mt-2 text-muted-foreground max-w-2xl">
-                Priced by class and by school, so you only pay for the children you teach. Ask for a
-                quote and we&rsquo;ll put the numbers in writing.
+                Billed once a year, with the first {trialDays} days free for verified teachers. A
+                school or district licence is priced by class and quoted in writing — ask below.
               </p>
             </div>
             <span className="rounded-full bg-card border border-border px-4 py-2 text-sm font-bold text-foreground">
@@ -144,6 +156,8 @@ export default function ForSchools() {
           </div>
         </div>
       </section>
+
+      <SampleLessonPlans />
 
       <section id="quote" className="container-pad mx-auto max-w-pad pb-20 scroll-mt-24">
         <div className="max-w-3xl">

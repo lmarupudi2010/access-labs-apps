@@ -576,6 +576,13 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .lp-link { display: block; margin-top: 4px; font-size: 12px; color: #2d6a6a; text-decoration: underline; word-break: break-all; }
 .lp-foot { margin-top: 18px; padding-top: 10px; border-top: 1px solid #e5e3dc; font-size: 12px; }
 .lp-muted { color: #5c6b6a; }
+/* Blank lesson plan templates: a small field label over a ruled line to write on. */
+.lp-field { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #5c6b6a; }
+.lp-line { height: 22px; border-bottom: 1px solid #cbd5e1; }
+.lp-grid { display: grid; gap: 12px; }
+@media (min-width: 640px) {
+  .lp-grid-2 { grid-template-columns: 1fr 1fr; }
+}
 
 @media print {
   @page { margin: 14mm; }
@@ -595,4 +602,9 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   .lp-no-print { display: none !important; }
   .lp-page section,
   .lp-page .lp-foot { break-inside: avoid; page-break-inside: avoid; }
+  /* Two stacked templates print one after the other: only the single-plan page
+     pins itself to the top of the sheet. */
+  .lp-templates .lp-page { position: static; }
+  /* The second template starts on its own sheet. */
+  .lp-page-2 { break-before: page; page-break-before: always; margin-top: 0 !important; }
 }

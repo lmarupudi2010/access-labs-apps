@@ -301,6 +301,7 @@ export function organizationJsonLd(setting) {
     .filter(Boolean);
   const email = String(s.contactEmail || "").trim();
   const telephone = String(s.contactPhone || "").trim();
+  const location = String(s.contactLocation || "").trim();
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -310,15 +311,12 @@ export function organizationJsonLd(setting) {
     image: ORG_LOGO,
     email: email || "contact@accesslabsapps.com",
     ...(telephone ? { telephone } : {}),
-    // The confirmed business address. sameAs stays out until a real social
-    // profile is saved, so it is never published empty or invented.
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Frisco",
-      addressRegion: "TX",
-      postalCode: "75035",
-      addressCountry: "US",
-    },
+    // No postal address is invented: the Organization carries one only when an
+    // admin has actually saved a business location. sameAs stays out until a
+    // real social profile is saved, so it is never published empty or invented.
+    ...(location
+      ? { address: { "@type": "PostalAddress", addressLocality: location } }
+      : {}),
     ...(sameAs.length ? { sameAs } : {}),
   };
 }

@@ -38,7 +38,12 @@ export default function DataSection({ userId, profile, consent, onDeleted }) {
   };
 
   const deleteData = async () => {
-    if (!window.confirm("This permanently deletes your profile, preferences, consents, reading progress, badges, and finished books. This cannot be undone. Continue?")) return;
+    if (
+      !window.confirm(
+        "This permanently deletes your parent profile, consent record, reading progress, reader preferences, badges and finished books. It does not delete child profiles, recordings, uploaded storybooks, purchase records or your login account. This cannot be undone. Continue?"
+      )
+    )
+      return;
     setBusy(true);
     try {
       if (profile?.id) await base44.entities.UserProfile.delete(profile.id).catch(() => {});
@@ -68,7 +73,13 @@ export default function DataSection({ userId, profile, consent, onDeleted }) {
       </div>
       <div className="pt-4 border-t border-border">
         <p className="text-sm text-destructive font-medium mb-1">Delete my data</p>
-        <p className="text-xs text-muted-foreground mb-2">Permanently removes your app data. Your login account remains — contact support to delete the account itself.</p>
+        {/* The same list the Privacy Policy gives, so the two can never differ. */}
+        <p className="text-xs text-muted-foreground mb-2">
+          Permanently removes your parent profile, consent record, reading progress, reader
+          preferences, badges and finished books. It does not remove child profiles (delete those in
+          the Dashboard), recordings, uploaded storybooks, purchase records or your sign-in account —
+          contact us to delete the account itself.
+        </p>
         <Button variant="destructive" onClick={deleteData} disabled={busy}>
           {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
           Delete my data

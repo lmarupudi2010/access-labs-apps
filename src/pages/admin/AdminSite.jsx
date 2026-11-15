@@ -48,7 +48,13 @@ const GROUPS = [
     fields: [
       { name: "contactEmail", label: "Contact Email", type: "text" },
       { name: "contactPhone", label: "Contact Phone", type: "text" },
-      { name: "contactLocation", label: "Contact Location", type: "text" },
+      {
+        name: "contactLocation",
+        label: "Business city (optional)",
+        type: "text",
+        helper:
+          "TO CONFIRM: no city or postal address has been supplied. Leave this empty — the site then prints a Contact line with the email address only, and never calls it an address. Anything saved here is printed in the footer and in the Privacy Policy as the business location.",
+      },
       { name: "facebookUrl", label: "Facebook URL", type: "text" },
       { name: "instagramUrl", label: "Instagram URL", type: "text" },
       { name: "linkedinUrl", label: "LinkedIn URL", type: "text" },

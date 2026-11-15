@@ -5,51 +5,107 @@ import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import LegalPage from "@/components/legal/LegalPage";
-import { BUSINESS_EMAIL, BUSINESS_LOCATION } from "@/lib/businessLine";
+import { BUSINESS_EMAIL } from "@/lib/businessLine";
 
-// Every statement below describes something this app actually does. Anything
-// that could not be verified from the app's own code is called out in the
-// admin-only TO CONFIRM panel at the foot of the page rather than guessed at.
+// The membership's own name, as the /membership page sells it today (that page
+// prints the plan record's name). Update this one constant if the plan is
+// renamed, so the policy never names a plan the site no longer offers.
+const MEMBERSHIP_PLAN_NAME = "Reader";
+
+// "Delete my data" does exactly this and no more. These two sentences are used
+// everywhere the policy describes it, so the lists can never drift apart.
+const DELETE_MY_DATA_DOES =
+  "\"Delete my data\" in Settings permanently removes your parent profile, its consent record, your reading progress, your reader preferences, your badges and your finished-books list.";
+const DELETE_MY_DATA_DOES_NOT =
+  "It does not remove child reading profiles (each one is deleted in the Reading Dashboard in one step, with its history), narration recordings, uploaded storybooks, purchase records, or the sign-in account itself. Those are handled as described below.";
+
+// Every form on the site that asks for an email address, what it keeps, and how
+// long that record is held.
+// Two columns, so the list stays readable on a phone as well as a desktop.
+const FORMS_TABLE = {
+  columns: ["Form", "What we keep, and how long we keep it"],
+  rows: [
+    [
+      "Create an account",
+      "Your email address and a password, handled by the platform's own sign-in service, plus any profile details you choose to add. Held until the account is deleted.",
+    ],
+    [
+      "Newsletter sign-up (footer and page sections)",
+      "Your email address, the place you signed up from, the date you gave consent, an optional age band, and the tags that place you in the welcome sequence. Held until you unsubscribe.",
+    ],
+    [
+      "Free starter pack (age-band sign-up)",
+      "The same newsletter record: your email address, the age band you chose and the place you signed up. Held until you unsubscribe.",
+    ],
+    [
+      "Free bookplate",
+      "The same newsletter record: your email address and the place you signed up. No name is asked for. Held until you unsubscribe.",
+    ],
+    [
+      "Free Practice Stars chart",
+      "The same newsletter record: your email address and the date you gave consent. Held until you unsubscribe.",
+    ],
+    [
+      "App waitlists — SafeCircle, Health Plan 360, Nutri Plan 360",
+      "Your email address, which app you asked about, an optional age band, and the page you signed up from. No child's name, exact age, school or other detail. Held until that app opens, or until you ask us to remove it.",
+    ],
+    [
+      "School quote request",
+      "Your name, your school or district, your email address, how many children or teachers the licence covers, and your message. Held 24 months from the request.",
+    ],
+    [
+      "Gift a book",
+      "Your email address, the recipient's email address, your gift message and the date you chose. The recipient's address is used only to send that gift. Held 12 months after the gift is sent.",
+    ],
+    [
+      "Contact form",
+      "Your name, your email address, the subject and your message. Held 24 months from the message.",
+    ],
+    [
+      "Notify-me and safety-alert sign-ups",
+      "Your email address and the place you signed up from. Held until you unsubscribe.",
+    ],
+  ],
+};
+
 const sections = [
   {
     heading: "1. Who we are and how to reach us",
     paragraphs: [
       "Access Labs Apps publishes children's stories, family safety tools and printables at www.accesslabsapps.com.",
-      // The business line: name, confirmed city and contact email, exactly as
-      // the footer prints them. Nothing is guessed.
+      // The contact line: the business name and the one email address. No city
+      // or postal address is supplied, so none is shown or implied.
       "{{contact}}",
       "For anything to do with this policy, your account or your data, write to contact@accesslabsapps.com. A parent or guardian can also use the Contact page.",
       "This policy explains what we collect when an adult uses this site, why we collect it, how long we keep it, and how to have it removed or corrected.",
     ],
   },
   {
-    heading: "2. What we collect from parents and other adults",
+    heading: "2. What we collect from parents and other adults, form by form",
     paragraphs: [
-      "Your email address, if you create an account. It is how you sign in and what links your purchases, membership and saved items to you. Any profile details you choose to add are stored with it.",
-      "Your email address, if you join the newsletter, ask for the free printable of the week or the free Practice Stars chart, or ask us to notify you about a product. We record that you consented at the moment you signed up, and every email we send includes an unsubscribe link.",
-      "Purchase records: which item you bought, the amount and currency, the licence key that unlocks it, and its status (active, refunded or cancelled). Your card or bank details are entered on the payment provider's own page and never reach us.",
-      "Anything you write to us, if you use the contact form or ask a question about a school licence: your name, your email address and your message.",
-      "Content you save yourself while signed in: filled-in printable sheets, reading progress, reader preferences, narration recordings you make, and any storybook you upload. Only your account and our administrators can see these.",
+      "An email address is the only thing every form here has in common. This is every form on the site that asks for one, what that form keeps, and how long we keep it.",
+      "Purchase records are not a form: when you buy something we keep which item you bought, the amount and currency, the licence key that unlocks it, and its status (active, refunded or cancelled). Your card or bank details are entered on the payment provider's own page and never reach us.",
+      "Every public form is also rate limited, so one person cannot flood it. That check keeps a one-way hash of the caller's network address, never the address itself, together with a counter that resets every hour.",
       "What we do not collect on this site: no child email address, full name, photograph, date of birth, school or location, and this website never asks for your location. The only place a child is described at all is a child reading profile a parent creates, and it holds the three things listed in section 4 and nothing else: a nickname the parent types, an avatar chosen from a fixed set of illustrations, and an age band.",
     ],
+    table: FORMS_TABLE,
   },
   {
     heading: "3. Analytics and cookies",
     paragraphs: [
-      "Visitor tracking is a setting you control. Out of the box it is off: until you press Accept on the banner, this site records no page view, no device, no country, no referrer and no event of yours. When you do turn it on, the only analytics it turns on are the two named below, and you can switch it off again at any time.",
-      "We name every tool the site loads. There are two, and nothing else:",
-      "1. Base44 analytics — the analytics built into the platform that hosts this site. It records which page was viewed, the device type, the country and the referring site, and it receives the events we send it: a book being viewed, a printable being downloaded, and a newsletter, weekly-printable, free-chart or contact-form submission. It builds no advertising profile and does not follow you to other websites.",
-      "2. Google Search Console — Google's own report on how our pages appear in Google Search results. Our server asks Google for those totals; it sets no cookie in your browser and collects nothing from your visit.",
+      "Visitor tracking is a setting you control. Out of the box it is off: until you press Accept on the banner, this site records no page view, no device, no country, no referrer and no event of yours. You can switch it off again at any time.",
+      "One tool records anything about a visit, and it waits for Accept: Base44 analytics, the analytics built into the platform that hosts this site. It records which page was viewed, the device type, the country and the referring site, and it receives the events we send it: a book being viewed, a printable being downloaded, and a newsletter, weekly-printable, free-chart or contact-form submission. It builds no advertising profile and does not follow you to other websites.",
+      "Google Search Console is named for completeness, but it is not a visitor tool: it is Google's own report on how our pages appear in Google Search results. Our server asks Google for those totals, it sets no cookie in your browser, and it collects nothing from your visit.",
       "No advertising network, third-party analytics script or tracking pixel is loaded by this site.",
       "What is stored on your device: a sign-in session while you are logged in, your saved consent choice, your reader settings (theme, text size, voice), and an offline cache so pages you have already opened still work. The events this site sends itself — a book view, a download, a sign-up — are recorded only after you press Accept.",
-      "How to opt out: press Decline on the cookie banner — analytics stays off and the site works exactly the same. You can change your mind at any time with \"Cookie settings\" in the footer. Your browser's tracking protection or a content blocker also blocks it.",
+      "How to opt out: press Decline on the cookie banner — analytics stays off and the site works exactly the same. You can change your mind at any time with \"Cookie settings\" in the footer, which reopens the banner. Your browser's tracking protection or a content blocker also blocks it.",
     ],
   },
   {
     heading: "4. Children's privacy",
     paragraphs: [
       "This site is for parents, guardians, teachers and other adults. Children do not create accounts and do not sign in. A parent can create up to four child reading profiles inside their own account, and every page is designed to be used by that adult with the child.",
-      "A child profile holds three things and nothing else: a nickname the parent types (up to 24 characters), a picture chosen from a fixed set of illustrations already printed in our books, and an age band chosen from the bands our book catalogue already uses. A profile has no email address, no full name, no photograph, no date of birth, no gender, no school and no location, and there is no field in the app that can store any of them.",
+      "A child profile holds three things and nothing else: a nickname the parent types (up to 24 characters), a picture chosen from a fixed set of illustrations already printed in our books, and an age band chosen from the bands our book catalogue already uses. A profile has no email address, no full name, no photograph, no date of birth, no gender, no school and no location, and there is no field in the app that can store any of them. A child's exact age is never asked for, on a profile or on a waitlist.",
       "What reading activity is recorded against a profile: which books it has opened and the page it reached, which stories it has finished, the reading sessions a parent scheduled for it, the books a parent saved as its favourites, and the badges it has earned. All of it stays inside the parent's own account; only that parent and our administrators can see it.",
       "Badges stay private to the profile that earned them. They are never shown on a public page, never shared, and no page here can share one to another site.",
       "A parent can delete a child profile and its history in one step: a single action, with a confirmation that lists what will go, deletes the profile together with its reading progress, sessions, finished books, favourites and badges. Nothing else in the account is touched.",
@@ -57,56 +113,72 @@ const sections = [
       "We do not knowingly collect personal information from a child under 13. Beyond a nickname and an age band chosen by a parent, there is no field on this site that asks a child for their name, birthday, photograph, school or location.",
       "Two things a parent may choose to save, and both stay in the parent's own account: a recording of a child reading aloud, and a storybook PDF the parent uploads. Only that account and our administrators can see them.",
       "If we learn that a child under 13 has given us personal information, we delete it. Write to contact@accesslabsapps.com and we will confirm what is held, delete the child's information, and tell you when it is done — normally within 30 days. We will not require the child to give us more information to make the request.",
-      "A parent can review and delete a child's information without contacting us: the Reading Dashboard lists every child profile and deletes one, with its reading history, in a single step. Settings also offers \"Delete my data\", which removes the account's saved sheets, reading progress, preferences, recordings and uploaded storybooks.",
+      "A parent can review and delete a child's information without contacting us: the Reading Dashboard lists every child profile and deletes one, with its reading history, in a single step.",
+      DELETE_MY_DATA_DOES,
+      DELETE_MY_DATA_DOES_NOT,
     ],
   },
   {
     heading: "5. SafeCircle and location data",
     paragraphs: [
       "This website never asks for your location, and no page here turns location on.",
-      "SafeCircle is our separate family safety app. A parent sets it up on their own device and gives consent there before any location is used; a child's device is only added by that parent. Location is used only while sharing is switched on, or when a check-in or an emergency alert is sent.",
-      "What is collected: the location the device reports at that moment, and the time of the update.",
-      "Who can see it: only the family members the parent has invited to that circle. Our team does not look at it, except where a parent asks us for technical support.",
-      "How long we keep it: live location is held only while sharing or a check-in is active, and location history is deleted after 30 days.",
-      "How to turn it off and delete it: switch location sharing off in the SafeCircle app, which stops any further updates, and write to contact@accesslabsapps.com to have the stored history deleted.",
+      "SafeCircle is not open yet. It appears on the Apps page as coming soon, no family is using it, and nothing in this section happens on this site today. Everything below describes how the SafeCircle app will handle location when it launches.",
+      "When it launches: a parent sets it up on their own device and gives consent there before any location is used, and a child's device is only added by that parent. Location will be used only while sharing is switched on, or when a check-in or an emergency alert is sent.",
+      "What it will collect when it launches: the location the device reports at that moment, and the time of the update.",
+      "Who will see it when it launches: only the family members the parent has invited to that circle. Our team does not look at it, except where a parent asks us for technical support.",
+      "How long it will be kept when it launches: live location only while sharing or a check-in is active, and location history will be deleted after 30 days.",
+      "How to turn it off and delete it once it launches: switch location sharing off in the SafeCircle app, which stops any further updates, and write to contact@accesslabsapps.com to have the stored history deleted.",
     ],
   },
   {
     heading: "6. How long we keep data",
     paragraphs: [
-      "Different records are kept for different lengths of time, because some are needed long after you last visit the site.",
+      "Different records are kept for different lengths of time, because some are needed long after you last visit the site. The full list of forms and what each one keeps is in section 2.",
     ],
     table: {
       columns: ["What we hold", "How long we keep it"],
       rows: [
         ["Account data — sign-in email, saved sheets, reading progress, preferences", "Until the account is deleted."],
+        ["Child reading profiles — nickname, avatar, age band and the reading activity recorded against them", "Until the parent deletes the profile, or the account is deleted."],
+        ["Narration recordings — the audio a parent records for a book", "Until the parent asks us to delete the recording, or the account is deleted."],
+        ["Uploaded storybooks — the PDF a parent uploads, and its pages", "Until the parent asks us to delete the file, or the account is deleted."],
+        ["Saved sheets — filled-in printables kept on the profile", "Until the parent deletes the sheet, or the account is deleted."],
         ["Purchase records — order confirmation, licence keys, amount paid", "7 years, because tax records must be kept."],
-        ["Email list — newsletter, weekly printable and notify-me addresses", "Until the person unsubscribes."],
+        ["Email list — newsletter, starter pack, bookplate, Practice Stars chart and notify-me addresses", "Until the person unsubscribes."],
+        ["Contact messages", "24 months from the message."],
+        ["School quote requests", "24 months from the request."],
+        ["Gift records — buyer, recipient and gift message", "12 months after the gift is sent."],
+        ["App waitlists — SafeCircle, Health Plan 360, Nutri Plan 360", "Until that app opens, or until the person asks to be removed."],
         ["Analytics — page views, device type, country, referring site, events", "14 months."],
-        ["SafeCircle location history", "30 days."],
+        ["SafeCircle location history — only once SafeCircle launches", "30 days, as the app is designed. No such record exists today."],
       ],
     },
   },
   {
     heading: "7. Your choices, deletion, and updates",
     paragraphs: [
-      "Analytics: press Decline on the banner, or change your choice later with \"Cookie settings\" in the footer.",
+      "Analytics: press Decline on the banner, or change your choice later with \"Cookie settings\" in the footer, which reopens it.",
       "Email: unsubscribe from the link in any email we send, or ask us to remove the address.",
-      "Saved content: delete individual sheets, recordings and storybooks yourself while signed in.",
-      "Everything: open Settings and use \"Delete my data\" to remove your profile, saved sheets, reading progress, preferences and uploaded storybooks. To close the account itself, write to contact@accesslabsapps.com from the address on the account and ask us to delete it; we will confirm once it is done, normally within 30 days.",
-      "We keep a purchase record for as long as tax and accounting law requires, and then delete it. Book licences and Club memberships end when the purchase is cancelled or refunded.",
+      "Saved content: a filled-in sheet can be deleted from My Printables while you are signed in. Recordings and uploaded storybooks cannot be removed from a page yet — write to contact@accesslabsapps.com and we will delete them for you.",
+      DELETE_MY_DATA_DOES,
+      DELETE_MY_DATA_DOES_NOT,
+      "To close the account itself, write to contact@accesslabsapps.com from the address on the account and ask us to delete it; we will confirm once it is done, normally within 30 days.",
+      `We keep a purchase record for as long as tax and accounting law requires, and then delete it. Book licences stay as the Refund Policy sets out, and a ${MEMBERSHIP_PLAN_NAME} membership runs until it is cancelled or refunded.`,
       "Changes to this policy are posted on this page with a new \"Last updated\" date.",
     ],
   },
 ];
 
 const TO_CONFIRM = [
-  "TO CONFIRM: legal review of child data wording — sections 2 and 4 describe a child profile as a nickname, an avatar and an age band chosen by a parent, with no child email, full name, photo, birthday, school or location. A lawyer must review that wording before it is relied on.",
-  "Business city and postal address for section 1. Only the email is confirmed from the site's settings; nothing is shown to visitors until the city is supplied.",
-  "Section 5 (SafeCircle): the description of location handling, who sees it, the 30-day history and the deletion route are written from the app's published description. They must be checked against the shipped SafeCircle app — this site cannot verify them.",
-  "Section 6 retention periods: the 7-year purchase retention, 14-month analytics retention and 30-day SafeCircle history are policy commitments. Confirm they match what the platform and the app actually do.",
+  "Business address: none has been supplied. The policy now shows a Contact line with the email address only, and nothing on the site calls it a postal address. Add a city and postal address in Admin → Site when you have them; the footer, the Contact page and this policy will then print them. (An invented city, \"Frisco, Texas 75035\", has been removed from the site settings and from the code.)",
+  "Retention periods that are commitments rather than anything the app enforces: contact messages 24 months, school quote requests 24 months, gift records 12 months after the gift is sent, app waitlists until the app opens. Confirm these numbers or tell us what to use.",
+  "Recordings and uploaded storybooks cannot be deleted by a parent from any page yet, so the policy tells people to email us. Say if you would rather those get a delete control.",
+  "The membership is named in the policy as \"" + MEMBERSHIP_PLAN_NAME + "\", because that is the plan the /membership page sells today. If the plan is renamed, update MEMBERSHIP_PLAN_NAME in the policy file.",
+  "Legal review of child data wording — sections 2 and 4 describe a child profile as a nickname, an avatar and an age band chosen by a parent, with no child email, full name, photo, birthday, school or location. A lawyer must review that wording before it is relied on.",
+  "Section 5 (SafeCircle): the app is not open. The description of location handling, who sees it, the 30-day history and the deletion route are written from the app's published description and must be checked against the shipped app before it launches.",
+  "Section 6 retention: the 7-year purchase retention holds, and the 14-month analytics retention and the 30-day SafeCircle history are commitments to confirm.",
+  "Section 3: the site's own events are held until Accept. Page-view counts are collected by the platform that hosts the site — confirm with Base44 whether the saved consent signal holds those back too.",
   "Payment wording in section 2: purchases run through Base44 Payments, and no product currently uses an outside checkout link. Terms and Refund now name Base44 Payments too. Re-check if an outside checkout link is ever added.",
-  "Section 3: the banner blocks the events this site sends. Page-view counts are collected by the platform that hosts the site — confirm with Base44 whether those are held back by the saved consent signal.",
   "Final wording to be reviewed against the amended COPPA Rule.",
 ];
 
@@ -115,7 +187,7 @@ export default function Privacy() {
     applySeo({
       title: "Privacy Policy",
       description:
-        "What we collect from adults, the analytics we use, children's privacy, SafeCircle location data, and how long we keep each record.",
+        "What we collect from adults form by form, the analytics we use, children's privacy, SafeCircle location data, and how long we keep each record.",
       path: "/privacy",
     });
   }, []);
@@ -126,10 +198,12 @@ export default function Privacy() {
   // Contact details come from the site's own settings, so the policy always
   // names the address an admin has actually saved — never a typed one.
   const email = String(setting?.contactEmail || "").trim() || BUSINESS_EMAIL;
-  const location = String(setting?.contactLocation || "").trim() || BUSINESS_LOCATION;
-  // Section 1 names the business exactly as the footer does: the confirmed
-  // location, so the policy never shows a placeholder for it.
-  const contactLine = `Access Labs Apps, ${location}, ${email}.`;
+  // A contact line, not a postal address: the name and the email, plus a city
+  // only if an admin has supplied one.
+  const city = String(setting?.contactLocation || "").trim();
+  const contactLine = city
+    ? `Access Labs Apps · ${city} · Contact: ${email}`
+    : `Contact: ${email}`;
   const renderedSections = sections.map((s) => ({
     ...s,
     paragraphs: (s.paragraphs || []).map((p) => p.split("{{contact}}").join(contactLine)),

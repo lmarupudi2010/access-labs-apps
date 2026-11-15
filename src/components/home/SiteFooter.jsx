@@ -127,8 +127,9 @@ export default function SiteFooter({ setting }) {
             </Link>{" "}
             statements.
           </p>
-          {/* The business line ends every page: name, city, one email address.
-              No social links (none exist), no phone number, no invented address. */}
+          {/* The business line ends every page: a contact line with the one email
+              address, plus a city only when an admin has supplied one. No social
+              links (none exist), no phone number, no invented postal address. */}
           <p>{businessLine(s)}</p>
           {isAdmin && missing.length > 0 && (
             <p className="text-xs text-background/40">

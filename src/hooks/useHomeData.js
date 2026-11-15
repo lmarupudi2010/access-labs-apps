@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { fetchCatalogCounts } from "@/lib/catalogCounts";
 
-// Only what the home page still shows: the admin's own copy, the featured covers
-// for the hero, and the numbers the hero and the books link quote.
+// Only what the home page still shows: the admin's own copy, the story-book
+// covers the hero scrolls, and the numbers the hero and the books link quote.
 export function useHomeData() {
   const [state, setState] = useState({
     setting: null,
@@ -24,7 +24,10 @@ export function useHomeData() {
     (async () => {
       const [settings, books, freeBooks, counts] = await Promise.all([
         safe(base44.entities.SiteSetting.list(), []),
-        safe(base44.entities.Book.filter({ featured: true, isPublished: true }, "sortOrder", 50), []),
+        // The hero scrolls the site's own story books — the illustrated
+        // read-alongs imported from Google Drive — never the colouring books,
+        // whose covers were what it used to show.
+        safe(base44.entities.Book.filter({ isPublished: true, readAlongEnabled: true }, "sortOrder", 50), []),
         // The one title "Start reading free" opens: a free book with read-along
         // pages, in catalogue order.
         safe(base44.entities.Book.filter({ isFree: true, isPublished: true }, "sortOrder", 10), []),

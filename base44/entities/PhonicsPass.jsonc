@@ -1,0 +1,56 @@
+{
+  "name": "PhonicsPass",
+  "type": "object",
+  "properties": {
+    "passToken": {
+      "type": "string",
+      "description": "Random key handed to the browser that redeemed the code. It is the only thing the browser holds; the pass itself is checked here on the server."
+    },
+    "codeId": {
+      "type": "string",
+      "description": "The AccessCode record that was redeemed for this pass."
+    },
+    "codeLabel": {
+      "type": "string",
+      "description": "That code's label at the time, so an admin can see which code opened the strand."
+    },
+    "userId": {
+      "type": "string",
+      "description": "The signed-in reader who redeemed the code. Empty when a visitor with no account unlocked it."
+    },
+    "startedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the pass began."
+    },
+    "expiresAt": {
+      "type": "string",
+      "description": "ISO timestamp the pass runs out. Seven days by default, or the code's own duration when it sets one."
+    }
+  },
+  "required": [
+    "passToken",
+    "expiresAt"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

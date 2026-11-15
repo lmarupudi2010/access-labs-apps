@@ -5,6 +5,8 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import usePhonicsChild from "@/hooks/usePhonicsChild";
+import usePhonicsPass from "@/hooks/usePhonicsPass";
+import PhonicsGate from "@/components/phonics/PhonicsGate";
 import {
   LESSON_TYPES,
   isUnlocked,
@@ -22,6 +24,7 @@ export default function PhonicsUnitPage() {
   const order = Number(unitOrder);
   const { setting, loading: settingLoading } = useSiteSetting();
   const { profileId, nickname, loading: childLoading } = usePhonicsChild();
+  const pass = usePhonicsPass();
   const [data, setData] = useState(null);
   const [rows, setRows] = useState([]);
 
@@ -45,7 +48,10 @@ export default function PhonicsUnitPage() {
     };
   }, [profileId]);
 
-  if (settingLoading || !data || childLoading) return <PageLoader />;
+  if (settingLoading || !data || childLoading || pass.status === "checking") return <PageLoader />;
+  if (pass.status === "locked") {
+    return <PhonicsGate setting={setting} onUnlocked={pass.refresh} />;
+  }
 
   const unit = data.units.find((u) => Number(u.order) === order);
   if (!unit) {

@@ -5,6 +5,8 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import usePhonicsChild from "@/hooks/usePhonicsChild";
+import usePhonicsPass from "@/hooks/usePhonicsPass";
+import PhonicsGate from "@/components/phonics/PhonicsGate";
 import {
   LESSON_TYPES,
   isUnlocked,
@@ -26,6 +28,7 @@ const LEVELS = [
 export default function LearnToRead() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const { profileId, nickname, loading: childLoading, isAuthenticated } = usePhonicsChild();
+  const pass = usePhonicsPass();
   const [data, setData] = useState(null);
   const [rows, setRows] = useState([]);
 
@@ -54,7 +57,12 @@ export default function LearnToRead() {
     };
   }, [profileId]);
 
-  if (settingLoading || !data || childLoading) return <PageLoader />;
+  if (settingLoading || !data || childLoading || pass.status === "checking") return <PageLoader />;
+
+  // The strand opens with a code for seven days; without a live pass it stays shut.
+  if (pass.status === "locked") {
+    return <PhonicsGate setting={setting} onUnlocked={pass.refresh} />;
+  }
 
   const units = data.units || [];
   const lessons = data.lessons || [];

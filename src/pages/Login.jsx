@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
+import LegalLinks from "@/components/legal/LegalLinks";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Login() {
@@ -126,6 +127,7 @@ export default function Login() {
             "Log in"
           )}
         </Button>
+        <LegalLinks className="mt-3 text-center" action="signing in" />
       </form>
     </AuthLayout>
   );

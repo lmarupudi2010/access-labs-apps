@@ -102,6 +102,9 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
       const quotes = new Map();
       for (const review of rows(reviewPage)) {
         if (!hasText(review.targetId)) continue;
+        // Only a review linked to a real account counts: a seeded row carries no
+        // user_id, so it never moves an average and never quotes as a testimonial.
+        if (!review.user_id) continue;
         const entry = tally.get(review.targetId) || { total: 0, count: 0 };
         entry.total += review.rating || 0;
         entry.count += 1;

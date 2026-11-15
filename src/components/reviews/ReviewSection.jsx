@@ -54,7 +54,7 @@ export default function ReviewSection({ targetType, targetId, hideWhenEmpty = fa
   }
 
   return (
-    <section className="mt-14">
+    <section id="reviews" className="mt-14 scroll-mt-24">
       <div className="flex flex-wrap items-center gap-3 mb-6">
         <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">Reviews</h2>
         {visibleReviews.length > 0 && (

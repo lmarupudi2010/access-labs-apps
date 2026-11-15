@@ -5,6 +5,7 @@ import { StarDisplay } from "@/components/reviews/StarRating";
 import ReviewList from "@/components/reviews/ReviewList";
 import ReviewForm from "@/components/reviews/ReviewForm";
 import ParentTestimonials from "@/components/reviews/ParentTestimonials";
+import { linkedReviews } from "@/lib/reviewStats";
 
 // The reviews block on a book page. It leads with this title's own published
 // reviews; a book nobody has reviewed yet still gets a section, filled with what
@@ -24,7 +25,9 @@ export default function BookReviews({ book }) {
         "-created_date",
         12
       );
-      setReviews(rows || []);
+      // A review with no linked account is not a customer's: it is never shown
+      // here and never counted in the average (see lib/reviewStats).
+      setReviews(linkedReviews(rows || []));
     } catch {
       setReviews([]);
     } finally {

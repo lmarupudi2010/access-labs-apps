@@ -45,7 +45,7 @@ export const navGroups = [
       { label: "Membership & plans", to: "/membership" },
       { label: "Parent & Teacher Guides", to: "/guides" },
       { label: "For Schools", to: "/ForSchools" },
-      { label: "For schools & teachers", to: "/schools" },
+      { label: "Schools & teachers", to: "/schools" },
       { label: "Blogs", to: "/Blogs" },
       { label: "Contact", to: "/Contact" },
       { label: "Accessibility", to: "/accessibility" },

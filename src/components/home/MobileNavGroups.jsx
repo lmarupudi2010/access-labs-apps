@@ -17,7 +17,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
                 key={link.to}
                 to={link.to}
                 onClick={onNavigate}
-                className="flex items-center min-h-12 px-3 py-3 rounded-xl text-base font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
+                className="flex items-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
               >
                 {link.label}
               </Link>
@@ -36,7 +36,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
           <Link
             to="/Shop"
             onClick={onNavigate}
-            className="flex items-center min-h-12 px-3 py-3 rounded-xl text-base font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
+            className="flex items-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
           >
             Shop &amp; checkout
           </Link>
@@ -47,7 +47,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
           <button
             type="button"
             onClick={onLogout}
-            className="flex items-center w-full min-h-12 px-3 py-3 rounded-xl text-left text-base font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
+            className="flex items-center w-full min-h-14 px-4 py-3.5 rounded-xl text-left text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
           >
             Sign out
           </button>
@@ -56,14 +56,14 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
             <Link
               to="/login"
               onClick={onNavigate}
-              className="flex items-center justify-center min-h-12 px-3 py-3 rounded-xl text-base font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
+              className="flex items-center justify-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
             >
               Sign In
             </Link>
             <Link
               to="/register"
               onClick={onNavigate}
-              className="flex items-center justify-center min-h-12 px-3 py-3 rounded-xl text-base font-semibold text-center bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+              className="flex items-center justify-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-center bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               Create Account
             </Link>

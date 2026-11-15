@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ShieldCheck, Menu, X, Search, Lock, ShoppingBag } from "lucide-react";
+import { ShieldCheck, Menu, X, Search, Lock, ShoppingCart } from "lucide-react";
 import PinGateModal from "@/components/parentzone/PinGateModal";
 import { useAuth } from "@/lib/AuthContext";
 import { hasText } from "@/lib/homeUtils";
@@ -82,13 +82,14 @@ export default function SiteHeader() {
           />
         </form>
 
+        {/* Shop and checkout sit behind this cart icon, never in the menu. */}
         <Link
           to="/Shop"
-          aria-label="Shop"
+          aria-label="Shop and checkout"
           title="Shop and checkout"
           className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors"
         >
-          <ShoppingBag className="w-5 h-5" />
+          <ShoppingCart className="w-5 h-5" />
         </Link>
 
         {isAuthenticated && (

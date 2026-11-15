@@ -38,6 +38,37 @@ export default async function (req: Request): Promise<Response> {
       isRead: false,
     });
 
+    // Also deliver the message to the business address saved in Admin > Site, so
+    // a reply can be written from that mailbox. The recipient comes from the
+    // stored setting, never from the caller. A mail failure never fails the
+    // submission: the message is already stored in the admin inbox.
+    try {
+      const settings = await base44.asServiceRole.entities.SiteSetting.list("-created_date", 1);
+      const to = validateEmail(settings?.[0]?.contactEmail);
+      if (to) {
+        const sent = await base44.asServiceRole.integrations.Core.SendEmail({
+          to,
+          subject: `Website message: ${subject || "Website enquiry"}`,
+          text: [
+            `From: ${name} <${email}>`,
+            `Subject: ${subject || "Website enquiry"}`,
+            "",
+            message,
+            "",
+            "Reply to this message by writing to the sender's address above.",
+          ].join("\n"),
+          category: "transactional",
+        });
+        if (sent && sent.success === false) {
+          console.error("submitContactMessage: notification email refused", sent.reason || sent);
+        }
+      } else {
+        console.warn("submitContactMessage: no contact email saved in Site settings");
+      }
+    } catch (mailError) {
+      console.error("submitContactMessage: notification email failed", mailError);
+    }
+
     return Response.json({ ok: true, stored: true });
   } catch (error) {
     return internalError(error, "submitContactMessage");

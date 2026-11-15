@@ -5,6 +5,9 @@ import { hasText } from "@/lib/homeUtils";
 import NewsletterSignup from "@/components/home/NewsletterSignup";
 import { openConsentBanner } from "@/lib/consent";
 import DataPromise from "@/components/shared/DataPromise";
+import SocialLinks from "@/components/shared/SocialLinks";
+import { businessLine, missingBusinessDetails } from "@/lib/businessLine";
+import { useAuth } from "@/lib/AuthContext";
 
 // Every main page is listed here, plus the legal pages, Contact and
 // Accessibility. Nothing in this footer points at a page that is not published.
@@ -58,10 +61,9 @@ const columns = [
 
 export default function SiteFooter({ setting }) {
   const s = setting || {};
-  const contactBits = [
-    hasText(s.contactLocation) ? s.contactLocation : null,
-    hasText(s.contactEmail) ? s.contactEmail : null,
-  ].filter(Boolean);
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const missing = missingBusinessDetails(s);
 
   return (
     <footer className="bg-foreground text-background">
@@ -78,11 +80,6 @@ export default function SiteFooter({ setting }) {
               <p className="text-background/70 leading-relaxed max-w-sm">{s.footerBlurb}</p>
             ) : (
               <p className="text-background/40">—</p>
-            )}
-            {contactBits.length > 0 && (
-              <p className="mt-4 text-sm text-background/70">
-                {contactBits.join(" · ")}
-              </p>
             )}
             <NewsletterSignup />
           </div>
@@ -132,13 +129,20 @@ export default function SiteFooter({ setting }) {
             </Link>{" "}
             statements.
           </p>
-          {/* TO CONFIRM: the business city. Nothing is guessed here — the line
-              prints the location only once an admin saves it in Admin > Site. */}
-          <p>
-            Access Labs Apps
-            {hasText(s.contactLocation) ? ` · ${s.contactLocation}` : " · CITY — TO CONFIRM"}
-            {hasText(s.contactEmail) ? ` · ${s.contactEmail}` : " · EMAIL — TO CONFIRM"}
-          </p>
+          {/* Trust details, on every page. The business line prints only what an
+              admin has saved in Admin > Site — never a placeholder in front of a
+              visitor. Social icons appear only for the networks that are filled
+              in, and each opens in a new tab. */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p>{businessLine(s)}</p>
+            <SocialLinks setting={s} tone="dark" />
+          </div>
+          {isAdmin && missing.length > 0 && (
+            <p className="text-xs text-background/40">
+              TO CONFIRM (admins only): {missing.join(" and ")} missing — add it in Admin → Site.
+              It stays hidden from visitors until then.
+            </p>
+          )}
           <div className="flex flex-col md:flex-row items-center justify-between gap-3">
             <p>© {new Date().getFullYear()} Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.</p>
             <p>Made for everyday family life.</p>

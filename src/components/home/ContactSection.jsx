@@ -1,17 +1,10 @@
 import React, { useState } from "react";
-import { Mail, Phone, MapPin, Facebook, Instagram, Linkedin, Youtube, Send, Check } from "lucide-react";
+import { Mail, Phone, MapPin, Send, Check } from "lucide-react";
 import LegalLinks from "@/components/legal/LegalLinks";
 import { base44 } from "@/api/base44Client";
 import { hasText } from "@/lib/homeUtils";
-
-function socials(setting) {
-  return [
-    { url: setting?.facebookUrl, Icon: Facebook, label: "Facebook" },
-    { url: setting?.instagramUrl, Icon: Instagram, label: "Instagram" },
-    { url: setting?.linkedinUrl, Icon: Linkedin, label: "LinkedIn" },
-    { url: setting?.youtubeUrl, Icon: Youtube, label: "YouTube" },
-  ].filter((s) => hasText(s.url));
-}
+import SocialLinks from "@/components/shared/SocialLinks";
+import { businessLine } from "@/lib/businessLine";
 
 function InfoCard({ Icon, label, value, href }) {
   if (!hasText(value)) return null;
@@ -112,6 +105,10 @@ export default function ContactSection({ setting }) {
             <p className="mt-3 text-muted-foreground max-w-md">
               Questions about our apps, books, or printables? We'd love to hear from you.
             </p>
+            <p className="mt-3 text-sm font-semibold text-primary">
+              A real person reads every message and replies within two business days.
+            </p>
+            <p className="mt-3 text-sm text-muted-foreground">{businessLine(s)}</p>
 
             <div className="mt-8 space-y-4">
               <InfoCard Icon={Mail} label="Email" value={s.contactEmail} href={hasText(s.contactEmail) ? `mailto:${s.contactEmail}` : null} />
@@ -121,22 +118,7 @@ export default function ContactSection({ setting }) {
               <InfoCard Icon={MapPin} label="Location" value={s.contactLocation} />
             </div>
 
-            {socials(s).length > 0 && (
-              <div className="mt-6 flex items-center gap-3">
-                {socials(s).map(({ url, Icon, label }) => (
-                  <a
-                    key={label}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={label}
-                    className="w-11 h-11 rounded-xl bg-card border border-border flex items-center justify-center text-foreground/70 hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors"
-                  >
-                    <Icon className="w-5 h-5" strokeWidth={2} />
-                  </a>
-                ))}
-              </div>
-            )}
+            <SocialLinks setting={s} className="mt-6" />
           </div>
 
           {/* Right: form */}
@@ -148,7 +130,7 @@ export default function ContactSection({ setting }) {
                 </span>
                 <h3 className="text-2xl font-extrabold text-foreground">Message sent</h3>
                 <p className="mt-2 text-muted-foreground max-w-sm">
-                  Thank you for reaching out. We'll get back to you shortly.
+                  Thank you for reaching out. A real person will reply within two business days.
                 </p>
                 <button
                   onClick={() => setSent(false)}

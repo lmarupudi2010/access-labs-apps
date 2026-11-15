@@ -15,9 +15,6 @@ export const SINGLE_PRICE_USD = {
 
 // A volume of the Amazing Me series holds 15 stories.
 export const STORIES_PER_VOLUME = 15;
-// The ten volumes are each sold at 19.99, which is what a complete-set buyer
-// would otherwise pay for the same ten products.
-const VOLUME_PRICE_USD = 19.99;
 
 // The few bundles whose components are fixed and known. Keyed on the product's
 // real composition, never on a guess.
@@ -39,10 +36,9 @@ export function singleTotalUsd(product) {
   const title = String(product.title || "");
 
   if (product.series_slug === "amazing-me") {
-    const volumes = Array.isArray(product.unlock_volumes) ? product.unlock_volumes : [];
-    // No volumes listed = the complete collection, i.e. all ten volumes.
-    if (volumes.length === 0) return 10 * VOLUME_PRICE_USD;
-    return volumes.length * STORIES_PER_VOLUME * SINGLE_PRICE_USD.story;
+    // Every "was" total comes from the same single-story digital price: one volume
+    // holds 15 stories, and no volumes listed means all ten volumes.
+    return bundleStoryCount(product) * SINGLE_PRICE_USD.story;
   }
 
   const found = COMPOSITIONS.find((entry) => entry.match.test(title));

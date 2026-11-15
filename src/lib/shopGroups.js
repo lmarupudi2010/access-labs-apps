@@ -9,7 +9,7 @@ export const SHOP_GROUPS = [
   {
     key: "singles",
     title: "Single books",
-    blurb: "One story at a time — eBook and read-along editions $4.99–$6.99.",
+    blurb: "One story at a time — eBook and read-along editions $6.99.",
     cta: { label: "Browse every story", to: "/books" },
   },
   {

@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { digitalPrice } from "@/lib/bookPricing";
 
 // The in-app checkout, shared by the /Checkout route and its return legs.
 //
@@ -64,7 +65,9 @@ export async function loadCheckoutItem(request) {
     }
     if (request.kind === "book") {
       const book = await base44.entities.Book.get(request.id);
-      const amount = Number(book.price);
+      // The same digital price the book's card shows, so the summary and the
+      // card agree; the server charges from that field too.
+      const amount = digitalPrice(book).usd;
       return { title: book.title, subtitle: "eBook + Read-Along", amount: amount > 0 ? `$${amount.toFixed(2)}` : "" };
     }
     const plan = await base44.entities.Plans.get(request.id);

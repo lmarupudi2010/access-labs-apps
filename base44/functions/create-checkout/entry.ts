@@ -17,6 +17,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { resolveBundleBooks } from "../../shared/bundleUnlocks.ts";
+import { bookDigitalPriceUsd } from "../../shared/bookPrice.ts";
 
 const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
 
@@ -142,7 +143,9 @@ Deno.serve(async (req: Request) => {
       // deliverable, so a free, unpublished or read-along-disabled book is not sold here.
       const bookId = String(body.bookId);
       const book = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
-      const configured = Number(book?.price) || 0;
+      // Charged at the digital price the book's card displays — its own
+      // price_digital_usd, or the standard $6.99 when the record has none.
+      const configured = bookDigitalPriceUsd(book);
       if (!book || !book.isPublished || book.isFree || book.readAlongEnabled === false) {
         console.error("create-checkout: book is not sellable", { bookId });
         return new Response(JSON.stringify({ error: "This book isn't available to buy" }), { status: 400 });

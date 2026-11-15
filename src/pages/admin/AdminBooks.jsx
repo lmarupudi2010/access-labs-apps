@@ -23,7 +23,7 @@ const fields = [
   { name: "ageRange", label: "Age Range", type: "text" },
   { name: "price", label: "Price", type: "number" },
   { name: "isFree", label: "Free", type: "boolean" },
-  { name: "price_digital_usd", label: "Digital edition price (USD)", type: "number", helper: "eBook + Read-Along. Leave empty for the standard $9.99" },
+  { name: "price_digital_usd", label: "Digital edition price (USD)", type: "number", helper: "eBook + Read-Along. Leave empty for the standard $6.99" },
   { name: "price_digital_inr", label: "Digital edition price (INR)", type: "number", helper: "Shown to visitors in India. Leave empty for the standard ₹149" },
   { name: "price_paper_usd", label: "Paperback price (USD)", type: "number", helper: "Leave empty for the standard $9.99" },
   { name: "price_paper_inr", label: "Paperback price (INR)", type: "number", helper: "Shown to visitors in India. Leave empty for the standard ₹399" },

@@ -16,7 +16,7 @@ export default function PlanComparison({ plan, trialDays }) {
   const trial = trialDays > 0 ? `${trialDays}-day free trial` : "No free trial";
 
   const rows = [
-    ["Cost", `${digital} for one read-along. ${paper} for one paperback.`, `${money(monthly)} a month or ${money(yearly)} a year`],
+    ["Cost", `${digital} for one eBook with its read-along. ${paper} for one paperback.`, `${money(monthly)} a month or ${money(yearly)} a year`],
     ["Read-alongs", "You pay for each title you want.", "Every read-along in the library while you're a member"],
     ["Free books", "Free", "Free for everyone, member or not"],
     ["Printables", "Free printables only", "Every printable"],

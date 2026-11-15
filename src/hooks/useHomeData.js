@@ -40,7 +40,7 @@ export function useHomeData() {
         freeBook,
         publishedBookCount: counts.stories,
         printablesCount: counts.printables,
-        safetyCount: counts.safety,
+        safetyCount: counts.safetySheets,
         ageMin: counts.ageMin,
         ageMax: counts.ageMax,
         rating: counts.rating,

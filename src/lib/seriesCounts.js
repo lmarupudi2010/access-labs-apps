@@ -4,16 +4,10 @@
 // a number typed into the page. The two sources are combined and de-duplicated,
 // so a title counts once whether it is linked by its `series` field or by id.
 export function withPublishedCounts(seriesRows, publishedBooks) {
-  const books = publishedBooks || [];
-  return (seriesRows || []).map((s) => {
-    const linked = new Set(Array.isArray(s.books) ? s.books : []);
-    const ids = new Set(
-      books
-        .filter((b) => (b.series && (b.series === s.id || b.series === s.slug)) || linked.has(b.id))
-        .map((b) => b.id)
-    );
-    return { ...s, publishedCount: ids.size };
-  });
+  return (seriesRows || []).map((s) => ({
+    ...s,
+    publishedCount: booksInSeries(s, publishedBooks).length,
+  }));
 }
 
 // The same rule, for one series' page: every published book that belongs to it,

@@ -1,37 +1,108 @@
 import { base44 } from "@/api/base44Client";
 import { reviewSummary } from "@/lib/reviewStats";
+import { booksInSeries } from "@/lib/seriesCounts";
 
-// The browser side of the one count definition (base44/functions/getCatalogCounts).
-// Every page reads these keys and nothing else, so a figure shown in two places
-// is the same number by construction:
-//   stories    → published books that actually have read-along pages (/books)
-//   books      → every published book record       (catalogue-wide labels only)
-//   pages      → BookPage records of those published books ("Illustrated story pages")
-//   printables → published Printable records, bundles excluded (/Catalog/Printables)
-//   freePrintables → the same published printables: every Printable record is free
-//   amazingMe  → published titles in the Amazing Me series (/series/amazing-me)
-//   safety     → published SafetyPrintable records (/safety-printables)
-//   digital    → published paid digital items      (/Shop, /Catalog/Digital)
-//   menus      → published WeeklyMenu records      (/nutrition)
+// ─────────────────────────────────────────────────────────────────────────────
+// THE one definition of every visitor-facing count.
+//
+// Each count has exactly one formatter exported here, and every page renders
+// that formatter — never a number, a concatenation or a cached copy of its own:
+//
+//   stories          published Book records that have read-along pages
+//   illustratedPages the story pages of those same published books
+//   printables       published printable DigitalProducts — single sheets and
+//                    single packs; bundles are excluded
+//   safetySheets     published SafetyPrintable records
+//   digitalProducts  published DigitalProducts with isFree false (paid items)
+//   publishedBooks   every published Book record, read-along or not
+//   seriesCount()    published Book records whose series is that series
+//
+// Integers are exact and grouped (3,478): no rounding, no abbreviation, no "+".
+// A count that has not loaded yet formats as "" — a blank is honest, a false 0
+// is not.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const DIGITAL_PRODUCTS_NOTE = "(paid downloads and packs)";
+
+function whole(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : null;
+}
+
+const grouped = (n) => n.toLocaleString("en-US");
+const plural = (n, one, many) => `${grouped(n)} ${n === 1 ? one : many}`;
+
+export function showCount(value) {
+  const n = whole(value);
+  return n === null ? "" : grouped(n);
+}
+
+export function storiesLabel(value) {
+  const n = whole(value);
+  return n === null ? "" : `${plural(n, "original illustrated story", "original illustrated stories")}`;
+}
+
+export function storiesShort(value) {
+  const n = whole(value);
+  return n === null ? "" : plural(n, "original story", "original stories");
+}
+
+export function illustratedPagesLabel(value) {
+  const n = whole(value);
+  return n === null ? "" : plural(n, "illustrated page", "illustrated pages");
+}
+
+export function printablesLabel(value) {
+  const n = whole(value);
+  return n === null ? "" : plural(n, "printable", "printables");
+}
+
+export function safetySheetsLabel(value) {
+  const n = whole(value);
+  return n === null ? "" : plural(n, "safety sheet", "safety sheets");
+}
+
+export function digitalProductsLabel(value) {
+  const n = whole(value);
+  return n === null ? "" : `${plural(n, "digital product", "digital products")} ${DIGITAL_PRODUCTS_NOTE}`;
+}
+
+export function publishedBooksLabel(value) {
+  const n = whole(value);
+  return n === null ? "" : `${grouped(n)} published ${n === 1 ? "book" : "books"}`;
+}
+
+export function seriesCountLabel(value) {
+  const n = whole(value);
+  return n === null ? "" : plural(n, "book", "books");
+}
+
+// Definition 6 — seriesCount(seriesId): the published Book records whose series
+// is that series. One rule, in lib/seriesCounts, so a series card, the series
+// page and the Amazing Me strip can never disagree.
+export function seriesCount(series, publishedBooks) {
+  return booksInSeries(series, publishedBooks).length;
+}
+
+// The live figures, read from getCatalogCounts. A key the server did not return
+// stays null, so its page shows nothing rather than zero.
 export async function fetchCatalogCounts() {
   const [response, reviews] = await Promise.all([
     base44.functions.invoke("getCatalogCounts").catch(() => null),
     base44.entities.Review.filter({ status: "approved" }, null, 200).catch(() => []),
   ]);
   const counts = (response && response.data) || {};
-  const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
   const { average, count } = reviewSummary(reviews);
 
   return {
-    stories: num(counts.stories),
-    books: num(counts.books),
-    pages: num(counts.pages),
-    printables: num(counts.printables),
-    freePrintables: num(counts.freePrintables),
-    amazingMe: num(counts.amazingMe),
-    safety: num(counts.safety),
-    digital: num(counts.digital),
-    menus: num(counts.menus),
+    stories: whole(counts.stories),
+    illustratedPages: whole(counts.illustratedPages),
+    printables: whole(counts.printables),
+    safetySheets: whole(counts.safetySheets),
+    digitalProducts: whole(counts.digitalProducts),
+    publishedBooks: whole(counts.publishedBooks),
+    freePrintables: whole(counts.freePrintables),
+    menus: whole(counts.menus),
     // The ages the published stories cover — null when the catalogue is empty.
     ageMin: typeof counts.ageMin === "number" ? counts.ageMin : null,
     ageMax: typeof counts.ageMax === "number" ? counts.ageMax : null,

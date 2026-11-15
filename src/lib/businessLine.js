@@ -1,17 +1,17 @@
 import { hasText } from "@/lib/homeUtils";
 
-// The business details printed on the site. No city or postal address has been
-// supplied, so none is invented here: the line carries the name and the one
-// email address, and is labelled as a contact line rather than an address. An
-// admin who saves a city in Admin > Site adds it to the line.
+// The business details printed on the site: the business name, the town the
+// business trades from as saved in Admin > Site, and the one email address. No
+// street address and no phone number are ever added here.
 export const BUSINESS_EMAIL = "contact@accesslabsapps.com";
 
-// The line every page ends with. It is a contact line, not a postal address.
+// The line every page ends with, e.g.
+// "Access Labs Apps · Frisco, Texas 75035 · contact@accesslabsapps.com".
 export function businessLine(setting) {
   const s = setting || {};
   const email = hasText(s.contactEmail) ? s.contactEmail : BUSINESS_EMAIL;
-  const place = hasText(s.contactLocation) ? `${s.contactLocation} · ` : "";
-  return `${place}Contact: ${email}`;
+  const place = hasText(s.contactLocation) ? ` · ${s.contactLocation}` : "";
+  return `Access Labs Apps${place} · ${email}`;
 }
 
 // "Access Labs Apps" — the seller a buyer sees named on a checkout or order

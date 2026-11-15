@@ -32,12 +32,14 @@ import {
   MessageCircleQuestion,
   Sparkles,
   Languages,
+  ImageOff,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
 const NAV = [
   { to: "/Admin", label: "Dashboard", Icon: LayoutDashboard, end: true },
   { to: "/Admin/Books", label: "Books", Icon: BookOpen },
+  { to: "/Admin/Covers", label: "Covers to replace", Icon: ImageOff },
   { to: "/Admin/ReadingLevels", label: "Reading Levels", Icon: Gauge },
   { to: "/Admin/Phonics", label: "Learn to Read", Icon: Sparkles },
   { to: "/Admin/Standards", label: "Standards", Icon: GraduationCap },

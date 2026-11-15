@@ -73,8 +73,8 @@ const sections = [
     heading: "1. Who we are and how to reach us",
     paragraphs: [
       "Access Labs Apps publishes children's stories, family safety tools and printables at www.accesslabsapps.com.",
-      // The contact line: the business name and the one email address. No city
-      // or postal address is supplied, so none is shown or implied.
+      // The contact line: the business name, the town saved in Admin → Site and
+      // the one email address. No street address and no phone number.
       "{{contact}}",
       "For anything to do with this policy, your account or your data, write to contact@accesslabsapps.com. A parent or guardian can also use the Contact page.",
       "This policy explains what we collect when an adult uses this site, why we collect it, how long we keep it, and how to have it removed or corrected.",
@@ -170,7 +170,7 @@ const sections = [
 ];
 
 const TO_CONFIRM = [
-  "Business address: none has been supplied. The policy now shows a Contact line with the email address only, and nothing on the site calls it a postal address. Add a city and postal address in Admin → Site when you have them; the footer, the Contact page and this policy will then print them. (An invented city, \"Frisco, Texas 75035\", has been removed from the site settings and from the code.)",
+  "Business location: the owner's own location, Frisco, Texas 75035, is saved in Admin → Site and printed in the footer, on the Contact page, beside the checkout's seller line, in section 1 here and in the Organization structured data. It carries no street address and no phone number. Say if that should change.",
   "Retention periods that are commitments rather than anything the app enforces: contact messages 24 months, school quote requests 24 months, gift records 12 months after the gift is sent, app waitlists until the app opens. Confirm these numbers or tell us what to use.",
   "Recordings and uploaded storybooks cannot be deleted by a parent from any page yet, so the policy tells people to email us. Say if you would rather those get a delete control.",
   "The membership is named in the policy as \"" + MEMBERSHIP_PLAN_NAME + "\", because that is the plan the /membership page sells today. If the plan is renamed, update MEMBERSHIP_PLAN_NAME in the policy file.",
@@ -198,12 +198,12 @@ export default function Privacy() {
   // Contact details come from the site's own settings, so the policy always
   // names the address an admin has actually saved — never a typed one.
   const email = String(setting?.contactEmail || "").trim() || BUSINESS_EMAIL;
-  // A contact line, not a postal address: the name and the email, plus a city
-  // only if an admin has supplied one.
+  // The business name, the town saved in Admin → Site (Frisco, Texas 75035) and
+  // the email address. No street address and no phone number.
   const city = String(setting?.contactLocation || "").trim();
   const contactLine = city
-    ? `Access Labs Apps · ${city} · Contact: ${email}`
-    : `Contact: ${email}`;
+    ? `Access Labs Apps · ${city} · ${email}`
+    : `Access Labs Apps · ${email}`;
   const renderedSections = sections.map((s) => ({
     ...s,
     paragraphs: (s.paragraphs || []).map((p) => p.split("{{contact}}").join(contactLine)),

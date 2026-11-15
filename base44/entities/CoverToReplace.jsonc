@@ -1,0 +1,67 @@
+{
+  "name": "CoverToReplace",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "string",
+      "description": "The Book whose cover artwork prints a name that is not the one on its record."
+    },
+    "title": {
+      "type": "string",
+      "description": "The book's title when the cover was read, so the admin list reads without a lookup."
+    },
+    "slug": {
+      "type": "string",
+      "description": "The book's page slug at that moment."
+    },
+    "coverImageUrl": {
+      "type": "string",
+      "description": "The cover image that carries the wrong printed name, kept so the row can show what is being replaced."
+    },
+    "printedName": {
+      "type": "string",
+      "description": "The author name actually printed on the cover artwork. Empty when the cover shows no author name at all."
+    },
+    "recordAuthor": {
+      "type": "string",
+      "description": "The author name on the book's record \u2014 the one the cover should carry."
+    },
+    "reviewedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the cover artwork was read."
+    },
+    "resolvedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment a new cover was uploaded for this book. Empty while the cover still needs replacing; a filled-in row never appears on the admin list."
+    },
+    "resolvedCoverUrl": {
+      "type": "string",
+      "description": "The replacement cover image that was saved to the book record."
+    }
+  },
+  "required": [
+    "bookId"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -104,7 +104,8 @@
       "type": "string"
     },
     "downloadUrl": {
-      "type": "string"
+      "type": "string",
+      "description": "Public URL of the file a FREE product gives away. A paid product keeps its file private in file_uri instead, so nothing here is sold and downloadable by anyone who finds the link."
     },
     "file_uri": {
       "type": "string",
@@ -122,6 +123,27 @@
             }
           ]
         }
+      }
+    },
+    "legacy_files": {
+      "type": "array",
+      "description": "Files kept on the record but no longer sold or delivered \u2014 an older bundle replaced by a single eBook, for example. Nothing in the store reads these; they exist so the original file is never lost.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "replaced_on": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
       }
     },
     "series_slug": {

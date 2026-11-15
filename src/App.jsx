@@ -73,6 +73,7 @@ import AdminLayout from '@/components/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminMemberships from './pages/admin/AdminMemberships';
 import AdminBooks from './pages/admin/AdminBooks';
+import AdminCovers from './pages/admin/AdminCovers';
 import AdminReadingLevels from './pages/admin/AdminReadingLevels';
 import AdminPhonics from './pages/admin/AdminPhonics';
 import AdminStandards from './pages/admin/AdminStandards';
@@ -286,6 +287,7 @@ const AuthenticatedApp = () => {
           <Route path="/Admin" element={<AdminDashboard />} />
           <Route path="/Admin/Memberships" element={<AdminMemberships />} />
           <Route path="/Admin/Books" element={<AdminBooks />} />
+          <Route path="/Admin/Covers" element={<AdminCovers />} />
           <Route path="/Admin/ReadingLevels" element={<AdminReadingLevels />} />
           <Route path="/Admin/Phonics" element={<AdminPhonics />} />
           <Route path="/Admin/Standards" element={<AdminStandards />} />

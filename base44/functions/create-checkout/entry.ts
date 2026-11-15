@@ -18,6 +18,7 @@ import { createClientFromRequest } from "npm:@base44/sdk";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { resolveBundleBooks } from "../../shared/bundleUnlocks.ts";
 import { bookDigitalPriceUsd } from "../../shared/bookPrice.ts";
+import { signPrivateFileRef } from "../../shared/r2Storage.ts";
 
 const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
 
@@ -198,17 +199,13 @@ Deno.serve(async (req: Request) => {
           const fileUri = String(record.file_uri || "").trim();
           let deliverable = !!publicUrl;
           if (!deliverable && fileUri) {
-            try {
-              const probe = await base44.asServiceRole.integrations.Core.CreateFileSignedUrl({
-                file_uri: fileUri,
-                expires_in: 60,
-              });
-              deliverable = !!(probe && probe.signed_url);
-            } catch (err) {
-              console.error("create-checkout: download file could not be read", {
-                productId,
-                err: String((err as Error)?.message || err),
-              });
+            // Signed with the same helper the buyer's own download link uses, so an
+            // eBook kept in the app's R2 storage is checked exactly as it will be
+            // served (older app-private files keep working through the same call).
+            const signed = await signPrivateFileRef(base44.asServiceRole, fileUri, 60).catch(() => null);
+            deliverable = !!signed;
+            if (!deliverable) {
+              console.error("create-checkout: download file could not be read", { productId });
             }
           }
           // A book collection sells READER ACCESS instead of a file: it is sellable when

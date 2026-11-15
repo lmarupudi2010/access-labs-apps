@@ -1,4 +1,5 @@
 import { digitalPrice, isBookFree, paperPrice } from "@/lib/bookPricing";
+import { postalAddressFrom } from "@/lib/usStates";
 
 // Per-page titles, descriptions, Open Graph tags and schema.org JSON-LD.
 // index.html is served as-is, so these are applied to the document head at
@@ -415,6 +416,7 @@ export function organizationJsonLd(setting) {
   const email = String(s.contactEmail || "").trim();
   const telephone = String(s.contactPhone || "").trim();
   const location = String(s.contactLocation || "").trim();
+  const address = postalAddressFrom(location);
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -424,12 +426,11 @@ export function organizationJsonLd(setting) {
     image: ORG_LOGO,
     email: email || "contact@accesslabsapps.com",
     ...(telephone ? { telephone } : {}),
-    // No postal address is invented: the Organization carries one only when an
-    // admin has actually saved a business location. sameAs stays out until a
+    // The Organization carries the business's own town, state, postal code and
+    // country, taken from the location saved in Admin > Site — never a street
+    // address, and never a value typed into the code. sameAs stays out until a
     // real social profile is saved, so it is never published empty or invented.
-    ...(location
-      ? { address: { "@type": "PostalAddress", addressLocality: location } }
-      : {}),
+    ...(address ? { address } : {}),
     ...(sameAs.length ? { sameAs } : {}),
   };
 }

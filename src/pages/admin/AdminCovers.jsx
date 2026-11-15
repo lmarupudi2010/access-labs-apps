@@ -1,27 +1,37 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import CoverRow from "@/components/admin/covers/CoverRow";
+import DriveCoverSync from "@/components/admin/covers/DriveCoverSync";
 import { Loader2 } from "lucide-react";
 
 // Admin → Covers to replace. Every book whose cover artwork prints an author
-// name that is not the one on its record. Uploading a new cover on a row writes
-// it to the book record (and to the hero carousel), and that row then leaves
-// this list. The images themselves are never edited.
+// name that is not the one on its record. The corrected covers arrive two ways:
+// pulled straight from Google Drive in one go (the batch button), or uploaded on
+// a single row. Either way the new image is written to the book record (and to
+// the hero carousel), and that row then leaves this list. The images themselves
+// are never edited.
 export default function AdminCovers() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let alive = true;
-    base44.entities.CoverToReplace.list("-created_date", 500).then((records) => {
-      if (!alive) return;
-      setRows((records || []).filter((row) => !row.resolvedAt).sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""))));
+  const load = useCallback(() => {
+    return base44.entities.CoverToReplace.list("-created_date", 500).then((records) => {
+      setRows(
+        (records || [])
+          .filter((row) => !row.resolvedAt)
+          .sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")))
+      );
       setLoading(false);
     });
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    load().catch(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [load]);
 
   const removeRow = (id) => setRows((current) => current.filter((row) => row.id !== id));
 
@@ -37,11 +47,15 @@ export default function AdminCovers() {
     <div className="p-8">
       <h1 className="text-2xl font-extrabold text-foreground">Covers to replace</h1>
       <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
-        These covers print an author name that is not the name on the book's record. Upload the
-        corrected artwork on a row and it replaces the cover on the book record — cards, the book
-        page, the hero carousel and the share image all follow — and the row leaves this list.
+        These covers print an author name that is not the name on the book's record. Pull the
+        corrected artwork from Google Drive in one go, or upload it on a single row — either way it
+        replaces the cover on the book record, so cards, the book page, the hero carousel and the
+        share image all follow, and the row leaves this list.
       </p>
-      <p className="mt-3 text-sm font-semibold text-foreground">
+
+      <DriveCoverSync onChanged={load} />
+
+      <p className="mt-5 text-sm font-semibold text-foreground">
         {rows.length} {rows.length === 1 ? "book" : "books"} on this list
       </p>
 

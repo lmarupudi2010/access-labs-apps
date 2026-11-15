@@ -109,7 +109,7 @@ export default function BookPage() {
       if (cancelled) return;
       setSeriesRow(series);
 
-      const trail = [{ name: "Home", path: "/" }, { name: "Library", path: "/books" }];
+      const trail = [{ name: "Home", path: "/" }, { name: "Books", path: "/books" }];
       if (series) trail.push({ name: series.name, path: `/series/${series.slug || series.id}` });
       trail.push({ name: found.title, path: `/books/${found.slug || found.id}` });
 
@@ -117,7 +117,9 @@ export default function BookPage() {
         title: bookSeoTitle(found),
         fullTitle: true,
         description: bookSeoDescription(found),
-        image: resolveImage(found),
+        // The book's own cover, never the site logo, so a shared link shows the
+        // title it points at.
+        image: String(found.coverImageUrl || "").trim() || undefined,
         path: `/books/${found.slug || found.id}`,
         type: "book",
         jsonLd: [bookJsonLd(found), breadcrumbJsonLd(trail)],

@@ -158,18 +158,22 @@ export function applySeo({ title, description, image, path, type = "website", js
 export function bookJsonLd(book, path) {
   const url = canonicalUrl(path || (book.slug ? `/books/${book.slug}` : `/Catalog/Books/${book.id}`));
   const free = isBookFree(book);
-  const offers = [
-    {
+  // An Offer is published only for a title priced above zero: a free story is
+  // marked up as a Book alone, never as a product it cannot be bought as.
+  const digital = digitalPrice(book).usd;
+  const offers = [];
+  if (!free && digital > 0) {
+    offers.push({
       "@type": "Offer",
-      price: free ? "0.00" : digitalPrice(book).usd.toFixed(2),
+      price: digital.toFixed(2),
       priceCurrency: "USD",
       availability: "https://schema.org/InStock",
       url,
       category: "digital",
       itemOffered: { "@type": "Book", name: book.title, bookFormat: "EBook" },
-    },
-  ];
-  if (book.amazon_url) {
+    });
+  }
+  if (offers.length && book.amazon_url) {
     offers.push({
       "@type": "Offer",
       url: book.amazon_url,
@@ -180,14 +184,9 @@ export function bookJsonLd(book, path) {
       itemOffered: { "@type": "Book", name: book.title, bookFormat: "Paperback" },
     });
   }
-  const audience =
-    book.age_min || book.age_max
-      ? {
-          "@type": "PeopleAudience",
-          suggestedMinAge: book.age_min || undefined,
-          suggestedMaxAge: book.age_max || undefined,
-        }
-      : undefined;
+  // "3-5" — schema.org's typicalAgeRange syntax, taken from the record's own age
+  // fields (age_min/age_max, else the ageRange label); omitted when it has none.
+  const ageRange = ageRangeLabel(book).replace(/\u2013/g, "-") || undefined;
   return {
     "@context": "https://schema.org",
     "@type": free ? "Book" : ["Book", "Product"],
@@ -201,8 +200,8 @@ export function bookJsonLd(book, path) {
     numberOfPages: book.pageCount || undefined,
     isbn: book.isbn || undefined,
     bookFormat: "EBook",
-    audience,
-    offers: offers.length === 1 ? offers[0] : offers,
+    typicalAgeRange: ageRange,
+    ...(offers.length ? { offers: offers.length === 1 ? offers[0] : offers } : {}),
     publisher: { "@type": "Organization", name: SITE_NAME },
   };
 }
@@ -230,16 +229,43 @@ export function bookSeoTitle(book) {
   return `${book?.title || "Book"} \u2013 ${middle} | ${SITE_NAME}`;
 }
 
-// The book's own blurb, or a factual line built from its record when it has
-// none. applySeo trims anything longer than 155 characters on a word boundary.
+// Cut a blurb at the last whole sentence that fits inside the 155-character
+// budget, so a description never ends mid-word or mid-thought. A single sentence
+// that is itself too long falls back to its last clause, then to a word break.
+function sentenceTrim(text, limit = DESCRIPTION_LIMIT) {
+  const value = String(text || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (value.length <= limit) return value;
+  const sentences = value.match(/[^.!?]+[.!?]+/g) || [];
+  let kept = "";
+  for (const sentence of sentences) {
+    const next = `${kept} ${sentence}`.trim();
+    if (next.length > limit) break;
+    kept = next;
+  }
+  if (kept) return kept;
+  const cut = value.slice(0, limit);
+  const clause = Math.max(cut.lastIndexOf("; "), cut.lastIndexOf(", "), cut.lastIndexOf(": "));
+  if (clause > 80) return cut.slice(0, clause + 1).trim();
+  const space = cut.lastIndexOf(" ");
+  return (space > 80 ? cut.slice(0, space) : cut).trim();
+}
+
+// The book's own description, cut at a sentence boundary inside 155 characters.
+// A record with no blurb at all gets a factual line built only from its real
+// fields — title, author and age band — and never an invented blurb.
 export function bookSeoDescription(book) {
-  const blurb = String(book?.short_description || book?.description || "").trim();
-  if (blurb) return blurb;
+  const blurb = String(book?.description || book?.short_description || "").trim();
+  if (blurb) return sentenceTrim(blurb);
   const ages = ageRangeLabel(book);
   const by = book?.author ? ` by ${book.author}` : "";
-  return `${book?.title || "This story"}: a read-along children's story${by}${
-    ages ? ` for ages ${ages}` : ""
-  }, with narration, vocabulary and thinking questions.`;
+  return sentenceTrim(
+    `${book?.title || "This story"}${by} \u2014 a read-along story${
+      ages ? ` for ages ${ages}` : ""
+    }, with narration and word highlighting.`
+  );
 }
 
 // BreadcrumbList for the trail shown on the page. Items are { name, path }.

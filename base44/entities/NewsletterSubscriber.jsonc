@@ -3,7 +3,8 @@
   "type": "object",
   "properties": {
     "email": {
-      "type": "string"
+      "type": "string",
+      "description": "The subscriber's address, stored lowercase. One record per address: a returning address has its band, tags and stage updated, never a second record."
     },
     "first_name": {
       "type": "string",
@@ -34,18 +35,40 @@
         "blue",
         "purple"
       ],
-      "description": "Optional age band the family reads with. Decides which free starter they get and which 'best books for your age band' email they should receive. Empty when the visitor did not choose one."
+      "description": "Optional age band the family reads with. Decides which free starter pack they get and which 'best books for your age band' email they should receive. Empty when the visitor did not choose one."
     },
     "source": {
       "type": "string",
-      "description": "Where the signup came from: home, blog, read-along, checkout, printable or footer. Used to see which placement grows the list."
+      "description": "Placement the signup came from: home, shop, blog, book-end (the end of a free read-along) or checkout."
     },
     "tags": {
       "type": "array",
       "items": {
         "type": "string"
       },
-      "description": "Automation tags written by the signup function, e.g. welcome-sequence, band:3-5, starter:the-friendship-tree. Filter on welcome-sequence + band:* to send the four-step welcome series."
+      "description": "Written on signup: band_3_5 / band_6_8 / band_9_12 (or band_none), lead_starter_pack, and the source tag (src_home, src_shop, src_blog, src_book_end, src_checkout). A returning address keeps every tag it already had and gains the new ones, so an external tool can filter band_*_* + lead_starter_pack to send the welcome sequence."
+    },
+    "sequence_stage": {
+      "type": "string",
+      "description": "Where the welcome sequence stands for this address: day_0 (the band's free starter), then day_2 (how read-alongs work: word highlighting, the five voices, three speeds), day_5 (three best books at the band's reading level), day_9 (the bundle or membership offer at live prices). Nothing in the app sends these emails; this field is here so an external tool can pick the stage up."
+    },
+    "consent_at": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the visitor gave consent on the form. Never overwritten on a later re-signup."
+    },
+    "double_opt_in": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "confirmed",
+        "unsubscribed"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "description": "The double opt-in state under a plain name, mirrored with `status`: pending = asked to join and has not clicked the confirmation link; confirmed = clicked it, so welcome emails may be sent; unsubscribed = asked to stop."
     },
     "status": {
       "type": "string",

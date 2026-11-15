@@ -6,7 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
-import FreeChartSignup from "@/components/shop/FreeChartSignup";
+import AgeBandSignup from "@/components/newsletter/AgeBandSignup";
 import ShopTrustBand from "@/components/shop/ShopTrustBand";
 import ShopBundleHero from "@/components/shop/ShopBundleHero";
 import ShopGroupSection from "@/components/shop/ShopGroupSection";
@@ -243,7 +243,10 @@ export default function Shop() {
         </div>
       </section>
 
-      <FreeChartSignup />
+      {/* One free starter per age band, in place of the single chart offer. */}
+      <section className="container-pad mx-auto max-w-pad pb-20">
+        <AgeBandSignup variant="bare" source="shop" />
+      </section>
     </PageShell>
   );
 }

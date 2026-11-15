@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { internalError } from "../../shared/internalError.ts";
 import { cleanText, isHoneypotFilled, readJsonBody, validateEmail } from "../../shared/formValidation.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
-import { BAND_LABELS, isAgeBand, resolveStarter, tagsFor } from "../../shared/ageStarters.ts";
+import { BAND_LABELS, INITIAL_STAGE, isAgeBand, resolveStarter, tagsFor } from "../../shared/ageStarters.ts";
 
 // Public newsletter signup. The only public write path for subscribers:
 // email format, explicit consent, length limits, a honeypot, and per-IP rate
@@ -13,7 +13,7 @@ import { BAND_LABELS, isAgeBand, resolveStarter, tagsFor } from "../../shared/ag
 // child. The record starts as `pending` (double opt-in) and a confirmation link
 // is emailed; the four-step welcome series is driven by the tags written here.
 // The free starter is returned immediately so the visitor can use it either way.
-const SOURCES = ["home", "blog", "read-along", "checkout", "printable", "footer"];
+const SOURCES = ["home", "shop", "blog", "book-end", "checkout", "read-along", "printable", "footer"];
 const FALLBACK_APP_URL = "https://safe-haven-labs.base44.app";
 
 function appOrigin(req: Request): string {
@@ -46,11 +46,17 @@ export default async function (req: Request): Promise<Response> {
     const source = SOURCES.includes(cleanText(body.source, 24)) ? cleanText(body.source, 24) : "footer";
     const tags = tagsFor(band, source);
 
+    // De-duplicated on the address: `email` is stored lowercase, so one record
+    // per address. A returning visitor's tags, band and stage move; nothing is
+    // created twice.
     const existingRows = await base44.asServiceRole.entities.NewsletterSubscriber.filter({ email }, null, 1);
     const existing = existingRows && existingRows[0];
     const alreadySubscribed = !!existing;
     const alreadyConfirmed = !!existing && existing.status === "confirmed";
     const token = (existing && existing.confirm_token) || crypto.randomUUID().replace(/-/g, "");
+    // Re-subscribing after an unsubscribe starts a fresh confirmation.
+    const status = alreadyConfirmed ? "confirmed" : "pending";
+    const now = new Date().toISOString();
 
     if (!existing) {
       await base44.asServiceRole.entities.NewsletterSubscriber.create({
@@ -58,7 +64,10 @@ export default async function (req: Request): Promise<Response> {
         age_band: band || undefined,
         source,
         tags,
-        status: "pending",
+        status,
+        double_opt_in: status,
+        sequence_stage: INITIAL_STAGE,
+        consent_at: now,
         confirm_token: token,
         consent: true,
       });
@@ -69,8 +78,11 @@ export default async function (req: Request): Promise<Response> {
         source,
         tags: merged,
         consent: true,
-        // Re-subscribing after an unsubscribe starts a fresh confirmation.
-        status: alreadyConfirmed ? "confirmed" : "pending",
+        consent_at: existing.consent_at || now,
+        status,
+        double_opt_in: status,
+        // The stage already reached is never rewound by a second signup.
+        sequence_stage: existing.sequence_stage || INITIAL_STAGE,
         confirm_token: token,
       });
     }

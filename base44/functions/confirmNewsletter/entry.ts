@@ -35,6 +35,7 @@ export default async function (req: Request): Promise<Response> {
       const tags = Array.from(new Set([...(row.tags || []), "welcome-sequence"]));
       await base44.asServiceRole.entities.NewsletterSubscriber.update(row.id, {
         status: "confirmed",
+        double_opt_in: "confirmed",
         confirmed_at: new Date().toISOString(),
         tags,
         consent: true,

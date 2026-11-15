@@ -62,7 +62,7 @@ export default function CompletionScreen({ book, earnedBadges = [], discussionQu
 
       <DiscussionQuestionsCard questions={discussionQuestions} />
 
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <div className="relative z-10 mt-8 flex flex-wrap items-center justify-center gap-3">
         {/* The next story, straight from the child's own path. */}
         <UpNextNextButton currentBookId={book?.id} />
         {onTryQuiz && (
@@ -101,9 +101,11 @@ export default function CompletionScreen({ book, earnedBadges = [], discussionQu
         </Link>
       </div>
 
+      {/* The starter form sits below the actions in normal flow, so at 390px the
+          next-book button is never covered by it. */}
       {book?.isFree && (
         <div className="mt-8 w-full max-w-lg text-left">
-          <AgeBandSignup variant="bare" source="read-along" />
+          <AgeBandSignup variant="bare" source="book-end" />
         </div>
       )}
 

@@ -97,8 +97,18 @@ export default function ConfirmSubscription() {
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-coral px-5 py-3 font-semibold text-coral-foreground hover:bg-coral/90"
                   >
-                    <Download className="h-4 w-4" /> Download the printable
+                    <Download className="h-4 w-4" /> Download the printable pack
                   </a>
+                )}
+                {/* Ages 9–12 get the free first-pages preview instead of a free
+                    read-along; it is never called a free read-along. */}
+                {state.data.starter?.preview && (
+                  <Link
+                    to={state.data.starter.preview.path}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary/90"
+                  >
+                    <BookOpen className="h-4 w-4" /> Read the first pages free
+                  </Link>
                 )}
               </div>
             </>

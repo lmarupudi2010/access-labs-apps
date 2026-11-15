@@ -67,9 +67,8 @@ export default function NewsletterSignup({ variant = "dark", showHeading = true 
             <span>Free starter pack</span>
           </div>
           <p className={`mt-1.5 text-sm max-w-sm ${muted}`}>
-            One free read-along story and one free printable for your child&rsquo;s age band. This form
-            asks for your email address and, if you choose one, an age band — nothing else about your
-            child.
+            One free starter pack for your child&rsquo;s age band. This form asks for your email
+            address and, if you choose one, an age band — nothing else about your child.
           </p>
         </>
       )}

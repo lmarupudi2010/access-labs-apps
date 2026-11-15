@@ -60,6 +60,12 @@ const fields = [
 export default function AdminBooks() {
   return (
     <div className="p-8">
+      {/* The two places a book's artwork is replaced, named where an admin
+          needs them: the cover here, the inside and sample pages next door. */}
+      <p className="mb-4 text-sm text-muted-foreground">
+        Replace a book&rsquo;s cover with the Cover Image field below. To replace its inside and
+        sample pages, use <strong>Book Pages</strong> in the admin menu.
+      </p>
       <EntityManager
         entityName="Book"
         title="Books"
@@ -67,7 +73,7 @@ export default function AdminBooks() {
         fields={fields}
         sortBy="sortOrder"
         defaultValues={{
-          author: "Namu Marupudi",
+          author: "Rao Marupudi",
           category: "Picture Book",
           isPublished: true,
           isFree: false,

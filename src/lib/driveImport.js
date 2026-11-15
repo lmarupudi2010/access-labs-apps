@@ -54,7 +54,7 @@ export async function importDriveBook({ group, bookId, createNew, reimport, onPr
   if (createNew || !bookId) {
     book = await base44.entities.Book.create({
       title: group.title,
-      author: "Namu Marupudi",
+      author: "Rao Marupudi",
       language: "en",
       sourcePdfUrl: interiorUri,
       sourceCoverPdfUrl: coverUri,

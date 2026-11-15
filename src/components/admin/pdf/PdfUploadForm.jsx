@@ -20,7 +20,7 @@ export default function PdfUploadForm({ onImported }) {
   const { toast } = useToast();
   const [form, setForm] = useState({
     title: "",
-    author: "Namu Marupudi",
+    author: "Rao Marupudi",
     language: "en",
     ageRange: "",
     subscriptionEligible: true,
@@ -121,7 +121,7 @@ export default function PdfUploadForm({ onImported }) {
       // 3. Create the Book (queued, unpublished).
       book = await base44.entities.Book.create({
         title: form.title.trim(),
-        author: form.author || "Namu Marupudi",
+        author: form.author || "Rao Marupudi",
         language: form.language,
         ageRange: form.ageRange,
         subscriptionEligible: form.subscriptionEligible,
@@ -177,7 +177,7 @@ export default function PdfUploadForm({ onImported }) {
       });
       setForm({
         title: "",
-        author: "Namu Marupudi",
+        author: "Rao Marupudi",
         language: "en",
         ageRange: "",
         subscriptionEligible: true,

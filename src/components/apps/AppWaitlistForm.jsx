@@ -13,7 +13,7 @@ const BAND_CHOICES = AGE_BANDS.filter((band) => ["3-5", "6-8", "9-12"].includes(
 // stays put.
 export default function AppWaitlistForm({ app }) {
   const [email, setEmail] = useState("");
-  const [childAge, setChildAge] = useState("");
+  const [ageBand, setAgeBand] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
   const [state, setState] = useState("idle"); // idle | saving | done | invalid | limited | error
 
@@ -28,7 +28,7 @@ export default function AppWaitlistForm({ app }) {
     try {
       const res = await base44.functions.invoke("submitAppWaitlist", {
         email: value,
-        ageBand: childAge || undefined,
+        ageBand: ageBand || undefined,
         appId: app.id,
         source: "app_page",
         website,
@@ -78,12 +78,12 @@ export default function AppWaitlistForm({ app }) {
         </div>
         <div className="sm:w-40">
           <label htmlFor="app-waitlist-age" className="text-xs font-semibold text-muted-foreground">
-            Child&rsquo;s age (optional)
+            Child&rsquo;s age band (optional)
           </label>
           <select
             id="app-waitlist-age"
-            value={childAge}
-            onChange={(e) => setChildAge(e.target.value)}
+            value={ageBand}
+            onChange={(e) => setAgeBand(e.target.value)}
             className="mt-1 w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">Prefer not to say</option>

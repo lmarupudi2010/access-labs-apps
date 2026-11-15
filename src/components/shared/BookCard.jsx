@@ -10,6 +10,7 @@ import { isColoringBook } from "@/lib/coloringBooks";
 import { ageText } from "@/lib/ageBands";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
+import CardRating from "@/components/reviews/CardRating";
 
 export default function BookCard({ book }) {
   return (
@@ -38,6 +39,7 @@ export default function BookCard({ book }) {
             by <AuthorLink name={book.author} />
           </p>
         )}
+        <CardRating bookId={book.id} className="mt-1.5" />
         <div className="mt-4 flex items-center justify-between gap-3">
           <BookPriceBlock book={book} compact />
           <BookCardPurchase book={book} />

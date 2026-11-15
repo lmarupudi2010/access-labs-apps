@@ -88,13 +88,13 @@ export default function CompletionScreen({ book, earnedBadges = [], discussionQu
           <Award className="w-5 h-5" /> View My Badges
         </Link>
         <Link
-          to="/Catalog/Books"
+          to="/books"
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors"
         >
           <BookOpen className="w-5 h-5" /> Return to Books
         </Link>
         <Link
-          to="/Browse"
+          to="/books#browse-by-age"
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors"
         >
           <Compass className="w-5 h-5" /> Explore More

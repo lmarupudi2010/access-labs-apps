@@ -9,7 +9,7 @@ export const navGroups = [
     label: "Stories",
     links: [
       { label: "Start reading", to: "/books" },
-      { label: "Browse by age", to: "/Browse" },
+      { label: "Browse by age", to: "/books#browse-by-age" },
       { label: "Series", to: "/series" },
       { label: "Read-Along Library", to: "/read-along-library" },
       { label: "Previews", to: "/ReadyBooks" },

@@ -46,6 +46,10 @@ export default function LibraryFilterPanel({
   seriesOptions,
   standardOptions = [],
   languageCounts = {},
+  // Both lists come from the catalogue itself: a band needs at least five books
+  // and a price option must be a price a book is really sold at.
+  ageBands = AGE_BANDS,
+  priceFilters = PRICE_FILTERS,
 }) {
   return (
     <div className="space-y-8">
@@ -59,7 +63,7 @@ export default function LibraryFilterPanel({
       </div>
 
       <Group title="Age">
-        {AGE_BANDS.map((b) => (
+        {ageBands.map((b) => (
           <Check
             key={b.id}
             label={b.label}
@@ -129,7 +133,7 @@ export default function LibraryFilterPanel({
       </Group>
 
       <Group title="Price">
-        {PRICE_FILTERS.map((b) => (
+        {priceFilters.map((b) => (
           <Check
             key={b.id}
             label={b.label}

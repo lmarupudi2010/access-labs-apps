@@ -13,6 +13,7 @@ import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import useAmazonStore from "@/hooks/useAmazonStore";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
+import CardRating from "@/components/reviews/CardRating";
 
 // One book in the library grid. The whole tile links to the book page; the
 // "Read for Me" and "Look inside" affordances sit beside it (never nested
@@ -64,6 +65,7 @@ export default function BookTile({ book }) {
             by <AuthorLink name={book.author} />
           </p>
         )}
+        <CardRating bookId={book.id} className="mt-1.5" />
 
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {hasText(ageText(book)) && <span className="font-semibold">{ageText(book)}</span>}
@@ -75,8 +77,17 @@ export default function BookTile({ book }) {
         </div>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
+          {/* A coloring or activity book is a printable PDF, not a read-along
+              story: it says what it is and its price, and never promises
+              narration it does not have. */}
           <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/10 text-primary">
-            {free ? "Free" : `${digital} eBook + read-along`}
+            {isColoringBook(book)
+              ? free
+                ? "Free PDF to print"
+                : `${digital} PDF to print`
+              : free
+                ? "Free"
+                : `${digital} eBook + read-along`}
           </span>
           {listing.url && (
             <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-muted text-foreground/80 border border-border">

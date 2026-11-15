@@ -145,7 +145,11 @@ export default function BookDetail() {
                 )}
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
                   {ageText(book) && <span>{ageText(book)}</span>}
-                  {hasText(book.readingLevel) && <span>Reading Level: {book.readingLevel}</span>}
+                  {/* A coloring or activity book is not read, so it never
+                      claims a reading level. */}
+                  {!coloring && hasText(book.readingLevel) && (
+                    <span>Reading Level: {book.readingLevel}</span>
+                  )}
                 </div>
                 {coloring ? (
                   <div className="mt-6">

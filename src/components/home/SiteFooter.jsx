@@ -15,7 +15,7 @@ const columns = [
     title: "Read",
     links: [
       { label: "Stories", to: "/books" },
-      { label: "Browse by age", to: "/Browse" },
+      { label: "Browse by age", to: "/books#browse-by-age" },
       { label: "Series", to: "/series" },
       { label: "Read-Along Library", to: "/read-along-library" },
       { label: "Previews", to: "/ReadyBooks" },

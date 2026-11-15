@@ -76,7 +76,7 @@ export default function Hero({
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
-              to="/Browse#age"
+              to="/books#browse-by-age"
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
             >
               Browse by age

@@ -85,13 +85,26 @@ export default function ReadAlongLibraryCard({ book }) {
               <Headphones className="w-4 h-4" /> Read Along
             </span>
           ) : state === "locked" ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted text-muted-foreground text-sm font-semibold">
+            <Link
+              to={linkTo}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted text-muted-foreground text-sm font-semibold hover:bg-primary/10 hover:text-primary transition-colors"
+            >
               <Lock className="w-4 h-4" /> Unlock
-            </span>
+            </Link>
           ) : (
             <span className="text-sm text-muted-foreground">…</span>
           )}
         </div>
+        {/* What "Unlock" means, said right beside the button. */}
+        {state === "locked" && (
+          <p className="mt-2 text-xs text-muted-foreground leading-snug">
+            Unlock means buying this book on its own, or{" "}
+            <Link to="/membership" className="font-semibold text-primary underline underline-offset-2">
+              joining the membership
+            </Link>{" "}
+            for every book in the library.
+          </p>
+        )}
       </div>
     </article>
   );

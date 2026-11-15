@@ -5,9 +5,10 @@
 // filtered out of the library.
 
 import { digitalPrice, isBookFree } from "@/lib/bookPricing";
-import { bandById, recordAgeRange } from "@/lib/ageBands";
+import { AGE_BANDS, bandById, recordAgeRange } from "@/lib/ageBands";
 import { matchesLevelBands } from "@/lib/readingLevels";
 import { bookInLanguage } from "@/lib/languages";
+import { isColoringBook } from "@/lib/coloringBooks";
 
 export const THEME_ORDER = [
   "kindness",
@@ -62,6 +63,32 @@ const THEME_KEYWORDS = {
 export { AGE_BANDS, AGE_BAND_IDS, AGE_BAND_LABELS, ageText, bandsForRecord } from "@/lib/ageBands";
 
 export const ageBand = bandById;
+
+// The site line says "for ages 3 to 12", so the two bands either side of it are
+// offered only while the shelf really holds titles in them: a band needs at
+// least this many published books, otherwise it is hidden.
+export const MIN_BAND_ITEMS = 5;
+
+// How many published books sit in each band. A book counts in every band its
+// own range overlaps, exactly as the filter matches it.
+export function ageBandCounts(books) {
+  const counts = Object.fromEntries(AGE_BANDS.map((band) => [band.id, 0]));
+  for (const book of books || []) {
+    const range = recordAgeRange(book);
+    if (!range) continue;
+    for (const band of AGE_BANDS) {
+      if (range[0] <= band.max && range[1] >= band.min) counts[band.id] += 1;
+    }
+  }
+  return counts;
+}
+
+// The bands worth offering: every one the catalogue fills with at least
+// MIN_BAND_ITEMS books.
+export function ageBandsFor(books) {
+  const counts = ageBandCounts(books);
+  return AGE_BANDS.filter((band) => counts[band.id] >= MIN_BAND_ITEMS);
+}
 
 // Skills are read from the data each book already carries: its reading level,
 // its themes and (when an admin has set them) explicit skill tags.
@@ -160,11 +187,16 @@ export const CATEGORY_ORDER = [
   "Guide",
 ];
 
-// Price bands for the library grid. They read the same digital price the card
-// shows (the read-along edition), and "Collections" is a book that belongs to a
-// series.
-export const PRICE_FILTERS = [
+// Price options for the library grid. They read the same digital price the card
+// shows (the edition on sale today), and "Collections" is a book that belongs to
+// a series.
+const BASE_PRICE_FILTERS = [
   { id: "free", label: "Free", match: (book) => isBookFree(book) },
+  { id: "collections", label: "Collections", match: (book) => String(book?.series || "").trim() !== "" },
+];
+
+// Links shared before the options followed the catalogue still filter correctly.
+const LEGACY_PRICE_FILTERS = [
   { id: "under5", label: "Under $5", match: (book) => !isBookFree(book) && digitalPrice(book).usd < 5 },
   {
     id: "5-10",
@@ -175,8 +207,44 @@ export const PRICE_FILTERS = [
       return price >= 5 && price <= 10;
     },
   },
-  { id: "collections", label: "Collections", match: (book) => String(book?.series || "").trim() !== "" },
 ];
+
+export const PRICE_FILTERS = BASE_PRICE_FILTERS;
+
+// One option per price a book is actually sold at today, built from the
+// catalogue itself: Free, then $6.99, $9.99 … in order, then Collections. A new
+// price appears by itself the day a book carries it, so no option can lead to an
+// empty grid and no price in the catalogue can be missing.
+export function priceOptions(books) {
+  const prices = new Set();
+  for (const book of books || []) {
+    if (isBookFree(book)) continue;
+    const usd = Number(digitalPrice(book).usd) || 0;
+    if (usd > 0) prices.add(usd.toFixed(2));
+  }
+  return [
+    BASE_PRICE_FILTERS[0],
+    ...Array.from(prices)
+      .sort((a, b) => Number(a) - Number(b))
+      .map((price) => ({ id: `price-${price}`, label: `$${price}` })),
+    BASE_PRICE_FILTERS[1],
+  ];
+}
+
+// The filter behind one price id: a catalogue price ("price-6.99"), one of the
+// fixed options, or an older band carried by a shared link.
+export function priceFilterOf(id) {
+  const known = [...BASE_PRICE_FILTERS, ...LEGACY_PRICE_FILTERS].find((band) => band.id === id);
+  if (known) return known;
+  const exact = String(id || "").match(/^price-(\d+(?:\.\d+)?)$/);
+  if (!exact) return null;
+  const target = Number(exact[1]);
+  return {
+    id,
+    label: `$${target.toFixed(2)}`,
+    match: (book) => !isBookFree(book) && Math.abs(Number(digitalPrice(book).usd) - target) < 0.005,
+  };
+}
 
 export const BOOK_SORTS = [
   { id: "newest", label: "Newest" },
@@ -258,14 +326,16 @@ export function filterBooks(
       const overlaps = selectedAges.some((band) => range[0] <= band.max && range[1] >= band.min);
       if (!overlaps) return false;
     }
-    if (levels.length && !matchesLevelBands(book.reading_level, levels)) return false;
+    // A coloring or activity book carries no reading level, so it is never
+    // returned by a reading-level filter it could not honestly satisfy.
+    if (levels.length && (isColoringBook(book) || !matchesLevelBands(book.reading_level, levels))) return false;
     if (themes.length && !matchesAny(themeTags(book), themes)) return false;
     if (selectedSkills.length && !selectedSkills.some((s) => s.match(book))) return false;
     if (selectedFormats.length && !selectedFormats.some((s) => s.match(book))) return false;
     if (languages.length && !languages.some((id) => bookInLanguage(book, id))) return false;
     if (categories.length && !categories.includes(String(book.category || ""))) return false;
     if (prices.length) {
-      const bands = prices.map((id) => PRICE_FILTERS.find((b) => b.id === id)).filter(Boolean);
+      const bands = prices.map(priceFilterOf).filter(Boolean);
       if (bands.length && !bands.some((band) => band.match(book))) return false;
     }
     if (selectedLengths.length) {

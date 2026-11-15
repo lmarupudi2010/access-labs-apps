@@ -15,7 +15,8 @@ import RedeemCode from './pages/RedeemCode';
 import Account from './pages/Account';
 import Checkout from './pages/Checkout';
 import AppsCatalog from './pages/catalog/AppsCatalog';
-import BooksCatalog from './pages/catalog/BooksCatalog';
+// One catalogue only: /catalog/books now redirects to /books (see the routes
+// below). The page file stays on disk, unpublished.
 import BooksLibrary from './pages/BooksLibrary';
 import BookPage from './pages/BookPage';
 import EsBookPage from './pages/EsBookPage';
@@ -55,7 +56,7 @@ import Author from './pages/Author';
 import AuthorRao from './pages/AuthorRao';
 import Contact from './pages/Contact';
 import SearchResults from './pages/SearchResults';
-import Browse from './pages/Browse';
+// The Browse page is now a section of /books; /Browse redirects there below.
 import Privacy from './pages/Privacy';
 import Accessibility from './pages/Accessibility';
 import Terms from './pages/Terms';
@@ -181,7 +182,10 @@ const AuthenticatedApp = () => {
       <Route path="/schools" element={<Schools />} />
       <Route path="/join-class" element={<JoinClass />} />
       <Route path="/classroom/:bookId" element={<ClassroomMode />} />
-      <Route path="/Catalog/Books" element={<BooksCatalog />} />
+      {/* One book catalogue at /books. This address and /Browse used to show the
+          same books again; both now lead to the single catalogue, so an old
+          link or bookmark still lands on real books. */}
+      <Route path="/Catalog/Books" element={<Navigate to="/books" replace />} />
       <Route path="/Catalog/Books/:id" element={<BookDetail />} />
       <Route path="/books" element={<BooksLibrary />} />
       <Route path="/books/:slug" element={<BookPage />} />
@@ -242,7 +246,7 @@ const AuthenticatedApp = () => {
       <Route path="/Author/Namu-Marupudi" element={<Navigate to="/Author" replace />} />
       <Route path="/Contact" element={<Contact />} />
       <Route path="/search" element={<SearchResults />} />
-      <Route path="/Browse" element={<Browse />} />
+      <Route path="/Browse" element={<Navigate to="/books" replace />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/accessibility" element={<Accessibility />} />
       <Route path="/terms" element={<Terms />} />

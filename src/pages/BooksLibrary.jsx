@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { applySeo } from "@/lib/seo";
 import { Link, useSearchParams } from "react-router-dom";
-import { ChevronRight, Search, SlidersHorizontal, X, BookOpen } from "lucide-react";
+import { ChevronRight, Link2, Search, SlidersHorizontal, X, BookOpen } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -10,7 +10,9 @@ import BookTile from "@/components/books/BookTile";
 import JustRightRow from "@/components/books/JustRightRow";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
-import { BOOK_SORTS, filterBooks, sortBooks } from "@/lib/bookFilters";
+import BrowseShortcuts from "@/components/books/BrowseShortcuts";
+import { useToast } from "@/components/ui/use-toast";
+import { BOOK_SORTS, ageBandsFor, filterBooks, priceOptions, sortBooks } from "@/lib/bookFilters";
 import { bookInLanguage, languageCountsOf } from "@/lib/languages";
 import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
@@ -54,6 +56,7 @@ export default function BooksLibrary() {
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sort, setSort] = useState("newest");
+  const { toast } = useToast();
 
   useEffect(() => {
     let cancelled = false;
@@ -90,6 +93,13 @@ export default function BooksLibrary() {
 
   // How many published titles sit in each language, so the filter can say.
   const languageTotals = useMemo(() => languageCountsOf(books, bookInLanguage), [books]);
+
+  // The age bands and price options come from the catalogue itself: a band is
+  // offered only while at least five books sit in it, and a price only while a
+  // book is really sold at it. A filter can therefore never lead to an empty
+  // grid, and no price in the catalogue is left out.
+  const ageBands = useMemo(() => ageBandsFor(books), [books]);
+  const priceFilters = useMemo(() => priceOptions(books), [books]);
 
   const seriesOptions = useMemo(
     () =>
@@ -225,6 +235,19 @@ export default function BooksLibrary() {
     setVisible(PAGE_SIZE);
   };
 
+  // The filtered view lives entirely in the address, so sharing it is copying it.
+  const copyViewLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({ title: "Link copied", description: "Paste it anywhere to open this exact view." });
+    } catch {
+      toast({
+        title: "Copy it from the address bar",
+        description: "This browser would not let the page copy the link for you.",
+      });
+    }
+  };
+
   if (settingLoading) return <PageLoader />;
 
   const shown = filtered.slice(0, visible);
@@ -237,6 +260,8 @@ export default function BooksLibrary() {
       seriesOptions={seriesOptions}
       standardOptions={standardOptions}
       languageCounts={languageTotals}
+      ageBands={ageBands}
+      priceFilters={priceFilters}
     />
   );
 
@@ -306,10 +331,20 @@ export default function BooksLibrary() {
                   <SlidersHorizontal className="w-4 h-4" /> Filters
                   {hasActive && <span className="w-2 h-2 rounded-full bg-accent" />}
                 </button>
+                {/* Every filter lives in the address, so the filtered view can
+                    be handed to someone else as a link. */}
                 {hasActive && (
-                  <button onClick={clearAll} className="text-sm font-semibold text-primary hover:text-accent">
-                    Clear filters
-                  </button>
+                  <>
+                    <button
+                      onClick={copyViewLink}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent"
+                    >
+                      <Link2 className="w-4 h-4" /> Copy link
+                    </button>
+                    <button onClick={clearAll} className="text-sm font-semibold text-primary hover:text-accent">
+                      Clear filters
+                    </button>
+                  </>
                 )}
               </div>
               <div className="flex items-center gap-2">
@@ -372,6 +407,10 @@ export default function BooksLibrary() {
             )}
           </div>
         </div>
+
+        {/* The "Browse by theme and age" shortcuts, kept on this one catalogue
+            page instead of a separate address. */}
+        <BrowseShortcuts books={books} />
       </div>
 
       {drawerOpen && (

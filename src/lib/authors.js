@@ -17,6 +17,8 @@ export const AUTHORS = {
     href: "/Author/Rao-Marupudi",
     role: "Children's Literature Author",
     initials: "RM",
+    photoUrl:
+      "https://base44.app/api/apps/6aac5b702d3cebcc19353126/files/mp/public/6aac5b702d3cebcc19353126/e9e6bb1f5_rao-marupudi.jpg",
     blurb:
       "Rao Marupudi writes the Amazing Me value stories by age, from Amazing Little Me for three-year-olds through Twelve: Ready for Anything for age twelve, together with the Twelve: Ready for Anything collection for ages 10 to 13 and the printable colouring and activity workbooks. Each book is built around one value, so a child can finish a story and talk about it with a parent or teacher.",
   },

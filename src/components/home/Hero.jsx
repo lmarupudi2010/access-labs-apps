@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Star, Sparkles } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
-import { storiesLabel } from "@/lib/catalogCounts";
+import { showCount } from "@/lib/catalogCounts";
 import HeroBookSlideshow from "@/components/home/HeroBookSlideshow";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
@@ -40,12 +40,13 @@ export default function Hero({
   const startTo = freeBook ? `/books/${freeBook.slug || freeBook.id}` : "/books";
 
   // The subhead's number is the shared stories definition — the published books
-  // that have read-along pages — and it is never typed, rounded or given a "+".
-  // While it is still loading, or when nothing is published, the sentence simply
-  // carries no number rather than a false zero.
-  const storyLabel = storiesLabel(publishedBookCount);
+  // that have read-along pages — read from the catalogue and never typed. It is
+  // shown with a "+" so the sentence stays true as new titles publish. While it
+  // is still loading, or when nothing is published, the sentence simply carries
+  // no number rather than a false zero.
+  const storyCount = showCount(publishedBookCount);
   const subText = `${
-    storyLabel ? `${storyLabel} ` : "Original illustrated stories "
+    storyCount ? `${storyCount}+ original illustrated stories ` : "Original illustrated stories "
   }your child can read along with, plus printable activities and family safety guides.`;
 
   return (

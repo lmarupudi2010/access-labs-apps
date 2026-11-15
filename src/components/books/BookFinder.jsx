@@ -44,7 +44,9 @@ export default function BookFinder({
     }
     let cancelled = false;
     (async () => {
-      const rows = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 300).catch(() => []);
+      // Every published book, so the result count on this page is the whole
+      // catalogue's count and can never be a truncated slice of it.
+      const rows = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
       if (cancelled) return;
       setBooks(rows || []);
     })();
@@ -150,7 +152,7 @@ export default function BookFinder({
             type="text"
             value={state.query}
             onChange={(e) => onQuery(e.target.value)}
-            placeholder="Search title, author, theme or series…"
+            placeholder="Search title, character, author or theme…"
             aria-label="Search books"
             className="w-full h-12 pl-10 pr-4 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
           />

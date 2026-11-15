@@ -7,7 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { AGE_BANDS, THEME_ORDER, ageRangeOf, themeLabel, themeTags } from "@/lib/bookFilters";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
-import BrowseByAgeBar from "@/components/books/BrowseByAgeBar";
+import BookFinder from "@/components/books/BookFinder";
 import CategoryCard from "@/components/browse/CategoryCard";
 import { applySeo } from "@/lib/seo";
 
@@ -101,7 +101,17 @@ export default function Browse() {
           Jump straight to the books and printables that fit your child best. Pick a theme they love or an age range that matches where they are now.
         </p>
 
-        <BrowseByAgeBar themes={themes} />
+        {/* The same filters the Library uses, here on the Browse page: age,
+            theme, skill, format and series combine, the count is live, and
+            every pick stays in the address so a filtered view can be shared.
+            On a phone they open as a slide-up panel. */}
+        <section id="book-results" className="mt-10 scroll-mt-24">
+          <BookFinder
+            title="Find a book"
+            subheading="Combine an age, a theme, a skill, a format or a series. Your picks stay in the link, so you can share exactly what you found."
+            limit={8}
+          />
+        </section>
 
         {/* Themes */}
         <section className="mt-12">

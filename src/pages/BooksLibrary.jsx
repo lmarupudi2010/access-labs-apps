@@ -284,7 +284,7 @@ export default function BooksLibrary() {
                 type="text"
                 value={state.query}
                 onChange={(e) => onQuery(e.target.value)}
-                placeholder="Search by title, author, series, theme or age…"
+                placeholder="Search by title, character, author, series or theme…"
                 aria-label="Search the library"
                 className="w-full pl-11 pr-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               />

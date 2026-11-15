@@ -136,16 +136,18 @@ export const SKILLS = [
   },
 ];
 
-// Formats a book record can actually prove it has. "Kindle" and a separate
-// printable edition are not recorded per book, so they are not offered here.
+// Formats a book record can actually prove it has — each reads a field the
+// record already carries, so a format chip is never a promise the book cannot
+// keep. A Kindle edition is only claimed from the book's own Kindle link.
 export const FORMATS = [
   { id: "read-along", label: "Read-along", match: (book) => book?.readAlongEnabled !== false },
   {
     id: "printable",
-    label: "Printable / coloring",
+    label: "Printable",
     match: (book) => String(book?.category || "").toLowerCase() === "coloring book",
   },
   { id: "paperback", label: "Paperback", match: (book) => String(book?.amazon_url || "").trim() !== "" },
+  { id: "kindle", label: "Kindle", match: (book) => String(book?.kindle_url || "").trim() !== "" },
   // Spanish pilot editions: only a book whose pages all carry a translation.
   { id: "spanish", label: "Español", match: (book) => book?.hasSpanishEdition === true },
 ];
@@ -278,6 +280,10 @@ export function filterBooks(
         book.short_description,
         book.long_description,
         book.lesson_learned,
+        // A child asks for a story by its character, so the names an admin has
+        // recorded are searchable alongside the title, author and theme.
+        Array.isArray(book.character_names) ? book.character_names.join(" ") : "",
+        Array.isArray(book.vocabulary_words) ? book.vocabulary_words.join(" ") : "",
         themeTags(book).map(themeLabel).join(" "),
       ]
         .filter(Boolean)

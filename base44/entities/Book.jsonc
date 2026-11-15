@@ -47,6 +47,13 @@
       },
       "description": "Canonical theme slugs used by the library filter: kindness, sharing, empathy, friendship, courage, patience, manners, feelings, curiosity, safety, teamwork, self-worth, perseverance, apologies, responsibility, imagination"
     },
+    "character_names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The names of the characters this story is about, e.g. ['Barnaby']. Used only by the book search box, so a parent can find a story by the character a child asks for. Leave empty when the book has no named character."
+    },
     "occasions": {
       "type": "array",
       "items": {

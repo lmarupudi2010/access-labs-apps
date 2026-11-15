@@ -96,3 +96,56 @@ export function paperPriceForLink(book, url) {
   const amounts = paperPrice(book);
   return market.currency === "INR" ? formatInr(amounts.inr) : formatUsd(amounts.usd);
 }
+
+// ── Paperbacks, sold and shipped by Amazon ────────────────────────────────
+// A paperback is bought from Amazon, so the link has to open the visitor's own
+// store. The book record holds one Amazon listing; its ASIN is the same product
+// in every store, so the address is rebuilt for the visitor's country (or for
+// the store they picked under "Change country"). A price is printed only for a
+// store whose currency this catalogue really holds — the US and India — so a
+// British, Canadian or Australian buyer is never quoted a dollar or rupee figure.
+export const AMAZON_STORES = {
+  us: { key: "us", host: "www.amazon.com", label: "Amazon.com", priceKey: "usd" },
+  in: { key: "in", host: "www.amazon.in", label: "Amazon.in", priceKey: "inr" },
+  uk: { key: "uk", host: "www.amazon.co.uk", label: "Amazon.co.uk", priceKey: null },
+  ca: { key: "ca", host: "www.amazon.ca", label: "Amazon.ca", priceKey: null },
+  au: { key: "au", host: "www.amazon.com.au", label: "Amazon.com.au", priceKey: null },
+};
+
+export const AMAZON_STORE_KEYS = ["us", "in", "uk", "ca", "au"];
+
+// The store a country opens: its own where we have one, Amazon.com everywhere else.
+export function amazonStoreForCountry(code) {
+  if (code === "IN") return "in";
+  if (code === "GB") return "uk";
+  if (code === "CA") return "ca";
+  if (code === "AU") return "au";
+  return "us";
+}
+
+// The product's Amazon ASIN, read from whichever listing the record carries.
+export function asinOf(book) {
+  for (const url of [book?.amazon_url, book?.kindle_url]) {
+    const match = String(url || "").match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?:[/?#]|$)/i);
+    if (match) return match[1].toUpperCase();
+  }
+  return "";
+}
+
+// The paperback listing in one store: { store, url, price }. url is empty when
+// the book has no Amazon listing that can be addressed in that store.
+export function amazonListing(book, storeKey = "us") {
+  const store = AMAZON_STORES[storeKey] || AMAZON_STORES.us;
+  const asin = asinOf(book);
+  const recorded = String(book?.amazon_url || "").trim();
+  let url = "";
+  if (asin) {
+    url = `https://${store.host}/dp/${asin}`;
+  } else if (recorded) {
+    const market = amazonMarketplace(recorded);
+    if (market && market.host === store.host.replace(/^www\./, "")) url = recorded;
+  }
+  const amounts = paperPrice(book);
+  const price = store.priceKey === "inr" ? formatInr(amounts.inr) : store.priceKey === "usd" ? formatUsd(amounts.usd) : "";
+  return { store, url, price };
+}

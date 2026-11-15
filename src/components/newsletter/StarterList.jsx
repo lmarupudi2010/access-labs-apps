@@ -6,7 +6,7 @@ import { BookOpen, Download, Eye } from "lucide-react";
 // printable pack; ages 9–12 get a free printable pack and the free first-pages
 // preview of a 9–12 title — never called a free read-along. My Safe Adults is
 // listed once, underneath, as the extra every band gets.
-export default function StarterList({ starters, extra, adminNote }) {
+export default function StarterList({ starters, extra }) {
   const rows = starters || [];
   if (rows.length === 0 && !extra) return null;
 
@@ -54,11 +54,7 @@ export default function StarterList({ starters, extra, adminNote }) {
                 {starter.preview.title}
               </Link>
             )}
-            {!starter.book && !starter.preview && !starter.printable && (
-              <span className="text-muted-foreground">
-                This band&rsquo;s free starter is being confirmed.{adminNote}
-              </span>
-            )}
+
           </div>
         </li>
       ))}

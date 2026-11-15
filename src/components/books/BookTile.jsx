@@ -8,12 +8,11 @@ import { ageText, bookPath, readingMinutes, themeLabel, themeTags } from "@/lib/
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import LookInsideModal from "@/components/books/LookInsideModal";
 import { isColoringBook } from "@/lib/coloringBooks";
-import { formatDigitalPrice, formatPaperPrice, isBookFree } from "@/lib/bookPricing";
+import { amazonListing, formatDigitalPrice, isBookFree } from "@/lib/bookPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import useAmazonStore from "@/hooks/useAmazonStore";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
-
-const PAID_PRINT_FORMATS = ["Picture Book", "Chapter Book"];
 
 // One book in the library grid. The whole tile links to the book page; the
 // "Read for Me" and "Look inside" affordances sit beside it (never nested
@@ -26,13 +25,12 @@ export default function BookTile({ book }) {
 
   const free = isBookFree(book);
   const digital = formatDigitalPrice(book, currency);
-  const paper = formatPaperPrice(book, currency);
-  // A paperback badge shows when the book records its own paperback price, and
-  // for paid picture and chapter books it falls back to the standard $9.99.
-  const hasStoredPaperPrice =
-    Number(book.price_paper_usd) > 0 || Number(book.price_paper_inr) > 0;
-  const showsPaper =
-    hasStoredPaperPrice || (!free && PAID_PRINT_FORMATS.includes(String(book.category || "")));
+  // The paperback is sold and shipped by Amazon, so the badge belongs to the
+  // store the card's link opens: it prints that store's price when we hold one,
+  // and says "Paperback on Amazon" with no figure when we do not. A book with no
+  // Amazon listing has no paperback badge at all.
+  const { storeKey } = useAmazonStore();
+  const listing = amazonListing(book, storeKey);
 
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
@@ -80,9 +78,9 @@ export default function BookTile({ book }) {
           <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/10 text-primary">
             {free ? "Free" : `${digital} eBook + read-along`}
           </span>
-          {showsPaper && (
+          {listing.url && (
             <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-muted text-foreground/80 border border-border">
-              Paperback {paper}
+              {listing.price ? `Paperback ${listing.price}` : "Paperback on Amazon"}
             </span>
           )}
         </div>

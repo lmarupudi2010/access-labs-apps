@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Layers, ArrowRight } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import useVisitorCurrency from "@/hooks/useVisitorCurrency";
-import { digitalPrice, formatInr, formatUsd } from "@/lib/bookPricing";
+import { formatUsd } from "@/lib/bookPricing";
+import { bundleSavings, bundleStoryCount } from "@/lib/shopPricing";
 
 const asArray = (value) => (Array.isArray(value) ? value : value?.items || []);
 
@@ -18,10 +18,10 @@ function volumeOf(book, series) {
   return index >= 0 ? index + 1 : null;
 }
 
-// The bundle that contains this book, with the saving worked out from the
-// single-copy prices of the stories inside it — never from a stored "was" figure.
+// The bundle that contains this book. The story count, the "was" total and the
+// saving all come from src/lib/shopPricing — the same arithmetic the Shop and the
+// series page use — so one volume can never be quoted two different savings.
 export default function BookSeriesBundle({ book }) {
-  const currency = useVisitorCurrency();
   const seriesRef = String(book?.series || "").trim();
   const [offer, setOffer] = useState(null);
 
@@ -59,7 +59,7 @@ export default function BookSeriesBundle({ book }) {
       const inside = volumes.length
         ? asArray(books).filter((b) => volumes.includes(volumeOf(b, series)))
         : asArray(books);
-      setOffer({ bundle, count: inside.length, stories: inside });
+      setOffer({ bundle, count: inside.length });
     })();
     return () => {
       cancelled = true;
@@ -68,20 +68,10 @@ export default function BookSeriesBundle({ book }) {
 
   if (!offer || offer.count < 2) return null;
 
-  const { bundle, count, stories } = offer;
-  const inr = currency === "INR" && Number.isFinite(Number(bundle.price_inr));
-  const unit = inr ? "inr" : "usd";
-  const bundlePrice = inr ? Number(bundle.price_inr) : Number(bundle.price_usd);
-  const singles = stories.reduce((total, b) => total + digitalPrice(b)[unit], 0);
-  const saving = singles - bundlePrice;
-  if (!Number.isFinite(bundlePrice) || !(saving > 0.01)) return null;
-
-  // The stories inside a bundle are not all the same price, so a single
-  // "at $X each" figure is only claimed when every one of them really is.
-  const prices = new Set(stories.map((b) => digitalPrice(b)[unit]));
-  const eachPrice = prices.size === 1 ? [...prices][0] : null;
-
-  const money = (value) => (inr ? formatInr(value) : formatUsd(value));
+  const { bundle } = offer;
+  const savings = bundleSavings(bundle);
+  if (!savings) return null;
+  const stories = bundleStoryCount(bundle);
 
   return (
     <section aria-labelledby="bundle-heading" className="rounded-2xl border border-primary/25 bg-secondary/50 p-5 sm:p-6">
@@ -92,11 +82,9 @@ export default function BookSeriesBundle({ book }) {
         {bundle.title}
       </h2>
       <p className="mt-2 text-foreground/80">
-        {count} read-along stories for <strong>{money(bundlePrice)}</strong>.{" "}
-        {eachPrice != null
-          ? `Bought one at a time at ${money(eachPrice)} each they come to ${money(singles)}`
-          : `Bought one at a time they come to ${money(singles)}`}{" "}
-        — you save <strong>{money(saving)}</strong>.
+        {stories} read-along stories for <strong>{formatUsd(Number(bundle.price_usd))}</strong>. Bought
+        one at a time they come to {formatUsd(savings.total)} — you save{" "}
+        <strong>{formatUsd(savings.saveUsd)}</strong>.
       </p>
       <Link
         to={`/Catalog/Digital/${bundle.id}`}

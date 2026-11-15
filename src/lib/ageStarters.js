@@ -9,8 +9,9 @@
 import { AGE_BAND_IDS, AGE_BAND_LABELS } from "@/lib/ageBands";
 
 // The free starter each band gets, chosen from items that are already free on the
-// site. Ages 9–12 has no free read-along: its second item is the free first-pages
-// preview of a 9–12 title, never a free read-along.
+// site. Ages 9–12 has no free read-along and no free preview chapter that opens
+// without signing in — story text is never public — so that band's starter is one
+// free printable pack: Book 7, Nine and Fearless (Age 9).
 export const STARTER_SLUGS = {
   "3-5": {
     readAlongSlug: "mayas-magic-manners",
@@ -26,9 +27,9 @@ export const STARTER_SLUGS = {
   },
   "9-12": {
     readAlongSlug: null,
-    printableSlug: "amazing-me-free-printables-v10",
-    previewSlug: "twelve-ready-for-anything-volume",
-    label: "One free printable pack plus a free preview chapter",
+    printableSlug: "amazing-me-free-printables-v07",
+    previewSlug: null,
+    label: "One free printable pack",
   },
 };
 

@@ -55,6 +55,11 @@
     <loc>https://www.accesslabsapps.com/club</loc>
     <priority>0.8</priority>
   </url>
+  <!-- The one schools page. /ForSchools redirects here, so it is not listed. -->
+  <url>
+    <loc>https://www.accesslabsapps.com/schools</loc>
+    <priority>0.7</priority>
+  </url>
   <url>
     <loc>https://www.accesslabsapps.com/nutrition</loc>
     <priority>0.7</priority>

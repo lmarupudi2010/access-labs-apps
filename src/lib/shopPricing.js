@@ -13,7 +13,7 @@ export const SINGLE_PRICE_USD = {
 };
 
 // A volume of the Amazing Me series holds 15 stories.
-const STORIES_PER_VOLUME = 15;
+export const STORIES_PER_VOLUME = 15;
 // The ten volumes are each sold at 19.99, which is what a complete-set buyer
 // would otherwise pay for the same ten products.
 const VOLUME_PRICE_USD = 19.99;
@@ -52,6 +52,15 @@ export function singleTotalUsd(product) {
     return parts[0] * parts[1];
   }
   return sumParts(parts);
+}
+
+// How many stories a bundle holds, from its own composition: a volume holds 15,
+// and the complete set is all ten volumes. The book page, the series page and the
+// Shop all read their story count and their saving from here, so the same bundle
+// can never be quoted two different prices.
+export function bundleStoryCount(product) {
+  const volumes = Array.isArray(product?.unlock_volumes) ? product.unlock_volumes : [];
+  return (volumes.length || 10) * STORIES_PER_VOLUME;
 }
 
 // { total, saveUsd, savePct } when the bundle genuinely costs less than its

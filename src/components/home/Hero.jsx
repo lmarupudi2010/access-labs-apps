@@ -46,7 +46,7 @@ export default function Hero({
   // no number rather than a false zero.
   const storyCount = showCount(publishedBookCount);
   const subText = `${
-    storyCount ? `${storyCount}+ original illustrated stories ` : "Original illustrated stories "
+    storyCount ? `${storyCount} original illustrated stories ` : "Original illustrated stories "
   }your child can read along with, plus printable activities and family safety guides.`;
 
   return (

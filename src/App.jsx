@@ -43,7 +43,7 @@ import ReadAlongCompanion from './pages/ReadAlongCompanion';
 import Onboarding from './pages/Onboarding';
 import Settings from './pages/Settings';
 import AppDetail from './pages/AppDetail';
-import ForSchools from './pages/ForSchools';
+
 import Schools from './pages/Schools';
 import TeacherDashboard from './pages/TeacherDashboard';
 import JoinClass from './pages/JoinClass';
@@ -172,7 +172,9 @@ const AuthenticatedApp = () => {
       {/* The app pages every CTA points at: /Apps and one page per app. */}
       <Route path="/Apps" element={<AppsCatalog />} />
       <Route path="/Apps/:id" element={<AppDetail />} />
-      <Route path="/ForSchools" element={<ForSchools />} />
+      {/* One schools page only: /schools. The old /ForSchools address keeps
+          working and leads there, so no bookmark or inbound link breaks. */}
+      <Route path="/ForSchools" element={<Navigate to="/schools" replace />} />
       {/* Teacher and classroom licence. /schools is the public page; the
           dashboard is for signed-in teachers; joining and the projector view
           are open so a class can use a shared device. */}

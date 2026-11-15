@@ -73,8 +73,8 @@ export default function AgeBandSignup({ source = "home", variant = "section" }) 
       </h2>
       <p className="mt-2 max-w-xl text-muted-foreground">
         Pick an age band and take its starter: a free read-along and a free printable pack for
-        ages 3&ndash;8, and one free printable pack plus a free preview chapter for ages 9&ndash;12.
-        Email address only &mdash; we never ask for a child&rsquo;s name.
+        ages 3&ndash;8, and one free printable pack for ages 9&ndash;12. Email address only &mdash;
+        we never ask for a child&rsquo;s name.
       </p>
 
       <StarterList starters={starters} extra={extra} />

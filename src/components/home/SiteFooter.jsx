@@ -41,7 +41,6 @@ const columns = [
       { label: "Emergency Contact Lists", to: "/emergency-contacts" },
       { label: "Nutrition", to: "/nutrition" },
       { label: "Blogs", to: "/Blogs" },
-      { label: "For Schools", to: "/ForSchools" },
       { label: "Schools & teachers", to: "/schools" },
     ],
   },

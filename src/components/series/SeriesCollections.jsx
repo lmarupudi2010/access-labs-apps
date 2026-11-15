@@ -2,6 +2,8 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Layers, ArrowRight } from "lucide-react";
 import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
+import { formatUsd } from "@/lib/bookPricing";
+import { bundleSavings } from "@/lib/shopPricing";
 
 // The series' bundle products — the volume collections and the complete set —
 // shown under the series intro, each linking to its shop page.
@@ -51,6 +53,14 @@ export default function SeriesCollections({ seriesName, bundles }) {
                 View <ArrowRight className="w-4 h-4" />
               </span>
             </div>
+            {/* The same "was" total and saving the Shop and every book page show,
+                read from the one shared arithmetic in src/lib/shopPricing. */}
+            {bundle.status === "on_sale" && bundleSavings(bundle) && (
+              <p className="mt-2 text-xs font-bold text-muted-foreground">
+                Was {formatUsd(bundleSavings(bundle).total)} · save{" "}
+                {formatUsd(bundleSavings(bundle).saveUsd)}
+              </p>
+            )}
           </Link>
         ))}
       </div>

@@ -1,8 +1,15 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Headphones, Printer, BookMarked, Tablet, ExternalLink } from "lucide-react";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
-import { amazonMarketplace, formatDigitalPrice, paperPriceForLink } from "@/lib/bookPricing";
+import useAmazonStore from "@/hooks/useAmazonStore";
+import {
+  AMAZON_STORES,
+  AMAZON_STORE_KEYS,
+  amazonListing,
+  amazonMarketplace,
+  formatDigitalPrice,
+} from "@/lib/bookPricing";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { readAlongPath } from "@/lib/bookFilters";
 import ToConfirm from "@/components/books/ToConfirm";
@@ -46,15 +53,16 @@ export default function BookFormats({ book }) {
   const coloring = isColoringBook(book);
   const amazon = String(book.amazon_url || "").trim();
   const kindle = String(book.kindle_url || "").trim();
-  // Amazon splits by marketplace: a .in listing is priced in rupees, a .com one
-  // in dollars. Only the listing that matches the visitor's currency is offered;
-  // the other one is hidden rather than sending a buyer to the wrong store.
-  const wantsIndia = currency === "INR";
+  // Paperbacks open the visitor's own Amazon store, built from the listing's own
+  // ASIN: Amazon.com by default, amazon.in for India, and .co.uk / .ca / .com.au.
+  // "Change country" lets the visitor switch store themselves.
+  const { storeKey, choose } = useAmazonStore();
+  const [storeOpen, setStoreOpen] = useState(false);
+  const listing = amazonListing(book, storeKey);
+  const paperHref = listing.url;
   const storeOf = (url) =>
     /amazon\.in\//i.test(url) ? "in" : /amazon\.com\//i.test(url) ? "us" : "";
-  const myStore = wantsIndia ? "in" : "us";
-  const paperHref = storeOf(amazon) === myStore ? amazon : "";
-  const kindleHref = storeOf(kindle) === myStore ? kindle : "";
+  const kindleHref = storeOf(kindle) === storeKey ? kindle : "";
   const readAlongOff = coloring || book.readAlongEnabled === false;
 
   return (
@@ -102,16 +110,48 @@ export default function BookFormats({ book }) {
           detail={
             paperHref
               ? storeBuild
-                ? `Sold on ${amazonStore(paperHref)}.`
-                : `Sold on ${amazonStore(paperHref)}${
-                    paperPriceForLink(book, paperHref) ? ` — ${paperPriceForLink(book, paperHref)}` : ""
+                ? "Sold and shipped by Amazon."
+                : `Sold and shipped by Amazon — ${listing.store.label}${
+                    listing.price ? `, ${listing.price}` : ""
                   }.`
-              : "Ships from Access Labs Apps."
+              : "Ask us about a paperback edition of this title."
           }
           action={
-            paperHref && !storeBuild
-              ? amazonButton(paperHref, `Buy the paperback on ${amazonStore(paperHref)}`)
-              : null
+            paperHref && !storeBuild ? (
+              <div className="flex flex-col items-start gap-2 sm:items-end">
+                {amazonButton(paperHref, `Buy the paperback on ${listing.store.label}`)}
+                <button
+                  type="button"
+                  onClick={() => setStoreOpen((open) => !open)}
+                  aria-expanded={storeOpen}
+                  className="text-xs font-semibold text-primary underline underline-offset-2 hover:text-primary/80"
+                >
+                  Change country
+                </button>
+                {storeOpen && (
+                  <div className="flex flex-wrap gap-1.5 sm:justify-end" aria-label="Choose your Amazon store">
+                    {AMAZON_STORE_KEYS.map((key) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          choose(key);
+                          setStoreOpen(false);
+                        }}
+                        aria-pressed={key === storeKey}
+                        className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                          key === storeKey
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border text-foreground/80 hover:border-primary/40"
+                        }`}
+                      >
+                        {AMAZON_STORES[key].label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : null
           }
         />
 
@@ -134,7 +174,7 @@ export default function BookFormats({ book }) {
 
       <p className="mt-3 text-sm text-muted-foreground">
         {paperHref
-          ? "Paperbacks are sold through Amazon and are not shipped by us."
+          ? "Paperbacks are sold and shipped by Amazon, not by us."
           : "Ask us about a paperback edition of this title."}
       </p>
       {/* Behind Admin > Site "Direct paperback fulfilment" (off by default):

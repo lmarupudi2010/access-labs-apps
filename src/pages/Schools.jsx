@@ -152,8 +152,9 @@ export default function Schools() {
           <div id="quote" className="scroll-mt-24">
             <h2 className="font-heading text-2xl font-extrabold text-foreground">Ask for a quote</h2>
             <p className="mb-5 mt-2 text-sm text-muted-foreground">
-              For a school, a district or a group of teachers. Tell us what you need and we will reply
-              to the email you give us.
+              For a whole school or district — a licence across several teachers or classes. A single
+              teacher buys the $59 licence above; tell us what you need and we will reply to the email
+              you give us.
             </p>
             <QuoteRequestForm />
           </div>

@@ -12,6 +12,7 @@ import SeriesVolumeGroup from "@/components/series/SeriesVolumeGroup";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks } from "@/lib/bookFilters";
 import { booksInSeries } from "@/lib/seriesCounts";
+import { STORIES_PER_VOLUME } from "@/lib/shopPricing";
 import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
 
 // Public series page at /series/{slug}: series intro plus its books in reading
@@ -92,6 +93,15 @@ export default function SeriesPage() {
   });
   const volumeGroups = [...byVolume.entries()].sort((a, b) => a[0] - b[0]);
 
+  // The Collections grid below lists the series' volume bundles. Each volume
+  // holds a fixed number of stories, which is more than the number of titles
+  // published separately so far — so the page states the published count as the
+  // one number, and says once, in a sentence, how many stories the volumes hold.
+  const volumeBundles = bundles.filter(
+    (b) => Array.isArray(b.unlock_volumes) && b.unlock_volumes.length > 0
+  );
+  const volumeStories = volumeBundles.length * STORIES_PER_VOLUME;
+
   // One continuous reading-order sequence across the whole series: each section
   // carries the offset of the books before it, so position numbers run 1..N
   // without restarting at every volume.
@@ -148,7 +158,12 @@ export default function SeriesPage() {
                 {books.length > 0 && (
                   <p className="mt-4 text-sm font-semibold text-muted-foreground">
                     {books.length} {books.length === 1 ? "story" : "stories"} in this series
-                    {volumeGroups.length > 0 ? ` · ${volumeGroups.length} volumes` : " · in reading order"}
+                  </p>
+                )}
+                {volumeStories > books.length && (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Collected in {volumeBundles.length} volumes holding {volumeStories} stories;{" "}
+                    {books.length} of them are published as separate books so far.
                   </p>
                 )}
               </div>

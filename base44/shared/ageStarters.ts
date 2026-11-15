@@ -4,9 +4,9 @@
 //
 // Every band gets an item that is already free on the site; nothing here sets or
 // changes a price. Ages 9–12 has no free read-along (the catalogue's only free
-// titles stop at age 8), so that band gets a free printable pack plus the free
-// first-pages preview of a 9–12 title, and is never described as a free
-// read-along.
+// titles stop at age 8) and no free preview chapter that opens without signing
+// in, so that band's starter is one free printable pack — Book 7, Nine and
+// Fearless (Age 9). It is never described as a free read-along.
 
 export const AGE_BANDS = ["3-5", "6-8", "9-12"] as const;
 export type AgeBand = (typeof AGE_BANDS)[number];
@@ -39,9 +39,9 @@ export const STARTERS: Record<string, Starter> = {
   },
   "9-12": {
     readAlongSlug: null,
-    printableSlug: "amazing-me-free-printables-v10",
-    previewSlug: "twelve-ready-for-anything-volume",
-    label: "One free printable pack plus a free preview chapter",
+    printableSlug: "amazing-me-free-printables-v07",
+    previewSlug: null,
+    label: "One free printable pack",
   },
 };
 

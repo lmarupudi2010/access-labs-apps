@@ -21,7 +21,6 @@ import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
-import { resolveImage } from "@/lib/recordImage";
 import BookReviews from "@/components/books/BookReviews";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";

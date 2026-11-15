@@ -238,7 +238,9 @@ function sentenceTrim(text, limit = DESCRIPTION_LIMIT) {
     .replace(/\s+/g, " ")
     .trim();
   if (value.length <= limit) return value;
-  const sentences = value.match(/[^.!?]+[.!?]+/g) || [];
+  // Each match keeps the space that follows the previous full stop, so trim it
+  // before joining — otherwise the sentence join leaves a double space.
+  const sentences = (value.match(/[^.!?]+[.!?]+/g) || []).map((s) => s.trim());
   let kept = "";
   for (const sentence of sentences) {
     const next = `${kept} ${sentence}`.trim();

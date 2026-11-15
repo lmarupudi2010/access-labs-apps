@@ -6,7 +6,6 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
-import { resolveImage } from "@/lib/recordImage";
 import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import ReviewSection from "@/components/reviews/ReviewSection";
@@ -34,7 +33,7 @@ import AmazonPaperbackLine from "@/components/books/AmazonPaperbackLine";
 import GiftBookButton from "@/components/books/GiftBookButton";
 import PaperbackButton from "@/components/shared/PaperbackButton";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
-import { applySeo, bookJsonLd } from "@/lib/seo";
+import { applySeo, bookJsonLd, bookSeoDescription, bookSeoTitle } from "@/lib/seo";
 
 export default function BookDetail() {
   const { id } = useParams();
@@ -83,16 +82,13 @@ export default function BookDetail() {
   // whenever the book has a slug — the two pages never compete in search.
   useEffect(() => {
     if (status !== "found" || !book) return;
-    const summary =
-      book.short_description ||
-      book.description ||
-      `${book.title}${hasText(book.author) ? ` by ${book.author}` : ""}: a read-along story${
-        hasText(book.ageRange) ? ` for ${book.ageRange}` : ""
-      } with narration, vocabulary and thinking questions.`;
     applySeo({
-      title: book.title,
-      description: summary,
-      image: resolveImage(book),
+      // The same book meta as /books/{slug}, so both addresses of one title
+      // carry one title, one description and the book's own cover.
+      title: bookSeoTitle(book),
+      fullTitle: true,
+      description: bookSeoDescription(book),
+      image: String(book.coverImageUrl || "").trim() || undefined,
       path: book.slug ? `/books/${book.slug}` : `/Catalog/Books/${book.id}`,
       type: "book",
       jsonLd: bookJsonLd(book),

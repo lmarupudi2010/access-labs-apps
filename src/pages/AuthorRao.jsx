@@ -6,6 +6,7 @@ import { AUTHORS } from "@/lib/authors";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import BookCard from "@/components/shared/BookCard";
+import { Image } from "@/components/ui/image";
 
 // Rao Marupudi's own profile. Everything on it comes from his book records —
 // the count and the shelf are read live, so the page can never credit him with
@@ -54,9 +55,20 @@ export default function AuthorRao() {
           <div className="grid lg:grid-cols-[340px_1fr] gap-10 lg:gap-16 items-center">
             <div className="rounded-3xl bg-gradient-to-br from-primary to-primary/80 p-8 md:p-10 soft-shadow-lg text-primary-foreground mx-auto w-full max-w-sm">
               <div className="flex flex-col items-center text-center">
-                <div className="w-24 h-24 rounded-full bg-accent text-accent-foreground flex items-center justify-center font-heading text-3xl font-extrabold mb-5 ring-4 ring-primary-foreground/20">
-                  {profile.initials}
-                </div>
+                {profile.photoUrl ? (
+                  <Image
+                    src={profile.photoUrl}
+                    alt={`${profile.name}, children's author`}
+                    fittingType="fill"
+                    focalPointX={0.5}
+                    focalPointY={0.3}
+                    className="w-28 h-28 rounded-full object-cover mb-5 ring-4 ring-primary-foreground/20"
+                  />
+                ) : (
+                  <div className="w-28 h-28 rounded-full bg-accent text-accent-foreground flex items-center justify-center font-heading text-3xl font-extrabold mb-5 ring-4 ring-primary-foreground/20">
+                    {profile.initials}
+                  </div>
+                )}
                 <div className="text-2xl font-extrabold">{profile.name}</div>
                 <div className="text-primary-foreground/80 mt-1">{profile.role}</div>
                 <div className="rounded-2xl bg-primary-foreground/10 p-4 w-full mt-8">

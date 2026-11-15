@@ -8,6 +8,7 @@ import { hasText, parseFeatures } from "@/lib/homeUtils";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookCard from "@/components/shared/BookCard";
+import { AUTHORS } from "@/lib/authors";
 
 const FEATURE_ICONS = [Heart, Users, Sparkles];
 
@@ -25,18 +26,18 @@ export default function Author() {
   const [booksCount, setBooksCount] = useState(null);
   const s = setting || {};
   const features = parseFeatures(s.authorFeatures);
-  // This is Namu's own profile page, so it names one author. The combined
-  // "Namu Marupudi & Rao Marupudi" credit lives in the Meet the Authors section,
-  // where each author has a page of their own.
+  // This is Namu's own profile page, so it names one author and carries that
+  // author's own biography — never the combined credit. The Meet the Authors
+  // section links to both authors' pages.
   const authorName = "Namu Marupudi";
+  const profile = AUTHORS[authorName];
 
   useEffect(() => {
     let cancelled = false;
     base44.entities.Book
-      .list("-sortOrder", 50)
-      .then((rows) => {
-        if (cancelled) return;
-        setBooks(rows.filter((b) => b.isPublished && b.author === authorName));
+      .filter({ isPublished: true, author: authorName }, { sort: "-sortOrder", limit: 8 })
+      .then((page) => {
+        if (!cancelled) setBooks(page.items || []);
       })
       .catch(() => {
         if (!cancelled) setBooks([]);
@@ -94,11 +95,9 @@ export default function Author() {
               <h1 className="mt-4 text-4xl md:text-5xl font-extrabold text-foreground leading-tight text-balance">
                 {hasText(s.authorSectionTitle) ? s.authorSectionTitle : `Meet ${authorName}`}
               </h1>
-              {hasText(s.authorBio) && (
-                <p className="mt-5 text-lg text-muted-foreground leading-relaxed line-clamp-4">
-                  {s.authorBio.split("\n").filter((p) => p.trim())[0]}
-                </p>
-              )}
+              <p className="mt-5 text-lg text-muted-foreground leading-relaxed line-clamp-4">
+                {profile.blurb}
+              </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
                   to="/Catalog/Books"
@@ -118,8 +117,8 @@ export default function Author() {
         </div>
       </section>
 
-      {/* Background / Bio */}
-      {hasText(s.authorBio) && (
+      {/* Background / Bio — this author's own biography, never the other author's. */}
+      {hasText(profile.blurb) && (
         <section className="container-pad mx-auto max-w-3xl py-16 md:py-20">
           <div className="rounded-3xl bg-card border border-border soft-shadow p-8 md:p-12">
             <div className="flex items-center gap-3 mb-6">
@@ -129,9 +128,7 @@ export default function Author() {
               <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">Background & Journey</h2>
             </div>
             <div className="space-y-4 text-muted-foreground leading-relaxed text-[1.0625rem]">
-              {s.authorBio.split("\n").filter((p) => p.trim()).map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
+              <p>{profile.blurb}</p>
             </div>
           </div>
         </section>

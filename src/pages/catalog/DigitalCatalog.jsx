@@ -7,7 +7,6 @@ import CatalogLayout from "@/components/catalog/CatalogLayout";
 import { DIGITAL_BANDS } from "@/components/catalog/FilterSidebar";
 import DigitalCatalogCard from "@/components/catalog/DigitalCatalogCard";
 import { isFreeProduct } from "@/lib/digitalProducts";
-import AuthorSection from "@/components/home/AuthorSection";
 
 const bySortOrder = (a, b) => (a.sort_order ?? Infinity) - (b.sort_order ?? Infinity);
 
@@ -36,7 +35,6 @@ export default function DigitalCatalog() {
         searchFields={(d) => [d.title, d.category, d.description]}
         renderCard={(d) => <DigitalCatalogCard item={d} />}
       />
-      <AuthorSection setting={setting} />
     </PageShell>
   );
 }

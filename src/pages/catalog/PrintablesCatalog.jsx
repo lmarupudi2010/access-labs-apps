@@ -7,7 +7,6 @@ import PageLoader from "@/components/layout/PageLoader";
 import CatalogLayout from "@/components/catalog/CatalogLayout";
 import PrintableCard from "@/components/shared/PrintableCard";
 import ActivitySheetGallery from "@/components/printables/ActivitySheetGallery";
-import AuthorSection from "@/components/home/AuthorSection";
 import { PRINTABLE_AGE_BANDS, PRINTABLE_SKILLS, matchesAgeBand, skillLabel } from "@/lib/printableFilters";
 import { LANGUAGE_IDS, languageLabel, languagesComingSoon, recordLanguage } from "@/lib/languages";
 import { applySeo } from "@/lib/seo";
@@ -85,7 +84,6 @@ export default function PrintablesCatalog() {
         ]}
         renderCard={(p) => <PrintableCard item={p} />}
       />
-      <AuthorSection setting={setting} />
     </PageShell>
   );
 }

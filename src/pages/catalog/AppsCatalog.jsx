@@ -7,7 +7,6 @@ import CatalogLayout from "@/components/catalog/CatalogLayout";
 import { APP_BANDS, APP_BANDS_USD } from "@/components/catalog/FilterSidebar";
 import { AppCard } from "@/components/catalog/CatalogCards";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
-import AuthorSection from "@/components/home/AuthorSection";
 
 export default function AppsCatalog() {
   React.useEffect(() => {
@@ -42,7 +41,6 @@ export default function AppsCatalog() {
         ]}
         renderCard={(a) => <AppCard app={a} />}
       />
-      <AuthorSection setting={setting} />
     </PageShell>
   );
 }

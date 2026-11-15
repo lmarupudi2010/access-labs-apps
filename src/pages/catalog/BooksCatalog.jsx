@@ -5,7 +5,6 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import CatalogLayout from "@/components/catalog/CatalogLayout";
 import { BookCard } from "@/components/catalog/CatalogCards";
-import AuthorSection from "@/components/home/AuthorSection";
 import AiBookRecommendations from "@/components/catalog/AiBookRecommendations";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import { AGE_BANDS, THEME_ORDER, ageRangeOf, themeLabel, themeTags } from "@/lib/bookFilters";
@@ -115,7 +114,6 @@ export default function BooksCatalog() {
           </>
         )}
       />
-      <AuthorSection setting={setting} />
     </PageShell>
   );
 }

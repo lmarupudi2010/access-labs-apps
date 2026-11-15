@@ -29,7 +29,7 @@ export default function Home() {
       path: "/",
     });
   }, []);
-  const { setting, books, publishedBookCount, ageMin, ageMax, rating, loading } = useHomeData();
+  const { setting, books, publishedBookCount, rating, loading } = useHomeData();
 
   const heroBookIds = React.useMemo(() => (books || []).map((book) => book.id), [books]);
 
@@ -50,7 +50,6 @@ export default function Home() {
           publishedBookCount={publishedBookCount}
           rating={rating}
           books={books}
-          ageCoverage={ageMin === null || ageMax === null ? null : { min: ageMin, max: ageMax }}
         />
         <HearTheDifference />
         <PillarsBundle />

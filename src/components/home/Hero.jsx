@@ -1,8 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Star, Sparkles, Headphones } from "lucide-react";
+import { ArrowRight, Star, Sparkles } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
-import usePlans from "@/hooks/usePlans";
 import HeroBookSlideshow from "@/components/home/HeroBookSlideshow";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
@@ -34,25 +33,9 @@ function fillTokens(text, stories) {
 // catalogue, two buttons, and one true trust line. The image is a real book
 // from the library — a free title when one exists, so "Start reading free"
 // actually opens something a parent can read without paying.
-export default function Hero({ setting, publishedBookCount = 0, rating = null, books = [], ageCoverage = null }) {
+export default function Hero({ setting, publishedBookCount = 0, rating = null, books = [] }) {
   const s = setting || {};
   const hasRealRating = !!rating && rating.count > 0;
-
-  // The entry price of the family membership, read from the Plans entity so the
-  // hero can never quote a figure the checkout does not charge. It sits here so
-  // the price is on screen immediately, not four screens down.
-  const { plans } = usePlans();
-  const membership =
-    plans.find((plan) => /access labs family/i.test(plan.name) && plan.monthly) ||
-    plans.find((plan) => !plan.isFree && !plan.isSchool && plan.monthly && plan.yearly) ||
-    null;
-
-  // The promise states only the ages the published stories really cover: the
-  // full 0 to 13 once books reach both ends, otherwise the standing 3 to 12.
-  const coversAll = ageCoverage && ageCoverage.min <= 0 && ageCoverage.max >= 13;
-  const agePromise = coversAll
-    ? `For ages ${ageCoverage.min} to ${ageCoverage.max}`
-    : "For ages 3 to 12";
 
   const freeBook = (books || []).find((b) => b.isFree === true) || null;
   const startTo = freeBook && hasText(freeBook.slug) ? `/books/${freeBook.slug}` : "/books";
@@ -63,7 +46,7 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
   const subText =
     fillTokens(s.heroSubtext, publishedBookCount) ||
     (publishedBookCount > 0
-      ? `${publishedBookCount} original illustrated stories your child can read along with, plus printable activities and family safety guides.`
+      ? `${publishedBookCount}+ original illustrated stories your child can read along with, plus printable activities and family safety guides.`
       : "Original illustrated stories your child can read along with, plus printable activities and family safety guides.");
 
   return (
@@ -84,11 +67,6 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
 
           <p className="mt-6 text-lg text-muted-foreground max-w-xl leading-relaxed">{subText}</p>
 
-          <p className="mt-3 flex items-start gap-2 text-base font-semibold text-foreground">
-            <Headphones className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-            Choose from five narrator voices and three reading speeds.
-          </p>
-
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to={startTo}
@@ -98,29 +76,15 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
-              to="/Browse"
+              to="/Browse#age"
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
             >
               Browse by age
             </Link>
           </div>
 
-          {membership && (
-            <p className="mt-4 text-sm">
-              <Link
-                to="/membership"
-                className="font-semibold text-primary underline underline-offset-2 hover:text-accent transition-colors"
-              >
-                Membership from {membership.monthly.label}
-                {membership.monthly.cadence}
-              </Link>
-            </p>
-          )}
-
           <p className="mt-5 text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground">{agePromise}</span>
-            <span aria-hidden="true" className="mx-2">·</span>
-            Original stories by Rao Marupudi and Namu Marupudi · Read on any device
+            Original stories by Rao Marupudi and Namu Marupudi · No ads in our stories · Read on any device
           </p>
         </div>
 

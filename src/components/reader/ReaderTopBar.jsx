@@ -1,6 +1,7 @@
 import React from "react";
 import { X } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
+import AuthorLink from "@/components/shared/AuthorLink";
 
 // Minimal transparent reader header that fades out with the chrome. The
 // progress indicator is the thin gold line pinned to the viewport top in
@@ -70,7 +71,9 @@ export default function ReaderTopBar({
             {book?.title}
           </h1>
           {hasText(book?.author) && (
-            <p className="reader-meta text-[#A8842F] mt-1">{book.author}</p>
+            <p className="reader-meta text-[#A8842F] mt-1">
+              <AuthorLink name={book.author} className="hover:text-[#1C2B2B]" />
+            </p>
           )}
         </div>
         {showSpanish && onLanguageChange && (

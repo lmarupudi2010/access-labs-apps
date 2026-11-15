@@ -9,6 +9,7 @@ import BookPriceBlock from "@/components/books/BookPriceBlock";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { ageText } from "@/lib/ageBands";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
+import AuthorLink from "@/components/shared/AuthorLink";
 
 export default function BookCard({ book }) {
   return (
@@ -32,7 +33,11 @@ export default function BookCard({ book }) {
       </div></Link>
       <div className="p-5 flex flex-col flex-1">
         <Link to={`/Catalog/Books/${book.id}`}><h3 className="text-lg font-bold text-foreground leading-tight hover:text-primary transition-colors">{book.title}</h3></Link>
-        {hasText(book.author) && <p className="text-sm text-muted-foreground mt-1">by {book.author}</p>}
+        {hasText(book.author) && (
+          <p className="text-sm text-muted-foreground mt-1">
+            by <AuthorLink name={book.author} />
+          </p>
+        )}
         <div className="mt-4 flex items-center justify-between gap-3">
           <BookPriceBlock book={book} compact />
           <BookCardPurchase book={book} />

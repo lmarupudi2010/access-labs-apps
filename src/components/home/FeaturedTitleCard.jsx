@@ -1,4 +1,5 @@
 import React from "react";
+import AuthorLink from "@/components/shared/AuthorLink";
 import { Link } from "react-router-dom";
 import { BookOpen, Star } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
@@ -9,7 +10,7 @@ import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 // gave it, and — when a parent left a note long enough to quote — their own words
 // directly under that book. The proof therefore sits with the title it is about
 // instead of somewhere else on the page.
-export default function FeaturedTitleCard({ to, record, title, meta, average, count, quote }) {
+export default function FeaturedTitleCard({ to, record, title, meta, author, average, count, quote }) {
   const quoteBody = (quote?.body || "").trim();
 
   return (
@@ -46,6 +47,11 @@ export default function FeaturedTitleCard({ to, record, title, meta, average, co
           </Link>
         </h4>
         {hasText(meta) && <p className="mt-1 text-xs text-muted-foreground line-clamp-1">{meta}</p>}
+        {hasText(author) && (
+          <p className="mt-0.5 text-xs text-muted-foreground line-clamp-1">
+            by <AuthorLink name={author} />
+          </p>
+        )}
         <div className="mt-2">
           <ReadingLevelBadge book={record} />
         </div>

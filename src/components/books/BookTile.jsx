@@ -11,6 +11,7 @@ import { isColoringBook } from "@/lib/coloringBooks";
 import { formatDigitalPrice, formatPaperPrice, isBookFree } from "@/lib/bookPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
+import AuthorLink from "@/components/shared/AuthorLink";
 
 const PAID_PRINT_FORMATS = ["Picture Book", "Chapter Book"];
 
@@ -60,7 +61,11 @@ export default function BookTile({ book }) {
             {book.title}
           </h3>
         </Link>
-        {hasText(book.author) && <p className="text-sm text-muted-foreground mt-1">by {book.author}</p>}
+        {hasText(book.author) && (
+          <p className="text-sm text-muted-foreground mt-1">
+            by <AuthorLink name={book.author} />
+          </p>
+        )}
 
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {hasText(ageText(book)) && <span className="font-semibold">{ageText(book)}</span>}

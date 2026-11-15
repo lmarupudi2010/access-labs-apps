@@ -118,7 +118,7 @@ export default function About() {
                 label: "Paid digital products",
                 // A paid digital item is any published download or collection
                 // priced above zero — the note says exactly what is counted.
-                note: "Includes story collections, printable packs and bundles.",
+                note: "Includes eBooks, printable packs, bundles and book collections. Free downloads are counted separately.",
               },
               { value: totals.pages, label: "Illustrated story pages" },
             ]

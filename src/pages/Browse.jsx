@@ -39,7 +39,9 @@ export default function Browse() {
     let cancelled = false;
     (async () => {
       try {
-        const b = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 200);
+        // Every published book, so a theme or age count on this page is the
+        // whole catalogue's count and can never be a truncated slice of it.
+        const b = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500);
         if (cancelled) return;
         setBooks(b);
       } catch {

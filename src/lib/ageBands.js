@@ -82,9 +82,17 @@ export function parseAgeRangeText(text) {
   return null;
 }
 
+// A number, or NaN when the field is empty. Number(null) and Number("") are 0,
+// which would silently file a book with no age at all under "Age 0" — the one
+// thing an age filter must never do.
+function numberOf(value) {
+  if (value === null || value === undefined || value === "") return NaN;
+  return Number(value);
+}
+
 export function recordAgeRange(record) {
-  const min = Number(record?.age_min);
-  const max = Number(record?.age_max);
+  const min = numberOf(record?.age_min);
+  const max = numberOf(record?.age_max);
   if (Number.isFinite(min) && Number.isFinite(max) && min >= 0 && max >= min) return [min, max];
 
   const band = bandById(record?.age_band) || bandById(record?.ageGroup);

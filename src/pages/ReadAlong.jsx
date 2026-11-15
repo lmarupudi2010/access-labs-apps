@@ -11,6 +11,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import PageReader from "@/components/reader/PageReader";
 import useClubMembership from "@/hooks/useClubMembership";
 import AccessCodeForm from "@/components/reader/AccessCodeForm";
+import { takePendingAccessCode } from "@/lib/pendingAccessCode";
 import ColoringBookPreview from "@/components/books/ColoringBookPreview";
 import { isColoringBook } from "@/lib/coloringBooks";
 import ProfileSwitcher from "@/components/profiles/ProfileSwitcher";
@@ -120,6 +121,26 @@ export default function ReadAlong() {
       cancelled = true;
     };
   }, [bookId, checkNonce]);
+
+  // A visitor who typed a valid code before signing up gets it applied the
+  // moment they come back signed in, so nobody has to enter it twice.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const pending = takePendingAccessCode();
+    if (!pending) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        await base44.functions.invoke("redeemAccessCode", { code: pending });
+      } catch {
+        // A code that no longer works simply leaves the book locked.
+      }
+      if (!cancelled) setCheckNonce((n) => n + 1);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
 
   // A Club key that no longer verifies locks the reader again.
   useEffect(() => {

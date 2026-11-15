@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { internalError } from "../../shared/internalError.ts";
 import { checkCallerRateLimit } from "../../shared/callerRateLimit.ts";
+import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 
 // Redeems an access code (or password) for the signed-in reader and writes them a
 // time-limited BookEntitlement for every book the code covers. The code itself is
@@ -28,24 +29,8 @@ export default async function (req) {
         { status: 400 }
       );
     }
-    if (!user) {
-      return Response.json(
-        {
-          ok: false,
-          reason: "auth_required",
-          message: "Sign in first, then enter your code — your access is saved to your account.",
-        },
-        { status: 401 }
-      );
-    }
-
-    const allowed = await checkCallerRateLimit(base44, user.id, {
-      prefix: "redeem_access_code",
-      windowMs: 10 * 60 * 1000,
-      max: 12,
-    });
-    if (!allowed) {
-      return Response.json(
+    const tooMany = () =>
+      Response.json(
         {
           ok: false,
           reason: "too_many_attempts",
@@ -53,7 +38,74 @@ export default async function (req) {
         },
         { status: 429 }
       );
+
+    // A brand-new visitor may check a code before making an account. A valid
+    // code is confirmed here (nothing is granted yet), they sign up, and the
+    // same code is applied automatically when they come back signed in.
+    if (!user) {
+      const guestAllowed = await checkIpRateLimit(base44, req, {
+        prefix: "redeem_access_code_guest",
+        windowMs: 10 * 60 * 1000,
+        max: 20,
+      });
+      if (!guestAllowed) return tooMany();
+
+      const db = base44.asServiceRole;
+      const found = await db.entities.AccessCode.filter({ code }, null, 20);
+      const record = (found || []).find((c) => normalizeCode(c.code) === code) || null;
+
+      if (!record) {
+        return Response.json(
+          { ok: false, reason: "invalid_code", message: "That code isn't valid. Check it and try again." },
+          { status: 404 }
+        );
+      }
+      if (record.is_active === false) {
+        return Response.json(
+          { ok: false, reason: "code_inactive", message: "That code is no longer active." },
+          { status: 403 }
+        );
+      }
+      if (record.expires_at) {
+        const end = new Date(`${String(record.expires_at).slice(0, 10)}T23:59:59Z`).getTime();
+        if (Number.isFinite(end) && end < Date.now()) {
+          return Response.json(
+            { ok: false, reason: "code_expired", message: "That code has expired." },
+            { status: 403 }
+          );
+        }
+      }
+      const guestMaxUses = Number(record.max_uses || 0);
+      if (guestMaxUses > 0 && Number(record.times_used || 0) >= guestMaxUses) {
+        return Response.json(
+          {
+            ok: false,
+            reason: "code_exhausted",
+            message: "That code has already been used the maximum number of times.",
+          },
+          { status: 403 }
+        );
+      }
+
+      const guestDays = Number(record.duration_days || 0);
+      return Response.json({
+        ok: false,
+        reason: "auth_required",
+        code_valid: true,
+        duration_days: guestDays > 0 ? guestDays : null,
+        message:
+          guestDays > 0
+            ? `That code gives you ${guestDays} days of free reading. Create a free account and it will be applied for you.`
+            : "That code is valid. Create a free account and it will be applied for you.",
+      });
     }
+
+    const allowed = await checkCallerRateLimit(base44, user.id, {
+      prefix: "redeem_access_code",
+      windowMs: 10 * 60 * 1000,
+      max: 12,
+    });
+    if (!allowed) return tooMany();
 
     const db = base44.asServiceRole;
     const found = await db.entities.AccessCode.filter({ code }, null, 20);

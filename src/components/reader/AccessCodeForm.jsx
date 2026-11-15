@@ -1,15 +1,21 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { KeyRound, Loader2 } from "lucide-react";
+import { savePendingAccessCode } from "@/lib/pendingAccessCode";
 
-// Redeem an access code on the locked reader screen. The code is checked and the
-// unlock written server-side; a guest is told to sign in first, since access is
-// saved to the reader's own account.
+// Redeem an access code on the locked reader screen. A signed-in reader is
+// unlocked straight away; a brand-new visitor gets the code checked, then is
+// offered a free account, and the same code is applied when they come back.
 export default function AccessCodeForm({ onRedeemed }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  const [note, setNote] = useState("");
+
+  const returnTo = window.location.pathname + window.location.search;
+  const withReturnTo = (path) => `${path}?returnTo=${encodeURIComponent(returnTo)}`;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -17,10 +23,19 @@ export default function AccessCodeForm({ onRedeemed }) {
     setBusy(true);
     setError("");
     setDone("");
+    setNote("");
     try {
       const res = await base44.functions.invoke("redeemAccessCode", { code });
       const data = (res && res.data) || {};
       if (!data.ok) {
+        if (data.reason === "auth_required" && data.code_valid) {
+          savePendingAccessCode(code);
+          setNote(
+            data.message ||
+              "That code is valid. Create a free account and it will be applied for you."
+          );
+          return;
+        }
         setError(data.message || "That code didn't work. Please try again.");
         return;
       }
@@ -50,7 +65,8 @@ export default function AccessCodeForm({ onRedeemed }) {
         <KeyRound className="w-4 h-4 text-primary" /> Have a code or password?
       </label>
       <p className="mt-1 text-sm text-muted-foreground">
-        Enter it to open this book — or every book, if your code covers the collection.
+        Enter it to open this book — or every book, if your code covers the collection. No payment
+        needed.
       </p>
       <div className="mt-3 flex flex-col sm:flex-row gap-2">
         <input
@@ -71,6 +87,25 @@ export default function AccessCodeForm({ onRedeemed }) {
           {busy ? "Checking…" : "Unlock"}
         </button>
       </div>
+      {note && (
+        <div className="mt-3 rounded-xl border border-primary/30 bg-primary/5 p-3">
+          <p className="text-sm font-semibold text-foreground">{note}</p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <Link
+              to={withReturnTo("/register")}
+              className="inline-flex items-center justify-center h-10 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+            >
+              Create a free account
+            </Link>
+            <Link
+              to={withReturnTo("/login")}
+              className="inline-flex items-center justify-center h-10 px-4 rounded-xl bg-muted text-foreground text-sm font-semibold hover:bg-muted/70 transition-colors"
+            >
+              I already have an account
+            </Link>
+          </div>
+        </div>
+      )}
       {error && <p className="mt-3 text-sm font-semibold text-destructive">{error}</p>}
       {done && <p className="mt-3 text-sm font-semibold text-primary">{done}</p>}
     </form>

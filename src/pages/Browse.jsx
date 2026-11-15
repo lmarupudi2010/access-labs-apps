@@ -8,6 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { AGE_BANDS, THEME_ORDER, ageRangeOf, themeLabel, themeTags } from "@/lib/bookFilters";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import BrowseByAgeBar from "@/components/books/BrowseByAgeBar";
+import CategoryCard from "@/components/browse/CategoryCard";
 import { applySeo } from "@/lib/seo";
 
 const THEME_LIMIT = 12;
@@ -16,34 +17,6 @@ function inBand(item, band) {
   const range = ageRangeOf(item);
   if (!range) return false;
   return range[0] <= band.max && range[1] >= band.min;
-}
-
-function Card({ to, title, count, countLabel, icon: Icon, accent }) {
-  return (
-    <Link
-      to={to}
-      className="group relative rounded-2xl border border-border bg-card p-5 soft-shadow hover:border-primary/40 hover:-translate-y-0.5 transition-all"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <span
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              accent ? "bg-accent/15 text-accent" : "bg-primary/10 text-primary"
-            }`}
-          >
-            <Icon className="w-5 h-5" strokeWidth={1.8} />
-          </span>
-          <div className="min-w-0">
-            <h3 className="font-bold text-foreground truncate">{title}</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {count} {countLabel}
-            </p>
-          </div>
-        </div>
-        <ArrowRight className="w-4 h-4 text-muted-foreground/50 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
-      </div>
-    </Link>
-  );
 }
 
 export default function Browse() {
@@ -99,6 +72,17 @@ export default function Browse() {
     count: books.filter((b) => inBand(b, band)).length,
   })).filter((band) => band.count > 0);
 
+  // Each category shows a real cover from the books inside it, so the card tells a
+  // parent what they are choosing between before they click.
+  const themeCover = {};
+  const ageCover = {};
+  for (const b of books) {
+    const cover = b.coverImageUrl;
+    if (!cover) continue;
+    for (const t of themeTags(b)) if (!themeCover[t]) themeCover[t] = cover;
+    for (const band of AGE_BANDS) if (!ageCover[band.id] && inBand(b, band)) ageCover[band.id] = cover;
+  }
+
   return (
     <PageShell setting={setting}>
       <div className="container-pad mx-auto max-w-pad py-10">
@@ -128,16 +112,16 @@ export default function Browse() {
               Themes will appear here once books have themes assigned.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {themes.map((t) => (
-                <Card
+                <CategoryCard
                   key={t}
                   to={`/Catalog/Books?theme=${encodeURIComponent(t)}`}
                   title={themeLabel(t)}
                   count={themeMap[t]}
                   countLabel={themeMap[t] === 1 ? "book" : "books"}
+                  image={themeCover[t]}
                   icon={BookOpen}
-                  accent
                 />
               ))}
             </div>
@@ -155,14 +139,15 @@ export default function Browse() {
               Age ranges will appear here once content is tagged with ages.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {ages.map((band) => (
-                <Card
+                <CategoryCard
                   key={band.id}
                   to={`/Catalog/Books?ageRange=${encodeURIComponent(band.id)}`}
                   title={band.label}
                   count={band.count}
                   countLabel={band.count === 1 ? "title" : "titles"}
+                  image={ageCover[band.id]}
                   icon={Calendar}
                 />
               ))}

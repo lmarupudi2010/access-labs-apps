@@ -8,6 +8,8 @@ import { reviewSummary } from "@/lib/reviewStats";
 //   books      → every published book record       (catalogue-wide labels only)
 //   pages      → BookPage records of those published books ("Illustrated story pages")
 //   printables → published Printable records, bundles excluded (/Catalog/Printables)
+//   freePrintables → the same published printables: every Printable record is free
+//   amazingMe  → published titles in the Amazing Me series (/series/amazing-me)
 //   safety     → published SafetyPrintable records (/safety-printables)
 //   digital    → published paid digital items      (/Shop, /Catalog/Digital)
 //   menus      → published WeeklyMenu records      (/nutrition)
@@ -25,6 +27,8 @@ export async function fetchCatalogCounts() {
     books: num(counts.books),
     pages: num(counts.pages),
     printables: num(counts.printables),
+    freePrintables: num(counts.freePrintables),
+    amazingMe: num(counts.amazingMe),
     safety: num(counts.safety),
     digital: num(counts.digital),
     menus: num(counts.menus),

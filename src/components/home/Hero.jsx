@@ -20,34 +20,30 @@ function renderHeadline(headline, highlight) {
   ));
 }
 
-// A template token only ever renders as the real number it stands for. If any
-// token is left unfilled, the whole sentence is dropped rather than printed.
-function fillTokens(text, stories) {
-  if (!hasText(text)) return null;
-  const filled = String(text).replace(/\{\s*stories\s*\}/gi, Number(stories || 0).toLocaleString());
-  if (/\{[^}]*\}/.test(filled)) return null;
-  return filled;
-}
-
-// The top of the home page: one promise, one number read live from the
+// The top of the home page: one promise, one subhead counted live from the
 // catalogue, two buttons, and one true trust line. The image is a real book
 // from the library — a free title when one exists, so "Start reading free"
 // actually opens something a parent can read without paying.
-export default function Hero({ setting, publishedBookCount = 0, rating = null, books = [] }) {
+export default function Hero({
+  setting,
+  publishedBookCount = 0,
+  printablesCount = 0,
+  safetyCount = 0,
+  rating = null,
+  books = [],
+}) {
   const s = setting || {};
   const hasRealRating = !!rating && rating.count > 0;
 
-  const freeBook = (books || []).find((b) => b.isFree === true) || null;
-  const startTo = freeBook && hasText(freeBook.slug) ? `/books/${freeBook.slug}` : "/books";
+  // "Start reading free" opens the library already filtered to its free shelf,
+  // so the button and the shelf it promises are the same thing.
+  const startTo = "/books?price=free";
 
-  // The admin's own subtext, with the live book count filled in for {stories}.
-  // A token with no real number behind it is never printed: the sentence is
-  // dropped and the counted line below is shown instead.
-  const subText =
-    fillTokens(s.heroSubtext, publishedBookCount) ||
-    (publishedBookCount > 0
-      ? `${publishedBookCount} original illustrated stories your child can read along with, plus printable activities and family safety guides.`
-      : "Original illustrated stories your child can read along with, plus printable activities and family safety guides.");
+  // One subhead, and both of its numbers come from the database: the published
+  // read-along stories, and the printables plus safety sheets. Nothing is typed
+  // in here, so the sentence can only ever state what the catalogue holds.
+  const materialsCount = Number(printablesCount || 0) + Number(safetyCount || 0);
+  const subText = `${Number(publishedBookCount || 0)} original read-along stories, ${materialsCount} printables and safety sheets, for children aged 3 to 12.`;
 
   return (
     <section id="top" className="container-pad mx-auto max-w-pad lg:max-w-[1600px] pt-12 md:pt-20 lg:pt-6 pb-16 md:pb-24 lg:pb-8">

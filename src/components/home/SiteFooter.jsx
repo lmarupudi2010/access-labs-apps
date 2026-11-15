@@ -5,7 +5,6 @@ import { hasText } from "@/lib/homeUtils";
 import NewsletterSignup from "@/components/home/NewsletterSignup";
 import { openConsentBanner } from "@/lib/consent";
 import DataPromise from "@/components/shared/DataPromise";
-import SocialLinks from "@/components/shared/SocialLinks";
 import { businessLine, missingBusinessDetails } from "@/lib/businessLine";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -129,24 +128,16 @@ export default function SiteFooter({ setting }) {
             </Link>{" "}
             statements.
           </p>
-          {/* Trust details, on every page. The business line prints only what an
-              admin has saved in Admin > Site — never a placeholder in front of a
-              visitor. Social icons appear only for the networks that are filled
-              in, and each opens in a new tab. */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p>{businessLine(s)}</p>
-            <SocialLinks setting={s} tone="dark" />
-          </div>
+          {/* The business line ends every page: name, city, one email address.
+              No social links (none exist), no phone number, no invented address. */}
+          <p>{businessLine(s)}</p>
           {isAdmin && missing.length > 0 && (
             <p className="text-xs text-background/40">
               TO CONFIRM (admins only): {missing.join(" and ")} missing — add it in Admin → Site.
               It stays hidden from visitors until then.
             </p>
           )}
-          <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-            <p>© {new Date().getFullYear()} Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.</p>
-            <p>Made for everyday family life.</p>
-          </div>
+          <p>© 2026 Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.</p>
         </div>
       </div>
     </footer>

@@ -74,6 +74,28 @@ export default async function (req: Request): Promise<Response> {
     const stories = pagesByBook.size;
     const pages = [...pagesByBook.values()].reduce((total, n) => total + n, 0);
 
+    // Amazing Me: the series' own published titles, counted exactly as the
+    // series page counts them — the book's `series` field (id or slug) or an id
+    // in the series' own list. Never a typed number, and 0 when the series is
+    // not there at all.
+    const [amazingRows] = await Promise.all([
+      safe(
+        base44.asServiceRole.entities.Series.filter({ slug: "amazing-me" }, null, 1),
+        []
+      ),
+    ]);
+    const amazingSeries: any = Array.isArray(amazingRows) ? amazingRows[0] : null;
+    const amazingLinked = new Set<string>(
+      Array.isArray(amazingSeries?.books) ? amazingSeries.books.map((id: any) => String(id)) : []
+    );
+    const amazingMe = amazingSeries
+      ? publishedList.filter(
+          (b: any) =>
+            (b?.series && (b.series === amazingSeries.id || b.series === amazingSeries.slug)) ||
+            amazingLinked.has(String(b.id))
+        ).length
+      : 0;
+
     // The ages the published stories actually cover, so the site's own
     // "for ages X to Y" line can only ever state what the catalogue holds.
     const ranges = (Array.isArray(readAlongBooks) ? readAlongBooks : [])
@@ -92,6 +114,11 @@ export default async function (req: Request): Promise<Response> {
       stories,
       pages,
       printables: num(printableTotal),
+      // Every Printable record is free — the entity holds no price field — so the
+      // free-printable count is the published printable count itself, never a
+      // separate typed figure.
+      freePrintables: num(printableTotal),
+      amazingMe: num(amazingMe),
       safety: num(safety),
       digital: num(digital),
       menus: num(menus),

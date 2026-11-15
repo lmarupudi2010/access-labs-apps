@@ -126,7 +126,9 @@ export default function Privacy() {
   // names the address an admin has actually saved — never a typed one.
   const email = String(setting?.contactEmail || "").trim() || "contact@accesslabsapps.com";
   const location = String(setting?.contactLocation || "").trim();
-  const contactLine = `Business address: Access Labs Apps${location ? ` · ${location}` : ""} · ${email}.`;
+  // Section 1 names the business exactly as the footer does. A city that has
+  // not been saved yet reads CITY — TO CONFIRM, never an invented place.
+  const contactLine = `Access Labs Apps, ${location || "CITY — TO CONFIRM"}, ${email}.`;
   const renderedSections = sections.map((s) => ({
     ...s,
     paragraphs: (s.paragraphs || []).map((p) => p.split("{{contact}}").join(contactLine)),

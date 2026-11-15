@@ -7,7 +7,6 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { AGE_BANDS, THEME_ORDER, ageRangeOf, themeLabel, themeTags } from "@/lib/bookFilters";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
-import BookFinder from "@/components/books/BookFinder";
 import { applySeo } from "@/lib/seo";
 
 const THEME_LIMIT = 12;
@@ -115,14 +114,14 @@ export default function Browse() {
           Jump straight to the books and printables that fit your child best. Pick a theme they love or an age range that matches where they are now.
         </p>
 
-        <section className="mt-10">
-          <BookFinder
-            books={books}
-            limit={8}
-            title="Find a book"
-            subheading="Filter by age, theme, skill or format — the address keeps your choices, so you can share it."
-          />
-        </section>
+        <div className="mt-8">
+          <a
+            href="#age"
+            className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
+          >
+            <Calendar className="w-4 h-4" /> Browse by Age
+          </a>
+        </div>
 
         {/* Themes */}
         <section className="mt-12">
@@ -152,7 +151,7 @@ export default function Browse() {
         </section>
 
         {/* Age ranges */}
-        <section className="mt-14">
+        <section id="age" className="mt-14 scroll-mt-24">
           <div className="flex items-center gap-2 mb-5">
             <Calendar className="w-5 h-5 text-primary" />
             <h2 className="text-2xl font-extrabold text-foreground">Browse by Age Range</h2>

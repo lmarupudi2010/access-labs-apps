@@ -103,7 +103,7 @@ const TO_CONFIRM = [
   "Business city and postal address for section 1. Only the email is confirmed from the site's settings; nothing is shown to visitors until the city is supplied.",
   "Section 5 (SafeCircle): the description of location handling, who sees it, the 30-day history and the deletion route are written from the app's published description. They must be checked against the shipped SafeCircle app — this site cannot verify them.",
   "Section 6 retention periods: the 7-year purchase retention, 14-month analytics retention and 30-day SafeCircle history are policy commitments. Confirm they match what the platform and the app actually do.",
-  "Payment wording in section 2: purchases run through Base44 Payments, and no product currently uses an outside checkout link. Re-check if that ever changes. The Terms and Refund pages still name Gumroad and Razorpay, which this app does not use — those two pages need the same correction.",
+  "Payment wording in section 2: purchases run through Base44 Payments, and no product currently uses an outside checkout link. Terms and Refund now name Base44 Payments too. Re-check if an outside checkout link is ever added.",
   "Section 3: the banner blocks the events this site sends. Page-view counts are collected by the platform that hosts the site — confirm with Base44 whether those are held back by the saved consent signal.",
   "Final wording to be reviewed against the amended COPPA Rule.",
 ];
@@ -121,11 +121,21 @@ export default function Privacy() {
   const { user } = useAuth();
   if (loading) return <PageLoader />;
 
+  // Contact details come from the site's own settings, so the policy always
+  // names the address an admin has actually saved — never a typed one.
+  const email = String(setting?.contactEmail || "").trim() || "contact@accesslabsapps.com";
+  const location = String(setting?.contactLocation || "").trim();
+  const contactLine = `Business address: Access Labs Apps${location ? ` · ${location}` : ""} · ${email}.`;
+  const renderedSections = sections.map((s) => ({
+    ...s,
+    paragraphs: (s.paragraphs || []).map((p) => p.split("{{contact}}").join(contactLine)),
+  }));
+
   return (
     <PageShell setting={setting}>
       <LegalPage
         title="Privacy Policy"
-        lastUpdated="November 8, 2026"
+        lastUpdated="November 15, 2026"
         intro="Your privacy matters to us. This policy describes exactly how Access Labs Apps handles information, and what it does not collect."
         sections={renderedSections}
       />

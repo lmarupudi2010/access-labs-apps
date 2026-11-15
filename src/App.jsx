@@ -120,6 +120,7 @@ import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 import OfflineSyncManager from '@/components/pwa/OfflineSyncManager';
 import OrganizationSchema from '@/components/seo/OrganizationSchema';
 import ConsentBanner from '@/components/ConsentBanner';
+import PendingAccessCodeSync from '@/components/PendingAccessCodeSync';
 import StoreModeProvider from '@/components/store/StoreModeProvider';
 import { installConsentGuard } from '@/lib/consent';
 
@@ -307,6 +308,7 @@ function App() {
             <OfflineIndicator />
             <OfflineSyncManager />
             <StoreModeProvider>
+              <PendingAccessCodeSync />
               <AuthenticatedApp />
               <ConsentBanner />
             </StoreModeProvider>

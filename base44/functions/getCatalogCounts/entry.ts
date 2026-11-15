@@ -6,9 +6,10 @@ import { internalError } from "../../shared/internalError.ts";
 // never disagree:
 //   stories    → published read-along books (readAlongEnabled is not false)
 //   pages      → sum of pageCount across those same published read-along books
-//   printables → published Printable records (the /Catalog/Printables catalogue)
+//   printables → published Printable records, excluding bundles (the /Catalog/Printables catalogue)
 //   safety     → published SafetyPrintable records (the /safety-printables catalogue)
-//   digital    → published paid digital items (status on_sale and a price above 0)
+//   digital    → published paid digital items (published and priced above 0;
+//                bundles and collections are included, and the About page says so)
 //   menus      → published WeeklyMenu records
 // The function is a deliberately public read and returns nothing but totals.
 export default async function (req: Request): Promise<Response> {
@@ -27,12 +28,11 @@ export default async function (req: Request): Promise<Response> {
         ),
         []
       ),
-      safe(base44.asServiceRole.entities.Printable.count({ isPublished: true }), 0),
+      safe(base44.asServiceRole.entities.Printable.filter({ isPublished: true }, "sortOrder", 500), []),
       safe(base44.asServiceRole.entities.SafetyPrintable.count({ status: "published" }), 0),
       safe(
         base44.asServiceRole.entities.DigitalProduct.count({
           isPublished: true,
-          status: "on_sale",
           price_usd: { $gt: 0 },
         }),
         0
@@ -41,6 +41,14 @@ export default async function (req: Request): Promise<Response> {
     ]);
 
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
+    // A printable bundle packages several sheets; this count is of single
+    // sheets and packs only, so a bundling record is never counted here.
+    const isBundle = (row: any) =>
+      /bundle|collection|complete set/i.test(`${row?.title || ""} ${row?.category || ""}`);
+    const printableTotal = (Array.isArray(printables) ? printables : []).filter(
+      (row: any) => !isBundle(row)
+    ).length;
 
     const stories = Math.max(0, num(publishedBooks) - num(optedOut));
     const pages = (Array.isArray(readAlongBooks) ? readAlongBooks : []).reduce(
@@ -65,7 +73,7 @@ export default async function (req: Request): Promise<Response> {
     return Response.json({
       stories,
       pages,
-      printables: num(printables),
+      printables: num(printableTotal),
       safety: num(safety),
       digital: num(digital),
       menus: num(menus),

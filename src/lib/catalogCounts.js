@@ -7,7 +7,7 @@ import { reviewSummary } from "@/lib/reviewStats";
 //   stories    → published read-along books        (/books, "Read-along stories")
 //   books      → every published book record       (catalogue-wide labels only)
 //   pages      → sum of pageCount of those books   ("Illustrated story pages")
-//   printables → published Printable records       (/Catalog/Printables)
+//   printables → published Printable records, bundles excluded (/Catalog/Printables)
 //   safety     → published SafetyPrintable records (/safety-printables)
 //   digital    → published paid digital items      (/Shop, /Catalog/Digital)
 //   menus      → published WeeklyMenu records      (/nutrition)

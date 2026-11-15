@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { computeMetrics, levelFromAge } from '../../shared/readingLevel.ts';
+import { capLevelForAge, computeMetrics, levelFromAge } from '../../shared/readingLevel.ts';
 
 // Estimates a book's reading level from its own page text, for the admin
 // "Estimate levels" action on Admin > Reading levels.
@@ -80,7 +80,8 @@ export default async function (req) {
         };
 
         if (metrics) {
-          patch.reading_level = metrics.level;
+          // The text gives a level; the book's own age range sets its ceiling.
+          patch.reading_level = capLevelForAge(metrics.level, book.age_min, book.age_max);
           patch.word_count = metrics.wordCount;
           patch.avg_sentence_length = metrics.avgSentenceLength;
           patch.unique_word_ratio = metrics.uniqueWordRatio;

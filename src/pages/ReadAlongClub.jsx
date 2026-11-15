@@ -1,39 +1,43 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { applySeo, faqJsonLd } from "@/lib/seo";
-import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
+import { fetchCatalogCounts } from "@/lib/catalogCounts";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import ClubPlans from "@/components/club/ClubPlans";
-import ClubFaq, { CLUB_FAQ } from "@/components/club/ClubFaq";
+import ClubFaq, { clubFaq } from "@/components/club/ClubFaq";
 import usePlans from "@/hooks/usePlans";
 
 // Membership: every tier we offer, from the Plans entity, with the library and
-// the read-along stories behind them. The story count is read live.
+// the read-along stories behind them. The story count is the shared catalogue
+// count — the same number the home page and the library show — never a typed one.
 export default function ReadAlongClub() {
-  React.useEffect(() => {
+  const { setting, loading } = useSiteSetting();
+  const { plans, loading: plansLoading } = usePlans();
+  const [counts, setCounts] = useState(null);
+
+  useEffect(() => {
+    fetchCatalogCounts()
+      .then(setCounts)
+      .catch(() => setCounts({ stories: 0 }));
+  }, []);
+
+  const stories = counts?.stories || 0;
+  const faq = useMemo(() => clubFaq(stories), [stories]);
+  const storiesLine = stories > 0 ? `all ${stories} original stories` : "every original story";
+
+  useEffect(() => {
     applySeo({
       title: "Membership plans",
       description:
         "Access Labs Family membership: one small monthly price unlocks the read-along edition of every book in the library, with a free plan to start.",
       path: "/club",
       // The questions shown in ClubFaq below, published as FAQPage schema.
-      jsonLd: faqJsonLd(CLUB_FAQ),
+      jsonLd: faqJsonLd(faq),
     });
-  }, []);
-  const { setting, loading } = useSiteSetting();
-  const { plans, loading: plansLoading } = usePlans();
-  const [bookCount, setBookCount] = useState(0);
+  }, [faq]);
 
-  useEffect(() => {
-    base44.entities.Book.count({ isPublished: true, readAlongEnabled: { $ne: false } })
-      .then(setBookCount)
-      .catch(() => {});
-  }, []);
-
-  if (loading || plansLoading) return <PageLoader />;
-
-  const stories = bookCount > 0 ? `all ${bookCount} original stories` : "every original story";
+  if (loading || plansLoading || !counts) return <PageLoader />;
 
   return (
     <PageShell setting={setting}>
@@ -46,7 +50,7 @@ export default function ReadAlongClub() {
             Every story, read aloud. One small monthly price.
           </h1>
           <p className="mt-4 text-lg text-muted-foreground">
-            Unlimited Read for Me editions of {stories}, plus a new printable every month. We don't
+            Unlimited Read for Me editions of {storiesLine}, plus a new printable every month. We don't
             sell personal data or show ads in our stories. Children do not create accounts; parents
             manage all purchases. We count page views only if you accept the cookie banner.
           </p>
@@ -56,7 +60,7 @@ export default function ReadAlongClub() {
           <ClubPlans plans={plans} />
         </div>
 
-        <ClubFaq />
+        <ClubFaq storyCount={stories} />
       </div>
     </PageShell>
   );

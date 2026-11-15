@@ -316,14 +316,37 @@ export function sortBooks(books, sort = "newest") {
   );
 }
 
-// Sort books inside a series by series_number, then title.
+// A series book's volume and story number as numbers, or null when the record
+// does not carry one. Reading order inside a series is volume first, then the
+// story's own number, so a volume-1 story is never followed by a volume-6 one.
+export function volumeNumber(book) {
+  const n = Number(book?.volume);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export function storyNumber(book) {
+  const n = Number(book?.series_number);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Sort books inside a series: volume, then story number, then title. A book
+// with no volume is listed after the numbered volumes.
 export function sortSeriesBooks(books) {
   return [...books].sort((a, b) => {
-    const an = Number(a.series_number);
-    const bn = Number(b.series_number);
-    if (Number.isFinite(an) && Number.isFinite(bn) && an !== bn) return an - bn;
-    if (Number.isFinite(an) && !Number.isFinite(bn)) return -1;
-    if (!Number.isFinite(an) && Number.isFinite(bn)) return 1;
+    const av = volumeNumber(a);
+    const bv = volumeNumber(b);
+    if (av !== bv) {
+      if (av === null) return 1;
+      if (bv === null) return -1;
+      return av - bv;
+    }
+    const an = storyNumber(a);
+    const bn = storyNumber(b);
+    if (an !== bn) {
+      if (an === null) return 1;
+      if (bn === null) return -1;
+      return an - bn;
+    }
     return String(a.title || "").localeCompare(String(b.title || ""));
   });
 }

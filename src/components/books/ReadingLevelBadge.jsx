@@ -2,11 +2,15 @@ import React from "react";
 import { Gauge } from "lucide-react";
 import { clampLevel, levelBadgeText, levelLabel } from "@/lib/readingLevels";
 
-// A book's reading level, said the way a parent reads it. Renders nothing for a
-// book that has no level yet, so no card shows an empty or invented level.
+// A book's reading level, said the way a parent reads it. A book's level is
+// shown only when its record says where the level came from, and an estimated
+// level says so in the badge. A child's own placed level (passed as `level`
+// with no book) is a placement, not an estimate, and carries no marker.
 export default function ReadingLevelBadge({ book, level, onCover = false, className = "" }) {
   const value = clampLevel(level ?? book?.reading_level);
   if (!value) return null;
+  if (book && !book.level_source) return null;
+  const estimated = book?.level_source === "estimated";
 
   const tone = onCover
     ? "bg-card/90 text-foreground backdrop-blur border border-border/60"
@@ -15,10 +19,17 @@ export default function ReadingLevelBadge({ book, level, onCover = false, classN
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${tone} ${className}`}
-      title={`Reading level: ${levelLabel(value)}`}
+      title={
+        estimated
+          ? `Reading level: ${levelLabel(value)} — estimated from this book's own text`
+          : `Reading level: ${levelLabel(value)}`
+      }
     >
       <Gauge className="h-3 w-3" aria-hidden="true" />
       {levelBadgeText(value)}
+      {estimated && (
+        <span className="text-[9px] font-semibold uppercase tracking-wide opacity-70">estimated</span>
+      )}
     </span>
   );
 }

@@ -8,16 +8,22 @@ import { planHrefForRecord } from "@/lib/checkoutLinks";
 // change. Each tier offers a monthly and a yearly term; a visitor in India is
 // quoted the rupee prices, everyone else the dollar prices. One currency per
 // visitor, never both.
-const CADENCE = { monthly: "/month", yearly: "/year" };
+const CADENCE = { monthly: "/month", six_month: "/6 months", yearly: "/year" };
 
 const usd = (n) => `$${n.toFixed(2)}`;
 const inr = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 // One term in the visitor's own currency: the record's rupee price for a
-// visitor in India when it has one, its dollar price otherwise.
+// visitor in India when it has one, its dollar price otherwise. A term the
+// record does not price is simply not offered.
 export function termPrice(plan, term, currency) {
-  const inrAmount = Number(term === "yearly" ? plan.yearly_inr : plan.monthly_inr);
-  const usdAmount = Number(term === "yearly" ? plan.yearly_usd : plan.monthly_usd);
+  const inrAmount = Number(term === "yearly" ? plan.yearly_inr : term === "monthly" ? plan.monthly_inr : NaN);
+  const usdAmount = Number(
+    term === "yearly" ? plan.yearly_usd : term === "six_month" ? plan.six_month_usd : plan.monthly_usd
+  );
+  // No six-month rupee price is recorded, so a visitor in India is not quoted a
+  // dollar amount for that term.
+  if (term === "six_month" && currency === "INR") return null;
   if (currency === "INR" && Number.isFinite(inrAmount) && inrAmount > 0) {
     return { amount: inrAmount, label: inr(inrAmount), cadence: CADENCE[term], currency: "INR" };
   }
@@ -30,6 +36,7 @@ export function termPrice(plan, term, currency) {
 function decorate(plan, currency) {
   const name = String(plan.name || "").trim();
   const monthly = termPrice(plan, "monthly", currency);
+  const sixMonth = termPrice(plan, "six_month", currency);
   const yearly = termPrice(plan, "yearly", currency);
   return {
     id: plan.id,
@@ -42,15 +49,18 @@ function decorate(plan, currency) {
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/^_+|_+$/g, ""),
     monthly,
+    sixMonth,
     yearly,
     trialDays: Math.max(0, Math.floor(Number(plan.trial_days) || 0)),
     monthlyShort: monthly ? `${monthly.label}${monthly.cadence}` : "",
     hrefs: {
       monthly: planHrefForRecord(plan, "monthly", currency),
+      six_month: planHrefForRecord(plan, "six_month", currency),
       yearly: planHrefForRecord(plan, "yearly", currency),
     },
     // A tier with no price at all is the free one.
-    isFree: !monthly && !yearly,
+    isFree: !monthly && !sixMonth && !yearly,
+    // Classroom is sold as a yearly licence and is opened from the schools page.
     isSchool: /classroom|school/i.test(name),
   };
 }

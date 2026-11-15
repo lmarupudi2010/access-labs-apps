@@ -66,3 +66,33 @@ export function formatDigitalPrice(book, currency = "USD") {
 export function formatPaperPrice(book, currency = "USD") {
   return formatMoney(paperPrice(book), currency);
 }
+
+// Which Amazon store a listing link actually points at. A link is named by the
+// marketplace it opens — Amazon.in or Amazon.com — so a buyer is never sent to
+// one store while being quoted the other store's price.
+const MARKETPLACES = [
+  { host: "amazon.in", label: "Amazon.in", currency: "INR" },
+  { host: "amazon.com", label: "Amazon.com", currency: "USD" },
+];
+
+export function amazonMarketplace(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return null;
+  let host = "";
+  try {
+    host = new URL(raw).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+  const found = MARKETPLACES.find((m) => host === m.host || host.endsWith(`.${m.host}`));
+  return found ? { ...found, host } : { host, label: "Amazon", currency: null };
+}
+
+// The price to print beside a listing link: the one in that store's own
+// currency, and nothing at all for a marketplace whose currency we cannot name.
+export function paperPriceForLink(book, url) {
+  const market = amazonMarketplace(url);
+  if (!market || !market.currency) return "";
+  const amounts = paperPrice(book);
+  return market.currency === "INR" ? formatInr(amounts.inr) : formatUsd(amounts.usd);
+}

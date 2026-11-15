@@ -99,7 +99,26 @@ export function levelFromMetrics({
   const lengthScore = clamp01((wordCount - 60) / 1440);
 
   const difficulty = 0.5 * sentenceScore + 0.35 * longWordScore + 0.15 * lengthScore;
-  return Math.round(clamp01(difficulty) * 11) + 1;
+  // Length sets a ceiling on the blend. A picture book of a few hundred words is
+  // a short, simple book however its sentences happen to parse, so it lands in
+  // the first four levels instead of being read as a confident-reader text.
+  const ceiling =
+    wordCount <= 150 ? 2 : wordCount <= 400 ? 3 : wordCount <= 900 ? 4 : wordCount <= 1500 ? 6 : 12;
+  return Math.min(ceiling, Math.round(clamp01(difficulty) * 11) + 1);
+}
+
+// The age on the record is a second ceiling: a book written for ages 3–7 is not
+// a level-7 text. Applied to an estimate so a short picture book cannot be
+// lifted out of its band by a long-sentence artefact in the page text.
+export function capLevelForAge(level: unknown, ageMin: unknown, ageMax: unknown) {
+  const n = Number(level);
+  if (!Number.isFinite(n) || n < 1) return level;
+  const max = Number(ageMax);
+  const min = Number(ageMin);
+  const oldest = Number.isFinite(max) && max > 0 ? max : Number.isFinite(min) && min > 0 ? min + 4 : null;
+  if (oldest === null) return n;
+  const ceiling = oldest <= 5 ? 2 : oldest <= 7 ? 4 : oldest <= 9 ? 6 : oldest <= 11 ? 8 : 12;
+  return Math.min(n, ceiling);
 }
 
 // Books with no page text still need a level. The age on the record is the only

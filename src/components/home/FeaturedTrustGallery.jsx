@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Download, FileText, Star } from "lucide-react";
+import { ArrowRight, Download, FileText, Library } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import RecordImage from "@/components/shared/RecordImage";
 import FeaturedTitleCard from "@/components/home/FeaturedTitleCard";
@@ -90,7 +90,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
           null
         ),
         safe(base44.entities.Printable.filter({ isPublished: true }, { sort: "-download_count", limit: 12 }), null),
-        safe(base44.entities.Book.filter({ isPublished: true }, { sort: "sortOrder", limit: 200 }), null),
+        safe(base44.entities.Book.filter({ isPublished: true }, { sort: "-created_date", limit: 200 }), null),
       ]);
       if (cancelled) return;
 
@@ -183,19 +183,27 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
   if (loading) return null;
   if (!books.length && !printables.length) return null;
 
+  // The ordering is the claim: reviewed titles lead (most approved reviews
+  // first), then the newest stories; printables go by their recorded download
+  // count. The heading says whichever of those is actually true right now.
+  const reviewedBooks = books.filter((entry) => entry.count > 0).length;
+
   return (
     <section id="top-rated" className="bg-secondary/40 border-y border-border scroll-mt-24">
       <div className="container-pad mx-auto max-w-pad py-12 md:py-20">
         <div className="max-w-2xl">
           <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-coral">
-            <Star className="w-3.5 h-3.5 fill-current" aria-hidden="true" /> Top rated
+            <Library className="w-3.5 h-3.5" aria-hidden="true" /> From our shelves
           </p>
           <h2 className="mt-2 text-2xl md:text-4xl font-extrabold text-foreground text-balance">
-            The books and resources families rate highest
+            {reviewedBooks > 0
+              ? "Books families have reviewed, and printables families download most"
+              : "Our newest stories, and the printables families download most"}
           </h2>
           <p className="mt-2 text-muted-foreground">
-            Ranked by the star ratings parents leave and the sheets families print most, so the first
-            thing you see is what other families already chose.
+            {reviewedBooks > 0
+              ? "Stories with the most approved parent reviews come first, then our newest titles. Printables are ordered by how many times they have been downloaded."
+              : "Our newest stories come first. Printables are ordered by how many times they have been downloaded."}
           </p>
         </div>
 
@@ -208,7 +216,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
             {books.length > 0 && (
               <div>
                 <GroupHeading
-                  title="Top-rated books"
+                  title={reviewedBooks > 0 ? "Books families reviewed" : "Newest stories"}
                   links={[
                     {
                       to: "/Catalog/Books",
@@ -244,7 +252,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
             {printables.length > 0 && (
               <div>
                 <GroupHeading
-                  title="Most popular printables"
+                  title="Most downloaded printables"
                   links={[
                     { to: "/Catalog/Printables?skill=Colouring", label: "Coloring books" },
                     { to: "/Catalog/Printables", label: "All printables" },
@@ -259,8 +267,8 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                         label={
                           printable.download_count > 0 ? (
                             <>
-                              <Download className="w-3 h-3" />
-                              {printable.download_count}
+                              <Download className="w-3 h-3" aria-hidden="true" />
+                              {printable.download_count} downloads
                             </>
                           ) : (
                             printable.category || null

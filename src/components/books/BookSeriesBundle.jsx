@@ -7,6 +7,17 @@ import { digitalPrice, formatInr, formatUsd } from "@/lib/bookPricing";
 
 const asArray = (value) => (Array.isArray(value) ? value : value?.items || []);
 
+// A book's volume as a number. Some records carry the number itself, others the
+// id of that volume in the series' own volume list, so both are resolved here
+// and a bundle is matched by the same number either way.
+function volumeOf(book, series) {
+  const direct = Number(book?.volume);
+  if (Number.isFinite(direct) && direct > 0) return direct;
+  const list = Array.isArray(series?.books) ? series.books : [];
+  const index = list.indexOf(String(book?.volume));
+  return index >= 0 ? index + 1 : null;
+}
+
 // The bundle that contains this book, with the saving worked out from the
 // single-copy prices of the stories inside it — never from a stored "was" figure.
 export default function BookSeriesBundle({ book }) {
@@ -34,7 +45,7 @@ export default function BookSeriesBundle({ book }) {
           typeof p.title === "string" &&
           p.title.startsWith(`${series.name} `)
       );
-      const volume = Number(book.volume);
+      const volume = volumeOf(book, series);
       const forVolume = bundles.filter(
         (b) => Array.isArray(b.unlock_volumes) && b.unlock_volumes.includes(volume)
       );
@@ -46,7 +57,7 @@ export default function BookSeriesBundle({ book }) {
 
       const volumes = Array.isArray(bundle.unlock_volumes) ? bundle.unlock_volumes : [];
       const inside = volumes.length
-        ? asArray(books).filter((b) => volumes.includes(Number(b.volume)))
+        ? asArray(books).filter((b) => volumes.includes(volumeOf(b, series)))
         : asArray(books);
       setOffer({ bundle, count: inside.length, stories: inside });
     })();
@@ -65,6 +76,11 @@ export default function BookSeriesBundle({ book }) {
   const saving = singles - bundlePrice;
   if (!Number.isFinite(bundlePrice) || !(saving > 0.01)) return null;
 
+  // The stories inside a bundle are not all the same price, so a single
+  // "at $X each" figure is only claimed when every one of them really is.
+  const prices = new Set(stories.map((b) => digitalPrice(b)[unit]));
+  const eachPrice = prices.size === 1 ? [...prices][0] : null;
+
   const money = (value) => (inr ? formatInr(value) : formatUsd(value));
 
   return (
@@ -76,9 +92,11 @@ export default function BookSeriesBundle({ book }) {
         {bundle.title}
       </h2>
       <p className="mt-2 text-foreground/80">
-        {count} read-along stories for <strong>{money(bundlePrice)}</strong>. Bought one at a time at{" "}
-        {money(digitalPrice(stories[0])[unit])} each they come to {money(singles)} — you save{" "}
-        <strong>{money(saving)}</strong>.
+        {count} read-along stories for <strong>{money(bundlePrice)}</strong>.{" "}
+        {eachPrice != null
+          ? `Bought one at a time at ${money(eachPrice)} each they come to ${money(singles)}`
+          : `Bought one at a time they come to ${money(singles)}`}{" "}
+        — you save <strong>{money(saving)}</strong>.
       </p>
       <Link
         to={`/Catalog/Digital/${bundle.id}`}

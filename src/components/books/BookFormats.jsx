@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Headphones, Printer, BookMarked, Tablet, ExternalLink } from "lucide-react";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
-import { formatDigitalPrice, formatPaperPrice } from "@/lib/bookPricing";
+import { amazonMarketplace, formatDigitalPrice, paperPriceForLink } from "@/lib/bookPricing";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { readAlongPath } from "@/lib/bookFilters";
 import ToConfirm from "@/components/books/ToConfirm";
@@ -27,6 +27,9 @@ function Row({ icon: Icon, name, detail, missing, action }) {
     </li>
   );
 }
+
+// The Amazon store a link opens, named from the URL itself.
+const amazonStore = (href) => amazonMarketplace(href)?.label || "Amazon";
 
 const amazonButton = (href, label) => (
   <a href={href} target="_blank" rel="noopener noreferrer" className={`${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`}>
@@ -99,19 +102,33 @@ export default function BookFormats({ book }) {
           detail={
             paperHref
               ? storeBuild
-                ? "Sold on Amazon."
-                : `Sold on Amazon — ${formatPaperPrice(book, currency)}.`
+                ? `Sold on ${amazonStore(paperHref)}.`
+                : `Sold on ${amazonStore(paperHref)}${
+                    paperPriceForLink(book, paperHref) ? ` — ${paperPriceForLink(book, paperHref)}` : ""
+                  }.`
               : "Ships from Access Labs Apps."
           }
-          action={paperHref && !storeBuild ? amazonButton(paperHref, "Buy the paperback on Amazon") : null}
+          action={
+            paperHref && !storeBuild
+              ? amazonButton(paperHref, `Buy the paperback on ${amazonStore(paperHref)}`)
+              : null
+          }
         />
 
         <Row
           icon={Tablet}
           name="Kindle"
-          detail={kindle ? "Sold on Amazon — the Kindle edition." : "No Kindle edition is listed for this title yet."}
+          detail={
+            kindle
+              ? `Sold on ${amazonStore(kindle)} — the Kindle edition.`
+              : "No Kindle edition is listed for this title yet."
+          }
           missing={kindle ? null : <ToConfirm>add this book's Amazon Kindle link</ToConfirm>}
-          action={kindleHref && !storeBuild ? amazonButton(kindleHref, "Buy the Kindle edition on Amazon") : null}
+          action={
+            kindleHref && !storeBuild
+              ? amazonButton(kindleHref, `Buy the Kindle edition on ${amazonStore(kindleHref)}`)
+              : null
+          }
         />
       </ul>
 

@@ -3,21 +3,41 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen } from "lucide-react";
 import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
-import { ageText, bookPath } from "@/lib/bookFilters";
+import { ageText, bookPath, storyNumber, volumeNumber } from "@/lib/bookFilters";
+
+// Where a book sits in its series, said in the series' own numbering: volume
+// first, then the story's number inside that volume. Never an array position.
+function placeLabel(book, books, volumeCounts) {
+  const volume = volumeNumber(book);
+  const story = storyNumber(book);
+  if (volume === null) return story !== null ? `Story ${story}` : "";
+  const inVolume = volumeCounts.get(volume) || 0;
+  const storyPart = story !== null ? `, Story ${story}${inVolume ? ` of ${inVolume}` : ""}` : "";
+  return `Volume ${volume}${storyPart}`;
+}
 
 // "More in this series" on a book page. It knows the whole series in reading
-// order, so it can lead with the next volume and then list the rest with the
-// position each one holds. Renders nothing for a stand-alone title.
+// order — volume, then story — so the next book it offers is the next story in
+// that volume, and every tile carries the number the series gives it.
 export default function MoreInSeries({ books, currentBookId, seriesName, seriesPath }) {
   const order = Array.isArray(books) ? books : [];
   if (order.length < 2) return null;
 
   const position = order.findIndex((b) => b.id === currentBookId);
+  const current = position >= 0 ? order[position] : null;
   const others = order.filter((b) => b.id !== currentBookId);
   if (others.length === 0) return null;
 
+  const volumeCounts = new Map();
+  for (const book of order) {
+    const volume = volumeNumber(book);
+    if (volume !== null) volumeCounts.set(volume, (volumeCounts.get(volume) || 0) + 1);
+  }
+
   const next = position >= 0 ? order[position + 1] : null;
   const rest = others.filter((b) => !next || b.id !== next.id).slice(0, 6);
+  const here = current ? placeLabel(current, order, volumeCounts) : "";
+  const nextStory = next ? storyNumber(next) : null;
 
   return (
     <section className="mt-14">
@@ -26,7 +46,7 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
           <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">More in this series</h2>
           <p className="mt-2 text-sm font-semibold text-muted-foreground">
             {hasText(seriesName) ? `${seriesName} · ` : ""}
-            {position >= 0 ? `Book ${position + 1} of ${order.length}` : `${order.length} books`}
+            {hasText(here) ? here : `${order.length} books`}
           </p>
         </div>
         {hasText(seriesPath) && (
@@ -54,7 +74,8 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
           </div>
           <div className="min-w-0 flex-1">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">
-              <BookOpen className="w-3.5 h-3.5" /> Read next · Book {position + 2}
+              <BookOpen className="w-3.5 h-3.5" /> Read next
+              {nextStory !== null ? ` · Story ${nextStory}` : ""}
             </span>
             <h3 className="mt-2 font-display text-lg font-extrabold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
               {next.title}
@@ -70,7 +91,7 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
       {rest.length > 0 && (
         <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-5">
           {rest.map((book) => {
-            const index = order.findIndex((b) => b.id === book.id);
+            const story = storyNumber(book);
             return (
               <Link key={book.id} to={bookPath(book)} className="group relative">
                 <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted border border-border">
@@ -83,7 +104,7 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
                   />
                 </div>
                 <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-card/90 border border-border text-[11px] font-bold text-foreground">
-                  {index >= 0 ? index + 1 : "·"}
+                  {story !== null ? story : "·"}
                 </span>
                 <h3 className="mt-3 text-sm font-bold text-foreground leading-snug group-hover:text-primary transition-colors line-clamp-2">
                   {book.title}

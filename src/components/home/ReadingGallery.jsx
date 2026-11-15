@@ -6,9 +6,11 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 // Reading Together: illustrations from our own books, one per title, never
 // repeated. Each picture carries the sentence printed on its page in the book
 // record, so its description says what is actually happening in the art.
+// Every story shown in this strip is credited to the site's author.
+const GALLERY_AUTHOR = "Namu Marupudi";
+
 function altFor(item) {
-  const from = item.author ? ` from "${item.title}" by ${item.author}` : ` from "${item.title}"`;
-  return `${item.scene} — illustration${from}`;
+  return `${item.scene} — illustration from "${item.title}" by ${GALLERY_AUTHOR}`;
 }
 
 export default function ReadingGallery() {
@@ -86,8 +88,7 @@ export default function ReadingGallery() {
                   />
                 </div>
                 <figcaption className="mt-2 text-[11px] font-semibold leading-snug text-muted-foreground line-clamp-2">
-                  {item.title}
-                  {item.author ? ` · ${item.author}` : ""}
+                  {item.title} · {GALLERY_AUTHOR}
                 </figcaption>
               </figure>
             ))}

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Mail, Phone, MapPin, Facebook, Instagram, Linkedin, Youtube, Send, Check } from "lucide-react";
+import LegalLinks from "@/components/legal/LegalLinks";
 import { base44 } from "@/api/base44Client";
 import { hasText } from "@/lib/homeUtils";
 
@@ -199,6 +200,7 @@ export default function ContactSection({ setting }) {
                   We only use your message to reply to you. Please don't include information about
                   your child.
                 </p>
+                <LegalLinks action="sending a message" />
               </form>
             )}
           </div>

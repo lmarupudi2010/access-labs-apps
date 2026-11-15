@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { callProfiles, loadProfileOptions } from "@/lib/readerProfiles";
 import { Button } from "@/components/ui/button";
+import LegalLinks from "@/components/legal/LegalLinks";
 import { Input } from "@/components/ui/input";
 
 // Creating a profile: a nickname, one picture from the catalogue, one age band.
@@ -135,6 +136,9 @@ export default function ProfileForm({ profileCount = 0, onCreated }) {
           Cancel
         </Button>
       </div>
+      {/* A child profile is personal data, so the policy sits right under the
+          button that creates it. */}
+      <LegalLinks action="saving this profile" className="mt-3" />
     </form>
   );
 }

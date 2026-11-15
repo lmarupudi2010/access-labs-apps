@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Mail, Check } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { AGE_BANDS, BAND_LABELS } from "@/lib/ageStarters";
+import LegalLinks from "@/components/legal/LegalLinks";
 
 // The checkout opt-in: a checkbox that starts unticked, so nobody is added to
 // the list without asking. The address is the one the buyer paid with.
@@ -82,6 +83,7 @@ export default function CheckoutStarterOptIn({ email }) {
             </div>
           )}
           <p className="mt-2 text-xs text-muted-foreground">We use the email on this order. Unsubscribe any time.</p>
+          <LegalLinks action="joining the list" className="mt-1" />
           {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
         </>
       )}

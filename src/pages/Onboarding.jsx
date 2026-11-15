@@ -10,6 +10,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { ensureUserProfile, ensureUserConsent, updateUserProfile } from "@/lib/userProfile";
 import AvatarUploader from "@/components/shared/AvatarUploader";
+import LegalLinks from "@/components/legal/LegalLinks";
 import { AGE_BAND_IDS, bandLabel } from "@/lib/ageBands";
 
 const INTERESTS = ["Adventure", "Animals", "Friendship", "Nature", "Bedtime", "Learning", "Family", "Funny", "Science", "Art", "Kindness", "Imagination"];
@@ -185,6 +186,7 @@ export default function Onboarding() {
                 Finish
               </Button>
             </div>
+            <LegalLinks action="saving your profile" className="text-center" />
           </div>
         )}
       </div>

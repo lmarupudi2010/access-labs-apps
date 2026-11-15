@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, ShieldCheck, Apple, Layers, ArrowRight } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
-import { showCount } from "@/lib/catalogCounts";
+import { COUNT_LABELS, showCount } from "@/lib/catalogCounts";
 import { formatProductPrice } from "@/lib/digitalProducts";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import MembershipIncludedNote from "@/components/shop/MembershipIncludedNote";
@@ -19,11 +19,13 @@ export default function ShopBundleHero({ stats, bundle }) {
   const storeBuild = useStoreBuild();
   // Counts come from the one shared module; while one is still loading the
   // pillar shows no figure rather than a zero.
+  // The same figures and the same labels the home page band shows, read from the
+  // one shared count module so the two pages can never disagree.
   const pillars = [
-    { Icon: BookOpen, label: "Read-along stories", value: showCount(stats?.stories), to: "/Catalog/Books" },
-    { Icon: ShieldCheck, label: "Safety sheets", value: showCount(stats?.safetySheets), to: "/safety-printables" },
-    { Icon: Apple, label: "Age-banded menus", value: showCount(stats?.menus), to: "/nutrition" },
-    { Icon: Layers, label: "Printables", value: showCount(stats?.printables), to: "/Catalog/Printables" },
+    { Icon: BookOpen, label: COUNT_LABELS.stories, value: showCount(stats?.stories), to: "/books" },
+    { Icon: ShieldCheck, label: COUNT_LABELS.safety, value: showCount(stats?.safetySheets), to: "/safety-printables" },
+    { Icon: Apple, label: COUNT_LABELS.menus, value: showCount(stats?.menus), to: "/nutrition" },
+    { Icon: Layers, label: COUNT_LABELS.printables, value: showCount(stats?.printables), to: "/Catalog/Printables" },
   ];
   const buy = String(bundle?.buy_url || "").trim();
   const priceLabel = formatProductPrice(bundle, currency);
@@ -75,9 +77,8 @@ export default function ShopBundleHero({ stats, bundle }) {
                       Save ${savings.saveUsd.toFixed(2)} ({savings.savePct}%) on the single price
                     </span>
                   )}
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    or included with Access Labs Family
-                  </span>
+                  {/* One membership line only: the shared note below is the one
+                      that says the bundle is included in the membership. */}
                   <MembershipIncludedNote />
                 </div>
                 {hasText(buy) && (

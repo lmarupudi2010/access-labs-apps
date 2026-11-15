@@ -1,6 +1,8 @@
 // The shop's four shelves. Every published product lands on exactly one, so a
 // buyer reads the catalogue as four kinds of thing rather than one long grid,
 // and a new record files itself the moment it is published.
+import { BOOK_PRICES, formatUsd } from "@/lib/bookPricing";
+
 const BOOK_SINGLES = new Set(["eBook"]);
 const SERIES_BUNDLES = new Set(["Book Collection"]);
 const PRINTABLES = new Set(["Printable", "Bundle"]);
@@ -9,7 +11,9 @@ export const SHOP_GROUPS = [
   {
     key: "singles",
     title: "Single books",
-    blurb: "One story at a time — eBook and read-along editions $6.99.",
+    // The price is the standard single-story price the cards themselves charge,
+    // read from the one pricing module, so the line can never drift from them.
+    blurb: `One story at a time — eBook and read-along editions ${formatUsd(BOOK_PRICES.digital.usd)}.`,
     cta: { label: "Browse every story", to: "/books" },
   },
   {

@@ -1,6 +1,8 @@
-// The four occasion shelves. A tile is only shown when at least one published
-// book carries the matching Book.occasions tag, so an empty shelf can never
-// appear on the shop.
+// The four occasion shelves. A tile is shown only when enough published books
+// carry the matching Book.occasions tag to make a shelf worth opening — one or
+// two titles is not a shelf, so the rest wait until they are tagged.
+export const MIN_OCCASION_BOOKS = 3;
+
 export const OCCASIONS = [
   { key: "birthday", label: "Birthday", blurb: "For the birthday child" },
   { key: "first-day-of-school", label: "First day of school", blurb: "Nerves, new starts" },

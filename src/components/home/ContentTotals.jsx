@@ -1,6 +1,6 @@
 import React from "react";
 import { BookOpen, ShieldCheck, Apple, FileText } from "lucide-react";
-import { showCount } from "@/lib/catalogCounts";
+import { COUNT_LABELS, showCount } from "@/lib/catalogCounts";
 
 // Data-driven "by the numbers" band: surfaces the real size of the catalog so
 // visitors feel the breadth of the library. Every figure is formatted by the one
@@ -9,10 +9,10 @@ import { showCount } from "@/lib/catalogCounts";
 // the band never claims a false zero.
 export default function ContentTotals({ bookCount = null, safetyCount = null, menuCount = null, pageCount = null }) {
   const stats = [
-    { value: showCount(bookCount), label: "Read-along stories", Icon: BookOpen },
-    { value: showCount(pageCount), label: "Illustrated story pages", Icon: FileText },
-    { value: showCount(safetyCount), label: "Safety sheets", Icon: ShieldCheck },
-    { value: showCount(menuCount), label: "Age-banded menus", Icon: Apple },
+    { value: showCount(bookCount), label: COUNT_LABELS.stories, Icon: BookOpen },
+    { value: showCount(pageCount), label: COUNT_LABELS.pages, Icon: FileText },
+    { value: showCount(safetyCount), label: COUNT_LABELS.safety, Icon: ShieldCheck },
+    { value: showCount(menuCount), label: COUNT_LABELS.menus, Icon: Apple },
   ].filter((stat) => stat.value);
 
   if (stats.length === 0) return null;

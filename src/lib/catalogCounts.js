@@ -24,6 +24,19 @@ import { booksInSeries } from "@/lib/seriesCounts";
 
 export const DIGITAL_PRODUCTS_NOTE = "(paid downloads and packs)";
 
+// The visitor-facing label for each count. One list, used by the home page band
+// and the Shop's four-pillar hero, so the same figure is never called two
+// different things on two pages.
+export const COUNT_LABELS = {
+  // Worded exactly as the home page's own count sentence words it, so the two
+  // pages call the same figure the same thing.
+  stories: "Original illustrated stories",
+  pages: "Illustrated story pages",
+  safety: "Safety sheets",
+  menus: "Age-banded menus",
+  printables: "Printables",
+};
+
 function whole(value) {
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : null;

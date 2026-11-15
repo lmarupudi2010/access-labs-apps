@@ -11,6 +11,7 @@ import ShopTrustBand from "@/components/shop/ShopTrustBand";
 import ShopBundleHero from "@/components/shop/ShopBundleHero";
 import ShopGroupSection from "@/components/shop/ShopGroupSection";
 import OccasionRow from "@/components/shop/OccasionRow";
+import ToConfirmNote from "@/components/shared/ToConfirmNote";
 import { groupShop } from "@/lib/shopGroups";
 
 import { hasText } from "@/lib/homeUtils";
@@ -27,7 +28,7 @@ export default function Shop() {
     applySeo({
       title: "Shop: eBooks, read-along editions & printables",
       description:
-        "Instant downloads for ages 5 to 8: eBooks, read-along editions and printable activity packs, plus a read-along membership.",
+        "Instant downloads for ages 3 to 12: eBooks, read-along editions and printable activity packs, plus a read-along membership.",
       path: "/Shop",
     });
   }, []);
@@ -175,7 +176,7 @@ export default function Shop() {
             Stories and printables that help kids grow
           </h1>
           <p className="mt-4 text-lg text-muted-foreground">
-            Instant downloads for ages 5–8: eBooks, read-along editions and printable activity packs.
+            Instant downloads for ages 3 to 12: eBooks, read-along editions and printable activity packs.
           </p>
         </div>
       </section>
@@ -189,6 +190,18 @@ export default function Shop() {
       </section>
 
       <OccasionRow />
+
+      {/* Admin-only: what a buyer would actually receive for the three Twelve
+          collections, and why none of them is on sale. */}
+      <section className="container-pad mx-auto max-w-pad">
+        <ToConfirmNote className="mt-0 mb-8">
+          TO CONFIRM: the three Twelve: Ready for Anything collections (Books 1–5, 6–10, 11–15)
+          are set to “product build pending” and cannot be bought. The file attached to each is a
+          ZIP holding only two printer PDFs — a paperback cover and a 6×9 interior — with no eBook
+          or read-along edition a family could read. Attach a reader edition, or confirm the five
+          stories should unlock in the reader instead.
+        </ToConfirmNote>
+      </section>
 
       {loadingProducts ? (
         <section className="container-pad mx-auto max-w-pad pb-16">

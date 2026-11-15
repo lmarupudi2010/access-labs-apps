@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Cake, Backpack, Moon, Baby } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { OCCASIONS, occasionPath } from "@/lib/occasions";
+import { MIN_OCCASION_BOOKS, OCCASIONS, occasionPath } from "@/lib/occasions";
 
 const ICONS = { birthday: Cake, "first-day-of-school": Backpack, bedtime: Moon, "new-sibling": Baby };
 
@@ -26,7 +26,11 @@ export default function OccasionRow() {
     };
   }, []);
 
-  const tiles = (counts ? OCCASIONS.filter((occasion) => (counts[occasion.key] || 0) > 0) : []);
+  // A shelf opens only once it holds a real handful of stories — never a tile
+  // that leads to one or two books.
+  const tiles = counts
+    ? OCCASIONS.filter((occasion) => (counts[occasion.key] || 0) >= MIN_OCCASION_BOOKS)
+    : [];
   if (!tiles.length) return null;
 
   return (

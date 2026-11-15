@@ -7,6 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import SafetyDownloadButton from "@/components/safety/SafetyDownloadButton";
+import RateInvite from "@/components/reviews/RateInvite";
 import SafetyRelatedBooks from "@/components/safety/SafetyRelatedBooks";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import PrintableFeedbackForm from "@/components/printables/PrintableFeedbackForm";
@@ -312,6 +313,10 @@ export default function SafetyPrintableDetail() {
                   }`}
                 />
               ) : null}
+
+              {/* A free sheet, so a download is followed by an invitation to
+                  rate it. The words are always the reader's own. */}
+              {hasFile ? <RateInvite label="Rate this sheet" className="mt-2" /> : null}
 
               {fillForm ? (
                 <Link

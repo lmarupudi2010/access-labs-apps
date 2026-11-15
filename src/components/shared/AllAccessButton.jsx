@@ -3,14 +3,14 @@ import { Link } from "react-router-dom";
 import { Crown } from "lucide-react";
 
 // The site's subscribe button. Every plan — and every payment link — lives on the
-// Club page, so this sends the visitor there to choose one.
+// membership page, so this sends the visitor there to choose one.
 export default function AllAccessButton({
   label = "See membership plans",
   className,
 }) {
   return (
     <Link
-      to="/club"
+      to="/membership"
       className={
         className ||
         "inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-foreground/90 text-background font-semibold hover:bg-foreground transition-colors"

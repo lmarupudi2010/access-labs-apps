@@ -132,7 +132,7 @@ export default function ReviewForm({ targetType, targetId, onSubmitted }) {
           this right away.
         </p>
         <Link
-          to="/club"
+          to="/membership"
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
         >
           See membership plans

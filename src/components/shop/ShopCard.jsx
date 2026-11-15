@@ -31,6 +31,11 @@ export default function ShopCard({ product, rating }) {
   const isFree = product.isFree === true;
   // A coloring book is a printable: the card offers the file itself, never a read-along.
   const coloring = storedCategory.toLowerCase() === "coloring book";
+  // A printable pack, kit or bundle is Family Plus; an eBook or a collection of
+  // stories is Reader. One label per product.
+  const includedLabel = /printable|bundle/i.test(storedCategory)
+    ? "Included in Family Plus"
+    : "Included in Reader";
   // A saving is quoted only when the parts really cost more bought separately.
   const savings = isFree ? null : bundleSavings(product);
   const membershipIncluded = includedInMembership(product);
@@ -67,7 +72,7 @@ export default function ShopCard({ product, rating }) {
 
         {(membershipIncluded || (savings && !storeBuild)) && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            {membershipIncluded && <MembershipIncludedNote />}
+            {membershipIncluded && <MembershipIncludedNote label={includedLabel} />}
             {savings && !storeBuild && (
               <span className="text-[11px] font-bold text-muted-foreground">
                 Save ${savings.saveUsd.toFixed(2)} ({savings.savePct}%) on the single price

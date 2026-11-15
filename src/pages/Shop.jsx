@@ -37,7 +37,11 @@ export default function Shop() {
   useCheckoutReturn();
   // The one membership the shop points at — the paid Family plan, read live so
   // its name, price and inclusions never drift from the club page.
-  const { primary: membership } = usePlans();
+  const { plans: membershipPlans } = usePlans();
+  // The two paid plans, read live: Reader is the read-along library, Family Plus
+  // adds the printables. The Shop block names both, never just one.
+  const readerPlan = membershipPlans.find((p) => !p.isFree && !p.isSchool && p.monthly) || null;
+  const familyPlan = membershipPlans.find((p) => /family plus/i.test(p.name)) || null;
   const [products, setProducts] = useState([]);
   const [apps, setApps] = useState([]);
   const [books, setBooks] = useState([]);
@@ -227,26 +231,31 @@ export default function Shop() {
                 Membership
               </span>
               <h2 className="mt-3 font-display text-2xl md:text-3xl font-extrabold text-foreground">
-                {(membership && membership.name) || "Access Labs Family"} membership
+                {(readerPlan && readerPlan.name) || "Reader"} and {familyPlan?.name || "Family Plus"}{" "}
+                memberships
               </h2>
               <p className="mt-2 text-muted-foreground">
-                One membership unlocks the read-along edition of every book, plus a new printable every month.
+                {(readerPlan && readerPlan.name) || "Reader"} unlocks the read-along edition of every
+                book. {familyPlan?.name || "Family Plus"} adds every printable pack and kit, the family
+                safety printables, the Just-in-Case Family Planner and up to 6 child profiles.
               </p>
-              {membership && membership.monthlyShort && (
-                <p className="mt-2 font-semibold text-foreground">{membership.monthlyShort}</p>
+              {[readerPlan?.monthlyShort, familyPlan?.monthlyShort].some(Boolean) && (
+                <p className="mt-2 font-semibold text-foreground">
+                  {[readerPlan?.monthlyShort, familyPlan?.monthlyShort].filter(Boolean).join(" · ")}
+                </p>
               )}
             </div>
             <Link
-              to="/club"
+              to="/membership"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
             >
-              See what's included <ArrowRight className="w-4 h-4" />
+              See the plans <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
 
-          {membership && membership.features.length > 0 && (
+          {readerPlan && readerPlan.features.length > 0 && (
             <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              {membership.features.slice(0, 4).map((feature) => (
+              {readerPlan.features.slice(0, 4).map((feature) => (
                 <li key={feature} className="flex items-center gap-2">
                   <Check className="w-4 h-4 text-primary shrink-0" /> {feature}
                 </li>

@@ -109,7 +109,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
         </Link>
         {expired ? (
           <Link
-            to="/club"
+            to="/membership"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
           >
             <Crown className="w-4 h-4" /> Renew Subscription
@@ -125,7 +125,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
         )}
         {book.subscriptionEligible !== false && !expired && (
           <Link
-            to="/club"
+            to="/membership"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-foreground/90 text-background font-semibold hover:bg-foreground transition-colors"
           >
             <Crown className="w-4 h-4" /> Subscribe

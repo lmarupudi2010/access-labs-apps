@@ -37,7 +37,6 @@ import SafetyPrintableFill from './pages/SafetyPrintableFill';
 import PrintableDetail from './pages/PrintableDetail';
 import BookDetail from './pages/BookDetail';
 import ReadAlong from './pages/ReadAlong';
-import ReadAlongClub from './pages/ReadAlongClub';
 import Progress from './pages/Progress';
 import Library from './pages/Library';
 import ReadAlongCompanion from './pages/ReadAlongCompanion';
@@ -233,7 +232,9 @@ const AuthenticatedApp = () => {
       <Route path="/ReadyBooks" element={<ReadyBooks />} />
       <Route path="/ReadyBooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />
-      <Route path="/club" element={<ReadAlongClub />} />
+      {/* One membership page only: /membership shows every plan, and the old
+          /club address leads straight there. */}
+      <Route path="/club" element={<Navigate to="/membership" replace />} />
       <Route path="/read/:slug" element={<ReadShortLink />} />
       <Route path="/read-along-library" element={<ReadAlongLibrary />} />
       {/* Learn to Read: the phonics strand for ages 3-7, kept separate from the

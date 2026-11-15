@@ -148,7 +148,7 @@ export default function ForSchools() {
               Request a quote <ArrowRight className="w-4 h-4" />
             </a>
             <Link
-              to="/club"
+              to="/membership"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-card border border-border font-semibold text-foreground hover:border-primary/40 transition-colors"
             >
               Compare all plans

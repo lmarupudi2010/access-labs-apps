@@ -268,7 +268,7 @@ export default function ReadAlong() {
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
-              to="/club"
+              to="/membership"
               className="px-5 py-3 rounded-xl bg-accent text-accent-foreground font-semibold hover:bg-accent/90 transition-colors"
             >
               Membership plans

@@ -79,7 +79,7 @@ export default function ShopBundleHero({ stats, bundle }) {
                   )}
                   {/* One membership line only: the shared note below is the one
                       that says the bundle is included in the membership. */}
-                  <MembershipIncludedNote />
+                  <MembershipIncludedNote label="Included in Family Plus" />
                 </div>
                 {hasText(buy) && (
                   <a

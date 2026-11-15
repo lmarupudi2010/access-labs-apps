@@ -5,31 +5,40 @@ function money(n) {
   return `$${Number(n).toFixed(2)}`;
 }
 
-// Buy one title at a time versus the family membership. Every figure comes from
+// Buy one title at a time versus the read-along plan. Every figure comes from
 // the catalogue's own standard prices and the plan record — nothing is typed in
 // as a marketing number.
 export default function PlanComparison({ plan, trialDays }) {
-  const monthly = Number(plan?.monthly_usd);
-  const yearly = Number(plan?.yearly_usd);
+  const monthly = plan?.monthly;
+  const yearly = plan?.yearly;
   const digital = money(BOOK_PRICES.digital.usd);
   const paper = money(BOOK_PRICES.paper.usd);
   const trial = trialDays > 0 ? `${trialDays}-day free trial` : "No free trial";
+  const planName = plan?.name || "Reader";
+
+  const planCost = monthly
+    ? `${monthly.label} a month${yearly ? ` or ${yearly.label} a year` : ""}`
+    : yearly
+      ? `${yearly.label} a year`
+      : "";
 
   const rows = [
-    ["Cost", `${digital} for one eBook with its read-along. ${paper} for one paperback.`, `${money(monthly)} a month or ${money(yearly)} a year`],
+    ["Cost", `${digital} for one eBook with its read-along. ${paper} for one paperback.`, planCost],
     ["Read-alongs", "You pay for each title you want.", "Every read-along in the library while you're a member"],
     ["Free books", "Free", "Free for everyone, member or not"],
-    ["Printables", "Free printables only", "Every printable"],
     ["New books", "Buy each one as it publishes", "Included as they publish"],
-    ["Paperbacks and paid bundles", "Full price", "20% off"],
     ["Free trial", "None", trial],
-    ["Cancel", "Not applicable", "Any time, in two clicks"],
+    [
+      "Cancel",
+      "Not applicable",
+      "Cancel any time from your account page; access continues to the end of the period you paid for.",
+    ],
   ];
 
   return (
     <section className="mt-16">
       <h2 className="font-display text-2xl font-extrabold text-foreground md:text-3xl">
-        Buy single books, or join the family
+        Buy single books, or join {planName}
       </h2>
       <p className="mt-2 max-w-2xl text-muted-foreground">
         Anything you buy on its own stays yours for good. The membership is for reading across the
@@ -41,7 +50,7 @@ export default function PlanComparison({ plan, trialDays }) {
             <tr className="border-b border-border">
               <th scope="col" className="py-3 pr-4 font-bold text-foreground"></th>
               <th scope="col" className="py-3 pr-4 font-bold text-foreground">Buy single books</th>
-              <th scope="col" className="py-3 font-bold text-primary">Family membership</th>
+              <th scope="col" className="py-3 font-bold text-primary">{planName}</th>
             </tr>
           </thead>
           <tbody>

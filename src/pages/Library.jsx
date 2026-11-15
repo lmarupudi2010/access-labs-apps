@@ -219,7 +219,7 @@ export default function Library() {
                     <p className="text-sm text-muted-foreground">Unlock every subscription-eligible book for one monthly price.</p>
                   </div>
                   <Link
-                    to="/club"
+                    to="/membership"
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
                   >
                     <Crown className="w-4 h-4" /> Subscribe
@@ -232,7 +232,7 @@ export default function Library() {
                     unavailable: !hasActiveSub,
                     // Subscribe actions choose a plan on the membership page.
                     actionLabel: hasActiveSub ? "Read Along" : "Subscribe to Unlock",
-                    actionTo: hasActiveSub ? `/read-along/${book.id}` : "/club",
+                    actionTo: hasActiveSub ? `/read-along/${book.id}` : "/membership",
                     actionIcon: hasActiveSub ? Headphones : Crown,
                     actionVariant: hasActiveSub ? "primary" : "muted",
                     canSaveOffline: hasActiveSub,

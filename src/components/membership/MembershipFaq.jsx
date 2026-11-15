@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 export const MEMBERSHIP_FAQ = [
   {
     q: "Can I cancel any time?",
-    a: "Yes. Open your account page and cancel in two clicks — no phone call, no form, no extra offers. If you cancel during the free trial you are not charged. If you cancel while paying, you keep access until the end of the period you have already paid for.",
+    a: "Yes. Cancel any time from your account page; access continues to the end of the period you paid for. If you cancel during the free trial you are not charged.",
   },
   {
     q: "What happens after the 7-day trial?",

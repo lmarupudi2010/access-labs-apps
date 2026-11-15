@@ -80,7 +80,7 @@ export function bundleSavings(product) {
   return { total, saveUsd, savePct: Math.round((1 - price / total) * 100) };
 }
 
-// Categories whose content the Access Labs Family membership unlocks. Only paid
+// Categories whose content a paid plan unlocks. Only paid
 // products can carry the badge — a free file is not "included", it is free.
 const INCLUDED_CATEGORIES = new Set(["Book Collection", "eBook", "Printable", "Bundle"]);
 

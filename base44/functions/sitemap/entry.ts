@@ -48,6 +48,7 @@ export default async function (req: Request): Promise<Response> {
     const urls: { loc: string; lastmod: string; priority: string; alternates?: { hreflang: string; href: string }[] }[] = [
       { loc: "/", lastmod: today, priority: "1.0" },
       { loc: "/books", lastmod: today, priority: "0.9" },
+      { loc: "/membership", lastmod: today, priority: "0.8" },
       // Every address is the lower-case one the site redirects to.
       { loc: "/catalog/printables", lastmod: today, priority: "0.8" },
       { loc: "/safety-printables", lastmod: today, priority: "0.9" },

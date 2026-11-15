@@ -2,22 +2,25 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
+import { formatDigitalPrice } from "@/lib/bookPricing";
+import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import { useStoreBuild } from "@/components/store/StoreModeProvider";
 
-// The price is only ever shown when the record carries a real one, so a card can
-// never advertise a figure the book does not have.
-const priceLabel = (book) => {
-  if (book.isFree === true) return "Free";
-  const price = Number(book.price);
-  if (!Number.isFinite(price) || price <= 0) return null;
-  return `$${price % 1 === 0 ? price : price.toFixed(2)}`;
+// The card quotes the digital edition price — the same figure every other book
+// card shows — and nothing at all in a store build, which carries no prices.
+const priceLabel = (book, currency, storeBuild) => {
+  if (storeBuild) return null;
+  return formatDigitalPrice(book, currency);
 };
 
 // One card in the hand-picked featured carousel: cover, title, and a single
 // primary action — Buy when the book has its own buy link, otherwise Read for
 // Me when the read-along is on. With neither, the card is the title alone.
 export default function CarouselBookCard({ book }) {
+  const currency = useVisitorCurrency();
+  const storeBuild = useStoreBuild();
   const buyUrl = typeof book.buy_url === "string" ? book.buy_url.trim() : "";
-  const price = priceLabel(book);
+  const price = priceLabel(book, currency, storeBuild);
 
   const action = buyUrl ? (
     <a

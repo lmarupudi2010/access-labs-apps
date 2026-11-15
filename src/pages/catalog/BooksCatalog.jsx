@@ -8,6 +8,7 @@ import { BookCard } from "@/components/catalog/CatalogCards";
 import AiBookRecommendations from "@/components/catalog/AiBookRecommendations";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import { AGE_BANDS, THEME_ORDER, ageRangeOf, themeLabel, themeTags } from "@/lib/bookFilters";
+import { digitalPrice } from "@/lib/bookPricing";
 import {
   LANGUAGE_IDS,
   bookInLanguage,
@@ -92,7 +93,7 @@ export default function BooksCatalog() {
             match: (book, slug) => themeTags(book).includes(slug),
           },
         ]}
-        priceAccessor={(b) => b.price}
+        priceAccessor={(b) => digitalPrice(b).usd}
         freeAccessor={(b) => b.isFree === true}
         nameAccessor={(b) => b.title}
         searchFields={(b) => [

@@ -3,8 +3,8 @@
 //   - Paperback (Amazon):    price_paper_usd   / price_paper_inr
 // An empty field falls back to the standard price below, so a book nobody has priced
 // by hand reads exactly as it always has:
-//   - Digital (read-along):  $6.99  /  ₹149
-//   - Paperback (Amazon):     $9.99  /  ₹399
+//   - Digital (read-along):  $9.99  /  ₹149
+//   - Paperback (Amazon):    $9.99  /  ₹399
 // A visitor sees exactly one currency — rupees in India, dollars everywhere else —
 // chosen from the same country of their choice the safety printables use.
 // A book is free when it is marked isFree (or its legacy price is 0); free titles
@@ -12,7 +12,7 @@
 // in place for the existing checkout path.
 
 export const BOOK_PRICES = {
-  digital: { usd: 6.99, inr: 149 },
+  digital: { usd: 9.99, inr: 149 },
   paper: { usd: 9.99, inr: 399 },
 };
 
@@ -56,7 +56,7 @@ export function formatMoney(amounts, currency = "USD") {
   return currency === "INR" ? formatInr(amounts.inr) : formatUsd(amounts.usd);
 }
 
-// "$6.99" — the digital (read-along) price in the visitor's currency.
+// "$9.99" — the digital (read-along) price in the visitor's currency.
 export function formatDigitalPrice(book, currency = "USD") {
   if (isBookFree(book)) return "Free";
   return formatMoney(digitalPrice(book), currency);

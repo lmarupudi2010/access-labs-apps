@@ -8,7 +8,7 @@ import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 // $ everywhere else). Each figure comes from the book's own record — its digital and
 // paperback USD/INR price fields — and falls back to the standard price when a field
 // is empty:
-//   Digital    $6.99
+//   Digital    $9.99
 //   Paperback  $9.99
 // `compact` is the two-line card variant; the default is the larger detail-page
 // variant. Free books collapse to a single "Free" label.

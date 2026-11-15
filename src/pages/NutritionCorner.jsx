@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import DietitianAdviceCard from "@/components/nutrition/DietitianAdviceCard";
+import NutritionDisclaimer from "@/components/nutrition/NutritionDisclaimer";
 import WeeklyMenuSection from "@/components/nutrition/WeeklyMenuSection";
 import { applySeo } from "@/lib/seo";
 import { AGE_BANDS as NUTRITION_BANDS, recordAgeRange } from "@/lib/ageBands";
@@ -52,9 +53,9 @@ export default function NutritionCorner() {
       setLoading(false);
     })();
     applySeo({
-      title: "Nutrition Corner — Nutrition Advice for Kids",
+      title: "Nutrition Corner — Free Nutrition Guides for Kids",
       description:
-        "Nutrition advice for children aged 3 to 12: recommended diets, nutritional values and what each nutrient does, as printable guides.",
+        "Nutrition guides for children aged 3 to 12: recommended diets, nutritional values and what each nutrient does, as free printable sheets. General information for families, not medical advice.",
       path: "/nutrition",
     });
   }, []);
@@ -87,10 +88,7 @@ export default function NutritionCorner() {
           <h1 className="mt-5 font-display text-3xl md:text-5xl font-extrabold text-foreground leading-tight max-w-3xl">
             Nutrition guidance for growing kids, ages 3 to 12
           </h1>
-          <p className="mt-3 text-sm text-muted-foreground max-w-2xl">
-            Nutrition tips are general information for families, not medical advice. Talk to your
-            child's doctor or a registered dietitian about specific needs.
-          </p>
+          <NutritionDisclaimer className="mt-3 text-sm text-muted-foreground max-w-2xl" />
           <p className="mt-5 text-lg text-muted-foreground max-w-2xl">
             Simple, age-banded guides to what to feed your child, the nutritional values that matter,
             and why those nutrients help. Each guide is a free printable you can keep on the fridge.

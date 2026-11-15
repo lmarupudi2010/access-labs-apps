@@ -7,8 +7,8 @@ import { savePendingAccessCode } from "@/lib/pendingAccessCode";
 // Redeem an access code on the locked reader screen. A signed-in reader is
 // unlocked straight away; a brand-new visitor gets the code checked, then is
 // offered a free account, and the same code is applied when they come back.
-export default function AccessCodeForm({ onRedeemed }) {
-  const [code, setCode] = useState("");
+export default function AccessCodeForm({ onRedeemed, initialCode = "" }) {
+  const [code, setCode] = useState(initialCode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");

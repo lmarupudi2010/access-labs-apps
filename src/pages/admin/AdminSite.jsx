@@ -56,6 +56,41 @@ const GROUPS = [
     ],
   },
   {
+    title: "Site Banner",
+    fields: [
+      {
+        name: "bannerEnabled",
+        label: "Show the offer banner",
+        type: "boolean",
+        helper: "The strip above the header on every page. Hidden on the code page, the reader, a class screen and checkout.",
+      },
+      {
+        name: "bannerText",
+        label: "Banner Text",
+        type: "text",
+        helper: "Leave blank for the standard seven-day wording.",
+      },
+      {
+        name: "bannerCtaLabel",
+        label: "Banner Link Label",
+        type: "text",
+        helper: "Leave blank for “Redeem your code”.",
+      },
+      {
+        name: "bannerCode",
+        label: "Prefilled Code",
+        type: "text",
+        helper: "Optional. The banner's link opens the code page with this code already filled in.",
+      },
+      {
+        name: "bannerEndsOn",
+        label: "Banner Last Day",
+        type: "date",
+        helper: "Optional. The banner stops showing after this day; leave empty to keep it until switched off.",
+      },
+    ],
+  },
+  {
     title: "Footer",
     fields: [{ name: "footerBlurb", label: "Footer Blurb", type: "textarea" }],
   },

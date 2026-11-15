@@ -122,6 +122,28 @@
       "type": "string",
       "description": "Public URL of the 'Theo's Practice Stars chart' free printable. When empty, the free-chart section on the Shop page stays hidden."
     },
+    "bannerEnabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Shows the site-wide offer strip above the header on every page. Off by default; the banner is never shown on the code page, the reader, a class screen or checkout."
+    },
+    "bannerText": {
+      "type": "string",
+      "description": "The offer banner's own sentence, e.g. 'Seven days of every story, free \u2014 no card needed.' Leave empty to fall back to the standard seven-day wording."
+    },
+    "bannerCtaLabel": {
+      "type": "string",
+      "description": "The banner link's label, e.g. 'Redeem your code'. Leave empty for the standard label."
+    },
+    "bannerCode": {
+      "type": "string",
+      "description": "Optional access code the banner's link carries into the code page, so a new reader finds it already filled in. Leave empty for a plain link to the code page."
+    },
+    "bannerEndsOn": {
+      "type": "string",
+      "format": "date",
+      "description": "Optional last day the banner shows (ISO YYYY-MM-DD, inclusive). Empty means it stays until it is switched off."
+    },
     "storeBuild": {
       "type": "boolean",
       "default": false,

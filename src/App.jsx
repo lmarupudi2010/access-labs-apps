@@ -11,6 +11,7 @@ import ScrollToTop from './components/ScrollToTop';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
 import Membership from './pages/Membership';
+import RedeemCode from './pages/RedeemCode';
 import Account from './pages/Account';
 import Checkout from './pages/Checkout';
 import AppsCatalog from './pages/catalog/AppsCatalog';
@@ -120,6 +121,7 @@ import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 import OfflineSyncManager from '@/components/pwa/OfflineSyncManager';
 import OrganizationSchema from '@/components/seo/OrganizationSchema';
 import ConsentBanner from '@/components/ConsentBanner';
+import OfferBanner from '@/components/site/OfferBanner';
 import PendingAccessCodeSync from '@/components/PendingAccessCodeSync';
 import StoreModeProvider from '@/components/store/StoreModeProvider';
 import { installConsentGuard } from '@/lib/consent';
@@ -161,6 +163,9 @@ const AuthenticatedApp = () => {
       <Route path="/" element={<Home />} />
       <Route path="/Shop" element={<Shop />} />
       <Route path="/membership" element={<Membership />} />
+      {/* Where the site-wide offer banner sends a new reader: a code can be
+          entered with no account and no payment. */}
+      <Route path="/redeem" element={<RedeemCode />} />
       <Route path="/Checkout" element={<Checkout />} />
       <Route path="/Catalog/Apps" element={<AppsCatalog />} />
       <Route path="/Catalog/Apps/:id" element={<AppDetail />} />
@@ -308,6 +313,7 @@ function App() {
             <OfflineIndicator />
             <OfflineSyncManager />
             <StoreModeProvider>
+              <OfferBanner />
               <PendingAccessCodeSync />
               <AuthenticatedApp />
               <ConsentBanner />

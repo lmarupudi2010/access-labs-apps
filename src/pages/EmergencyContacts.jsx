@@ -7,6 +7,8 @@ import PageLoader from "@/components/layout/PageLoader";
 import FillField from "@/components/printables/FillField";
 import ContactListEditor from "@/components/emergency/ContactListEditor";
 import ContactPreview from "@/components/emergency/ContactPreview";
+import ContactSheetDownloads from "@/components/emergency/ContactSheetDownloads";
+import { base44 } from "@/api/base44Client";
 import useCountryContext from "@/hooks/useCountryContext";
 import {
   EMERGENCY_SLOTS,
@@ -45,6 +47,7 @@ export default function EmergencyContacts() {
   const [mode, setMode] = useState("colour");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [sheetRecord, setSheetRecord] = useState(null);
 
   const country = useMemo(
     () => ctx.current || { code: "OTHER", label: "Other", numbers: [] },
@@ -59,6 +62,21 @@ export default function EmergencyContacts() {
       path: "/emergency-contacts",
       type: "website",
     });
+  }, []);
+
+  // The same sheet already exists as a finished printable. Load it so its
+  // ready-made PDF files can be offered beside the generator.
+  useEffect(() => {
+    let cancelled = false;
+    base44.entities.SafetyPrintable
+      .filter({ slug: "family-emergency-contacts", status: "published" }, { limit: 1 })
+      .then((page) => {
+        if (!cancelled) setSheetRecord((page?.items || [])[0] || null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Seed the country's emergency numbers into the sheet, without overwriting
@@ -379,6 +397,8 @@ export default function EmergencyContacts() {
               {note ? <p className="sg-note">{note}</p> : null}
               {error ? <p className="sg-error">{error}</p> : null}
             </div>
+
+            <ContactSheetDownloads record={sheetRecord} />
           </section>
         </main>
       </div>

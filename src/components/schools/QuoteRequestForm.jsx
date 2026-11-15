@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
+import LegalLinks from "@/components/legal/LegalLinks";
 
 // Quote request for a school or district. Everything the school needs to tell
 // us is saved on the existing SchoolEnquiry record; nothing is promised on
@@ -158,6 +159,7 @@ export default function QuoteRequestForm() {
         {status === "sending" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
         Send request
       </button>
+      <LegalLinks className="mt-3" action="sending this request" />
     </form>
   );
 }

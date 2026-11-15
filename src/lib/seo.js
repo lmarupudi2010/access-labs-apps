@@ -262,8 +262,7 @@ const ORG_LOGO =
 
 // schema.org Organization, built from Site Settings: the name and logo we
 // publish under, the contact details an admin has filled in, and each social
-// profile as sameAs. No address is emitted because none is stored — add one in
-// Site Settings and it can be included.
+// profile as sameAs and the business's confirmed city as its postal address.
 export function organizationJsonLd(setting) {
   const s = setting || {};
   const sameAs = [s.facebookUrl, s.instagramUrl, s.linkedinUrl, s.youtubeUrl]
@@ -278,8 +277,17 @@ export function organizationJsonLd(setting) {
     url: SITE_URL,
     logo: ORG_LOGO,
     image: ORG_LOGO,
-    ...(email ? { email } : {}),
+    email: email || "contact@accesslabsapps.com",
     ...(telephone ? { telephone } : {}),
+    // The confirmed business address. sameAs stays out until a real social
+    // profile is saved, so it is never published empty or invented.
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Frisco",
+      addressRegion: "TX",
+      postalCode: "75035",
+      addressCountry: "US",
+    },
     ...(sameAs.length ? { sameAs } : {}),
   };
 }

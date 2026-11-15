@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import LegalPage from "@/components/legal/LegalPage";
+import { BUSINESS_EMAIL, BUSINESS_LOCATION } from "@/lib/businessLine";
 
 // Every statement below describes something this app actually does. Anything
 // that could not be verified from the app's own code is called out in the
@@ -14,8 +15,8 @@ const sections = [
     heading: "1. Who we are and how to reach us",
     paragraphs: [
       "Access Labs Apps publishes children's stories, family safety tools and printables at www.accesslabsapps.com.",
-      // The postal address prints only once an admin saves one in Admin > Site;
-      // until then the line carries the email alone. Nothing is guessed.
+      // The business line: name, confirmed city and contact email, exactly as
+      // the footer prints them. Nothing is guessed.
       "{{contact}}",
       "For anything to do with this policy, your account or your data, write to contact@accesslabsapps.com. A parent or guardian can also use the Contact page.",
       "This policy explains what we collect when an adult uses this site, why we collect it, how long we keep it, and how to have it removed or corrected.",
@@ -124,11 +125,11 @@ export default function Privacy() {
 
   // Contact details come from the site's own settings, so the policy always
   // names the address an admin has actually saved — never a typed one.
-  const email = String(setting?.contactEmail || "").trim() || "contact@accesslabsapps.com";
-  const location = String(setting?.contactLocation || "").trim();
-  // Section 1 names the business exactly as the footer does. A city that has
-  // not been saved yet reads CITY — TO CONFIRM, never an invented place.
-  const contactLine = `Access Labs Apps, ${location || "CITY — TO CONFIRM"}, ${email}.`;
+  const email = String(setting?.contactEmail || "").trim() || BUSINESS_EMAIL;
+  const location = String(setting?.contactLocation || "").trim() || BUSINESS_LOCATION;
+  // Section 1 names the business exactly as the footer does: the confirmed
+  // location, so the policy never shows a placeholder for it.
+  const contactLine = `Access Labs Apps, ${location}, ${email}.`;
   const renderedSections = sections.map((s) => ({
     ...s,
     paragraphs: (s.paragraphs || []).map((p) => p.split("{{contact}}").join(contactLine)),

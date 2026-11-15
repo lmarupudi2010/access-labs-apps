@@ -7,6 +7,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import OrderSummary from "@/components/checkout/OrderSummary";
 import CheckoutReturn from "@/components/checkout/CheckoutReturn";
 import { checkoutErrorMessage, checkoutRequest, loadCheckoutItem, requestFromKey, startCheckout } from "@/lib/checkout";
+import { sellerLine } from "@/lib/businessLine";
 
 // The one checkout for the whole store, at /Checkout: Base44 Payments is the only
 // purchasing system, so products, books and club plans all start here.
@@ -91,6 +92,8 @@ export default function Checkout() {
 
         <div className="mt-8 space-y-6">
           <OrderSummary item={item} />
+          {/* Who the buyer is buying from, named with the business's own city. */}
+          <p className="mt-3 text-center text-xs text-muted-foreground">Sold by {sellerLine(setting)}</p>
           <p className="mt-4 text-center text-xs text-muted-foreground">
             By continuing you agree to our{" "}
             <Link to="/terms" className="underline underline-offset-2">

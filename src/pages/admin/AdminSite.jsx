@@ -197,14 +197,6 @@ export default function AdminSite() {
           nowhere.
         </p>
       </div>
-      <div className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
-        <p className="font-bold">TO CONFIRM: organisation postal address</p>
-        <p className="mt-1 text-muted-foreground">
-          The site publishes an Organization record (name, logo, social links) for search engines.
-          No postal address is stored, so none is published. Add the address you want Google to show
-          before it goes into the structured data.
-        </p>
-      </div>
       {isAdmin && (
         <div className="mb-8 rounded-2xl border border-primary/30 bg-primary/5 p-4 md:p-5">
           <div className="flex items-start justify-between gap-4">

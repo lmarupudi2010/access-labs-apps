@@ -100,13 +100,13 @@ export default function Author() {
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
-                  to="/Catalog/Books"
+                  to="/books"
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
                 >
                   Browse Books <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
-                  to="/Contact"
+                  to="/contact"
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:bg-muted transition-colors"
                 >
                   <Mail className="w-4 h-4" /> Get in Touch
@@ -163,7 +163,7 @@ export default function Author() {
             <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">From the Library</h2>
             <p className="mt-2 text-muted-foreground">A selection of books crafted for young, curious readers.</p>
           </div>
-          <Link to="/Catalog/Books" className="inline-flex items-center gap-1.5 text-primary font-semibold hover:gap-2.5 transition-all">
+          <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold hover:gap-2.5 transition-all">
             View all books <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -190,7 +190,7 @@ export default function Author() {
             Have a question, collaboration idea, or just want to say hello? I'd love to hear from you.
           </p>
           <Link
-            to="/Contact"
+            to="/contact"
             className="mt-7 inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-accent text-accent-foreground font-bold hover:bg-accent/90 transition-colors"
           >
             Reach Out <ArrowRight className="w-4 h-4" />

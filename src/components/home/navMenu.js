@@ -19,8 +19,8 @@ export const navGroups = [
   {
     label: "Printables",
     links: [
-      { label: "Printables", to: "/Catalog/Printables" },
-      { label: "Digital Products", to: "/Catalog/Digital" },
+      { label: "Printables", to: "/catalog/printables" },
+      { label: "Digital Products", to: "/catalog/digital" },
     ],
   },
   {
@@ -35,18 +35,18 @@ export const navGroups = [
     label: "Nutrition",
     links: [
       { label: "Nutrition Corner", to: "/nutrition" },
-      { label: "Family apps", to: "/Apps" },
+      { label: "Family apps", to: "/apps" },
     ],
   },
   {
     label: "About",
     links: [
-      { label: "About & Trust", to: "/About" },
+      { label: "About & Trust", to: "/about" },
       { label: "Membership & plans", to: "/membership" },
       { label: "Parent & Teacher Guides", to: "/guides" },
       { label: "Schools & teachers", to: "/schools" },
-      { label: "Blogs", to: "/Blogs" },
-      { label: "Contact", to: "/Contact" },
+      { label: "Blogs", to: "/blogs" },
+      { label: "Contact", to: "/contact" },
       { label: "Accessibility", to: "/accessibility" },
     ],
   },

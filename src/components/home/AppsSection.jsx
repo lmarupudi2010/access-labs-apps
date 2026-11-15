@@ -6,6 +6,7 @@ import SectionHeading from "@/components/home/SectionHeading";
 import { hasText } from "@/lib/homeUtils";
 
 import { appCta, appStatusLabel } from "@/lib/appPricing";
+import { appSlug } from "@/lib/addressSlugs";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import AppCtaLink from "@/components/apps/AppCtaLink";
 import AppMembershipNote from "@/components/apps/AppMembershipNote";
@@ -16,7 +17,7 @@ function AppCard({ app }) {
 
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col hover:-translate-y-1 transition-transform duration-300">
-      <Link to={`/Apps/${app.id}`} className="relative block h-44 bg-muted overflow-hidden">
+      <Link to={`/apps/${appSlug(app)}`} className="relative block h-44 bg-muted overflow-hidden">
         {app.imageUrl ? (
           <Image src={app.imageUrl} alt={`${app.name} preview`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" fittingType="fill" />
         ) : (
@@ -27,7 +28,7 @@ function AppCard({ app }) {
       </Link>
       <div className="p-6 flex flex-col flex-1">
         <div className="flex items-start justify-between gap-3">
-          <Link to={`/Apps/${app.id}`}>
+          <Link to={`/apps/${appSlug(app)}`}>
             <h3 className="text-xl font-bold text-foreground hover:text-primary transition-colors">{app.name}</h3>
           </Link>
           {hasText(status) && (

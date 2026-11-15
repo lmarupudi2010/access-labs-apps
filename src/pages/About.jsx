@@ -95,7 +95,7 @@ export default function About() {
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
-              to="/Contact"
+              to="/contact"
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 transition-colors"
             >
               Contact us

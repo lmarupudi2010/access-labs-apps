@@ -26,11 +26,11 @@ const columns = [
   {
     title: "Printables & Shop",
     links: [
-      { label: "Printables", to: "/Catalog/Printables" },
-      { label: "Digital Products", to: "/Catalog/Digital" },
-      { label: "Shop", to: "/Shop" },
+      { label: "Printables", to: "/catalog/printables" },
+      { label: "Digital Products", to: "/catalog/digital" },
+      { label: "Shop", to: "/shop" },
       { label: "Membership & plans", to: "/membership" },
-      { label: "Family apps", to: "/Apps" },
+      { label: "Family apps", to: "/apps" },
     ],
   },
   {
@@ -40,15 +40,15 @@ const columns = [
       { label: "Safety Sheets", to: "/safety-printables" },
       { label: "Emergency Contact Lists", to: "/emergency-contacts" },
       { label: "Nutrition", to: "/nutrition" },
-      { label: "Blogs", to: "/Blogs" },
+      { label: "Blogs", to: "/blogs" },
       { label: "Schools & teachers", to: "/schools" },
     ],
   },
   {
     title: "About & legal",
     links: [
-      { label: "About & Trust", to: "/About" },
-      { label: "Contact", to: "/Contact" },
+      { label: "About & Trust", to: "/about" },
+      { label: "Contact", to: "/contact" },
       { label: "Accessibility", to: "/accessibility" },
       { label: "Privacy Policy", to: "/privacy" },
       { label: "Terms of Use", to: "/terms" },
@@ -118,7 +118,7 @@ export default function SiteFooter({ setting }) {
               Terms of Use
             </Link>
             ,{" "}
-            <Link to="/Contact" className="text-background underline underline-offset-2 hover:text-accent">
+            <Link to="/contact" className="text-background underline underline-offset-2 hover:text-accent">
               Contact
             </Link>{" "}
             and{" "}

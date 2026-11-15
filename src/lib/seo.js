@@ -24,8 +24,21 @@ function clampDescription(text) {
   const value = String(text || "").trim();
   if (value.length <= DESCRIPTION_LIMIT) return value;
   const cut = value.slice(0, DESCRIPTION_LIMIT);
+  // A whole sentence inside the budget always wins, so a description ends on a
+  // finished thought instead of running out mid-list (an older cut left the
+  // Amazing Me series ending "…a feeling, a first, a body").
+  const sentenceEnd = Math.max(
+    cut.lastIndexOf(". "),
+    cut.lastIndexOf("! "),
+    cut.lastIndexOf("? ")
+  );
+  if (sentenceEnd >= 70) return cut.slice(0, sentenceEnd + 1).trim();
+  // Otherwise the last whole clause, closed with a full stop.
+  const clauseEnd = Math.max(cut.lastIndexOf(", "), cut.lastIndexOf("; "), cut.lastIndexOf(": "));
+  if (clauseEnd >= 90) return `${cut.slice(0, clauseEnd).trim()}.`;
+  // Last resort: a word boundary, with any dangling separator removed.
   const lastSpace = cut.lastIndexOf(" ");
-  return (lastSpace > 80 ? cut.slice(0, lastSpace) : cut).trim();
+  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/[,;:]$/, "").trim()}.`;
 }
 
 function upsertMeta(selector, attrs) {
@@ -49,6 +62,23 @@ function upsertLink(rel, href) {
     document.head.appendChild(el);
   }
   el.setAttribute("href", href);
+}
+
+// Keep a page out of the index. Used for the sign-in, register, checkout and
+// redeem pages, which are for people, not search results. Returns a cleanup that
+// removes the tag again, so leaving the page restores normal indexing.
+export function applyNoindex() {
+  if (typeof document === "undefined") return () => {};
+  let el = document.head.querySelector('meta[name="robots"]');
+  if (!el) {
+    el = document.createElement("meta");
+    el.setAttribute("name", "robots");
+    document.head.appendChild(el);
+  }
+  el.setAttribute("content", "noindex, follow");
+  return () => {
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  };
 }
 
 // hreflang alternates for a page (en / es / x-default on a book with a Spanish
@@ -83,7 +113,36 @@ function canonicalPath(pathOrUrl) {
   p = p.split("#")[0].split("?")[0];
   if (!p.startsWith("/")) p = `/${p}`;
   if (p.length > 1) p = p.replace(/\/+$/, "");
-  return p || "/";
+  return canonicalCase(p);
+}
+
+// One spelling per page. The public sections are written in lower case, so an
+// address still carrying the old capitalisation (/Shop, /Catalog/Printables) is
+// redirected to this spelling when it loads, and every canonical, og:url and
+// hreflang tag is built from it — a search result never sees two addresses for
+// one page. Anything not listed (an author or book slug) keeps its own case.
+const LOWERCASE_SEGMENTS = new Set([
+  "shop",
+  "about",
+  "blogs",
+  "contact",
+  "apps",
+  "catalog",
+  "digital",
+  "printables",
+  "books",
+]);
+
+export function canonicalCase(pathname) {
+  const raw = String(pathname || "/");
+  if (raw === "/") return "/";
+  return raw
+    .split("/")
+    .map((segment) => {
+      const lower = segment.toLowerCase();
+      return LOWERCASE_SEGMENTS.has(lower) ? lower : segment;
+    })
+    .join("/");
 }
 
 // Build a canonical absolute URL on the public domain. External absolute URLs
@@ -258,19 +317,73 @@ function sentenceTrim(text, limit = DESCRIPTION_LIMIT) {
   return (space > 80 ? cut.slice(0, space) : cut).trim();
 }
 
-// The book's own description, cut at a sentence boundary inside 155 characters.
-// A record with no blurb at all gets a factual line built only from its real
-// fields — title, author and age band — and never an invented blurb.
+// Search descriptions are a target band, not just a ceiling: a search result
+// shows roughly 120–155 characters, and a shorter one leaves the result looking
+// unfinished.
+export const DESCRIPTION_MIN = 120;
+
+function tidyText(text) {
+  return String(text || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// Close a cut blurb so it reads as a finished sentence: a dangling separator is
+// removed, then a dangling connector such as "…as you go, plus" is dropped so the
+// sentence never trails off.
+const TRAILING_WORD =
+  /\s+(and|or|plus|with|for|but|to|of|in|at|by|from|into|than|as|about|the|a|an|that|which|who)$/i;
+
+function closeSentence(text) {
+  let value = tidyText(text).replace(/[,;:\u2013-]+$/, "").trim();
+  // A cut can leave more than one trailing word behind ("…the creatures with
+  // the"), so keep removing them until the sentence ends on a real word.
+  while (TRAILING_WORD.test(value)) value = value.replace(TRAILING_WORD, "").trim();
+  if (!value) return "";
+  return /[.!?]$/.test(value) ? value : `${value}.`;
+}
+
+// A book's search description, 120–155 characters, always naming the book, its
+// age range and the words "read-along", built from the book's own blurb and
+// topped up only with facts the record holds (pages, author, themes). Nothing is
+// invented: a title with no age on its record gets no age band rather than a
+// guessed one, and no review, award or promise is ever added.
 export function bookSeoDescription(book) {
-  const blurb = String(book?.description || book?.short_description || "").trim();
-  if (blurb) return sentenceTrim(blurb);
+  const title = tidyText(book?.title) || "This story";
   const ages = ageRangeLabel(book);
-  const by = book?.author ? ` by ${book.author}` : "";
-  return sentenceTrim(
-    `${book?.title || "This story"}${by} \u2014 a read-along story${
-      ages ? ` for ages ${ages}` : ""
-    }, with narration and word highlighting.`
-  );
+  const lead = `${title} \u2014 a read-along story${ages ? ` for ages ${ages}` : ""}.`;
+  const rawBlurb = tidyText(book?.description || book?.short_description);
+  const blurb = rawBlurb && rawBlurb.toLowerCase() !== title.toLowerCase() ? rawBlurb : "";
+
+  // Facts that are true of every read-along title, then the record's own.
+  const facts = [];
+  if (book?.pageCount) facts.push(`${book.pageCount} pages with narration and word highlighting.`);
+  if (book?.author) facts.push(`Written by ${book.author}.`);
+  if (book?.themes) facts.push(`Themes: ${tidyText(book.themes)}.`);
+  facts.push("Narration and word highlighting let a child follow every word.");
+  // A short last resort, so a title with few facts behind it still reaches the
+  // 120-character floor instead of a stub.
+  facts.push("Read along with narration.");
+
+  let text = lead;
+  if (blurb) {
+    // Leave room for the space and the full stop the cut blurb is closed with,
+    // so the blurb can never push the description past the ceiling.
+    const room = DESCRIPTION_LIMIT - lead.length - 2;
+    if (room > 45) {
+      const fitted = closeSentence(sentenceTrim(blurb, room));
+      if (fitted && lead.length + 1 + fitted.length <= DESCRIPTION_LIMIT) {
+        text = `${lead} ${fitted}`;
+      }
+    }
+  }
+  // Too short still? Top up with facts the record holds, never past the ceiling.
+  for (const fact of facts) {
+    if (text.length >= DESCRIPTION_MIN) break;
+    if (text.length + 1 + fact.length <= DESCRIPTION_LIMIT) text = `${text} ${fact}`;
+  }
+  return text.length > DESCRIPTION_LIMIT ? sentenceTrim(text) : text;
 }
 
 // BreadcrumbList for the trail shown on the page. Items are { name, path }.

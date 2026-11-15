@@ -121,6 +121,9 @@ import ReadShortLink from './pages/ReadShortLink';
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 import OfflineSyncManager from '@/components/pwa/OfflineSyncManager';
 import OrganizationSchema from '@/components/seo/OrganizationSchema';
+import AddressNormalizer from '@/components/seo/AddressNormalizer';
+import NoindexPaths from '@/components/seo/NoindexPaths';
+import BookIdRedirect from '@/components/books/BookIdRedirect';
 import ConsentBanner from '@/components/ConsentBanner';
 import OfferBanner from '@/components/site/OfferBanner';
 import PendingAccessCodeSync from '@/components/PendingAccessCodeSync';
@@ -162,17 +165,19 @@ const AuthenticatedApp = () => {
           footer of every marketing email. Never behind auth. */}
       <Route path="/unsubscribe" element={<Unsubscribe />} />
       <Route path="/" element={<Home />} />
-      <Route path="/Shop" element={<Shop />} />
+      <Route path="/shop" element={<Shop />} />
       <Route path="/membership" element={<Membership />} />
       {/* Where the site-wide offer banner sends a new reader: a code can be
           entered with no account and no payment. */}
       <Route path="/redeem" element={<RedeemCode />} />
       <Route path="/Checkout" element={<Checkout />} />
-      <Route path="/Catalog/Apps" element={<AppsCatalog />} />
-      <Route path="/Catalog/Apps/:id" element={<AppDetail />} />
-      {/* The app pages every CTA points at: /Apps and one page per app. */}
-      <Route path="/Apps" element={<AppsCatalog />} />
-      <Route path="/Apps/:id" element={<AppDetail />} />
+      {/* The app catalogue and one named page per app (/apps/nutri-plan-360).
+          The old /Catalog/Apps address leads to the catalogue, and an old
+          /Catalog/Apps/{id} link resolves to the app's named address. */}
+      <Route path="/catalog/apps" element={<AppsCatalog />} />
+      <Route path="/catalog/apps/:slug" element={<AppDetail />} />
+      <Route path="/apps" element={<AppsCatalog />} />
+      <Route path="/apps/:slug" element={<AppDetail />} />
       {/* One schools page only: /schools. The old /ForSchools address keeps
           working and leads there, so no bookmark or inbound link breaks. */}
       <Route path="/ForSchools" element={<Navigate to="/schools" replace />} />
@@ -182,11 +187,15 @@ const AuthenticatedApp = () => {
       <Route path="/schools" element={<Schools />} />
       <Route path="/join-class" element={<JoinClass />} />
       <Route path="/classroom/:bookId" element={<ClassroomMode />} />
-      {/* One book catalogue at /books. This address and /Browse used to show the
-          same books again; both now lead to the single catalogue, so an old
-          link or bookmark still lands on real books. */}
-      <Route path="/Catalog/Books" element={<Navigate to="/books" replace />} />
-      <Route path="/Catalog/Books/:id" element={<BookDetail />} />
+      {/* One book catalogue at /books, and one address per book: /books/{slug}.
+          The old catalogue address and /Browse used to show the same books
+          again, so both now lead to the single catalogue, and an old
+          /Catalog/Books/{id} link is a door to the book's named address. The old
+          catalogue address leads
+          to the catalogue, and an old /Catalog/Books/{id} link is a door to the
+          book's named address (BookDetail stays on disk, unpublished). */}
+      <Route path="/catalog/books" element={<Navigate to="/books" replace />} />
+      <Route path="/catalog/books/:id" element={<BookIdRedirect />} />
       <Route path="/books" element={<BooksLibrary />} />
       <Route path="/books/:slug" element={<BookPage />} />
       {/* Spanish pilot view of the same book, alongside the English page.
@@ -200,14 +209,14 @@ const AuthenticatedApp = () => {
           their addresses stay live and lead to the catalogue each one helped
           with. The page files remain on disk. */}
       <Route path="/StoryAdvisor" element={<Navigate to="/books" replace />} />
-      <Route path="/PrintableAdvisor" element={<Navigate to="/Catalog/Printables" replace />} />
-      <Route path="/DigitalAdvisor" element={<Navigate to="/Catalog/Digital" replace />} />
+      <Route path="/PrintableAdvisor" element={<Navigate to="/catalog/printables" replace />} />
+      <Route path="/DigitalAdvisor" element={<Navigate to="/catalog/digital" replace />} />
       <Route path="/guides" element={<GuidesList />} />
       {/* The Parent Guides Collection was withdrawn: every guide it packaged is
           free on this site, so its old product address now opens the free
           guides. No record is deleted — the product is unpublished. */}
       <Route
-        path="/Catalog/Digital/6ad6675eabf9e65b5b71f656"
+        path="/catalog/digital/6ad6675eabf9e65b5b71f656"
         element={<Navigate to="/guides" replace />}
       />
       <Route path="/guides/:slug" element={<GuidePage />} />
@@ -232,19 +241,23 @@ const AuthenticatedApp = () => {
       <Route path="/learn-to-read" element={<LearnToRead />} />
       <Route path="/learn-to-read/:unitOrder" element={<PhonicsUnitPage />} />
       <Route path="/learn-to-read/:unitOrder/:lessonType" element={<PhonicsLesson />} />
-      <Route path="/Catalog/Digital" element={<DigitalCatalog />} />
-      <Route path="/Catalog/Digital/:id" element={<DigitalProductDetail />} />
-      <Route path="/Catalog/Printables" element={<PrintablesCatalog />} />
-      <Route path="/Catalog/Printables/:id" element={<PrintableDetail />} />
-      <Route path="/Blogs" element={<BlogList />} />
-      <Route path="/Blogs/:slug" element={<BlogPost />} />
-      <Route path="/About" element={<About />} />
-      <Route path="/Author" element={<Author />} />
-      {/* One profile per author in use. /Author stays Namu's page at its
-          existing address; Rao's profile sits alongside it. */}
+      <Route path="/catalog/digital" element={<DigitalCatalog />} />
+      <Route path="/catalog/digital/:id" element={<DigitalProductDetail />} />
+      {/* One named address per printable (/printables/{slug}). The old
+          /Catalog/Printables/{id} address resolves to it inside the page. */}
+      <Route path="/catalog/printables" element={<PrintablesCatalog />} />
+      <Route path="/printables/:slug" element={<PrintableDetail />} />
+      <Route path="/catalog/printables/:slug" element={<PrintableDetail />} />
+      <Route path="/blogs" element={<BlogList />} />
+      <Route path="/blogs/:slug" element={<BlogPost />} />
+      <Route path="/about" element={<About />} />
+      {/* One named profile per author: /Author/Namu-Marupudi sits beside
+          /Author/Rao-Marupudi. The bare /Author address leads to Namu's page, so
+          an old bookmark or inbound link still lands on the right profile. */}
+      <Route path="/Author" element={<Navigate to="/Author/Namu-Marupudi" replace />} />
       <Route path="/Author/Rao-Marupudi" element={<AuthorRao />} />
-      <Route path="/Author/Namu-Marupudi" element={<Navigate to="/Author" replace />} />
-      <Route path="/Contact" element={<Contact />} />
+      <Route path="/Author/Namu-Marupudi" element={<Author />} />
+      <Route path="/contact" element={<Contact />} />
       <Route path="/search" element={<SearchResults />} />
       <Route path="/Browse" element={<Navigate to="/books" replace />} />
       <Route path="/privacy" element={<Privacy />} />
@@ -322,6 +335,8 @@ function App() {
         <QueryClientProvider client={queryClientInstance}>
           <Router>
             <ScrollToTop />
+            <AddressNormalizer />
+            <NoindexPaths />
             <OrganizationSchema />
             <OfflineIndicator />
             <OfflineSyncManager />

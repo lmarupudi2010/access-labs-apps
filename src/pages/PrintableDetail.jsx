@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { ChevronRight, ArrowLeft, FileText, Download, Pencil } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -21,6 +21,7 @@ import { categoryLabel } from "@/lib/categoryLabels";
 import NutritionDisclaimer from "@/components/nutrition/NutritionDisclaimer";
 import { isFillable } from "@/lib/printableFill";
 import { applySeo } from "@/lib/seo";
+import { looksLikeRecordId } from "@/lib/addressSlugs";
 import { resolveImage } from "@/lib/recordImage";
 import { hasText } from "@/lib/homeUtils";
 import { recordView } from "@/lib/recommendations";
@@ -30,7 +31,8 @@ import { recordView } from "@/lib/recommendations";
 // except the one flagged is_weekly_free, which shows its PDF link immediately
 // after the newsletter signup.
 export default function PrintableDetail() {
-  const { id } = useParams();
+  const { slug } = useParams();
+  const navigate = useNavigate();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [printable, setPrintable] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -44,10 +46,23 @@ export default function PrintableDetail() {
     (async () => {
       setStatus("loading");
       try {
-        const p = await base44.entities.Printable.get(id);
+        // The named address is /printables/{slug}. The record id still resolves,
+        // and is then replaced by the named address, so a sheet never has two
+        // addresses in search results.
+        let p = null;
+        if (!looksLikeRecordId(slug)) {
+          const rows = await base44.entities.Printable.filter({ slug }, null, 1).catch(() => []);
+          p = rows && rows[0] ? rows[0] : null;
+        }
+        if (!p) p = await base44.entities.Printable.get(slug).catch(() => null);
         if (cancelled) return;
         if (!p || !p.isPublished) {
           setStatus("notfound");
+          return;
+        }
+        const namedAddress = p.slug || p.id;
+        if (namedAddress !== slug) {
+          navigate(`/printables/${namedAddress}`, { replace: true });
           return;
         }
         setPrintable(p);
@@ -57,7 +72,7 @@ export default function PrintableDetail() {
           title: p.title,
           description: p.description,
           image: resolveImage(p),
-          path: `/Catalog/Printables/${p.id}`,
+          path: `/printables/${p.slug || p.id}`,
           type: "article",
           jsonLd: {
             "@context": "https://schema.org",
@@ -76,7 +91,7 @@ export default function PrintableDetail() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [slug, navigate]);
 
   const handleDownload = async () => {
     setDownloading(true);

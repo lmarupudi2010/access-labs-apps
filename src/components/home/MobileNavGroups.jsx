@@ -34,7 +34,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
         </p>
         <div className="flex flex-col">
           <Link
-            to="/Shop"
+            to="/shop"
             onClick={onNavigate}
             className="flex items-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
           >

@@ -94,6 +94,8 @@ export default function PhonicsLesson() {
     navigate(`/learn-to-read/${order}`);
   };
 
+  const sounds = (unit.focus_sounds || []).join(", ");
+
   const body = (() => {
     if (lessonType === "hear") return <HearIt content={content} audioUrl={lesson.audio} />;
     if (lessonType === "find") return <FindIt content={content} />;
@@ -102,7 +104,16 @@ export default function PhonicsLesson() {
   })();
 
   return (
-    <PageShell setting={setting}>
+    <PageShell
+      setting={setting}
+      seo={{
+        title: `${meta.label}: ${unit.title}`,
+        description: `A short phonics lesson${
+          sounds ? ` on the sounds ${sounds}` : ""
+        }: hear it, find it, blend it, then read a decodable mini-book built only from letters already taught.`,
+        path: `/learn-to-read/${order}/${lessonType}`,
+      }}
+    >
       <div className="container-pad mx-auto max-w-3xl py-8">
         <LessonShell
           unitTitle={`${unit.title} · Unit ${unit.order}`}

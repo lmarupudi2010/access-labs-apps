@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link, useLocation } from "react-router-dom";
+import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
 import { ChevronRight, ArrowLeft, Smartphone } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -20,9 +20,11 @@ import AppCtaLink from "@/components/apps/AppCtaLink";
 import { appCta, appStatusLabel } from "@/lib/appPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { applySeo } from "@/lib/seo";
+import { appSlug, looksLikeRecordId } from "@/lib/addressSlugs";
 
 export default function AppDetail() {
-  const { id } = useParams();
+  const { slug } = useParams();
+  const navigate = useNavigate();
   const { hash } = useLocation();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [app, setApp] = useState(null);
@@ -33,10 +35,28 @@ export default function AppDetail() {
     (async () => {
       setStatus("loading");
       try {
-        const a = await base44.entities.App.get(id);
+        // /apps/{name-slug} is the app's named address. An old /Apps/{record id}
+        // link resolves the record and is then replaced by the named address, so
+        // one app never has two addresses in search results.
+        let a = null;
+        if (looksLikeRecordId(slug)) {
+          a = await base44.entities.App.get(slug).catch(() => null);
+        } else {
+          const rows = await base44.entities.App.filter(
+            { isPublished: true },
+            "sortOrder",
+            100
+          ).catch(() => []);
+          a = (rows || []).find((row) => appSlug(row) === slug) || null;
+        }
         if (cancelled) return;
         if (!a || !a.isPublished) {
           setStatus("notfound");
+          return;
+        }
+        const namedAddress = appSlug(a) || a.id;
+        if (namedAddress !== slug) {
+          navigate(`/apps/${namedAddress}`, { replace: true });
           return;
         }
         setApp(a);
@@ -47,8 +67,8 @@ export default function AppDetail() {
     })();
     return () => {
       cancelled = true;
-    };
-  }, [id]);
+      };
+      }, [slug, navigate]);
 
   // Each app gets its own title and description for search results.
   useEffect(() => {
@@ -57,7 +77,7 @@ export default function AppDetail() {
       title: app.name,
       description: app.tagline || app.description,
       image: app.imageUrl,
-      path: `/Apps/${app.id}`,
+      path: `/apps/${appSlug(app) || app.id}`,
     });
   }, [status, app]);
 
@@ -82,7 +102,7 @@ export default function AppDetail() {
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link to="/Apps" className="hover:text-primary">Apps</Link>
+          <Link to="/apps" className="hover:text-primary">Apps</Link>
           <ChevronRight className="w-3.5 h-3.5" />
           <span className="text-foreground font-medium truncate max-w-[200px]">{app?.name}</span>
         </nav>
@@ -90,7 +110,7 @@ export default function AppDetail() {
         {status === "notfound" || !app ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
             <h1 className="text-2xl font-extrabold text-foreground">App not found</h1>
-            <Link to="/Apps" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+            <Link to="/apps" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
               <ArrowLeft className="w-4 h-4" /> Back to apps
             </Link>
           </div>
@@ -149,7 +169,7 @@ export default function AppDetail() {
             <RelatedItems entityName="App" category={app.category} currentId={app.id} />
 
             <div className="mt-10">
-              <Link to="/Apps" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+              <Link to="/apps" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                 <ArrowLeft className="w-4 h-4" /> Back to all apps
               </Link>
             </div>

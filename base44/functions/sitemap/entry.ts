@@ -48,14 +48,15 @@ export default async function (req: Request): Promise<Response> {
     const urls: { loc: string; lastmod: string; priority: string; alternates?: { hreflang: string; href: string }[] }[] = [
       { loc: "/", lastmod: today, priority: "1.0" },
       { loc: "/books", lastmod: today, priority: "0.9" },
-      { loc: "/Catalog/Printables", lastmod: today, priority: "0.8" },
+      // Every address is the lower-case one the site redirects to.
+      { loc: "/catalog/printables", lastmod: today, priority: "0.8" },
       { loc: "/safety-printables", lastmod: today, priority: "0.9" },
       { loc: "/guides", lastmod: today, priority: "0.8" },
       { loc: "/safety", lastmod: today, priority: "0.8" },
       { loc: "/emergency-contacts", lastmod: today, priority: "0.8" },
-      { loc: "/About", lastmod: today, priority: "0.5" },
-      { loc: "/Contact", lastmod: today, priority: "0.5" },
-      { loc: "/Blogs", lastmod: today, priority: "0.4" },
+      { loc: "/about", lastmod: today, priority: "0.5" },
+      { loc: "/contact", lastmod: today, priority: "0.5" },
+      { loc: "/blogs", lastmod: today, priority: "0.4" },
       { loc: "/series", lastmod: today, priority: "0.7" },
     ];
 
@@ -77,16 +78,18 @@ export default async function (req: Request): Promise<Response> {
         urls.push({ loc: `/es/${book.slug}`, lastmod, priority: "0.8", alternates });
       }
     }
+    // A printable's address is its named one (/printables/{slug}); a sheet that
+    // has no slug yet keeps its record-id address, which the page still serves.
     for (const item of printables || []) {
       urls.push({
-        loc: `/Catalog/Printables/${item.id}`,
+        loc: `/printables/${item.slug || item.id}`,
         lastmod: String(item.updated_date || today).slice(0, 10),
         priority: "0.6",
       });
     }
     for (const post of posts || []) {
       urls.push({
-        loc: `/Blogs/${post.slug || post.id}`,
+        loc: `/blogs/${post.slug || post.id}`,
         lastmod: String(post.updated_date || today).slice(0, 10),
         priority: "0.6",
       });

@@ -11,6 +11,7 @@ import DigitalProductCard from "@/components/shared/DigitalProductCard";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { appSlug } from "@/lib/addressSlugs";
 import { filterByTerm } from "@/lib/searchCatalog";
 
 const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
@@ -18,7 +19,7 @@ const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps
 function AppResultCard({ app }) {
   return (
     <Link
-      to={`/Apps/${app.id}`}
+      to={`/apps/${appSlug(app)}`}
       className="group flex gap-4 rounded-2xl bg-card border border-border soft-shadow p-4 hover:-translate-y-0.5 transition-transform"
     >
       <div className="w-20 h-20 rounded-xl bg-muted overflow-hidden shrink-0">
@@ -42,7 +43,7 @@ function AppResultCard({ app }) {
 function PrintableResultCard({ p }) {
   return (
     <Link
-      to={`/Catalog/Printables/${p.id}`}
+      to={`/printables/${p.slug || p.id}`}
       className="group flex gap-4 rounded-2xl bg-card border border-border soft-shadow p-4 hover:-translate-y-0.5 transition-transform"
     >
       <div className="w-20 h-20 rounded-xl bg-muted overflow-hidden shrink-0">

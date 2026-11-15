@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, ShieldCheck, Smartphone } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 import { ageText } from "@/lib/ageBands";
+import { appSlug } from "@/lib/addressSlugs";
 
 const SAFETY_RE = /safety|safe|protection/i;
 const TILES_PER_GROUP = 4;
@@ -29,7 +30,13 @@ function toItems(apps, books) {
 
 function SpotlightTile({ kind, record }) {
   const isApp = kind === "app";
-  const to = isApp ? `/Apps/${record.id}` : `/Catalog/Books/${record.id}`;
+  // Named addresses: /apps/{name}, /books/{slug}. A book with no slug yet keeps
+  // its record-id door, which resolves to /books.
+  const to = isApp
+    ? `/apps/${appSlug(record)}`
+    : record.slug
+      ? `/books/${record.slug}`
+      : `/catalog/books/${record.id}`;
   const title = isApp ? record.name : record.title;
   const meta = isApp
     ? record.tagline || record.themes
@@ -91,7 +98,7 @@ export default function SpotlightGallery({ apps, books }) {
           </div>
           <div className="flex flex-wrap gap-5 text-sm font-semibold">
             <Link
-              to="/Apps"
+              to="/apps"
               className="group inline-flex items-center gap-1.5 text-primary hover:text-accent transition-colors"
             >
               All apps

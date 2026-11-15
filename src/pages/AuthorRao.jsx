@@ -92,13 +92,13 @@ export default function AuthorRao() {
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link
-                  to="/Catalog/Books"
+                  to="/books"
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
                 >
                   Browse Books <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
-                  to="/Contact"
+                  to="/contact"
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:bg-muted transition-colors"
                 >
                   <Mail className="w-4 h-4" /> Get in Touch
@@ -116,7 +116,7 @@ export default function AuthorRao() {
             <p className="mt-2 text-muted-foreground">Every story and workbook credited to him in the catalogue.</p>
           </div>
           <Link
-            to="/Catalog/Books"
+            to="/books"
             className="inline-flex items-center gap-1.5 text-primary font-semibold hover:gap-2.5 transition-all"
           >
             View all books <ArrowRight className="w-4 h-4" />

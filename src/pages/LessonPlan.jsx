@@ -83,7 +83,14 @@ export default function LessonPlan() {
   const discussion = plan.discussionQuestions || [];
 
   return (
-    <PageShell setting={setting}>
+    <PageShell
+      setting={setting}
+      seo={{
+        title: `${book.title} — lesson plan`,
+        description: `A print-ready lesson plan for ${book.title}: reading focus, vocabulary, discussion questions and a follow-up activity for the classroom.`,
+        path: `/lesson-plan/${book.id}`,
+      }}
+    >
       <div className="container-pad mx-auto max-w-3xl py-8">
         <div className="lp-no-print flex flex-wrap items-center justify-between gap-3">
           <Link

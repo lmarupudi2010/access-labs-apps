@@ -22,14 +22,17 @@ export function useHomeData() {
     let cancelled = false;
     const safe = (p, fallback) => p.catch(() => fallback);
     (async () => {
-      const [settings, books, freeBooks, counts] = await Promise.all([
-        safe(base44.entities.SiteSetting.list(), []),
-        // The hero scrolls the site's own story books — the illustrated
-        // read-alongs imported from Google Drive — never the colouring books,
-        // whose covers were what it used to show.
-        safe(base44.entities.Book.filter({ isPublished: true, readAlongEnabled: true }, "sortOrder", 50), []),
-        // The one title "Start reading free" opens: a free book with read-along
-        // pages, in catalogue order.
+      const [home, freeBooks, counts] = await Promise.all([
+        safe(base44.entities.SiteSetting.list().then(async (settings) => {
+          const setting = settings[0] || null;
+          const images = setting?.heroBookImages || [];
+          const query = { isPublished: true, readAlongEnabled: true };
+          if (images.length) query.id = { $in: images.map((image) => image.bookId) };
+          const { items } = await base44.entities.Book.filter(query, { sort: "sortOrder", limit: images.length || 50 });
+          const covers = new Map(images.map((image) => [image.bookId, image.imageUrl]));
+          return { setting, books: items.map((book) => ({ ...book, coverImageUrl: covers.get(book.id) || book.coverImageUrl })) };
+        }), { setting: null, books: [] }),
+        // The free-reading button still opens the catalogue's own free title.
         safe(base44.entities.Book.filter({ isFree: true, isPublished: true }, "sortOrder", 10), []),
         fetchCatalogCounts(),
       ]);
@@ -38,8 +41,8 @@ export function useHomeData() {
       const freeBook =
         freeList.find((b) => b.readAlongEnabled !== false) || freeList[0] || null;
       setState({
-        setting: settings[0] || null,
-        books,
+        setting: home.setting,
+        books: home.books,
         freeBook,
         publishedBookCount: counts.stories,
         printablesCount: counts.printables,

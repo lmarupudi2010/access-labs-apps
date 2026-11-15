@@ -51,6 +51,11 @@
     },
     "sort_order": {
       "type": "number"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "False hides this plan from every price list and from checkout without deleting the record, so a retired tier keeps its prices, features and history. Plans that leave this empty still count as active."
     }
   },
   "required": [

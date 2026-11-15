@@ -30,9 +30,11 @@ export default function Membership() {
     let cancelled = false;
     (async () => {
       const rows = await base44.entities.Plans.list("sort_order", 50).catch(() => []);
+      // A retired tier keeps its record but is never sold from this page.
+      const active = (rows || []).filter((p) => p.is_active !== false);
       const family =
-        (rows || []).find((p) => /access labs family/i.test(String(p.name || ""))) ||
-        (rows || []).find((p) => Number(p.monthly_usd) > 0 && Number(p.yearly_usd) > 0) ||
+        active.find((p) => /access labs family/i.test(String(p.name || ""))) ||
+        active.find((p) => Number(p.monthly_usd) > 0 && Number(p.yearly_usd) > 0) ||
         null;
       if (cancelled) return;
       setPlan(family);

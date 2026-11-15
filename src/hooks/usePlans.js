@@ -13,6 +13,13 @@ const CADENCE = { monthly: "/month", six_month: "/6 months", yearly: "/year" };
 const usd = (n) => `$${n.toFixed(2)}`;
 const inr = (n) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
+// The monthly equivalent of a yearly price: the yearly figure divided by twelve,
+// never the monthly price multiplied up.
+const perMonth = (price) =>
+  price.currency === "INR"
+    ? `₹${Math.round(price.amount / 12).toLocaleString("en-IN")}/month`
+    : `$${(price.amount / 12).toFixed(2)}/month`;
+
 // One term in the visitor's own currency: the record's rupee price for a
 // visitor in India when it has one, its dollar price otherwise. A term the
 // record does not price is simply not offered.
@@ -51,6 +58,7 @@ function decorate(plan, currency) {
     monthly,
     sixMonth,
     yearly,
+    yearlyPerMonth: yearly ? perMonth(yearly) : "",
     trialDays: Math.max(0, Math.floor(Number(plan.trial_days) || 0)),
     monthlyShort: monthly ? `${monthly.label}${monthly.cadence}` : "",
     hrefs: {
@@ -74,7 +82,13 @@ export default function usePlans() {
     let cancelled = false;
     base44.entities.Plans
       .list({ sort: "sort_order", limit: 20 })
-      .then((page) => { if (!cancelled) setRows((page && page.items) || []); })
+      // A retired tier keeps its record but is never rendered: is_active false
+      // hides it from every price list the site shows.
+      .then((page) => {
+        if (cancelled) return;
+        const items = (page && page.items) || [];
+        setRows(items.filter((row) => row.is_active !== false));
+      })
       .catch(() => {})
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };

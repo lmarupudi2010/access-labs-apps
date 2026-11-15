@@ -32,7 +32,7 @@ export default function OfferBanner() {
     if (Number.isFinite(lastDay.getTime()) && lastDay.getTime() < Date.now()) return null;
   }
 
-  const text = setting.bannerText || "Seven days of every story, free — no card needed.";
+  const text = setting.bannerText || "Seven-day trial of the paid library — every read-along, no card needed.";
   const ctaLabel = setting.bannerCtaLabel || "Redeem your code";
   const href = setting.bannerCode
     ? `/redeem?code=${encodeURIComponent(setting.bannerCode)}`

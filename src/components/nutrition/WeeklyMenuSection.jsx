@@ -4,6 +4,8 @@ import { base44 } from "@/api/base44Client";
 import { downloadWeeklyMenuPdf } from "@/lib/weeklyMenuPdf";
 import { hasText } from "@/lib/homeUtils";
 import { AGE_BANDS } from "@/lib/ageBands";
+import { useSiteSetting } from "@/hooks/useSiteSetting";
+import NutritionDisclaimer from "@/components/nutrition/NutritionDisclaimer";
 
 // Menus are filed under the one site-wide band list. A band with no published
 // menu yet simply offers nothing, rather than inventing its own label.
@@ -35,6 +37,9 @@ const DIETARY_FILTERS = [
 const dietLabel = (slug) => (DIETARY_FILTERS.find((f) => f.slug === slug) || {}).label || slug;
 
 export default function WeeklyMenuSection() {
+  // The menus carry the same disclaimer as the nutrition pages, and a
+  // "Reviewed by" line only when a reviewer name and date are stored.
+  const { setting } = useSiteSetting();
   const [menus, setMenus] = useState([]);
   const [loading, setLoading] = useState(true);
   const [band, setBand] = useState("3-5");
@@ -109,6 +114,11 @@ export default function WeeklyMenuSection() {
             Seven days of breakfast, lunch, snack, and dinner for each age band — plus a grocery list,
             simple recipes, and calm picky-eater strategies. Read it here or download the printable to keep on your fridge.
           </p>
+          <NutritionDisclaimer
+            className="mt-3 text-sm text-muted-foreground max-w-2xl"
+            reviewer={setting?.nutritionReviewerName}
+            reviewedOn={setting?.nutritionReviewedOn}
+          />
         </div>
       </div>
 

@@ -6,6 +6,7 @@ import { formatDigitalPrice, formatPaperPrice } from "@/lib/bookPricing";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { readAlongPath } from "@/lib/bookFilters";
 import ToConfirm from "@/components/books/ToConfirm";
+import PaperbackOffer from "@/components/books/PaperbackOffer";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
 import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 
@@ -92,14 +93,18 @@ export default function BookFormats({ book }) {
           }
         />
 
-        {paperHref && (
-          <Row
-            icon={BookMarked}
-            name="Paperback"
-            detail={storeBuild ? "Sold on Amazon." : `Sold on Amazon — ${formatPaperPrice(book, currency)}.`}
-            action={!storeBuild ? amazonButton(paperHref, "Buy the paperback on Amazon") : null}
-          />
-        )}
+        <Row
+          icon={BookMarked}
+          name="Paperback"
+          detail={
+            paperHref
+              ? storeBuild
+                ? "Sold on Amazon."
+                : `Sold on Amazon — ${formatPaperPrice(book, currency)}.`
+              : "Ships from Access Labs Apps."
+          }
+          action={paperHref && !storeBuild ? amazonButton(paperHref, "Buy the paperback on Amazon") : null}
+        />
 
         <Row
           icon={Tablet}
@@ -111,12 +116,13 @@ export default function BookFormats({ book }) {
       </ul>
 
       <p className="mt-3 text-sm text-muted-foreground">
-        Paperbacks are sold through Amazon and are not shipped by us.
+        {paperHref
+          ? "Paperbacks are sold through Amazon and are not shipped by us."
+          : "Ask us about a paperback edition of this title."}
       </p>
-      {/* TO CONFIRM: the paperback shipping offer ("free over $35", "buy 3, get
-          the 4th free") can only be shown once Access Labs Apps fulfils orders
-          itself. Amazon fulfils today, so the offer is not printed on the page. */}
-      <ToConfirm>confirm paperback shipping — free over $35, buy 3 get the 4th free</ToConfirm>
+      {/* Behind Admin > Site "Direct paperback fulfilment" (off by default):
+          while Amazon fulfils orders the shipping offer is not printed. */}
+      <PaperbackOffer />
       {storeBuild && <StoreBuildPriceNote className="mt-4" />}
     </section>
   );

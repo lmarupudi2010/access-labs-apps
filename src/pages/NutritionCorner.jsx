@@ -88,7 +88,11 @@ export default function NutritionCorner() {
           <h1 className="mt-5 font-display text-3xl md:text-5xl font-extrabold text-foreground leading-tight max-w-3xl">
             Nutrition guidance for growing kids, ages 3 to 12
           </h1>
-          <NutritionDisclaimer className="mt-3 text-sm text-muted-foreground max-w-2xl" />
+          <NutritionDisclaimer
+            className="mt-3 text-sm text-muted-foreground max-w-2xl"
+            reviewer={setting?.nutritionReviewerName}
+            reviewedOn={setting?.nutritionReviewedOn}
+          />
           <p className="mt-5 text-lg text-muted-foreground max-w-2xl">
             Simple, age-banded guides to what to feed your child, the nutritional values that matter,
             and why those nutrients help. Each guide is a free printable you can keep on the fridge.

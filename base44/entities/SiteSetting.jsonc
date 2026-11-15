@@ -149,6 +149,20 @@
       "default": false,
       "description": "Admin-only store-build switch, off by default. When on, the app behaves as a wrapped store build: no external checkout, buy or payment links and no prices (a membership note and a sign-in prompt take their place), every link that leaves the app and the payment route sit behind the grown-up gate, and no analytics is loaded or sent. The ordinary website is unchanged while this is off."
     },
+    "nutritionReviewerName": {
+      "type": "string",
+      "description": "TO CONFIRM \u2014 leave empty until a named nutrition professional has actually reviewed the nutrition content. The site shows 'Reviewed by <name>' only when this and the review date are both filled in; while either is empty, no review claim of any kind is made."
+    },
+    "nutritionReviewedOn": {
+      "type": "string",
+      "format": "date",
+      "description": "TO CONFIRM \u2014 the date the nutrition content was reviewed. Shown beside the reviewer's name only when both are set."
+    },
+    "directPaperbackFulfilment": {
+      "type": "boolean",
+      "default": false,
+      "description": "TO CONFIRM \u2014 admin-only switch, off by default. Paperbacks currently sell through Amazon and Access Labs Apps does not fulfil orders, so the paperback shipping offer (free shipping over $35, buy 3 get the 4th free) is not shown while this is off. Switch it on only once we ship paperbacks ourselves."
+    },
     "description": {
       "type": "string",
       "maxLength": 1000,

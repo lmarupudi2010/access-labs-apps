@@ -56,6 +56,33 @@ const GROUPS = [
     ],
   },
   {
+    // Both of these are open items: nothing is claimed on the site until they
+    // are filled in, and the switch stays off until we ship paperbacks ourselves.
+    title: "Nutrition review & paperback fulfilment",
+    fields: [
+      {
+        name: "nutritionReviewerName",
+        label: "Nutrition reviewer name (TO CONFIRM)",
+        type: "text",
+        helper:
+          "Leave empty — no reviewer has been supplied. The site shows 'Reviewed by <name>' only when this and the review date are both filled in.",
+      },
+      {
+        name: "nutritionReviewedOn",
+        label: "Nutrition review date (TO CONFIRM)",
+        type: "date",
+        helper: "Shown with the reviewer's name only when both are set.",
+      },
+      {
+        name: "directPaperbackFulfilment",
+        label: "Direct paperback fulfilment (TO CONFIRM)",
+        type: "boolean",
+        helper:
+          "Off: no shipping offer is shown anywhere. Switch on only once Access Labs Apps ships paperbacks itself — paperbacks sell through Amazon today.",
+      },
+    ],
+  },
+  {
     title: "Site Banner",
     fields: [
       {

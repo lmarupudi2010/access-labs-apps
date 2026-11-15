@@ -39,6 +39,9 @@ export default async function (req: Request): Promise<Response> {
     );
 
     const seen = new Set<string>();
+    // One picture per spot: no book appears twice, and no illustration FILE is
+    // reused for two different cards in the same strip — some titles share art.
+    const usedImages = new Set<string>();
     const items: any[] = [];
     for (const page of pages || []) {
       const book: any = byId.get(page.bookId);
@@ -46,7 +49,10 @@ export default async function (req: Request): Promise<Response> {
       const imageUrl = typeof page.illustrationUrl === 'string' ? page.illustrationUrl.trim() : '';
       const scene = firstSentence(page.pageText);
       if (!imageUrl || !scene) continue;
+      const imageKey = imageUrl.split("?")[0].toLowerCase();
+      if (usedImages.has(imageKey)) continue;
       seen.add(book.id);
+      usedImages.add(imageKey);
       items.push({
         bookId: book.id,
         title: book.title || '',

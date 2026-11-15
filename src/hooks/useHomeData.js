@@ -26,22 +26,39 @@ export function useHomeData() {
     let cancelled = false;
     const safe = (p, fallback) => p.catch(() => fallback);
     (async () => {
-      const [setting, heroBooks, freeBooks, counts] = await Promise.all([
+      const [setting, freeBooks, counts] = await Promise.all([
         safe(base44.entities.SiteSetting.list().then((settings) => settings[0] || null), null),
-        // The hero reads each cover from the book record itself and takes the
-        // most recently updated published titles, so a book whose cover has just
-        // been replaced appears there without anyone editing a list.
-        safe(
-          base44.entities.Book.filter(
-            { isPublished: true, readAlongEnabled: true },
-            { sort: "-updated_date", limit: HERO_COVERS }
-          ).then((page) => page.items),
-          []
-        ),
         // The free-reading button still opens the catalogue's own free title.
         safe(base44.entities.Book.filter({ isFree: true, isPublished: true }, "sortOrder", 10), []),
         fetchCatalogCounts(),
       ]);
+      // The hero scrolls the covers refreshed from Google Drive (refreshHeroCovers
+      // writes one entry per published book). Each entry carries the title, slug and
+      // author it had at refresh time, so the hero needs no extra book lookup — and
+      // a book whose artwork is replaced in Drive shows the new artwork after the
+      // next refresh, with no editing on the site. Until that list exists, the hero
+      // falls back to the newest published titles and their catalogue covers.
+      const overrides = Array.isArray(setting?.heroBookImages)
+        ? setting.heroBookImages.filter((item) => item && item.bookId && item.imageUrl)
+        : [];
+      const heroBooks = overrides.length
+        ? overrides.map((item) => ({
+            id: item.bookId,
+            title: item.title || "",
+            slug: item.slug || "",
+            author: item.author || "",
+            ageRange: item.ageRange || "",
+            age_min: item.age_min,
+            age_max: item.age_max,
+            coverImageUrl: item.imageUrl,
+          }))
+        : await safe(
+            base44.entities.Book.filter(
+              { isPublished: true, readAlongEnabled: true },
+              { sort: "-updated_date", limit: HERO_COVERS }
+            ).then((page) => page.items),
+            []
+          );
       if (cancelled) return;
       const freeList = Array.isArray(freeBooks) ? freeBooks : [];
       const freeBook =

@@ -41,11 +41,16 @@ async function driveList(q, fields, auth) {
 }
 
 // The newest clean cover artwork in a book's folders. A file flagged as
-// defective is dropped, so a bad render can never reach the home page.
+// defective is dropped, so a bad render can never reach the home page. A
+// picture is cover art when its own name says so, or when it sits in a folder
+// named "…Cover…" (a cover folder holds the cover, whatever its files are called).
 function pickCover(files) {
-  const candidates = files.filter(
-    (f) => String(f.mimeType || '').startsWith('image/') && COVER_ART.test(f.name || '') && !DEFECTIVE.test(f.name || '')
-  );
+  const candidates = files.filter((f) => {
+    const name = String(f.name || '');
+    if (!String(f.mimeType || '').startsWith('image/')) return false;
+    if (DEFECTIVE.test(name)) return false;
+    return COVER_ART.test(name) || COVER_ART.test(String(f.folderName || ''));
+  });
   if (!candidates.length) return null;
   const isNewArt = (f) => (/new-cover-art/i.test(f.name || '') ? 1 : 0);
   candidates.sort(
@@ -112,9 +117,28 @@ export default async function (req: Request): Promise<Response> {
       if (!subFoldersByParent.has(pid)) subFoldersByParent.set(pid, []);
       subFoldersByParent.get(pid).push(f);
     }
-    const folderByTitle = new Map();
-    for (const folder of bookFolders) {
-      folderByTitle.set(norm(parseBookFolder(folder.name).title), folder);
+    // A book finds its folder by name. Folder names carry the series and age
+    // ("086_Amazing-Me-V01-Amazing-Little-Me-Age-3"), so an exact match is tried
+    // first, then the most specific folder whose name contains the title (or is
+    // contained by it). Only titles long enough to be distinctive are matched
+    // loosely, so a short title cannot land on an unrelated folder.
+    const folderNames = bookFolders.map((folder) => ({
+      folder,
+      key: norm(parseBookFolder(folder.name).title),
+    }));
+    const exactFolders = new Map(folderNames.map((entry) => [entry.key, entry.folder]));
+    const folderNameById = new Map(folders.map((f) => [f.id, f.name]));
+    function findFolder(title) {
+      const key = norm(title);
+      if (!key) return null;
+      if (exactFolders.has(key)) return exactFolders.get(key);
+      if (key.length < 8) return null;
+      let best = null;
+      for (const entry of folderNames) {
+        if (!entry.key.includes(key) && !key.includes(entry.key)) continue;
+        if (!best || entry.key.length > best.key.length) best = entry;
+      }
+      return best ? best.folder : null;
     }
 
     // Which books still need a cover in this batch.
@@ -128,7 +152,7 @@ export default async function (req: Request): Promise<Response> {
     const ids = [];
     const ownerOf = new Map(); // drive id -> book folder id
     for (const book of batch) {
-      const folder = folderByTitle.get(norm(book.title));
+      const folder = findFolder(book.title);
       if (!folder) {
         unmatched.push(book.title);
         continue;
@@ -151,19 +175,20 @@ export default async function (req: Request): Promise<Response> {
         const owner = ownerOf.get(parent);
         if (!owner) continue;
         if (!filesByFolder.has(owner)) filesByFolder.set(owner, []);
-        filesByFolder.get(owner).push(f);
+        // The folder a picture sits in decides whether it counts as cover art.
+        filesByFolder.get(owner).push({ ...f, folderName: folderNameById.get(parent) || '' });
       }
     }
 
     // Copy the chosen cover for each book, a few at a time.
     const refreshed = [];
     const failed = [];
-    const queue = batch.filter((b) => folderByTitle.get(norm(b.title)));
+    const queue = batch.filter((b) => findFolder(b.title));
     for (let i = 0; i < queue.length; i += CONCURRENCY) {
       const slice = queue.slice(i, i + CONCURRENCY);
       const results = await Promise.allSettled(
         slice.map(async (book) => {
-          const folder = folderByTitle.get(norm(book.title));
+          const folder = findFolder(book.title);
           const cover = pickCover(filesByFolder.get(folder.id) || []);
           if (!cover) return { book, skipped: 'no cover art' };
           const imageUrl = await uploadCover(base44, accessToken, cover.id, book.id, cover.mimeType);
@@ -192,6 +217,9 @@ export default async function (req: Request): Promise<Response> {
           sourceFileId: cover.id,
           refreshedAt: new Date().toISOString(),
         });
+        if (refreshed.length <= 5) {
+          console.log(`hero cover: ${book.title} <- ${folder.name} / ${cover.name}`);
+        }
       }
     }
 

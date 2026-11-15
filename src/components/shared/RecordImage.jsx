@@ -14,6 +14,7 @@ export default function RecordImage({
   src,
   title = "",
   kind = "preview",
+  alt,
   icon: Icon,
   fit = "cover",
   className = "",
@@ -38,7 +39,7 @@ export default function RecordImage({
   return (
     <Image
       src={image}
-      alt={imageAlt(title, kind)}
+      alt={alt || imageAlt(title, kind)}
       fittingType="fill"
       quality={90}
       className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"} object-center ${className}`}

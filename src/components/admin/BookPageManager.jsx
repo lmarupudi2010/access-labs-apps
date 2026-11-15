@@ -259,7 +259,12 @@ export default function BookPageManager({ bookId }) {
                 <label className="text-sm font-semibold text-foreground block mb-1">Illustration</label>
                 {draft.illustrationUrl && (
                   <div className="rounded-lg overflow-hidden bg-muted aspect-[4/3] mb-2">
-                    <Image src={draft.illustrationUrl} alt="illustration" className="w-full h-full object-cover" fittingType="fit" />
+                    <Image
+                      src={draft.illustrationUrl}
+                      alt={`Illustration for page ${draft.pageNumber || "being edited"}`}
+                      className="w-full h-full object-cover"
+                      fittingType="fit"
+                    />
                   </div>
                 )}
                 <input
@@ -359,7 +364,12 @@ function PreviewModal({ book, pages, onClose }) {
             <div className="grid md:grid-cols-2 gap-6 items-start">
               <div className="rounded-2xl overflow-hidden bg-muted aspect-[4/3]">
                 {page?.illustrationUrl ? (
-                  <Image src={page.illustrationUrl} alt="preview" className="w-full h-full object-cover" fittingType="fit" />
+                  <Image
+                    src={page.illustrationUrl}
+                    alt={`Page ${page?.pageNumber || idx + 1} illustration preview`}
+                    className="w-full h-full object-cover"
+                    fittingType="fit"
+                  />
                 ) : null}
               </div>
               <div className="text-lg leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: (page?.paragraphs || []).map((p) => p.html).join("") }} />

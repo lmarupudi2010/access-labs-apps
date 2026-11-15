@@ -19,11 +19,22 @@ export default function BookCover({
 }) {
   const resolved = resolveImage(record) || (typeof src === "string" && src.trim() ? src.trim() : null);
 
+  // One wording for every cover on the site: "Cover of {Title} by {Author}",
+  // both taken from the book record so the author is never dropped.
+  const bookTitle = (title || record?.title || "").trim();
+  const bookAuthor = (record?.author || "").trim();
+  const coverAlt = bookTitle
+    ? `Cover of ${bookTitle}${bookAuthor ? ` by ${bookAuthor}` : ""}`
+    : typeof alt === "string" && alt.trim()
+      ? alt.trim()
+      : "Book cover";
+
   return (
     <div className={`relative w-full h-full flex items-center justify-center overflow-hidden ${className}`}>
       <RecordImage
         src={resolved}
-        title={title || (typeof alt === "string" ? alt.replace(/^Cover of\s*/i, "") : "")}
+        alt={coverAlt}
+        title={bookTitle || (typeof alt === "string" ? alt.replace(/^Cover of\s*/i, "") : "")}
         kind="cover"
         fit="contain"
         icon={BookOpen}

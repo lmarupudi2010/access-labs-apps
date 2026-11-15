@@ -49,7 +49,11 @@ export default function ClassroomStage({
             {page?.illustrationUrl ? (
               <Image
                 src={page.illustrationUrl}
-                alt=""
+                alt={
+                  page?.pageNumber
+                    ? `Illustration for page ${page.pageNumber}${page.bookTitle ? ` of ${page.bookTitle}` : ""}`
+                    : "Page illustration"
+                }
                 fittingType="fit"
                 className="max-h-[46vh] w-full object-contain md:max-h-[68vh]"
               />

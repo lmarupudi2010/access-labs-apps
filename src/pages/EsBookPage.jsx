@@ -116,7 +116,7 @@ export default function EsBookPage() {
                 {resolveImage(book) ? (
                   <Image
                     src={resolveImage(book)}
-                    alt={book.esTitle || book.title}
+                    alt={`Cover of ${book.esTitle || book.title}${book.author ? ` by ${book.author}` : ""}`}
                     className="w-full rounded-2xl soft-shadow"
                     fittingType="fit"
                   />

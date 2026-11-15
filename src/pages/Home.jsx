@@ -7,6 +7,7 @@ import HearTheDifference from "@/components/home/HearTheDifference";
 import PillarsBundle from "@/components/home/PillarsBundle";
 import HomeAppsBand from "@/components/home/HomeAppsBand";
 import FeaturedTrustGallery from "@/components/home/FeaturedTrustGallery";
+import ReadingGallery from "@/components/home/ReadingGallery";
 import MembershipSummary from "@/components/home/MembershipSummary";
 import SeriesStrip from "@/components/home/SeriesStrip";
 import AgeBandSignup from "@/components/newsletter/AgeBandSignup";
@@ -57,6 +58,7 @@ export default function Home() {
             section — never in the hero. */}
         <HomeAppsBand setting={setting} />
         <FeaturedTrustGallery excludeBookIds={heroBookIds} publishedBookCount={publishedBookCount} />
+        <ReadingGallery />
         <MembershipSummary />
         <SeriesStrip />
         <section className="bg-background">

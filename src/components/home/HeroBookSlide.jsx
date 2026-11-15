@@ -22,7 +22,7 @@ export default function HeroBookSlide({ book, href, active, previous, onReady })
   ) : (
     <Image
       src={resolveImage(book)}
-      alt={active ? `Cover of ${book.title}` : ""}
+      alt={active ? `Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}` : ""}
       fittingType="fit"
       className="h-full w-full object-contain"
       loading="eager"

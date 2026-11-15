@@ -78,7 +78,7 @@ export default function OfflineDownloadsPanel() {
             >
               <div className="w-10 h-14 shrink-0 rounded-md overflow-hidden bg-muted">
                 {d.coverImageUrl ? (
-                  <Image src={d.coverImageUrl} alt="" className="w-full h-full object-cover" />
+                  <Image src={d.coverImageUrl} alt={`Cover of ${d.title}`} className="w-full h-full object-cover" />
                 ) : null}
               </div>
               <div className="min-w-0 flex-1">

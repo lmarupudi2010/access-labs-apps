@@ -128,7 +128,7 @@ export default function DigitalProductDetail() {
                 </div>
                 {previews.length > 0 && (
                   <div className="mt-4 grid grid-cols-4 gap-3">
-                    {previews.map((src) => (
+                    {previews.map((src, i) => (
                       <button
                         key={src}
                         type="button"
@@ -138,7 +138,12 @@ export default function DigitalProductDetail() {
                           activeImage === src ? "border-primary" : "border-transparent hover:border-primary/40"
                         }`}
                       >
-                        <Image src={src} alt="" className="w-full h-full object-cover" fittingType="fill" />
+                        <Image
+                          src={src}
+                          alt={`${product.title} — preview page ${i + 1}`}
+                          className="w-full h-full object-cover"
+                          fittingType="fill"
+                        />
                       </button>
                     ))}
                   </div>

@@ -7,7 +7,8 @@ import StoryContent from "@/components/shared/StoryContent";
 
 export default function DetailSections({ storyText, specs, galleryImages }) {
   const gallery = Array.isArray(galleryImages) ? galleryImages.filter(Boolean) : [];
-  const [active, setActive] = useState(null);
+  const [activeIndex, setActiveIndex] = useState(null);
+  const active = activeIndex === null ? null : gallery[activeIndex];
 
   const hasStory = hasText(storyText);
   const hasSpecs = hasText(specs);
@@ -37,7 +38,7 @@ export default function DetailSections({ storyText, specs, galleryImages }) {
               <button
                 key={i}
                 type="button"
-                onClick={() => setActive(url)}
+                onClick={() => setActiveIndex(i)}
                 className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-square"
               >
                 <Image src={url} alt={`Gallery image ${i + 1}`} className="w-full h-full object-cover" fittingType="fill" />
@@ -48,19 +49,19 @@ export default function DetailSections({ storyText, specs, galleryImages }) {
           {active && (
             <div
               className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
-              onClick={() => setActive(null)}
+              onClick={() => setActiveIndex(null)}
             >
               <button
                 type="button"
                 className="absolute top-4 right-4 text-white/90 hover:text-white"
-                onClick={() => setActive(null)}
+                onClick={() => setActiveIndex(null)}
                 aria-label="Close"
               >
                 <X className="w-7 h-7" />
               </button>
               <img
                 src={active}
-                alt="Gallery"
+                alt={`Gallery image ${activeIndex + 1} enlarged`}
                 className="max-h-[85vh] max-w-full rounded-xl object-contain"
                 onClick={(e) => e.stopPropagation()}
               />

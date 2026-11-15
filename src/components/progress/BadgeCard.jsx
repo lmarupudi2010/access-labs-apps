@@ -22,7 +22,12 @@ export default function BadgeCard({ book, finishedDate }) {
     >
       <div className="relative aspect-[4/5] bg-muted">
         {resolveImage(book) ? (
-          <Image src={resolveImage(book)} alt={book.title} className="w-full h-full object-cover" fittingType="fill" />
+          <Image
+            src={resolveImage(book)}
+            alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
+            className="w-full h-full object-cover"
+            fittingType="fill"
+          />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
             <BookOpen className="w-10 h-10" strokeWidth={1.5} />

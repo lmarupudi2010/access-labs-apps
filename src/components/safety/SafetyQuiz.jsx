@@ -238,7 +238,12 @@ export default function SafetyQuiz({ items }) {
                   >
                     <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted mb-3">
                       {resolveImage(b) ? (
-                        <Image src={resolveImage(b)} fittingType="fill" className="w-full h-full" />
+                        <Image
+                          src={resolveImage(b)}
+                          alt={`Cover of ${b.title}${b.author ? ` by ${b.author}` : ""}`}
+                          fittingType="fill"
+                          className="w-full h-full"
+                        />
                       ) : null}
                     </div>
                     <h4 className="font-bold text-foreground leading-tight">{b.title}</h4>

@@ -17,6 +17,7 @@ const columns = [
       { label: "Series", to: "/series" },
       { label: "Read-Along Library", to: "/read-along-library" },
       { label: "Previews", to: "/ReadyBooks" },
+      { label: "Learn to Read · ages 3–7", to: "/learn-to-read" },
       { label: "Parent & Teacher Guides", to: "/guides" },
     ],
   },
@@ -26,7 +27,7 @@ const columns = [
       { label: "Printables", to: "/Catalog/Printables" },
       { label: "Digital Products", to: "/Catalog/Digital" },
       { label: "Shop", to: "/Shop" },
-      { label: "Membership", to: "/club" },
+      { label: "Membership & plans", to: "/membership" },
       { label: "Family apps", to: "/Apps" },
     ],
   },
@@ -39,6 +40,7 @@ const columns = [
       { label: "Nutrition", to: "/nutrition" },
       { label: "Blogs", to: "/Blogs" },
       { label: "For Schools", to: "/ForSchools" },
+      { label: "Schools & teachers", to: "/schools" },
     ],
   },
   {
@@ -121,7 +123,7 @@ export default function SiteFooter({ setting }) {
               Terms of Use
             </Link>
             ,{" "}
-            <Link to="/contact" className="text-background underline underline-offset-2 hover:text-accent">
+            <Link to="/Contact" className="text-background underline underline-offset-2 hover:text-accent">
               Contact
             </Link>{" "}
             and{" "}

@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { resolveImage } from "@/lib/recordImage";
 import { hasText } from "@/lib/homeUtils";
 import { ageText } from "@/lib/ageBands";
 import useHeroBookSlideshow from "@/hooks/useHeroBookSlideshow";
+import usePrefersReducedMotion from "@/hooks/usePrefersReducedMotion";
 import HeroBookSlide from "@/components/home/HeroBookSlide";
 import HeroBookControls from "@/components/home/HeroBookControls";
 
@@ -15,32 +16,89 @@ function bookHref(book) {
   return `/books/${book.slug || book.id}`;
 }
 
+// One stage for the covers and for the empty state: the hero reserves this box
+// before the first cover loads, so the headline beside it never jumps.
+const STAGE =
+  "relative aspect-[4/5] max-h-[19rem] sm:max-h-none sm:aspect-square lg:aspect-auto lg:h-[calc((100svh-8rem)*0.9)] lg:min-h-[18rem] lg:max-h-[46rem]";
+
+const SWIPE_THRESHOLD = 40;
+
 export default function HeroBookSlideshow({ books = [] }) {
   const list = useMemo(() => books.filter((book) => hasText(resolveImage(book))), [books]);
+  const reducedMotion = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
   // Rotation stops while the pointer or focus is on the card, so the cover a
   // visitor clicks is exactly the cover they are looking at.
   const [browsing, setBrowsing] = useState(false);
-  const { current: book, currentIndex, previous, layers, ready, select, markLoaded } = useHeroBookSlideshow(list, paused || browsing);
-  if (!book) return <div className="flex aspect-[5/4] items-center justify-center rounded-3xl border border-border bg-card"><BookOpen className="h-12 w-12 text-muted-foreground/30" /></div>;
+  const touchStart = useRef(null);
+  const { current: book, currentIndex, previous, layers, ready, select, markLoaded } = useHeroBookSlideshow(
+    list,
+    paused || browsing || reducedMotion
+  );
+
+  if (!book) {
+    return (
+      <div className={`${STAGE} flex items-center justify-center rounded-3xl border border-border bg-card`}>
+        <BookOpen className="h-12 w-12 text-muted-foreground/30" />
+      </div>
+    );
+  }
 
   const href = bookHref(book);
+  const step = (direction) => {
+    if (list.length > 1) select(currentIndex + direction);
+  };
 
   return (
-    <div className="min-w-0" role="region" aria-roledescription="carousel" aria-label="Featured books">
+    <div
+      className="min-w-0 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Featured books"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          step(-1);
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          step(1);
+        }
+      }}
+    >
       <div
         className="group overflow-hidden rounded-3xl border border-border bg-card soft-shadow-lg"
         onMouseEnter={() => setBrowsing(true)}
         onMouseLeave={() => setBrowsing(false)}
         onFocusCapture={() => setBrowsing(true)}
-        onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setBrowsing(false); }}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setBrowsing(false);
+        }}
       >
         {/* The cover stage. The cover on screen links straight to its own book
             page, and the arrows are its siblings, so neither swallows the
-            other. */}
-        {/* Capped on a phone so the sample player and the pillars stay close to
-            the top of the page; the cover is contained, never cropped. */}
-        <div className="relative aspect-[4/5] max-h-[19rem] sm:max-h-none sm:aspect-square lg:aspect-auto lg:h-[calc((100svh-8rem)*0.9)] lg:min-h-[18rem] lg:max-h-[46rem]">
+            other. Capped on a phone so the sample player and the pillars stay
+            close to the top of the page; the cover is contained, never
+            cropped. */}
+        <div
+          className={STAGE}
+          onTouchStart={(event) => {
+            const touch = event.touches[0];
+            touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+          }}
+          onTouchEnd={(event) => {
+            const start = touchStart.current;
+            const touch = event.changedTouches[0];
+            touchStart.current = null;
+            if (!start || !touch) return;
+            const dx = touch.clientX - start.x;
+            const dy = touch.clientY - start.y;
+            // Only a deliberate sideways swipe turns the page; a vertical drag
+            // stays a scroll.
+            if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) <= Math.abs(dy)) return;
+            step(dx < 0 ? 1 : -1);
+          }}
+        >
           {/* Previous artwork stays underneath until the loaded cover fades in. */}
           {layers.map((i) => (
             <HeroBookSlide
@@ -49,6 +107,7 @@ export default function HeroBookSlideshow({ books = [] }) {
               href={bookHref(list[i])}
               active={i === currentIndex}
               previous={i === previous}
+              priority={i === 0}
               onReady={markLoaded}
             />
           ))}
@@ -87,7 +146,14 @@ export default function HeroBookSlideshow({ books = [] }) {
           </span>
         </Link>
       </div>
-      <HeroBookControls books={list} index={currentIndex} paused={paused} onToggle={() => setPaused((value) => !value)} onSelect={select} />
+      <HeroBookControls
+        books={list}
+        index={currentIndex}
+        paused={paused}
+        reducedMotion={reducedMotion}
+        onToggle={() => setPaused((value) => !value)}
+        onSelect={select}
+      />
     </div>
   );
 }

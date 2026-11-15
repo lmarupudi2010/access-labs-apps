@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { fetchCatalogCounts } from "@/lib/catalogCounts";
 
+// How many covers the hero rotates. The titles themselves are chosen by the
+// catalogue at load time (most recently updated first), never listed here.
+const HERO_COVERS = 8;
+
 // Only what the home page still shows: the admin's own copy, the story-book
 // covers the hero scrolls, and the numbers the hero and the books link quote.
 export function useHomeData() {
@@ -22,16 +26,18 @@ export function useHomeData() {
     let cancelled = false;
     const safe = (p, fallback) => p.catch(() => fallback);
     (async () => {
-      const [home, freeBooks, counts] = await Promise.all([
-        safe(base44.entities.SiteSetting.list().then(async (settings) => {
-          const setting = settings[0] || null;
-          const images = setting?.heroBookImages || [];
-          const query = { isPublished: true, readAlongEnabled: true };
-          if (images.length) query.id = { $in: images.map((image) => image.bookId) };
-          const { items } = await base44.entities.Book.filter(query, { sort: "sortOrder", limit: images.length || 50 });
-          const covers = new Map(images.map((image) => [image.bookId, image.imageUrl]));
-          return { setting, books: items.map((book) => ({ ...book, coverImageUrl: covers.get(book.id) || book.coverImageUrl })) };
-        }), { setting: null, books: [] }),
+      const [setting, heroBooks, freeBooks, counts] = await Promise.all([
+        safe(base44.entities.SiteSetting.list().then((settings) => settings[0] || null), null),
+        // The hero reads each cover from the book record itself and takes the
+        // most recently updated published titles, so a book whose cover has just
+        // been replaced appears there without anyone editing a list.
+        safe(
+          base44.entities.Book.filter(
+            { isPublished: true, readAlongEnabled: true },
+            { sort: "-updated_date", limit: HERO_COVERS }
+          ).then((page) => page.items),
+          []
+        ),
         // The free-reading button still opens the catalogue's own free title.
         safe(base44.entities.Book.filter({ isFree: true, isPublished: true }, "sortOrder", 10), []),
         fetchCatalogCounts(),
@@ -41,8 +47,8 @@ export function useHomeData() {
       const freeBook =
         freeList.find((b) => b.readAlongEnabled !== false) || freeList[0] || null;
       setState({
-        setting: home.setting,
-        books: home.books,
+        setting,
+        books: heroBooks,
         freeBook,
         publishedBookCount: counts.stories,
         printablesCount: counts.printables,

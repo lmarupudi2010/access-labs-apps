@@ -100,7 +100,7 @@ export default function Hero({
             </div>
           )}
 
-          {/* One featured title at a time, changing every three seconds. */}
+          {/* One featured title at a time, changing every six seconds. */}
           <HeroBookSlideshow books={books} />
         </div>
       </div>

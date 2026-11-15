@@ -35,6 +35,7 @@ const sections = [
   {
     heading: "3. Analytics and cookies",
     paragraphs: [
+      "Visitor tracking is a setting you control. Out of the box it is off: until you press Accept on the banner, this site records no page view, no device, no country, no referrer and no event of yours. When you do turn it on, the only analytics it turns on are the two named below, and you can switch it off again at any time.",
       "We name every tool the site loads. There are two, and nothing else:",
       "1. Base44 analytics — the analytics built into the platform that hosts this site. It records which page was viewed, the device type, the country and the referring site, and it receives the events we send it: a book being viewed, a printable being downloaded, and a newsletter, weekly-printable, free-chart or contact-form submission. It builds no advertising profile and does not follow you to other websites.",
       "2. Google Search Console — Google's own report on how our pages appear in Google Search results. Our server asks Google for those totals; it sets no cookie in your browser and collects nothing from your visit.",

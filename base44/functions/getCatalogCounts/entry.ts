@@ -50,11 +50,29 @@ export default async function (req: Request): Promise<Response> {
       (row: any) => !isBundle(row)
     ).length;
 
-    const stories = Math.max(0, num(publishedBooks) - num(optedOut));
-    const pages = (Array.isArray(readAlongBooks) ? readAlongBooks : []).reduce(
-      (total: number, book: any) => total + num(Number(book?.pageCount)),
-      0
-    );
+    // A story count means books that actually carry read-along pages, and a page
+    // count means real BookPage records of published books — not a pageCount
+    // field that can drift from what the reader opens.
+    const [publishedRows, pageGroups] = await Promise.all([
+      safe(base44.asServiceRole.entities.Book.filter({ isPublished: true }, "sortOrder", 600), []),
+      safe(
+        base44.asServiceRole.entities.BookPage.aggregate({ query: {}, groupBy: "bookId" }),
+        { rows: [] }
+      ),
+    ]);
+    const publishedList: any[] = Array.isArray(publishedRows) ? publishedRows : [];
+    const publishedIds = new Set(publishedList.map((b: any) => String(b.id)));
+    // One row per book that actually holds pages, with how many it holds — so a
+    // book with no pages is not called a read-along story, and the page total is
+    // the real BookPage records of published books.
+    const groups: any[] = (pageGroups as any)?.rows || [];
+    const pagesByBook = new Map<string, number>();
+    for (const row of groups) {
+      const id = String(row?.bookId ?? row?.book_id ?? "");
+      if (id && publishedIds.has(id)) pagesByBook.set(id, num(row?.count));
+    }
+    const stories = pagesByBook.size;
+    const pages = [...pagesByBook.values()].reduce((total, n) => total + n, 0);
 
     // The ages the published stories actually cover, so the site's own
     // "for ages X to Y" line can only ever state what the catalogue holds.

@@ -105,18 +105,36 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
         // Only a review linked to a real account counts: a seeded row carries no
         // user_id, so it never moves an average and never quotes as a testimonial.
         if (!review.user_id) continue;
-        const entry = tally.get(review.targetId) || { total: 0, count: 0 };
+        const entry = tally.get(review.targetId) || {
+          total: 0,
+          count: 0,
+          newest: "",
+        };
         entry.total += review.rating || 0;
         entry.count += 1;
+        const created = String(review.created_date || "");
+        if (created > entry.newest) entry.newest = created;
         tally.set(review.targetId, entry);
         const body = typeof review.body === "string" ? review.body.trim() : "";
         if (body.length >= 60 && (review.rating || 0) >= 4 && !quotes.has(review.targetId)) {
           quotes.set(review.targetId, review);
         }
       }
+      // Most approved reviews first, then the higher approved average, then the
+      // newest. A title with no approved review is never ranked on a rating.
       const ranked = [...tally.entries()]
-        .map(([id, entry]) => ({ id, average: entry.total / entry.count, count: entry.count }))
-        .sort((a, b) => b.average - a.average || b.count - a.count)
+        .map(([id, entry]) => ({
+          id,
+          average: entry.total / entry.count,
+          count: entry.count,
+          newest: entry.newest,
+        }))
+        .sort(
+          (a, b) =>
+            b.count - a.count ||
+            b.average - a.average ||
+            String(b.newest).localeCompare(String(a.newest))
+        )
         // A cover already rotating in the hero is never shown again here.
         .filter((entry) => !excluded.has(entry.id));
 
@@ -211,7 +229,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                         to={`/Catalog/Books/${book.id}`}
                         record={book}
                         title={book.title}
-                        meta={book.ageRange}
+                        meta={ageText(book)}
                         author={book.author}
                         average={average}
                         count={count}

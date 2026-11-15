@@ -8,13 +8,16 @@ export function isFreeProduct(product) {
 
 export function formatUsd(value) {
   const n = Number(value);
-  return Number.isFinite(n) ? `$${n.toFixed(2)}` : "";
+  if (!Number.isFinite(n)) return "";
+  return n === 0 ? "Free" : `$${n.toFixed(2)}`;
 }
 
 // One amount in the currency it belongs to: ₹ whole rupees, $ two decimals.
+// A zero always reads "Free" — never "$0.00" or "₹0".
 export function formatMoney(value, currency = "USD") {
   const n = Number(value);
   if (!Number.isFinite(n)) return "";
+  if (n === 0) return "Free";
   return currency === "INR" ? `₹${Math.round(n).toLocaleString("en-IN")}` : `$${n.toFixed(2)}`;
 }
 

@@ -29,11 +29,11 @@ export default function ReviewList({ reviews }) {
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold">
                       <BadgeCheck className="w-3 h-3" /> Verified purchase
                     </span>
-                  ) : r.is_verified ? (
+                  ) : (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[11px] font-bold">
-                      <BadgeCheck className="w-3 h-3" /> Verified reader
+                      Reader review
                     </span>
-                  ) : null}
+                  )}
                 </div>
                 {r.created_date && (
                   <div className="text-xs text-muted-foreground">{format(new Date(r.created_date), "MMM d, yyyy")}</div>

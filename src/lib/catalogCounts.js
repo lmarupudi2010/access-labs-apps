@@ -4,9 +4,9 @@ import { reviewSummary } from "@/lib/reviewStats";
 // The browser side of the one count definition (base44/functions/getCatalogCounts).
 // Every page reads these keys and nothing else, so a figure shown in two places
 // is the same number by construction:
-//   stories    → published read-along books        (/books, "Read-along stories")
+//   stories    → published books that actually have read-along pages (/books)
 //   books      → every published book record       (catalogue-wide labels only)
-//   pages      → sum of pageCount of those books   ("Illustrated story pages")
+//   pages      → BookPage records of those published books ("Illustrated story pages")
 //   printables → published Printable records, bundles excluded (/Catalog/Printables)
 //   safety     → published SafetyPrintable records (/safety-printables)
 //   digital    → published paid digital items      (/Shop, /Catalog/Digital)

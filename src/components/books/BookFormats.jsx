@@ -42,6 +42,15 @@ export default function BookFormats({ book }) {
   const coloring = isColoringBook(book);
   const amazon = String(book.amazon_url || "").trim();
   const kindle = String(book.kindle_url || "").trim();
+  // Amazon splits by marketplace: a .in listing is priced in rupees, a .com one
+  // in dollars. Only the listing that matches the visitor's currency is offered;
+  // the other one is hidden rather than sending a buyer to the wrong store.
+  const wantsIndia = currency === "INR";
+  const storeOf = (url) =>
+    /amazon\.in\//i.test(url) ? "in" : /amazon\.com\//i.test(url) ? "us" : "";
+  const myStore = wantsIndia ? "in" : "us";
+  const paperHref = storeOf(amazon) === myStore ? amazon : "";
+  const kindleHref = storeOf(kindle) === myStore ? kindle : "";
   const readAlongOff = coloring || book.readAlongEnabled === false;
 
   return (
@@ -83,12 +92,12 @@ export default function BookFormats({ book }) {
           }
         />
 
-        {amazon && (
+        {paperHref && (
           <Row
             icon={BookMarked}
             name="Paperback"
             detail={storeBuild ? "Sold on Amazon." : `Sold on Amazon — ${formatPaperPrice(book, currency)}.`}
-            action={!storeBuild ? amazonButton(amazon, "Buy the paperback on Amazon") : null}
+            action={!storeBuild ? amazonButton(paperHref, "Buy the paperback on Amazon") : null}
           />
         )}
 
@@ -97,7 +106,7 @@ export default function BookFormats({ book }) {
           name="Kindle"
           detail={kindle ? "Sold on Amazon — the Kindle edition." : "No Kindle edition is listed for this title yet."}
           missing={kindle ? null : <ToConfirm>add this book's Amazon Kindle link</ToConfirm>}
-          action={kindle && !storeBuild ? amazonButton(kindle, "Buy the Kindle edition on Amazon") : null}
+          action={kindleHref && !storeBuild ? amazonButton(kindleHref, "Buy the Kindle edition on Amazon") : null}
         />
       </ul>
 

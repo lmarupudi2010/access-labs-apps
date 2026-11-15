@@ -133,30 +133,37 @@ export default async function (req: Request): Promise<Response> {
       if (!key) return null;
       if (exactFolders.has(key)) return exactFolders.get(key);
       if (key.length < 8) return null;
+      // A longer folder name may wrap the title in its series and age
+      // ("086_Amazing-Me-V01-Amazing-Little-Me-Age-3"). The title only counts as
+      // a whole run of words between dashes, so a short or partial name can
+      // never attach another book's artwork.
       let best = null;
       for (const entry of folderNames) {
-        if (!entry.key.includes(key) && !key.includes(entry.key)) continue;
+        const hit =
+          entry.key.startsWith(key + '-') ||
+          entry.key.endsWith('-' + key) ||
+          entry.key.includes('-' + key + '-');
+        if (!hit) continue;
         if (!best || entry.key.length > best.key.length) best = entry;
       }
       return best ? best.folder : null;
     }
 
-    // Which books still need a cover in this batch.
-    const todo = force
-      ? books
-      : books.filter((b) => !byBook.get(b.id)?.sourceFileId);
-    const batch = todo.slice(0, limit);
-    const unmatched = [];
+    // Which books still need a cover, and which of those Drive can supply.
+    const missing = force ? books : books.filter((b) => !byBook.get(b.id)?.sourceFileId);
+    const withFolder = [];
+    const noFolder = [];
+    for (const book of missing) {
+      const folder = findFolder(book.title);
+      if (folder) withFolder.push({ book, folder });
+      else noFolder.push(book.title);
+    }
+    const batch = withFolder.slice(0, limit);
 
     // One file listing per batch: every book folder and its subfolders at once.
     const ids = [];
     const ownerOf = new Map(); // drive id -> book folder id
-    for (const book of batch) {
-      const folder = findFolder(book.title);
-      if (!folder) {
-        unmatched.push(book.title);
-        continue;
-      }
+    for (const { folder } of batch) {
       ids.push(folder.id);
       ownerOf.set(folder.id, folder.id);
       for (const sub of subFoldersByParent.get(folder.id) || []) {
@@ -183,16 +190,15 @@ export default async function (req: Request): Promise<Response> {
     // Copy the chosen cover for each book, a few at a time.
     const refreshed = [];
     const failed = [];
-    const queue = batch.filter((b) => findFolder(b.title));
+    const queue = batch;
     for (let i = 0; i < queue.length; i += CONCURRENCY) {
       const slice = queue.slice(i, i + CONCURRENCY);
       const results = await Promise.allSettled(
-        slice.map(async (book) => {
-          const folder = findFolder(book.title);
+        slice.map(async ({ book, folder }) => {
           const cover = pickCover(filesByFolder.get(folder.id) || []);
           if (!cover) return { book, skipped: 'no cover art' };
           const imageUrl = await uploadCover(base44, accessToken, cover.id, book.id, cover.mimeType);
-          return { book, imageUrl, cover };
+          return { book, imageUrl, cover, folderName: folder.name };
         })
       );
       for (const result of results) {
@@ -200,7 +206,7 @@ export default async function (req: Request): Promise<Response> {
           failed.push(String(result.reason?.message || result.reason).slice(0, 120));
           continue;
         }
-        const { book, imageUrl, cover, skipped } = result.value;
+        const { book, imageUrl, cover, folderName, skipped } = result.value;
         if (skipped) {
           failed.push(`${book.title}: ${skipped}`);
           continue;
@@ -218,7 +224,7 @@ export default async function (req: Request): Promise<Response> {
           refreshedAt: new Date().toISOString(),
         });
         if (refreshed.length <= 5) {
-          console.log(`hero cover: ${book.title} <- ${folder.name} / ${cover.name}`);
+          console.log(`hero cover: ${book.title} <- ${folderName} / ${cover.name}`);
         }
       }
     }
@@ -237,10 +243,10 @@ export default async function (req: Request): Promise<Response> {
       batchSize: batch.length,
       refreshed: refreshed.length,
       failed: failed.slice(0, 12),
-      notInDrive: unmatched.slice(0, 12),
-      notInDriveCount: unmatched.length,
+      notInDrive: noFolder.slice(0, 12),
+      notInDriveCount: noFolder.length,
       totalInHero: merged.length,
-      remaining: force ? Math.max(todo.length - batch.length, 0) : Math.max(todo.length - refreshed.length, 0),
+      remaining: Math.max(withFolder.length - batch.length, 0),
     });
   } catch (error) {
     console.error('refreshHeroCovers failed', error);

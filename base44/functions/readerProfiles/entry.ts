@@ -156,6 +156,17 @@ export default async function (req) {
       return Response.json({ ok: true, profile: updated });
     }
 
+    // The child's daily reading goal, chosen by the parent in the dashboard.
+    // Minutes are real: they come from the ReadingActivity rows the reader ticks.
+    if (action === 'setGoal') {
+      const minutes = Math.round(Number(body.minutes));
+      if (!Number.isFinite(minutes) || minutes < 5 || minutes > 60) {
+        return Response.json({ error: 'A daily goal is 5 to 60 minutes.' }, { status: 400 });
+      }
+      const updated = await profiles.update(profileId, { dailyGoalMinutes: minutes });
+      return Response.json({ ok: true, profile: updated });
+    }
+
     if (action === 'read') {
       const [badges, favs] = await Promise.all([
         ProfileBadge.filter({ profileId }),

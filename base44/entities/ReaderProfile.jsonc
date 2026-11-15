@@ -24,6 +24,11 @@
       "format": "date",
       "description": "The day the child's reading level was placed (ISO YYYY-MM-DD). Empty until a level is set."
     },
+    "dailyGoalMinutes": {
+      "type": "number",
+      "default": 15,
+      "description": "How many minutes a day this child aims to read, chosen by the parent in the dashboard habit loop. Minutes are counted from ReadingActivity. Written only by the readerProfiles setGoal action, which checks the profile belongs to the signed-in parent."
+    },
     "parentUserId": {
       "type": "string",
       "description": "The parent account that owns and manages this profile."

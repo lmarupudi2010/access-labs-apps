@@ -4,6 +4,9 @@ import EntityManager from "@/components/admin/EntityManager";
 const columns = [
   { key: "coverImageUrl", label: "Cover", type: "image" },
   { key: "title", label: "Title" },
+  // The credit the website shows, beside the cover image: if a cover still
+  // prints another name, it is visible right here while replacing it.
+  { key: "author", label: "Author" },
   { key: "themes", label: "Themes" },
   { key: "ageRange", label: "Age" },
   { key: "price", label: "Price" },

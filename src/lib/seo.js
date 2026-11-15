@@ -226,7 +226,10 @@ export function ageRangeLabel(book) {
 export function bookSeoTitle(book) {
   const ages = ageRangeLabel(book);
   const middle = ages ? `Read-Along Story for Ages ${ages}` : "Read-Along Story";
-  return `${book?.title || "Book"} \u2013 ${middle} | ${SITE_NAME}`;
+  // The author comes from the book's own record, so a page title can never
+  // credit a story to the other author.
+  const by = book?.author ? ` by ${book.author}` : "";
+  return `${book?.title || "Book"}${by} \u2013 ${middle} | ${SITE_NAME}`;
 }
 
 // Cut a blurb at the last whole sentence that fits inside the 155-character

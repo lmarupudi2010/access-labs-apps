@@ -27,23 +27,26 @@ function renderHeadline(headline, highlight) {
 export default function Hero({
   setting,
   publishedBookCount = 0,
-  printablesCount = 0,
-  safetyCount = 0,
+  freeBook = null,
   rating = null,
   books = [],
 }) {
   const s = setting || {};
   const hasRealRating = !!rating && rating.count > 0;
 
-  // "Start reading free" opens the library already filtered to its free shelf,
-  // so the button and the shelf it promises are the same thing.
-  const startTo = "/books?price=free";
+  // "Start reading free" opens one free read-along title, and falls back to the
+  // library when the catalogue holds no free book.
+  const startTo = freeBook ? `/books/${freeBook.slug || freeBook.id}` : "/books";
 
-  // One subhead, and both of its numbers come from the database: the published
-  // read-along stories, and the printables plus safety sheets. Nothing is typed
-  // in here, so the sentence can only ever state what the catalogue holds.
-  const materialsCount = Number(printablesCount || 0) + Number(safetyCount || 0);
-  const subText = `${Number(publishedBookCount || 0)} original read-along stories, ${materialsCount} printables and safety sheets, for children aged 3 to 12.`;
+  // One subhead, and its number comes from the database: the published stories
+  // that have read-along pages. Nothing is typed in here, so the sentence can
+  // only ever state what the catalogue holds; with none published it drops the
+  // number and the plus rather than claiming "0+".
+  const storyCount = Number(publishedBookCount || 0);
+  const subText =
+    storyCount > 0
+      ? `${storyCount}+ original illustrated stories your child can read along with, plus printable activities and family safety guides.`
+      : "Original illustrated stories your child can read along with, plus printable activities and family safety guides.";
 
   return (
     <section id="top" className="container-pad mx-auto max-w-pad lg:max-w-[1600px] pt-12 md:pt-20 lg:pt-6 pb-16 md:pb-24 lg:pb-8">

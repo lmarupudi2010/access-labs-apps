@@ -8,6 +8,7 @@ export function useHomeData() {
   const [state, setState] = useState({
     setting: null,
     books: [],
+    freeBook: null,
     publishedBookCount: 0,
     printablesCount: 0,
     safetyCount: 0,
@@ -21,15 +22,22 @@ export function useHomeData() {
     let cancelled = false;
     const safe = (p, fallback) => p.catch(() => fallback);
     (async () => {
-      const [settings, books, counts] = await Promise.all([
+      const [settings, books, freeBooks, counts] = await Promise.all([
         safe(base44.entities.SiteSetting.list(), []),
         safe(base44.entities.Book.filter({ featured: true, isPublished: true }, "sortOrder", 50), []),
+        // The one title "Start reading free" opens: a free book with read-along
+        // pages, in catalogue order.
+        safe(base44.entities.Book.filter({ isFree: true, isPublished: true }, "sortOrder", 10), []),
         fetchCatalogCounts(),
       ]);
       if (cancelled) return;
+      const freeList = Array.isArray(freeBooks) ? freeBooks : [];
+      const freeBook =
+        freeList.find((b) => b.readAlongEnabled !== false) || freeList[0] || null;
       setState({
         setting: settings[0] || null,
         books,
+        freeBook,
         publishedBookCount: counts.stories,
         printablesCount: counts.printables,
         safetyCount: counts.safety,

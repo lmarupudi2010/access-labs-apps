@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ChevronRight, Sparkles, Calendar, BookOpen, ArrowRight, FileText } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -54,6 +54,20 @@ export default function Browse() {
       cancelled = true;
     };
   }, []);
+
+  const { hash } = useLocation();
+
+  // /Browse#age is the age chooser. Its section only mounts once the books have
+  // loaded, which is later than the router's own hash scroll, so the anchor has
+  // to be honoured here — otherwise the visitor lands at the top of the page on
+  // a phone and on a desktop alike.
+  useEffect(() => {
+    if (loading || loadingData || hash !== "#age") return;
+    const timer = window.setTimeout(() => {
+      document.getElementById("age")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [hash, loading, loadingData]);
 
   if (loading || loadingData) return <PageLoader />;
 

@@ -11,6 +11,7 @@ import JustRightRow from "@/components/books/JustRightRow";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import { BOOK_SORTS, filterBooks, sortBooks } from "@/lib/bookFilters";
+import { bookInLanguage, languageCountsOf } from "@/lib/languages";
 import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
 
@@ -28,6 +29,7 @@ const BUCKETS = {
   category: "categories",
   price: "prices",
   standard: "standards",
+  language: "languages",
 };
 const FILTER_KEYS = Object.keys(BUCKETS);
 
@@ -81,9 +83,13 @@ export default function BooksLibrary() {
     categories: params.getAll("category"),
     prices: params.getAll("price"),
     standards: params.getAll("standard"),
+    languages: params.getAll("language"),
     query: params.get("q") || "",
     occasion: params.get("occasion") || "",
   };
+
+  // How many published titles sit in each language, so the filter can say.
+  const languageTotals = useMemo(() => languageCountsOf(books, bookInLanguage), [books]);
 
   const seriesOptions = useMemo(
     () =>
@@ -230,6 +236,7 @@ export default function BooksLibrary() {
       hasActive={hasActive}
       seriesOptions={seriesOptions}
       standardOptions={standardOptions}
+      languageCounts={languageTotals}
     />
   );
 

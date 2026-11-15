@@ -108,6 +108,8 @@ export default function CatalogLayout({
           ...f,
           // An option that matches nothing in the catalogue is not offered.
           options: f.match ? options.filter((v) => records.some((r) => f.match(r, v))) : options,
+          // Options listed in full but not on the shelf yet are shown as coming soon.
+          disabled: typeof f.disabledWhen === "function" ? f.disabledWhen(records) || [] : [],
         };
       }),
     [valueFilters, records]

@@ -84,19 +84,28 @@ export default function FilterSidebar({
           <h4 className="text-sm font-semibold text-foreground mb-3">{f.label}</h4>
           <div className="space-y-2.5">
             {f.options.length === 0 && <p className="text-sm text-muted-foreground/50">No options</p>}
-            {f.options.map((opt) => (
-              <label key={opt} className="flex items-center gap-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={(selectedValues[f.key] || []).includes(opt)}
-                  onChange={() => onToggleValue(f.key, opt)}
-                  className="w-4 h-4 rounded accent-[hsl(var(--primary))]"
-                />
-                <span className="text-sm text-foreground/80">
-                  {f.labelFor ? f.labelFor(opt) : categoryLabel(opt)}
-                </span>
-              </label>
-            ))}
+            {f.options.map((opt) => {
+              // A value the catalogue does not hold yet can be seen, not chosen.
+              const comingSoon = (f.disabled || []).includes(opt);
+              return (
+                <label
+                  key={opt}
+                  className={`flex items-center gap-2.5 ${comingSoon ? "cursor-default" : "cursor-pointer"}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={(selectedValues[f.key] || []).includes(opt)}
+                    onChange={() => onToggleValue(f.key, opt)}
+                    disabled={comingSoon}
+                    className="w-4 h-4 rounded accent-[hsl(var(--primary))]"
+                  />
+                  <span className={`text-sm ${comingSoon ? "text-muted-foreground/60" : "text-foreground/80"}`}>
+                    {f.labelFor ? f.labelFor(opt) : categoryLabel(opt)}
+                    {comingSoon && " — coming soon"}
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </div>
       ))}

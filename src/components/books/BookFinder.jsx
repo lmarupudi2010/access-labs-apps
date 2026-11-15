@@ -5,8 +5,16 @@ import { base44 } from "@/api/base44Client";
 import BookCard from "@/components/shared/BookCard";
 import BookFilterChips from "@/components/books/BookFilterChips";
 import { filterBooks } from "@/lib/bookFilters";
+import { bookInLanguage, languageCountsOf } from "@/lib/languages";
 
-const KEYS = { age: "ages", theme: "themes", skill: "skills", format: "formats", series: "series" };
+const KEYS = {
+  age: "ages",
+  theme: "themes",
+  skill: "skills",
+  format: "formats",
+  series: "series",
+  language: "languages",
+};
 
 // A self-contained "find a book" block: search, combinable filters, a live
 // result count, a shareable URL and a slide-up filter panel on phones. Used on
@@ -66,8 +74,12 @@ export default function BookFinder({
     skills: params.getAll("skill"),
     formats: params.getAll("format"),
     series: params.getAll("series"),
+    languages: params.getAll("language"),
     query: params.get("q") || "",
   };
+
+  // How many titles sit in each language, so an option can say how much is there.
+  const languageTotals = useMemo(() => languageCountsOf(books, bookInLanguage), [books]);
 
   const seriesOptions = useMemo(
     () => seriesList.filter((s) => s.slug || s.name).map((s) => ({ value: s.slug || s.name, label: s.name })),
@@ -129,7 +141,14 @@ export default function BookFinder({
       next.delete("q");
     });
 
-  const chips = <BookFilterChips state={state} onToggle={onToggle} seriesOptions={seriesOptions} />;
+  const chips = (
+    <BookFilterChips
+      state={state}
+      onToggle={onToggle}
+      seriesOptions={seriesOptions}
+      languageCounts={languageTotals}
+    />
+  );
   const shown = filtered.slice(0, limit);
 
   return (

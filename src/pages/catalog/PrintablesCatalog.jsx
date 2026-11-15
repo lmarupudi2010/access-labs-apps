@@ -9,6 +9,7 @@ import PrintableCard from "@/components/shared/PrintableCard";
 import ActivitySheetGallery from "@/components/printables/ActivitySheetGallery";
 import AuthorSection from "@/components/home/AuthorSection";
 import { PRINTABLE_AGE_BANDS, PRINTABLE_SKILLS, matchesAgeBand, skillLabel } from "@/lib/printableFilters";
+import { LANGUAGE_IDS, languageLabel, languagesComingSoon, recordLanguage } from "@/lib/languages";
 import { applySeo } from "@/lib/seo";
 
 // Free printables catalogue — filtered by age band and skill. Everything
@@ -70,6 +71,15 @@ export default function PrintablesCatalog() {
             splitOn: ",",
           },
           { key: "skill", label: "Skill", accessor: (p) => skillLabel(p.skill) },
+          // Every language is offered; one with no sheets yet is marked coming soon.
+          {
+            key: "language",
+            label: "Language",
+            options: LANGUAGE_IDS,
+            accessor: (p) => recordLanguage(p),
+            labelFor: languageLabel,
+            disabledWhen: (records) => languagesComingSoon(records, (p, id) => recordLanguage(p) === id),
+          },
           { key: "category", label: "Category", accessor: (p) => p.category },
           { key: "theme", label: "Theme", accessor: (p) => p.themes, splitOn: "," },
         ]}

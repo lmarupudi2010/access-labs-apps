@@ -9,6 +9,13 @@ import AuthorSection from "@/components/home/AuthorSection";
 import AiBookRecommendations from "@/components/catalog/AiBookRecommendations";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import { AGE_BANDS, THEME_ORDER, ageRangeOf, themeLabel, themeTags } from "@/lib/bookFilters";
+import {
+  LANGUAGE_IDS,
+  bookInLanguage,
+  bookLanguages,
+  languageLabel,
+  languagesComingSoon,
+} from "@/lib/languages";
 
 // A facet must offer real subjects, never the raw free-text field: series and
 // volume labels ("Book 1 of 15", "Volume 3 of 10") and sentence-length values are
@@ -67,6 +74,17 @@ export default function BooksCatalog() {
             },
           },
           { key: "readingLevel", label: "Reading Level", accessor: (b) => b.readingLevel },
+          // Every language is listed; one the shelf holds no titles in is marked
+          // coming soon instead of being left out.
+          {
+            key: "language",
+            label: "Language",
+            options: LANGUAGE_IDS,
+            accessor: (b) => bookLanguages(b).join(","),
+            splitOn: ",",
+            labelFor: languageLabel,
+            disabledWhen: (records) => languagesComingSoon(records, bookInLanguage),
+          },
           {
             key: "theme",
             label: "Theme",

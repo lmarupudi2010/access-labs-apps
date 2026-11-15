@@ -44,6 +44,18 @@
       ],
       "description": "Skill the printable practises, used for filtering in the printables catalogue"
     },
+    "language": {
+      "type": "string",
+      "enum": [
+        "English",
+        "Hindi",
+        "Telugu",
+        "Tamil",
+        "Spanish"
+      ],
+      "default": "English",
+      "description": "Language the sheet is written in. Records with no value count as English. Drives the Language filter in the printables catalogue."
+    },
     "ageRange": {
       "type": "string"
     },

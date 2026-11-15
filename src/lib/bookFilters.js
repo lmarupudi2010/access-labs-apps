@@ -7,6 +7,7 @@
 import { digitalPrice, isBookFree } from "@/lib/bookPricing";
 import { bandById, recordAgeRange } from "@/lib/ageBands";
 import { matchesLevelBands } from "@/lib/readingLevels";
+import { bookInLanguage } from "@/lib/languages";
 
 export const THEME_ORDER = [
   "kindness",
@@ -148,8 +149,6 @@ export const FORMATS = [
   },
   { id: "paperback", label: "Paperback", match: (book) => String(book?.amazon_url || "").trim() !== "" },
   { id: "kindle", label: "Kindle", match: (book) => String(book?.kindle_url || "").trim() !== "" },
-  // Spanish pilot editions: only a book whose pages all carry a translation.
-  { id: "spanish", label: "Español", match: (book) => book?.hasSpanishEdition === true },
 ];
 
 export const CATEGORY_ORDER = [
@@ -230,7 +229,19 @@ function matchesAny(list, ids) {
 // Filter a list of books. Empty selections mean "no restriction".
 export function filterBooks(
   books,
-  { ages = [], themes = [], lengths = [], series = [], categories = [], prices = [], skills = [], formats = [], levels = [], query = "" } = {}
+  {
+    ages = [],
+    themes = [],
+    lengths = [],
+    series = [],
+    categories = [],
+    prices = [],
+    skills = [],
+    formats = [],
+    levels = [],
+    languages = [],
+    query = "",
+  } = {}
 ) {
   const q = query.trim().toLowerCase();
   const selectedAges = ages.map(ageBand).filter(Boolean);
@@ -251,6 +262,7 @@ export function filterBooks(
     if (themes.length && !matchesAny(themeTags(book), themes)) return false;
     if (selectedSkills.length && !selectedSkills.some((s) => s.match(book))) return false;
     if (selectedFormats.length && !selectedFormats.some((s) => s.match(book))) return false;
+    if (languages.length && !languages.some((id) => bookInLanguage(book, id))) return false;
     if (categories.length && !categories.includes(String(book.category || ""))) return false;
     if (prices.length) {
       const bands = prices.map((id) => PRICE_FILTERS.find((b) => b.id === id)).filter(Boolean);

@@ -6,6 +6,7 @@ const columns = [
   { key: "title", label: "Title" },
   { key: "category", label: "Category" },
   { key: "themes", label: "Themes" },
+  { key: "language", label: "Language" },
   { key: "ageRange", label: "Ages" },
   {
     key: "downloadUrl",
@@ -34,6 +35,13 @@ const fields = [
     options: ["Worksheets", "Activity Sheets", "Coloring Pages", "Planners", "Checklists", "Games", "Other"],
   },
   { name: "ageRange", label: "Age Range", type: "text", helper: "e.g. 4-8" },
+  {
+    name: "language",
+    label: "Language",
+    type: "select",
+    options: ["English", "Hindi", "Telugu", "Tamil", "Spanish"],
+    helper: "Drives the Language filter in the printables catalogue.",
+  },
   { name: "imageUrl", label: "Cover Image", type: "image" },
   { name: "downloadUrl", label: "Downloadable PDF", type: "file", helper: "Upload the PDF; the field stores its public URL." },
   { name: "galleryImages", label: "Preview Gallery", type: "gallery", helper: "Add multiple preview images so parents can see what they are downloading" },
@@ -50,7 +58,7 @@ export default function AdminPrintables() {
         columns={columns}
         fields={fields}
         sortBy="sortOrder"
-        defaultValues={{ isPublished: true, sortOrder: 0, category: "Worksheets" }}
+        defaultValues={{ isPublished: true, sortOrder: 0, category: "Worksheets", language: "English" }}
       />
     </div>
   );

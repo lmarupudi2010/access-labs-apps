@@ -11,6 +11,7 @@ import {
 } from "@/lib/bookFilters";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { LEVEL_BANDS } from "@/lib/readingLevels";
+import { LANGUAGES, languageLabel } from "@/lib/languages";
 
 function Group({ title, children }) {
   return (
@@ -44,6 +45,7 @@ export default function LibraryFilterPanel({
   hasActive,
   seriesOptions,
   standardOptions = [],
+  languageCounts = {},
 }) {
   return (
     <div className="space-y-8">
@@ -65,6 +67,29 @@ export default function LibraryFilterPanel({
             onChange={() => onToggle("age", b.id)}
           />
         ))}
+      </Group>
+
+      {/* Every language is listed, but one the shelf has no titles in yet says so
+          rather than offering a filter that leads to an empty page. */}
+      <Group title="Language">
+        {LANGUAGES.map((lang) => {
+          const count = languageCounts[lang.id] || 0;
+          if (count === 0) {
+            return (
+              <p key={lang.id} className="text-sm text-muted-foreground/60">
+                {languageLabel(lang.id)} — coming soon
+              </p>
+            );
+          }
+          return (
+            <Check
+              key={lang.id}
+              label={`${languageLabel(lang.id)} · ${count}`}
+              checked={(state.languages || []).includes(lang.id)}
+              onChange={() => onToggle("language", lang.id)}
+            />
+          );
+        })}
       </Group>
 
       {/* Teaching standards only appear for a verified teacher's account. */}

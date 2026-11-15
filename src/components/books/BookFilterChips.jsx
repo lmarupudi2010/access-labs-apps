@@ -1,5 +1,6 @@
 import React from "react";
 import { AGE_BANDS, FORMATS, SKILLS, THEME_ORDER, themeLabel } from "@/lib/bookFilters";
+import { LANGUAGES, languageLabel } from "@/lib/languages";
 
 function Chip({ active, onClick, children }) {
   return (
@@ -29,7 +30,7 @@ function Row({ label, children }) {
 
 // The toggle chips for every book filter, shared by the inline desktop row and
 // the mobile slide-up panel. Every value comes from the data a book already has.
-export default function BookFilterChips({ state, onToggle, seriesOptions = [] }) {
+export default function BookFilterChips({ state, onToggle, seriesOptions = [], languageCounts = {} }) {
   return (
     <div className="space-y-5">
       <Row label="Age">
@@ -38,6 +39,30 @@ export default function BookFilterChips({ state, onToggle, seriesOptions = [] })
             {b.label}
           </Chip>
         ))}
+      </Row>
+
+      {/* Every language is listed; one with no titles yet says so rather than
+          offering a filter that leads to an empty shelf. */}
+      <Row label="Language">
+        {LANGUAGES.map((lang) => {
+          const count = languageCounts[lang.id] || 0;
+          if (count === 0) {
+            return (
+              <span key={lang.id} className="px-3 py-2 text-sm font-semibold text-muted-foreground/60">
+                {languageLabel(lang.id)} — coming soon
+              </span>
+            );
+          }
+          return (
+            <Chip
+              key={lang.id}
+              active={(state.languages || []).includes(lang.id)}
+              onClick={() => onToggle("language", lang.id)}
+            >
+              {languageLabel(lang.id)} · {count}
+            </Chip>
+          );
+        })}
       </Row>
 
       <Row label="Theme">

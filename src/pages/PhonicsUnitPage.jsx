@@ -8,6 +8,7 @@ import usePhonicsChild from "@/hooks/usePhonicsChild";
 import {
   LESSON_TYPES,
   isUnlocked,
+  lessonReady,
   lessonsForUnit,
   loadPhonicsData,
   loadProgress,
@@ -62,7 +63,7 @@ export default function PhonicsUnitPage() {
   }
 
   const map = progressMap(rows);
-  const unlocked = isUnlocked(data.units, map, unit.order);
+  const unlocked = isUnlocked(data.units, map, unit.order, data.lessons);
   const finished = map[unit.order] || new Set();
   const lessons = lessonsForUnit(data.lessons, unit.order);
 
@@ -109,9 +110,7 @@ export default function PhonicsUnitPage() {
             {LESSON_TYPES.map((lesson) => {
               const record = lessons.find((l) => l.type === lesson.type);
               const isDone = finished.has(lesson.type);
-              const inReview =
-                lesson.type === "read" &&
-                (!record || record.status !== "approved" || !((record.content || {}).pages || []).length);
+              const inReview = !lessonReady(record);
 
               return (
                 <li key={lesson.type}>
@@ -120,7 +119,9 @@ export default function PhonicsUnitPage() {
                       <div>
                         <h2 className="font-extrabold text-foreground">{lesson.label}</h2>
                         <p className="text-sm text-muted-foreground">
-                          This little book is being checked before it goes live.
+                          {lesson.type === "read"
+                            ? "This little book is being checked before it goes live."
+                            : "This lesson is being finished before it goes live."}
                         </p>
                       </div>
                       <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">

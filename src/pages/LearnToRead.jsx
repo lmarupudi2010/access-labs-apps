@@ -11,6 +11,7 @@ import {
   lessonsForUnit,
   loadPhonicsData,
   loadProgress,
+  playableTypes,
   progressMap,
   unitDone,
 } from "@/lib/phonics";
@@ -58,7 +59,7 @@ export default function LearnToRead() {
   const units = data.units || [];
   const lessons = data.lessons || [];
   const map = progressMap(rows);
-  const doneCount = units.filter((u) => unitDone(map, u.order)).length;
+  const doneCount = units.filter((u) => unitDone(map, u.order, playableTypes(lessons, u.order))).length;
 
   return (
     <PageShell
@@ -96,8 +97,8 @@ export default function LearnToRead() {
             ) : (
               <span>
                 {isAuthenticated
-                  ? "Choose a child profile in Settings to keep progress."
-                  : "Sign in and choose a child profile to keep progress."}
+                  ? "Choose a child profile in Settings to keep progress on every device."
+                  : "Progress is saved in this browser — sign in to keep it everywhere."}
               </span>
             )}
           </div>
@@ -113,8 +114,9 @@ export default function LearnToRead() {
 
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {levelUnits.map((unit) => {
-                  const unlocked = isUnlocked(units, map, unit.order);
-                  const done = unitDone(map, unit.order);
+                  const playable = playableTypes(lessons, unit.order);
+                  const unlocked = isUnlocked(units, map, unit.order, lessons);
+                  const done = unitDone(map, unit.order, playable);
                   const finished = map[unit.order] || new Set();
                   const previous = units.find((u) => Number(u.order) === Number(unit.order) - 1);
                   return (

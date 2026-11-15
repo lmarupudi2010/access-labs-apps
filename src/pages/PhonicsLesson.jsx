@@ -9,7 +9,7 @@ import HearIt from "@/components/phonics/HearIt";
 import FindIt from "@/components/phonics/FindIt";
 import BlendIt from "@/components/phonics/BlendIt";
 import ReadIt from "@/components/phonics/ReadIt";
-import { LESSON_TYPES, completeLesson, loadPhonicsData } from "@/lib/phonics";
+import { LESSON_TYPES, completeLesson, lessonReady, loadPhonicsData } from "@/lib/phonics";
 
 // Plays one phonics lesson and records it against the child who is reading.
 export default function PhonicsLesson() {
@@ -53,6 +53,26 @@ export default function PhonicsLesson() {
     );
   }
 
+  // A lesson still being written is never shown as an empty screen.
+  if (!lessonReady(lesson)) {
+    return (
+      <PageShell setting={setting}>
+        <div className="container-pad mx-auto max-w-xl py-16 text-center">
+          <h1 className="text-2xl font-extrabold text-foreground">This lesson is still being finished</h1>
+          <p className="mt-2 text-muted-foreground">
+            It will be ready soon. The rest of this unit is open now.
+          </p>
+          <Link
+            to={`/learn-to-read/${order}`}
+            className="mt-6 inline-flex px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold"
+          >
+            Back to the unit
+          </Link>
+        </div>
+      </PageShell>
+    );
+  }
+
   const content = lesson.content || {};
 
   const finish = async () => {
@@ -84,7 +104,7 @@ export default function PhonicsLesson() {
           subtitle={meta.blurb}
           backTo={`/learn-to-read/${order}`}
           onFinish={finish}
-          finishLabel={saving ? "Saving…" : nickname ? "Finish lesson" : "Finish lesson (not saved)"}
+          finishLabel={saving ? "Saving…" : "Finish lesson"}
           canFinish={!saving}
         >
           {body}
@@ -92,11 +112,11 @@ export default function PhonicsLesson() {
 
         {!profileId && (
           <p className="mt-4 text-center text-sm text-muted-foreground">
-            No child profile is chosen, so this lesson won’t be saved.{" "}
+            This progress is saved in this browser.{" "}
             <Link to="/settings" className="font-semibold text-primary hover:underline">
-              Choose a profile
+              Choose a child profile
             </Link>{" "}
-            to keep each child’s progress.
+            to keep it on every device.
           </p>
         )}
       </div>

@@ -3,10 +3,16 @@
 // three-year-old to copy it.
 
 let current = null;
+let voiceCache = [];
+
+function loadVoices() {
+  if (typeof window === "undefined" || !window.speechSynthesis) return [];
+  voiceCache = window.speechSynthesis.getVoices() || [];
+  return voiceCache;
+}
 
 function pickVoice() {
-  if (typeof window === "undefined" || !window.speechSynthesis) return null;
-  const voices = window.speechSynthesis.getVoices() || [];
+  const voices = voiceCache.length ? voiceCache : loadVoices();
   return (
     voices.find((v) => /en[-_]US/i.test(v.lang) && /natural|enhanced|google|siri/i.test(v.name)) ||
     voices.find((v) => /^en/i.test(v.lang)) ||
@@ -14,9 +20,7 @@ function pickVoice() {
   );
 }
 
-export function speak(text, { rate = 0.75, pitch = 1.05, onWord } = {}) {
-  if (!text) return;
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
+function utter(text, { rate, pitch, onWord }) {
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(String(text));
   const voice = pickVoice();
@@ -31,6 +35,31 @@ export function speak(text, { rate = 0.75, pitch = 1.05, onWord } = {}) {
   }
   current = utterance;
   window.speechSynthesis.speak(utterance);
+  // Some browsers leave a freshly queued utterance paused, which is what made
+  // the first tap silent.
+  if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+}
+
+export function speak(text, { rate = 0.75, pitch = 1.05, onWord } = {}) {
+  if (!text) return;
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+
+  // The browser's voice list arrives a moment after the page loads, and a sound
+  // asked for before that is dropped silently. Wait for it once, then say it.
+  if (!loadVoices().length) {
+    let done = false;
+    const say = () => {
+      if (done) return;
+      done = true;
+      window.speechSynthesis.removeEventListener("voiceschanged", say);
+      utter(text, { rate, pitch, onWord });
+    };
+    window.speechSynthesis.addEventListener("voiceschanged", say);
+    window.setTimeout(say, 800);
+    return;
+  }
+
+  utter(text, { rate, pitch, onWord });
 }
 
 export function stopSpeaking() {

@@ -1,0 +1,57 @@
+// What the site-wide search looks through, in one place. Each catalogue names
+// the fields a visitor could reasonably type, and every word they type has to
+// appear somewhere in those fields, so "fire safety" finds a sheet whose
+// category says "Home & Fire" and whose title says "Safety".
+import { hasText } from "@/lib/homeUtils";
+import { themeLabel, themeTags } from "@/lib/bookFilters";
+
+export const SEARCH_FIELDS = {
+  book: [
+    "title",
+    "author",
+    "series",
+    "category",
+    "themes",
+    "theme_tags",
+    "ageRange",
+    "readingLevel",
+    "short_description",
+    "description",
+    "lesson_learned",
+  ],
+  safety: ["title", "description", "category", "hazards", "regions", "audience"],
+  printable: ["title", "description", "category", "themes", "skill", "ageRange"],
+  digital: ["title", "description", "category"],
+  app: ["name", "tagline", "description"],
+};
+
+// A book's canonical themes are stored as slugs; the words a parent types are
+// the labels, so both are searched.
+function extraText(kind, item) {
+  if (kind !== "book") return "";
+  return themeTags(item).map(themeLabel).join(" ");
+}
+
+export function searchTextFor(kind, item) {
+  const fields = SEARCH_FIELDS[kind] || [];
+  return `${fields
+    .map((f) => item?.[f])
+    .filter(hasText)
+    .join(" ")} ${extraText(kind, item)}`.toLowerCase();
+}
+
+export function matchesTerm(text, term) {
+  const words = String(term || "")
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!words.length) return true;
+  return words.every((w) => text.includes(w));
+}
+
+export function filterByTerm(kind, items, term) {
+  const list = Array.isArray(items) ? items : [];
+  if (!String(term || "").trim()) return [];
+  return list.filter((item) => matchesTerm(searchTextFor(kind, item), term));
+}

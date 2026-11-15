@@ -1,19 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Search, ArrowLeft, BookOpen, Smartphone, FileText } from "lucide-react";
+import { Search, ArrowLeft, BookOpen, Smartphone, FileText, ShieldCheck, Package } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookCard from "@/components/shared/BookCard";
+import SafetyPrintableCard from "@/components/safety/SafetyPrintableCard";
+import DigitalProductCard from "@/components/shared/DigitalProductCard";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { filterByTerm } from "@/lib/searchCatalog";
 
-function matches(item, q, fields) {
-  const needle = q.toLowerCase();
-  return fields.some((f) => hasText(item[f]) && String(item[f]).toLowerCase().includes(needle));
-}
+const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
 
 function AppResultCard({ app }) {
   return (
@@ -67,28 +67,35 @@ export default function SearchResults() {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") || "";
   const { setting, loading: settingLoading } = useSiteSetting();
-  const [results, setResults] = useState({ books: [], apps: [], printables: [] });
+  const [results, setResults] = useState(EMPTY_RESULTS);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     if (!hasText(q)) {
-      setResults({ books: [], apps: [], printables: [] });
+      setResults(EMPTY_RESULTS);
+      setLoading(false);
       return;
     }
     setLoading(true);
     (async () => {
       const safe = (p, f) => p.catch(() => f);
-      const [books, apps, printables] = await Promise.all([
-        safe(base44.entities.Book.filter({ isPublished: true }, "sortOrder", 200), []),
+      // Every catalogue a visitor can buy or print from is searched, so a term
+      // like "fire" finds a safety sheet as readily as a story.
+      const [books, safetyRows, printables, digital, apps] = await Promise.all([
+        safe(base44.entities.Book.filter({ isPublished: true }, "sortOrder", 300), []),
+        safe(base44.entities.SafetyPrintable.filter({ status: "published" }, "title", 300), []),
+        safe(base44.entities.Printable.filter({ isPublished: true }, "sortOrder", 300), []),
+        safe(base44.entities.DigitalProduct.filter({ isPublished: true }, "sortOrder", 300), []),
         safe(base44.entities.App.filter({ isPublished: true }, "sortOrder", 200), []),
-        safe(base44.entities.Printable.filter({ isPublished: true }, "sortOrder", 200), []),
       ]);
       if (cancelled) return;
       setResults({
-        books: books.filter((b) => matches(b, q, ["title", "themes", "author"])),
-        apps: apps.filter((a) => matches(a, q, ["name", "tagline", "description"])),
-        printables: printables.filter((p) => matches(p, q, ["title", "description", "category"])),
+        books: filterByTerm("book", books, q),
+        safety: filterByTerm("safety", safetyRows, q),
+        printables: filterByTerm("printable", printables, q),
+        digital: filterByTerm("digital", digital, q),
+        apps: filterByTerm("app", apps, q),
       });
       setLoading(false);
     })();
@@ -97,7 +104,12 @@ export default function SearchResults() {
     };
   }, [q]);
 
-  const total = results.books.length + results.apps.length + results.printables.length;
+  const total =
+    results.books.length +
+    results.safety.length +
+    results.printables.length +
+    results.digital.length +
+    results.apps.length;
 
   if (settingLoading) return <PageLoader />;
 
@@ -122,10 +134,15 @@ export default function SearchResults() {
           </h1>
         </div>
         <p className="text-muted-foreground">
-          {loading ? "Searching…" : hasText(q) ? `${total} ${total === 1 ? "result" : "results"} across books, apps, and printables` : "Enter a search term to find books, apps, or printables."}
+          {loading
+            ? "Searching…"
+            : hasText(q)
+              ? `${total} ${total === 1 ? "result" : "results"} across books, safety printables, printables, downloads and apps`
+              : "Enter a search term to find books, printables, downloads or apps."}
         </p>
 
         <form
+          key={q}
           onSubmit={(e) => {
             e.preventDefault();
             const val = e.currentTarget.elements.q.value.trim();
@@ -150,7 +167,7 @@ export default function SearchResults() {
 
         {!loading && hasText(q) && total === 0 && (
           <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
-            <p className="text-muted-foreground">No books, apps, or printables matched “{q}”.</p>
+            <p className="text-muted-foreground">Nothing matched “{q}”. Try a theme like “kindness”, a topic like “fire”, or an author’s name.</p>
           </div>
         )}
 
@@ -163,6 +180,16 @@ export default function SearchResults() {
                 </h2>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                   {results.books.map((b) => <BookCard key={b.id} book={b} />)}
+                </div>
+              </section>
+            )}
+            {results.safety.length > 0 && (
+              <section>
+                <h2 className="flex items-center gap-2 text-lg font-bold text-foreground mb-4">
+                  <ShieldCheck className="w-5 h-5 text-primary" /> Safety printables ({results.safety.length})
+                </h2>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {results.safety.map((item) => <SafetyPrintableCard key={item.id} item={item} />)}
                 </div>
               </section>
             )}
@@ -183,6 +210,16 @@ export default function SearchResults() {
                 </h2>
                 <div className="grid sm:grid-cols-2 gap-4">
                   {results.printables.map((p) => <PrintableResultCard key={p.id} p={p} />)}
+                </div>
+              </section>
+            )}
+            {results.digital.length > 0 && (
+              <section>
+                <h2 className="flex items-center gap-2 text-lg font-bold text-foreground mb-4">
+                  <Package className="w-5 h-5 text-primary" /> Digital downloads ({results.digital.length})
+                </h2>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {results.digital.map((item) => <DigitalProductCard key={item.id} item={item} />)}
                 </div>
               </section>
             )}

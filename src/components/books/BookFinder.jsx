@@ -22,6 +22,9 @@ export default function BookFinder({
 }) {
   const [params, setParams] = useSearchParams();
   const [books, setBooks] = useState(givenBooks || []);
+  // The result count is only shown once the catalogue has loaded: a "0 books"
+  // line while the query is still in flight would be a false zero.
+  const [loaded, setLoaded] = useState(Boolean(givenBooks));
   const [seriesList, setSeriesList] = useState([]);
   const [open, setOpen] = useState(false);
 
@@ -40,6 +43,7 @@ export default function BookFinder({
   useEffect(() => {
     if (givenBooks) {
       setBooks(givenBooks);
+      setLoaded(true);
       return;
     }
     let cancelled = false;
@@ -49,6 +53,7 @@ export default function BookFinder({
       const rows = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
       if (cancelled) return;
       setBooks(rows || []);
+      setLoaded(true);
     })();
     return () => {
       cancelled = true;
@@ -135,14 +140,18 @@ export default function BookFinder({
             <h2 className="text-2xl md:text-3xl font-extrabold text-foreground text-balance">{title}</h2>
             {subheading && <p className="mt-1 text-muted-foreground">{subheading}</p>}
           </div>
-          <p className="text-sm font-semibold text-muted-foreground" aria-live="polite">
-            {filtered.length} {filtered.length === 1 ? "book" : "books"}
-          </p>
+          {loaded && (
+            <p className="text-sm font-semibold text-muted-foreground" aria-live="polite">
+              {filtered.length} {filtered.length === 1 ? "book" : "books"}
+            </p>
+          )}
         </div>
       ) : (
-        <p className="mb-4 text-sm font-semibold text-muted-foreground" aria-live="polite">
-          {filtered.length} {filtered.length === 1 ? "book" : "books"} match your filters
-        </p>
+        loaded && (
+          <p className="mb-4 text-sm font-semibold text-muted-foreground" aria-live="polite">
+            {filtered.length} {filtered.length === 1 ? "book" : "books"} match your filters
+          </p>
+        )
       )}
 
       <div className="flex flex-wrap gap-3">
@@ -180,7 +189,7 @@ export default function BookFinder({
         )}
       </div>
 
-      {shown.length === 0 ? (
+      {!loaded ? null : shown.length === 0 ? (
         <div className="mt-6 rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center">
           <BookOpen className="w-8 h-8 text-muted-foreground/50 mx-auto mb-3" strokeWidth={1.5} />
           <p className="text-muted-foreground">No books match these filters yet.</p>
@@ -227,7 +236,9 @@ export default function BookFinder({
                 onClick={() => setOpen(false)}
                 className="w-full px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold"
               >
-                Show {filtered.length} {filtered.length === 1 ? "book" : "books"}
+                {loaded
+                  ? `Show ${filtered.length} ${filtered.length === 1 ? "book" : "books"}`
+                  : "Show books"}
               </button>
             </div>
           </div>

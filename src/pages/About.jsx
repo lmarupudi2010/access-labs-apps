@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { fetchCatalogCounts } from "@/lib/catalogCounts";
+import { DIGITAL_PRODUCTS_NOTE, fetchCatalogCounts, showCount } from "@/lib/catalogCounts";
 import { Heart, ShieldCheck, Leaf, Sparkles } from "lucide-react";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -111,23 +111,21 @@ export default function About() {
 
         {totals && (
           <section className="mt-14 grid grid-cols-2 md:grid-cols-3 gap-4">
+            {/* Every figure comes from the one shared count module; a count that
+                has not loaded yet renders nothing rather than a zero. */}
             {[
-              { value: totals.stories, label: "Read-along stories" },
+              { value: showCount(totals.stories), label: "Read-along stories" },
               {
-                value: totals.digital,
+                value: showCount(totals.digitalProducts),
                 label: "Paid digital products",
-                // A paid digital item is any published download or collection
-                // priced above zero — the note says exactly what is counted.
-                note: "Includes eBooks, printable packs, bundles and book collections. Free downloads are counted separately.",
+                note: DIGITAL_PRODUCTS_NOTE,
               },
-              { value: totals.pages, label: "Illustrated story pages" },
+              { value: showCount(totals.illustratedPages), label: "Illustrated story pages" },
             ]
-              .filter((stat) => stat.value > 0)
+              .filter((stat) => stat.value)
               .map((stat) => (
                 <div key={stat.label} className="rounded-2xl bg-card border border-border p-6 text-center">
-                  <div className="font-display text-3xl font-extrabold text-foreground">
-                    {stat.value.toLocaleString()}
-                  </div>
+                  <div className="font-display text-3xl font-extrabold text-foreground">{stat.value}</div>
                   <div className="mt-1 text-sm text-muted-foreground">{stat.label}</div>
                   {stat.note && (
                     <div className="mt-1 text-xs text-muted-foreground/80">{stat.note}</div>
@@ -135,13 +133,6 @@ export default function About() {
                 </div>
               ))}
           </section>
-        )}
-
-        {totals && (
-          <p className="mt-4 text-xs text-muted-foreground">
-            Paid digital products include eBooks, printable packs, bundles and book collections. Free
-            downloads are counted separately and are not included.
-          </p>
         )}
 
         <section className="mt-14">

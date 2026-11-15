@@ -47,6 +47,11 @@ export function storiesShort(value) {
   return n === null ? "" : plural(n, "original story", "original stories");
 }
 
+export function storiesReadAlongLabel(value) {
+  const n = whole(value);
+  return n === null ? "" : plural(n, "read-along story", "read-along stories");
+}
+
 export function illustratedPagesLabel(value) {
   const n = whole(value);
   return n === null ? "" : plural(n, "illustrated page", "illustrated pages");

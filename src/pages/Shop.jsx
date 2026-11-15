@@ -130,8 +130,8 @@ export default function Shop() {
       });
       setRatings(map);
       setStats({
-        books: counts.stories,
-        safety: counts.safety,
+        stories: counts.stories,
+        safetySheets: counts.safetySheets,
         menus: counts.menus,
         printables: counts.printables,
       });

@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, ShieldCheck, Apple, Layers, ArrowRight } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
+import { showCount } from "@/lib/catalogCounts";
 import { formatProductPrice } from "@/lib/digitalProducts";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import MembershipIncludedNote from "@/components/shop/MembershipIncludedNote";
@@ -16,11 +17,13 @@ import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 export default function ShopBundleHero({ stats, bundle }) {
   const currency = useVisitorCurrency();
   const storeBuild = useStoreBuild();
+  // Counts come from the one shared module; while one is still loading the
+  // pillar shows no figure rather than a zero.
   const pillars = [
-    { Icon: BookOpen, label: "Read-along stories", value: stats?.books != null ? `${stats.books}` : null, to: "/Catalog/Books" },
-    { Icon: ShieldCheck, label: "Safety sheets", value: stats?.safety != null ? `${stats.safety}` : null, to: "/safety-printables" },
-    { Icon: Apple, label: "Age-banded menus", value: stats?.menus != null ? `${stats.menus}` : null, to: "/nutrition" },
-    { Icon: Layers, label: "Printables", value: stats?.printables != null ? `${stats.printables}` : null, to: "/Catalog/Printables" },
+    { Icon: BookOpen, label: "Read-along stories", value: showCount(stats?.stories), to: "/Catalog/Books" },
+    { Icon: ShieldCheck, label: "Safety sheets", value: showCount(stats?.safetySheets), to: "/safety-printables" },
+    { Icon: Apple, label: "Age-banded menus", value: showCount(stats?.menus), to: "/nutrition" },
+    { Icon: Layers, label: "Printables", value: showCount(stats?.printables), to: "/Catalog/Printables" },
   ];
   const buy = String(bundle?.buy_url || "").trim();
   const priceLabel = formatProductPrice(bundle, currency);
@@ -43,7 +46,7 @@ export default function ShopBundleHero({ stats, bundle }) {
         {pillars.map((p) => (
           <Link key={p.label} to={p.to} className="rounded-2xl bg-card border border-border p-4 hover:border-primary transition-colors">
             <p.Icon className="w-5 h-5 text-primary" />
-            <div className="mt-2 font-display text-2xl font-extrabold text-foreground">{p.value ?? "—"}</div>
+            <div className="mt-2 font-display text-2xl font-extrabold text-foreground">{p.value || "—"}</div>
             <div className="text-xs font-semibold text-muted-foreground">{p.label}</div>
           </Link>
         ))}

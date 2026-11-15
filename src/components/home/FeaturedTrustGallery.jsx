@@ -7,6 +7,7 @@ import FeaturedTitleCard from "@/components/home/FeaturedTitleCard";
 import ParentTestimonials from "@/components/reviews/ParentTestimonials";
 import { hasText } from "@/lib/homeUtils";
 import { ageText } from "@/lib/ageBands";
+import { storiesReadAlongLabel } from "@/lib/catalogCounts";
 
 const BOOK_LIMIT = 6;
 const PRINTABLE_LIMIT = 3;
@@ -222,10 +223,11 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                       to: "/Catalog/Books",
                       // The number is the catalogue's read-along total, so the
                       // label names that, not a vaguer "books".
-                      label:
-                        publishedBookCount > 0
-                          ? `All ${publishedBookCount} read-along stories`
-                          : "All read-along stories",
+                      // The shared stories count, formatted by the one module.
+                      label: (() => {
+                        const count = storiesReadAlongLabel(publishedBookCount);
+                        return count ? `All ${count}` : "All read-along stories";
+                      })(),
                     },
                     { to: "/books", label: "Shop paperbacks" },
                   ]}

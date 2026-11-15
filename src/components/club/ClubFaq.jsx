@@ -1,11 +1,13 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { storiesShort } from "@/lib/catalogCounts";
 
 // The questions families ask, built from the live story count so the answer and
 // the page can never disagree. Exported as a function so the membership page can
 // publish the very same questions as FAQPage structured data.
-export function clubFaq(storyCount = 0) {
-  const all = storyCount > 0 ? `All ${storyCount} original stories` : "Every original story";
+export function clubFaq(storyCount = null) {
+  const label = storiesShort(storyCount);
+  const all = label && Number(storyCount) > 0 ? `All ${label}` : "Every original story";
   return [
     {
       q: "What's included?",
@@ -26,7 +28,7 @@ export function clubFaq(storyCount = 0) {
   ];
 }
 
-export default function ClubFaq({ storyCount = 0 }) {
+export default function ClubFaq({ storyCount = null }) {
   const items = clubFaq(storyCount);
   return (
     <section className="mt-12 max-w-3xl">

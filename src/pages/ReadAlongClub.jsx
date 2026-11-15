@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { applySeo, faqJsonLd } from "@/lib/seo";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
-import { fetchCatalogCounts } from "@/lib/catalogCounts";
+import { fetchCatalogCounts, storiesShort } from "@/lib/catalogCounts";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import ClubPlans from "@/components/club/ClubPlans";
@@ -22,9 +22,12 @@ export default function ReadAlongClub() {
       .catch(() => setCounts({ stories: 0 }));
   }, []);
 
-  const stories = counts?.stories || 0;
+  // The one shared stories count — the same figure the home page and the library
+  // show — formatted by the shared formatter, never typed here.
+  const stories = counts?.stories ?? null;
   const faq = useMemo(() => clubFaq(stories), [stories]);
-  const storiesLine = stories > 0 ? `all ${stories} original stories` : "every original story";
+  const storyLabel = storiesShort(stories);
+  const storiesLine = storyLabel ? `all ${storyLabel}` : "every original story";
 
   useEffect(() => {
     applySeo({

@@ -143,13 +143,14 @@ export default function SeriesPage() {
                 {hasText(series.description) && (
                   <p className="mt-4 text-foreground/80 leading-relaxed max-w-2xl">{series.description}</p>
                 )}
-                <p className="mt-4 text-sm font-semibold text-muted-foreground">
-                  {books.length > 0
-                    ? `${books.length} ${books.length === 1 ? "story" : "stories"} in this series${
-                        volumeGroups.length > 0 ? ` · ${volumeGroups.length} volumes` : " · in reading order"
-                      }`
-                    : "Coming soon"}
-                </p>
+                {/* seriesCount for this series, from the one shared rule; with no
+                    published title the page says "Coming soon" and nothing else. */}
+                {books.length > 0 && (
+                  <p className="mt-4 text-sm font-semibold text-muted-foreground">
+                    {books.length} {books.length === 1 ? "story" : "stories"} in this series
+                    {volumeGroups.length > 0 ? ` · ${volumeGroups.length} volumes` : " · in reading order"}
+                  </p>
+                )}
               </div>
             </header>
 

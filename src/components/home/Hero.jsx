@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Star, Sparkles } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
+import { storiesLabel } from "@/lib/catalogCounts";
 import HeroBookSlideshow from "@/components/home/HeroBookSlideshow";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
@@ -38,15 +39,14 @@ export default function Hero({
   // library when the catalogue holds no free book.
   const startTo = freeBook ? `/books/${freeBook.slug || freeBook.id}` : "/books";
 
-  // One subhead, and its number comes from the database: the published stories
-  // that have read-along pages. Nothing is typed in here, so the sentence can
-  // only ever state what the catalogue holds; with none published it drops the
-  // number and the plus rather than claiming "0+".
-  const storyCount = Number(publishedBookCount || 0);
-  const subText =
-    storyCount > 0
-      ? `${storyCount}+ original illustrated stories your child can read along with, plus printable activities and family safety guides.`
-      : "Original illustrated stories your child can read along with, plus printable activities and family safety guides.";
+  // The subhead's number is the shared stories definition — the published books
+  // that have read-along pages — and it is never typed, rounded or given a "+".
+  // While it is still loading, or when nothing is published, the sentence simply
+  // carries no number rather than a false zero.
+  const storyLabel = storiesLabel(publishedBookCount);
+  const subText = `${
+    storyLabel ? `${storyLabel} ` : "Original illustrated stories "
+  }your child can read along with, plus printable activities and family safety guides.`;
 
   return (
     <section id="top" className="container-pad mx-auto max-w-pad lg:max-w-[1600px] pt-12 md:pt-20 lg:pt-6 pb-16 md:pb-24 lg:pb-8">

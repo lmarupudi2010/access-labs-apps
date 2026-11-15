@@ -1,18 +1,19 @@
 import React from "react";
 import { BookOpen, ShieldCheck, Apple, FileText } from "lucide-react";
+import { showCount } from "@/lib/catalogCounts";
 
 // Data-driven "by the numbers" band: surfaces the real size of the catalog so
-// visitors feel the breadth of the library. Every figure is the exact live count
-// from the server (useHomeData → getCatalogCounts) — nothing is rounded up or
-// typed in.
-
-export default function ContentTotals({ bookCount = 0, safetyCount = 0, menuCount = 0, pageCount = 0 }) {
+// visitors feel the breadth of the library. Every figure is formatted by the one
+// shared count module (src/lib/catalogCounts) — exact, grouped, never typed,
+// rounded up or abbreviated. A count that has not loaded yet shows nothing, so
+// the band never claims a false zero.
+export default function ContentTotals({ bookCount = null, safetyCount = null, menuCount = null, pageCount = null }) {
   const stats = [
-    bookCount > 0 ? { value: bookCount.toLocaleString(), label: "Read-along stories", Icon: BookOpen } : null,
-    pageCount > 0 ? { value: pageCount.toLocaleString(), label: "Illustrated story pages", Icon: FileText } : null,
-    safetyCount > 0 ? { value: safetyCount.toLocaleString(), label: "Safety sheets", Icon: ShieldCheck } : null,
-    menuCount > 0 ? { value: String(menuCount), label: "Age-banded menus", Icon: Apple } : null,
-  ].filter(Boolean);
+    { value: showCount(bookCount), label: "Read-along stories", Icon: BookOpen },
+    { value: showCount(pageCount), label: "Illustrated story pages", Icon: FileText },
+    { value: showCount(safetyCount), label: "Safety sheets", Icon: ShieldCheck },
+    { value: showCount(menuCount), label: "Age-banded menus", Icon: Apple },
+  ].filter((stat) => stat.value);
 
   if (stats.length === 0) return null;
 

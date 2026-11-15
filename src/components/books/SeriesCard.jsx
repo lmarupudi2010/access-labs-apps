@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { BookOpen, Layers } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
+import { seriesCountLabel } from "@/lib/catalogCounts";
 
 // One series card — shared by the home strip and the all-series page. It opens
 // the series' own page, where its books sit in reading order.
@@ -31,7 +32,7 @@ export default function SeriesCard({ series, publishedCount }) {
         {Number.isFinite(publishedCount) && (
           <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
             <BookOpen className="w-3.5 h-3.5" />
-            {publishedCount} {publishedCount === 1 ? "book" : "books"}
+            {seriesCountLabel(publishedCount)}
           </p>
         )}
       </div>

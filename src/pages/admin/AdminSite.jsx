@@ -29,6 +29,7 @@ const GROUPS = [
       { name: "authorRole", label: "Author Role", type: "text" },
       { name: "authorAgeRange", label: "Age Range", type: "text" },
       { name: "authorBio", label: "Author Bio", type: "textarea" },
+      { name: "authorCredentials", label: "Author Credentials", type: "textarea", helper: "Shown on the author page as trust cards. One per line, format: Label: detail" },
       { name: "authorFeatures", label: "Author Features", type: "textarea", helper: "One per line, format: Title: description" },
     ],
   },

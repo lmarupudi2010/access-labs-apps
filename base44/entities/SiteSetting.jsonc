@@ -113,6 +113,11 @@
       "type": "string",
       "format": "long"
     },
+    "authorCredentials": {
+      "type": "string",
+      "format": "long",
+      "description": "The author's real expert background and professional credentials, shown as trust cards on the author page. One per line, format: Label: detail (e.g. 'Early childhood specialist: Fifteen years designing literacy programmes for ages 3 to 8'). Leave empty and the section stays hidden \u2014 never fill it with an unverified claim."
+    },
     "contactEmail": {
       "type": "string"
     },

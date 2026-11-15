@@ -8,6 +8,7 @@ import { hasText, parseFeatures } from "@/lib/homeUtils";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookCard from "@/components/shared/BookCard";
+import AuthorCredentials from "@/components/author/AuthorCredentials";
 import { AUTHORS } from "@/lib/authors";
 
 const FEATURE_ICONS = [Heart, Users, Sparkles];
@@ -133,6 +134,10 @@ export default function Author() {
           </div>
         </section>
       )}
+
+      {/* Expert background & professional credentials — the author's real
+          qualifications, filled in from Admin > Site. Hidden while empty. */}
+      <AuthorCredentials text={s.authorCredentials} />
 
       {/* Professional highlights */}
       {features.length > 0 && (

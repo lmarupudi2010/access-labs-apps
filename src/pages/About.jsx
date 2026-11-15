@@ -23,8 +23,8 @@ const TRUST_POINTS = [
   },
   {
     Icon: Leaf,
-    title: "No ads, no selling your data",
-    body: "No ads, and we never sell personal information. Children do not create accounts; parents manage all purchases. We count page views only with your permission, and you can decline.",
+    title: "What we never do",
+    body: "We don't sell personal data or show ads in our stories. Children do not create accounts; parents manage all purchases. We count page views only with your permission, and you can decline.",
   },
   {
     Icon: Sparkles,
@@ -86,8 +86,8 @@ export default function About() {
             Our data promise in one line
           </h2>
           <p className="mt-4 text-lg text-foreground/80 max-w-3xl">
-            No ads. We never sell personal information. Children do not create accounts; parents
-            manage all purchases. We count page views only with your permission. Read the full{" "}
+            We don't sell personal data or show ads in our stories. Children do not create accounts;
+            parents manage all purchases. We count page views only with your permission. Read the full{" "}
             <Link to="/privacy" className="text-primary font-semibold underline">
               privacy policy
             </Link>

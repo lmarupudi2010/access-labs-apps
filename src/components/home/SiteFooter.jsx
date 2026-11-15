@@ -4,6 +4,7 @@ import { ShieldCheck } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import NewsletterSignup from "@/components/home/NewsletterSignup";
 import { openConsentBanner } from "@/lib/consent";
+import DataPromise from "@/components/shared/DataPromise";
 
 // Every main page is listed here, plus the legal pages, Contact and
 // Accessibility. Nothing in this footer points at a page that is not published.
@@ -113,17 +114,28 @@ export default function SiteFooter({ setting }) {
 
         <div className="mt-12 pt-6 border-t border-background/15 space-y-4 text-sm text-background/60">
           <p className="max-w-2xl">
-            We don't sell personal data, and there are no ads in our stories or apps. A child profile
-            holds only a nickname, an avatar and an age band chosen by a parent — no child email, full
-            name, photo, birthday, school or location. See how we handle data in our{" "}
-            <Link to="/privacy" className="text-background underline underline-offset-2 hover:text-accent">
-              Privacy Policy
-            </Link>{" "}
-            and our{" "}
+            <DataPromise linkClassName="text-background underline underline-offset-2 hover:text-accent" />{" "}
+            A child profile holds only a nickname, an avatar and an age band chosen by a parent. Read
+            our{" "}
             <Link to="/terms" className="text-background underline underline-offset-2 hover:text-accent">
               Terms of Use
             </Link>
-            .
+            ,{" "}
+            <Link to="/contact" className="text-background underline underline-offset-2 hover:text-accent">
+              Contact
+            </Link>{" "}
+            and{" "}
+            <Link to="/accessibility" className="text-background underline underline-offset-2 hover:text-accent">
+              Accessibility
+            </Link>{" "}
+            statements.
+          </p>
+          {/* TO CONFIRM: the business city. Nothing is guessed here — the line
+              prints the location only once an admin saves it in Admin > Site. */}
+          <p>
+            Access Labs Apps
+            {hasText(s.contactLocation) ? ` · ${s.contactLocation}` : " · CITY — TO CONFIRM"}
+            {hasText(s.contactEmail) ? ` · ${s.contactEmail}` : " · EMAIL — TO CONFIRM"}
           </p>
           <div className="flex flex-col md:flex-row items-center justify-between gap-3">
             <p>© {new Date().getFullYear()} Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.</p>

@@ -5,6 +5,7 @@ import SiteHeader from "@/components/home/SiteHeader";
 import Hero from "@/components/home/Hero";
 import HearTheDifference from "@/components/home/HearTheDifference";
 import PillarsBundle from "@/components/home/PillarsBundle";
+import HomeAppsBand from "@/components/home/HomeAppsBand";
 import FeaturedTrustGallery from "@/components/home/FeaturedTrustGallery";
 import MembershipSummary from "@/components/home/MembershipSummary";
 import SeriesStrip from "@/components/home/SeriesStrip";
@@ -24,7 +25,7 @@ export default function Home() {
     applySeo({
       title: "Family safety, children's books & printables",
       description:
-        "Picture books, country-aware family safety sheets and age-banded weekly menus for ages 3 to 12, all in one calm, ad-free place.",
+        "Read-along picture books, country-aware family safety sheets and age-banded weekly menus for ages 3 to 12, all in one calm place.",
       path: "/",
     });
   }, []);
@@ -53,6 +54,9 @@ export default function Home() {
         />
         <HearTheDifference />
         <PillarsBundle />
+        {/* The three paid family apps sit below the pillars, in their own
+            section — never in the hero. */}
+        <HomeAppsBand setting={setting} />
         <FeaturedTrustGallery excludeBookIds={heroBookIds} publishedBookCount={publishedBookCount} />
         <MembershipSummary />
         <SeriesStrip />

@@ -223,7 +223,17 @@ export default function Register() {
           {errors.terms && <p className="text-xs text-destructive">{errors.terms}</p>}
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" checked={agreePrivacy} onChange={(e) => setAgreePrivacy(e.target.checked)} className="mt-0.5 w-4 h-4 rounded border-border accent-primary" />
-            <span className="text-foreground/80">I agree to the <Link to="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.</span>
+            <span className="text-foreground/80">
+              I agree to the{" "}
+              <Link to="/privacy" className="text-primary hover:underline">
+                Privacy Policy
+              </Link>{" "}
+              and the{" "}
+              <Link to="/terms" className="text-primary hover:underline">
+                Terms of Use
+              </Link>
+              .
+            </span>
           </label>
           {errors.privacy && <p className="text-xs text-destructive">{errors.privacy}</p>}
           <label className="flex items-start gap-2 text-sm">

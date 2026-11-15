@@ -14,6 +14,9 @@ const sections = [
     heading: "1. Who we are and how to reach us",
     paragraphs: [
       "Access Labs Apps publishes children's stories, family safety tools and printables at www.accesslabsapps.com.",
+      // TO CONFIRM: the registered business city. It prints here as soon as an
+      // admin saves a contact location in Admin > Site; nothing is guessed.
+      "Business address: Access Labs Apps · CITY — TO CONFIRM · contact@accesslabsapps.com.",
       "For anything to do with this policy, your account or your data, write to contact@accesslabsapps.com. A parent or guardian can also use the Contact page.",
       "This policy explains what we collect when an adult uses this site, why we collect it, how long we keep it, and how to have it removed or corrected.",
     ],

@@ -197,6 +197,13 @@ const AuthenticatedApp = () => {
       <Route path="/PrintableAdvisor" element={<Navigate to="/Catalog/Printables" replace />} />
       <Route path="/DigitalAdvisor" element={<Navigate to="/Catalog/Digital" replace />} />
       <Route path="/guides" element={<GuidesList />} />
+      {/* The Parent Guides Collection was withdrawn: every guide it packaged is
+          free on this site, so its old product address now opens the free
+          guides. No record is deleted — the product is unpublished. */}
+      <Route
+        path="/Catalog/Digital/6ad6675eabf9e65b5b71f656"
+        element={<Navigate to="/guides" replace />}
+      />
       <Route path="/guides/:slug" element={<GuidePage />} />
       {/* Print-ready lesson plan for one book, for teachers on the classroom tier. */}
       <Route path="/lesson-plan/:bookId" element={<LessonPlan />} />

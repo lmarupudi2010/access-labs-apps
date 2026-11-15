@@ -13,17 +13,7 @@ export const navGroups = [
       { label: "Series", to: "/series" },
       { label: "Read-Along Library", to: "/read-along-library" },
       { label: "Previews", to: "/ReadyBooks" },
-    ],
-  },
-  {
-    label: "Learn to Read",
-    links: [{ label: "Phonics · ages 3–7", to: "/learn-to-read" }],
-  },
-  {
-    label: "Membership",
-    links: [
-      { label: "Access Labs Family", to: "/membership" },
-      { label: "My account", to: "/account" },
+      { label: "Learn to Read · ages 3–7", to: "/learn-to-read" },
     ],
   },
   {
@@ -52,6 +42,7 @@ export const navGroups = [
     label: "About",
     links: [
       { label: "About & Trust", to: "/About" },
+      { label: "Membership & plans", to: "/membership" },
       { label: "Parent & Teacher Guides", to: "/guides" },
       { label: "For Schools", to: "/ForSchools" },
       { label: "For schools & teachers", to: "/schools" },

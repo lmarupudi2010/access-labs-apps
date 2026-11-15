@@ -23,7 +23,7 @@ const SAFETY_THEMES = ["safety", "courage", "feelings", "kindness"];
 const PROMISES = [
   { Icon: EyeOff, text: "No location tracking" },
   { Icon: Ban, text: "No SOS button or tracking alerts" },
-  { Icon: Lock, text: "No ads. We never sell personal information." },
+  { Icon: Lock, text: "We don't sell personal data or show ads in our stories." },
   { Icon: ShieldCheck, text: "Analytics only with your permission" },
 ];
 

@@ -188,7 +188,7 @@ export default function WeeklyFreePrintable() {
                   className="mt-1 w-4 h-4 rounded accent-[hsl(var(--primary))]"
                 />
                 <span>
-                  Yes, email me the free weekly printable. No ads. We never sell personal information.
+                  Yes, email me the free weekly printable. We don't sell personal data or show ads in our stories.
                   Children do not create accounts; parents manage all purchases. We count page views
                   only if you accept the cookie banner.
                 </span>

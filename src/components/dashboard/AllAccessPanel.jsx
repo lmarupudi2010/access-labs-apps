@@ -56,7 +56,7 @@ export default function AllAccessPanel({ setting }) {
           <Sparkles className="w-4 h-4 text-accent" /> {planName}
         </p>
         <p className="text-sm text-muted-foreground mt-1">
-          Every original book, ad-free, with read-along narration{price && !storeBuild ? ` · ${price}` : ""}.
+          Every original book with read-along narration{price && !storeBuild ? ` · ${price}` : ""}.
         </p>
       </div>
       {storeBuild ? <StoreBuildPriceNote /> : <AllAccessButton label={`Start ${planName}`} />}

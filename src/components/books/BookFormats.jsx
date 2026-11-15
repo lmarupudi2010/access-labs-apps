@@ -104,6 +104,10 @@ export default function BookFormats({ book }) {
       <p className="mt-3 text-sm text-muted-foreground">
         Paperbacks are sold through Amazon and are not shipped by us.
       </p>
+      {/* TO CONFIRM: the paperback shipping offer ("free over $35", "buy 3, get
+          the 4th free") can only be shown once Access Labs Apps fulfils orders
+          itself. Amazon fulfils today, so the offer is not printed on the page. */}
+      <ToConfirm>confirm paperback shipping — free over $35, buy 3 get the 4th free</ToConfirm>
       {storeBuild && <StoreBuildPriceNote className="mt-4" />}
     </section>
   );

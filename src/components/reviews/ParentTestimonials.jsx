@@ -25,6 +25,9 @@ export default function ParentTestimonials({
         );
         const rows = page?.items || page || [];
         const list = rows
+          // Only reviews written by a real account are shown, exactly as the
+          // star average counts them. Seeded rows carry no user_id.
+          .filter((r) => !!r.user_id)
           .filter((r) => !(r.targetType === excludeType && r.targetId === excludeId))
           .filter((r) => typeof r.body === "string" && r.body.trim().length > 40)
           .slice(0, limit);

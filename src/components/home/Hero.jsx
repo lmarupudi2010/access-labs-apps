@@ -120,7 +120,7 @@ export default function Hero({ setting, publishedBookCount = 0, rating = null, b
           <p className="mt-5 text-sm text-muted-foreground">
             <span className="font-semibold text-foreground">{agePromise}</span>
             <span aria-hidden="true" className="mx-2">·</span>
-            Original stories by Rao Marupudi and Namu Marupudi · No ads in our stories · Read on any device
+            Original stories by Rao Marupudi and Namu Marupudi · Read on any device
           </p>
         </div>
 

@@ -217,7 +217,7 @@ export default function Shop() {
                 {(membership && membership.name) || "Access Labs Family"} membership
               </h2>
               <p className="mt-2 text-muted-foreground">
-                One membership unlocks the read-along edition of every book, ad-free, plus a new printable every month.
+                One membership unlocks the read-along edition of every book, plus a new printable every month.
               </p>
               {membership && membership.monthlyShort && (
                 <p className="mt-2 font-semibold text-foreground">{membership.monthlyShort}</p>

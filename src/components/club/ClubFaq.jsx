@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 export const CLUB_FAQ = [
   {
     q: "What's included?",
-    a: "Every original story as a Read for Me edition, read aloud with word-by-word highlighting, plus a new printable every month. No ads.",
+    a: "Every original story as a Read for Me edition, read aloud with word-by-word highlighting, plus a new printable every month. We don't sell personal data or show ads in our stories.",
   },
   {
     q: "Can I cancel any time?",

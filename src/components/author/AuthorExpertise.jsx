@@ -21,14 +21,15 @@ export default function AuthorExpertise({ authorName, role, credentials }) {
         <div className="grid lg:grid-cols-[1fr_auto] gap-8 items-end">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
-              <BadgeCheck className="w-3.5 h-3.5" /> Background &amp; expertise
+              <BadgeCheck className="w-3.5 h-3.5" /> Expertise &amp; credentials
             </span>
             <h2 className="mt-4 text-2xl md:text-3xl font-extrabold text-foreground text-balance">
               The experience behind every story
             </h2>
             <p className="mt-3 text-muted-foreground leading-relaxed">
-              Who writes for your child, what they bring to it, and the standards each book,
-              printable and family tool is held to.
+              {cards.length > 0
+                ? "The professional background behind this library — so you know exactly who is writing for your child, and on what footing."
+                : "Who writes for your child, and the standards every book, printable and family tool is held to."}
             </p>
           </div>
           <Link

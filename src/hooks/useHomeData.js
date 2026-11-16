@@ -2,16 +2,15 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { fetchCatalogCounts } from "@/lib/catalogCounts";
 
-// How many covers the hero rotates. The titles themselves are chosen by the
-// catalogue at load time (most recently updated first), never listed here.
-const HERO_COVERS = 8;
 // Below this many featured stories the hero tops up, so it never runs with no
 // slides or a single one.
 const HERO_MIN_SLIDES = 3;
-// The hero is for read-along stories. Colouring and activity books are printable
-// sheets with no story to read, so they never become a slide even if one is
-// featured again.
-const NON_STORY_CATEGORIES = ["coloring book", "activity book"];
+// The hero is only for individual read-along stories. Colouring and activity
+// books are printable sheets with no story to read, and a Book Collection is a
+// volume set rather than one story, so none of them becomes a slide even if one
+// is featured again.
+const NON_STORY_CATEGORIES = ["coloring book", "activity book", "book collection"];
+const HERO_PAGE = 200;
 
 const isHeroStory = (book) => {
   const category = String((book && book.category) || "").trim().toLowerCase();
@@ -21,18 +20,25 @@ const isHeroStory = (book) => {
 const hasCover = (book) =>
   typeof (book && book.coverImageUrl) === "string" && book.coverImageUrl.trim() !== "";
 
-// The hero's slides, read from the Book records themselves at load time: the
-// featured stories, newest first, up to eight. Nothing is cached or listed, so a
-// replaced cover shows on the next page view without a redeploy — and unfeaturing
-// a title in the catalogue takes it off the hero straight away.
+// The hero's slides, read from the Book records themselves at load time: every
+// featured story, newest first, with no cap — a title the owner features is a
+// slide. Nothing is cached or listed, so a replaced cover shows on the next page
+// view without a redeploy, and unfeaturing a title takes it off the hero straight
+// away.
 async function loadHeroBooks() {
-  const featured = await base44.entities.Book.filter(
-    { isPublished: true, featured: true },
-    { sort: "-updated_date", limit: 60 }
-  );
-  const slides = (featured?.items || [])
-    .filter((book) => hasCover(book) && isHeroStory(book))
-    .slice(0, HERO_COVERS);
+  const slides = [];
+  let cursor;
+  for (let page = 0; page < 8; page += 1) {
+    const result = await base44.entities.Book.filter(
+      { isPublished: true, featured: true },
+      { sort: "-updated_date", limit: HERO_PAGE, ...(cursor ? { cursor } : {}) }
+    );
+    (result?.items || []).forEach((book) => {
+      if (hasCover(book) && isHeroStory(book)) slides.push(book);
+    });
+    if (!result?.has_more || !result?.next_cursor) break;
+    cursor = result.next_cursor;
+  }
   if (slides.length >= HERO_MIN_SLIDES) return slides;
 
   // Fewer than three featured stories: top up with the most recently updated

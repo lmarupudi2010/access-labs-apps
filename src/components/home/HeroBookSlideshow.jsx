@@ -154,6 +154,9 @@ export default function HeroBookSlideshow({ books = [] }) {
         onToggle={() => setPaused((value) => !value)}
         onSelect={select}
       />
+      {/* The count comes from the slides themselves, so it stays true as titles
+          are featured or unfeatured. */}
+      <p className="mt-1 pl-1 text-sm text-muted-foreground">Showing all {list.length} new covers</p>
     </div>
   );
 }

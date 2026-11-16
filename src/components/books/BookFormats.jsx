@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Headphones, Printer, BookMarked, Tablet, ExternalLink } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import NotifyMeLink from "@/components/catalog/NotifyMeLink";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import useAmazonStore from "@/hooks/useAmazonStore";
 import {
@@ -145,7 +144,7 @@ export default function BookFormats({ book }) {
                 : `Sold and shipped by Amazon — ${listing.store.label}${
                     listing.price ? `, ${listing.price}` : ""
                   }.`
-              : "Ask us about a paperback edition of this title."
+              : "No paperback edition is listed for this title yet — the whole story is still here to read."
           }
           action={
             paperHref && !storeBuild ? (
@@ -182,12 +181,12 @@ export default function BookFormats({ book }) {
                   </div>
                 )}
               </div>
-            ) : (
+            ) : readAlongOff ? null : (
               <Link
-                to="/contact"
-                className={`${ACTION} bg-card border border-border text-foreground hover:border-primary/40`}
+                to={readAlongPath(book)}
+                className={`${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`}
               >
-                Ask about the paperback
+                Read on this site
               </Link>
             )
           }
@@ -205,7 +204,7 @@ export default function BookFormats({ book }) {
           action={
             kindleHref && !storeBuild
               ? amazonButton(kindleHref, `Buy the Kindle edition on ${amazonStore(kindleHref)}`)
-              : <NotifyMeLink productTitle={`${book.title} (Kindle edition)`} />
+              : null
           }
         />
       </ul>

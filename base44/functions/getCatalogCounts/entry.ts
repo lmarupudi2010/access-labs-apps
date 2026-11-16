@@ -47,6 +47,10 @@ export default async function (req: Request): Promise<Response> {
 
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
+    // Every Book record in the library, published or still a draft — the whole
+    // shelf the owner has built. The home page's own count line quotes this.
+    const libraryBooks = await safe(base44.asServiceRole.entities.Book.count({}), 0);
+
     // Both digital figures come from this one list, so they can never drift:
     // printables are the printable sheets and packs (a bundle is its own
     // category, so a bundle is never counted as a printable), and digital
@@ -120,6 +124,8 @@ export default async function (req: Request): Promise<Response> {
       // Every published book record, read-along or not. A catalogue-wide label
       // ("N published books") must use this, never `stories`.
       publishedBooks: num(publishedBooks),
+      // Every Book record the owner has, drafts included.
+      libraryBooks: num(libraryBooks),
       ageMin,
       ageMax,
     });

@@ -121,6 +121,8 @@ export async function fetchCatalogCounts() {
     coloringBooks: whole(counts.coloringBooks),
     digitalBooks: whole(counts.digitalBooks),
     publishedBooks: whole(counts.publishedBooks),
+    // Every Book record in the library, drafts included.
+    libraryBooks: whole(counts.libraryBooks),
     freePrintables: whole(counts.freePrintables),
     menus: whole(counts.menus),
     // The ages the published stories cover — null when the catalogue is empty.

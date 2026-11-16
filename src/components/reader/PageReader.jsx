@@ -663,6 +663,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           atEnd={pagesApi.pageIndex + 1 >= totalPages}
           page={pagesApi.pageIndex + 1}
           total={totalPages}
+          classroom={selfRead}
         />
       )}
 

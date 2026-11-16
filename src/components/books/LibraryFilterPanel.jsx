@@ -78,7 +78,9 @@ export default function LibraryFilterPanel({
       <Group title="Language">
         {LANGUAGES.map((lang) => {
           const count = languageCounts[lang.id] || 0;
-          if (count === 0) {
+          // English is the language every title is written in, so it is always a
+          // real filter — never "coming soon", even before the shelf has loaded.
+          if (count === 0 && lang.id !== "en") {
             return (
               <p key={lang.id} className="text-sm text-muted-foreground/60">
                 {languageLabel(lang.id)} — coming soon
@@ -88,7 +90,7 @@ export default function LibraryFilterPanel({
           return (
             <Check
               key={lang.id}
-              label={`${languageLabel(lang.id)} · ${count}`}
+              label={count ? `${languageLabel(lang.id)} · ${count}` : languageLabel(lang.id)}
               checked={(state.languages || []).includes(lang.id)}
               onChange={() => onToggle("language", lang.id)}
             />

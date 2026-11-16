@@ -46,7 +46,9 @@ export default function BookFilterChips({ state, onToggle, seriesOptions = [], l
       <Row label="Language">
         {LANGUAGES.map((lang) => {
           const count = languageCounts[lang.id] || 0;
-          if (count === 0) {
+          // English is the language every title is written in, so it is always a
+          // real filter — never "coming soon", even before the shelf has loaded.
+          if (count === 0 && lang.id !== "en") {
             return (
               <span key={lang.id} className="px-3 py-2 text-sm font-semibold text-muted-foreground/60">
                 {languageLabel(lang.id)} — coming soon
@@ -59,7 +61,7 @@ export default function BookFilterChips({ state, onToggle, seriesOptions = [], l
               active={(state.languages || []).includes(lang.id)}
               onClick={() => onToggle("language", lang.id)}
             >
-              {languageLabel(lang.id)} · {count}
+              {count ? `${languageLabel(lang.id)} · ${count}` : languageLabel(lang.id)}
             </Chip>
           );
         })}

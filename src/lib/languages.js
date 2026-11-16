@@ -68,5 +68,9 @@ export function languageCountsOf(items, has) {
 
 // The languages with nothing on the shelf yet.
 export function languagesComingSoon(items, has) {
-  return LANGUAGES.filter((lang) => !items.some((item) => has(item, lang.id))).map((lang) => lang.id);
+  // English is the language every record is written in, so it is never "coming
+  // soon" — not even before the catalogue has finished loading.
+  return LANGUAGES.filter((lang) => lang.id !== "en" && !items.some((item) => has(item, lang.id))).map(
+    (lang) => lang.id
+  );
 }

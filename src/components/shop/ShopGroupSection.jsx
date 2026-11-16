@@ -5,6 +5,7 @@ import ShopCard from "@/components/shop/ShopCard";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { appCta, appStatusLabel } from "@/lib/appPricing";
+import { appSlug } from "@/lib/addressSlugs";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import AppCtaLink from "@/components/apps/AppCtaLink";
 import AppMembershipNote from "@/components/apps/AppMembershipNote";
@@ -18,7 +19,7 @@ function AppTile({ app }) {
 
   return (
     <div className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col hover:border-primary/40 transition-colors">
-      <Link to={`/Apps/${app.id}`} className="relative block aspect-square bg-muted overflow-hidden">
+      <Link to={`/apps/${appSlug(app)}`} className="relative block aspect-square bg-muted overflow-hidden">
         {hasText(app.imageUrl) ? (
           <Image
             src={app.imageUrl}
@@ -39,7 +40,7 @@ function AppTile({ app }) {
           Family app
         </span>
         <h3 className="mt-2 font-bold text-foreground leading-tight text-lg">
-          <Link to={`/Apps/${app.id}`} className="hover:text-primary transition-colors">
+          <Link to={`/apps/${appSlug(app)}`} className="hover:text-primary transition-colors">
             {app.name}
           </Link>
         </h3>

@@ -75,30 +75,37 @@ export default function CatalogLayout({
   );
   const { offline } = useOnlineStatus();
   const [loadFailed, setLoadFailed] = useState(false);
+  // Bumped by "Try again": re-runs the one query below.
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setLoadFailed(false);
-    base44.entities[entityName]
-      .filter({ isPublished: true }, "sortOrder", 200)
-      .then((rows) => {
-        if (!cancelled) {
-          setRecords(rows || []);
+    // A failed request is retried once before the page admits it could not
+    // load. An empty result and a failed request are different things, and the
+    // page now says which one happened instead of showing "0 available" for
+    // both.
+    const load = (attempt = 0) =>
+      base44.entities[entityName]
+        .filter({ isPublished: true }, "sortOrder", 200)
+        .then((rows) => {
+          if (cancelled) return;
+          setRecords(Array.isArray(rows) ? rows : rows?.items || []);
           setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
+        })
+        .catch(() => {
+          if (cancelled) return;
+          if (attempt === 0) return load(1);
           setRecords([]);
           setLoading(false);
           setLoadFailed(true);
-        }
-      });
+        });
+    load();
     return () => {
       cancelled = true;
     };
-  }, [entityName]);
+  }, [entityName, reloadKey]);
 
   const filtersWithOptions = useMemo(
     () =>
@@ -282,15 +289,43 @@ export default function CatalogLayout({
                 Go to Library
               </Link>
             </div>
+          ) : loadFailed ? (
+            <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+              <p className="text-foreground font-bold text-lg">
+                The {itemNoun} didn&rsquo;t load just now
+              </p>
+              <p className="mt-1 text-muted-foreground">
+                Nothing has been removed &mdash; the list simply didn&rsquo;t arrive. Try again.
+              </p>
+              <button
+                onClick={() => setReloadKey((k) => k + 1)}
+                className="mt-5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+              >
+                Try again
+              </button>
+            </div>
           ) : shown.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
-              <p className="text-muted-foreground mb-4">No {itemNoun} match your filters.</p>
-              <button
-                onClick={clearAll}
-                className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-              >
-                Clear All Filters
-              </button>
+              <p className="text-muted-foreground mb-4">
+                {hasActiveFilters
+                  ? `No ${itemNoun} match your filters.`
+                  : `No ${itemNoun} are listed here yet.`}
+              </p>
+              {hasActiveFilters ? (
+                <button
+                  onClick={clearAll}
+                  className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                >
+                  Clear All Filters
+                </button>
+              ) : (
+                <button
+                  onClick={() => setReloadKey((k) => k + 1)}
+                  className="px-5 py-2.5 rounded-xl bg-card border border-border font-semibold hover:border-primary transition-colors"
+                >
+                  Refresh
+                </button>
+              )}
             </div>
           ) : (
             <>

@@ -7,7 +7,7 @@
 // network when online, and the app's offlineLibrary (IndexedDB) serves cached
 // content/narration/timings when offline.
 
-const CACHE_VERSION = "ala-v4";
+const CACHE_VERSION = "ala-v5";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;

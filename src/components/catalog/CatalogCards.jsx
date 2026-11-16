@@ -6,6 +6,7 @@ import { hasText } from "@/lib/homeUtils";
 import BookCard from "@/components/shared/BookCard";
 import DigitalProductCard from "@/components/shared/DigitalProductCard";
 import { appCta, appStatusLabel } from "@/lib/appPricing";
+import { appSlug } from "@/lib/addressSlugs";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import AppCtaLink from "@/components/apps/AppCtaLink";
 
@@ -15,7 +16,8 @@ export { DigitalProductCard as DigitalCard };
 export function AppCard({ app }) {
   const currency = useVisitorCurrency();
   const status = appStatusLabel(app, currency);
-  const href = `/Apps/${app.id}`;
+  // The same named address the home page and the shop use.
+  const href = `/apps/${appSlug(app)}`;
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <Link to={href} className="block"><div className="relative h-44 bg-muted overflow-hidden">

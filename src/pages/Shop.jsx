@@ -13,6 +13,8 @@ import ShopGroupSection from "@/components/shop/ShopGroupSection";
 import OccasionRow from "@/components/shop/OccasionRow";
 import ToConfirmNote from "@/components/shared/ToConfirmNote";
 import { groupShop } from "@/lib/shopGroups";
+import { CACHE_KEYS, loadOnce, withRetry } from "@/lib/visitCache";
+import LoadError from "@/components/shared/LoadError";
 
 import { hasText } from "@/lib/homeUtils";
 import { fetchCatalogCounts } from "@/lib/catalogCounts";
@@ -46,6 +48,9 @@ export default function Shop() {
   const [apps, setApps] = useState([]);
   const [books, setBooks] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
+  // A failed catalogue request must never read as "nothing is for sale".
+  const [productsFailed, setProductsFailed] = useState(false);
+  const [productsAttempt, setProductsAttempt] = useState(0);
   const [ratings, setRatings] = useState({});
   const [stats, setStats] = useState(null);
 
@@ -54,27 +59,33 @@ export default function Shop() {
   // whole catalogue is in — otherwise products past the first page never show.
   useEffect(() => {
     let cancelled = false;
+    setLoadingProducts(true);
+    setProductsFailed(false);
     (async () => {
       try {
-        const items = [];
-        let cursor = null;
-        do {
-          const page = await base44.entities.DigitalProduct.filter(
-            { isPublished: true },
-            { sort: "sortOrder", limit: 200, ...(cursor ? { cursor } : {}) }
-          );
-          items.push(...(page.items || []));
-          cursor = page.next_cursor || null;
-        } while (cursor && !cancelled);
+        const items = await withRetry(async () => {
+          const collected = [];
+          let cursor = null;
+          do {
+            const page = await base44.entities.DigitalProduct.filter(
+              { isPublished: true },
+              { sort: "sortOrder", limit: 200, ...(cursor ? { cursor } : {}) }
+            );
+            collected.push(...(page.items || []));
+            cursor = page.next_cursor || null;
+          } while (cursor);
+          return collected;
+        });
         if (!cancelled) setProducts(items);
       } catch {
-        // leave the list as it is
+        // Retried three times with a growing wait: say so, never "nothing here".
+        if (!cancelled) setProductsFailed(true);
       } finally {
         if (!cancelled) setLoadingProducts(false);
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [productsAttempt]);
 
   // Published stories, so the curated shelves below can hold books beside the
   // coloring packs. Paged like the product list — nothing is cut off.
@@ -105,8 +116,12 @@ export default function Shop() {
     let cancelled = false;
     (async () => {
       try {
-        const list = await base44.entities.App.list("-created_date", 30);
-        if (!cancelled) setApps((list || []).filter((app) => app.isPublished !== false));
+        // The same list the /apps catalogue reads, fetched once per visit.
+        const page = await loadOnce(CACHE_KEYS.apps, () =>
+          base44.entities.App.filter({ isPublished: true }, "sortOrder", 200)
+        );
+        const list = Array.isArray(page) ? page : page?.items || [];
+        if (!cancelled) setApps(list.filter((app) => app.isPublished !== false));
       } catch {
         // the shop then simply shows the four product shelves
       }
@@ -212,6 +227,10 @@ export default function Shop() {
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center text-muted-foreground">
             Loading the shop…
           </div>
+        </section>
+      ) : productsFailed ? (
+        <section className="container-pad mx-auto max-w-pad pb-16">
+          <LoadError noun="shop" onRetry={() => setProductsAttempt((n) => n + 1)} />
         </section>
       ) : empty ? (
         <section className="container-pad mx-auto max-w-pad pb-16">

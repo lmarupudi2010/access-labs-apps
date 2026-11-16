@@ -4,6 +4,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ChevronRight, Link2, Search, SlidersHorizontal, X, BookOpen } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
+import { withRetry } from "@/lib/visitCache";
+import LoadError from "@/components/shared/LoadError";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookTile from "@/components/books/BookTile";
@@ -53,6 +55,9 @@ export default function BooksLibrary() {
   const [books, setBooks] = useState([]);
   const [seriesNames, setSeriesNames] = useState([]);
   const [loading, setLoading] = useState(true);
+  // A request that failed is not an empty library: it says so and offers a retry.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sort, setSort] = useState("newest");
@@ -60,14 +65,21 @@ export default function BooksLibrary() {
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadFailed(false);
     (async () => {
+      // The book list is retried with a growing wait before the page admits it
+      // could not load; the series names only label the filter, so they fail soft.
       const [rows, series] = await Promise.all([
-        base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []),
+        withRetry(() => base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500)).catch(
+          () => null
+        ),
         base44.entities.Series.list("order", 50).catch(() => []),
       ]);
       if (cancelled) return;
       setBooks(rows || []);
       setSeriesNames(series || []);
+      setLoadFailed(!rows);
       setLoading(false);
     })();
     return () => {
@@ -282,7 +294,11 @@ export default function BooksLibrary() {
           parents.
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {loading ? "Loading…" : `${filtered.length} ${filtered.length === 1 ? "book" : "books"}`}
+          {loading
+            ? "Loading…"
+            : loadFailed
+              ? "This didn't load. Try again."
+              : `${filtered.length} ${filtered.length === 1 ? "book" : "books"}`}
         </p>
         {state.occasion && (
           <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
@@ -375,16 +391,25 @@ export default function BooksLibrary() {
                   <div key={i} className="h-80 rounded-2xl bg-muted animate-pulse" />
                 ))}
               </div>
+            ) : loadFailed ? (
+              <LoadError noun="library" onRetry={() => setReloadKey((k) => k + 1)} />
             ) : shown.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
                 <BookOpen className="w-8 h-8 text-muted-foreground/50 mx-auto mb-3" strokeWidth={1.5} />
-                <p className="text-muted-foreground mb-4">No books match these filters yet.</p>
-                <button
-                  onClick={clearAll}
-                  className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-                >
-                  Clear filters
-                </button>
+                {/* "No results" only when a filter is really switched on. */}
+                <p className="text-muted-foreground mb-4">
+                  {Object.values(state).some((v) => (Array.isArray(v) ? v.length > 0 : !!v))
+                    ? "No books match these filters yet."
+                    : "No books are listed in the library yet."}
+                </p>
+                {Object.values(state).some((v) => (Array.isArray(v) ? v.length > 0 : !!v)) && (
+                  <button
+                    onClick={clearAll}
+                    className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                  >
+                    Clear filters
+                  </button>
+                )}
               </div>
             ) : (
               <>

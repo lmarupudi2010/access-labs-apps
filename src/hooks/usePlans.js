@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { planHrefForRecord } from "@/lib/checkoutLinks";
+import { CACHE_KEYS, forgetCached, loadOnce } from "@/lib/visitCache";
 
 // The membership tiers live in the Plans entity — one record per tier, read in
 // sort_order — so names, prices, badges and features all change without a code
@@ -77,24 +78,44 @@ export default function usePlans() {
   const currency = useVisitorCurrency();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    base44.entities.Plans
-      .list({ sort: "sort_order", limit: 20 })
+    setLoading(true);
+    setError(false);
+    // Read once for the visit: the Shop, the membership page and the dashboard
+    // all read the same plan list rather than asking the server again each time.
+    loadOnce(CACHE_KEYS.plans, () => base44.entities.Plans.list({ sort: "sort_order", limit: 20 }))
       // A retired tier keeps its record but is never rendered: is_active false
       // hides it from every price list the site shows.
       .then((page) => {
         if (cancelled) return;
         const items = (page && page.items) || [];
         setRows(items.filter((row) => row.is_active !== false));
+        setLoading(false);
       })
-      .catch(() => {})
-      .finally(() => { if (!cancelled) setLoading(false); });
+      .catch(() => {
+        if (cancelled) return;
+        setRows([]);
+        setError(true);
+        setLoading(false);
+      });
     return () => { cancelled = true; };
-  }, []);
+  }, [attempt]);
 
   const plans = useMemo(() => rows.map((row) => decorate(row, currency)), [rows, currency]);
 
-  return { plans, primary: plans.find((p) => !p.isFree && !p.isSchool) || plans[0] || null, currency, loading };
+  return {
+    plans,
+    primary: plans.find((p) => !p.isFree && !p.isSchool) || plans[0] || null,
+    currency,
+    loading,
+    error,
+    retry: () => {
+      forgetCached(CACHE_KEYS.plans);
+      setAttempt((n) => n + 1);
+    },
+  };
 }

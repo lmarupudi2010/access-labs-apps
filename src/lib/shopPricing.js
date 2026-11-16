@@ -8,7 +8,7 @@
 
 export const SINGLE_PRICE_USD = {
   story: 6.99, // a single story, eBook + read-along (the standard single price)
-  ebook: 4.99, // the four Growing Good Kids eBoards are sold at 4.99
+  ebook: 6.99, // the four Growing Good Kids eBooks sell at the standard $6.99
   pack: 3.99, // one printable activity pack
   coloringPack: 4.99, // one ten-page printable coloring pack
 };
@@ -21,19 +21,28 @@ export const STORIES_PER_VOLUME = 15;
 export const AMAZING_ME_VOLUME_COUNT = 10;
 export const AMAZING_ME_VOLUME_PRICE_USD = 19.99;
 
-// The few bundles whose components are fixed and known. Keyed on the product's
-// real composition, never on a guess.
-const COMPOSITIONS = [
-  { match: /all 8 printable coloring packs/i, parts: [8, SINGLE_PRICE_USD.coloringPack] },
-  { match: /growing good kids: complete collection/i, parts: [4, SINGLE_PRICE_USD.ebook], extra: [4, SINGLE_PRICE_USD.pack] },
-  { match: /growing good kids: printable bundle/i, parts: [4, SINGLE_PRICE_USD.pack] },
-  { match: /family essentials bundle/i, parts: [5.99, 9.99, 5.99] },
-  { match: /everything bundle/i, parts: [14.99, 19.99] },
-];
+// The Growing Good Kids contents, priced as separate items: four eBooks with
+// their read-along at the single-title price, plus four printable activity packs.
+const GROWING_GOOD_KIDS_USD = () =>
+  4 * SINGLE_PRICE_USD.ebook + 4 * SINGLE_PRICE_USD.pack;
 
-function sumParts(parts) {
-  return parts.reduce((total, value) => total + Number(value || 0), 0);
-}
+// The Family Essentials contents: the three printable kits at their own prices.
+const FAMILY_ESSENTIALS_USD = () => 5.99 + 9.99 + 5.99;
+
+// The few bundles whose components are fixed and known, each one computed from
+// the prices of the items inside it — never typed in as a marketing number.
+const COMPOSITIONS = [
+  { match: /all 8 printable coloring packs/i, total: () => 8 * SINGLE_PRICE_USD.coloringPack },
+  { match: /growing good kids: complete collection/i, total: GROWING_GOOD_KIDS_USD },
+  { match: /growing good kids: printable bundle/i, total: () => 4 * SINGLE_PRICE_USD.pack },
+  { match: /family essentials bundle/i, total: FAMILY_ESSENTIALS_USD },
+  // Everything Bundle holds both kits above, so its "was" is their contents at
+  // single-item prices — which is what moves when an eBook's price moves.
+  {
+    match: /everything bundle/i,
+    total: () => FAMILY_ESSENTIALS_USD() + GROWING_GOOD_KIDS_USD(),
+  },
+];
 
 // What the contents cost as separate items, or null when that cannot be proven.
 export function singleTotalUsd(product) {
@@ -53,12 +62,8 @@ export function singleTotalUsd(product) {
 
   const found = COMPOSITIONS.find((entry) => entry.match.test(title));
   if (!found) return null;
-  const parts = found.extra ? [...found.parts, ...found.extra] : [...found.parts];
-  // A single [count, unitPrice] pair means count × unitPrice, not count + price.
-  if (parts.length === 2 && Number.isInteger(parts[0]) && parts[0] <= 10) {
-    return parts[0] * parts[1];
-  }
-  return sumParts(parts);
+  const total = found.total();
+  return Math.round(total * 100) / 100;
 }
 
 // How many stories a bundle holds, from its own composition: a volume holds 15,

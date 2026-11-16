@@ -6,6 +6,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import usePlans from "@/hooks/usePlans";
 import MembershipPlans from "@/components/membership/MembershipPlans";
+import LoadError from "@/components/shared/LoadError";
 import PlanComparison from "@/components/membership/PlanComparison";
 import MembershipFaq, { MEMBERSHIP_FAQ } from "@/components/membership/MembershipFaq";
 import FreeAccessCodeNote from "@/components/membership/FreeAccessCodeNote";
@@ -20,7 +21,7 @@ export const CANCEL_SENTENCE =
 // never quote a number the checkout will not charge.
 export default function Membership() {
   const { setting, loading: settingLoading } = useSiteSetting();
-  const { plans, loading: plansLoading } = usePlans();
+  const { plans, loading: plansLoading, error: plansError, retry: retryPlans } = usePlans();
 
   const reader =
     plans.find((p) => /^reader$/i.test(p.name)) ||
@@ -69,7 +70,11 @@ export default function Membership() {
           </p>
         </section>
 
-        {plans.length ? (
+        {plansError ? (
+          <div className="mt-10">
+            <LoadError noun="membership plans" onRetry={retryPlans} />
+          </div>
+        ) : plans.length ? (
           <MembershipPlans plans={plans} />
         ) : (
           <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-8 text-center text-muted-foreground">

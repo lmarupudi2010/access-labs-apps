@@ -6,6 +6,7 @@ import { hasText } from "@/lib/homeUtils";
 import FilterSidebar, { PRICE_BANDS } from "@/components/catalog/FilterSidebar";
 import SortDropdown from "@/components/catalog/SortDropdown";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { forgetCached, loadOnce } from "@/lib/visitCache";
 
 const PAGE_SIZE = 12;
 
@@ -82,31 +83,29 @@ export default function CatalogLayout({
     let cancelled = false;
     setLoading(true);
     setLoadFailed(false);
-    // A failed request is retried before the page admits it could not load: first
-    // with the catalogue's own sort order, then as the plainest query there is,
-    // which still fills the list if only the sort was rejected. An empty result
-    // and a failed request are different things, and the page now says which one
-    // happened instead of showing "0 available" for both.
-    const load = (attempt = 0) => {
-      const request =
-        attempt === 0
-          ? base44.entities[entityName].filter({ isPublished: true }, "sortOrder", 200)
-          : base44.entities[entityName].filter({ isPublished: true });
-      return request
-        .then((rows) => {
-          if (cancelled) return;
-          setRecords(Array.isArray(rows) ? rows : rows?.items || []);
-          setLoading(false);
-        })
-        .catch(() => {
-          if (cancelled) return;
-          if (attempt < 1) return load(attempt + 1);
-          setRecords([]);
-          setLoading(false);
-          setLoadFailed(true);
-        });
-    };
-    load();
+    // A failed request is retried before the page admits it could not load: with
+    // the catalogue's own sort order, then as the plainest query there is (which
+    // still fills the list if only the sort was rejected), each attempt itself
+    // retried with a growing wait on a 429. The list is then reused for the rest
+    // of the visit, so coming back to this catalogue asks the server nothing.
+    // An empty result and a failed request are different things, and the page
+    // now says which one happened instead of showing "0 available" for both.
+    const fetchCatalog = () =>
+      base44.entities[entityName]
+        .filter({ isPublished: true }, "sortOrder", 200)
+        .catch(() => base44.entities[entityName].filter({ isPublished: true }));
+    loadOnce(`catalog:${entityName}`, fetchCatalog)
+      .then((rows) => {
+        if (cancelled) return;
+        setRecords(Array.isArray(rows) ? rows : rows?.items || []);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setRecords([]);
+        setLoading(false);
+        setLoadFailed(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -221,8 +220,14 @@ export default function CatalogLayout({
       </nav>
 
       <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">{title}</h1>
+      {/* A count is only ever printed from records that really arrived: a failed
+          request says nothing rather than "0 available". */}
       <p className="mt-2 text-muted-foreground">
-        {loading ? "Loading…" : `${records.length} ${records.length === 1 ? itemNoun.replace(/s$/, "") : itemNoun} available`}
+        {loading
+          ? "Loading…"
+          : loadFailed
+            ? "This didn't load. Try again."
+            : `${records.length} ${records.length === 1 ? itemNoun.replace(/s$/, "") : itemNoun} available`}
       </p>
 
       {typeof headerSlot === "function" &&
@@ -296,14 +301,15 @@ export default function CatalogLayout({
             </div>
           ) : loadFailed ? (
             <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
-              <p className="text-foreground font-bold text-lg">
-                The {itemNoun} didn&rsquo;t load just now
-              </p>
+              <p className="text-foreground font-bold text-lg">This didn&rsquo;t load. Try again.</p>
               <p className="mt-1 text-muted-foreground">
-                Nothing has been removed &mdash; the list simply didn&rsquo;t arrive. Try again.
+                The {itemNoun} could not be reached just now. Nothing has been removed.
               </p>
               <button
-                onClick={() => setReloadKey((k) => k + 1)}
+                onClick={() => {
+                  forgetCached(`catalog:${entityName}`);
+                  setReloadKey((k) => k + 1);
+                }}
                 className="mt-5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
               >
                 Try again

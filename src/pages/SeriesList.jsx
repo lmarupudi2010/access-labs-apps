@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronRight, Layers } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
+import { withRetry } from "@/lib/visitCache";
+import LoadError from "@/components/shared/LoadError";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import SeriesCard from "@/components/books/SeriesCard";
@@ -22,22 +24,29 @@ export default function SeriesList() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const [loading, setLoading] = useState(true);
   const [series, setSeries] = useState([]);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadFailed(false);
     (async () => {
       const [rows, published] = await Promise.all([
-        base44.entities.Series.list("order", 50).catch(() => []),
-        base44.entities.Book.filter({ isPublished: true }, null, 500).catch(() => []),
+        withRetry(() => base44.entities.Series.list("order", 50)).catch(() => null),
+        withRetry(() => base44.entities.Book.filter({ isPublished: true }, null, 500)).catch(
+          () => null
+        ),
       ]);
       if (cancelled) return;
-      setSeries(withPublishedCounts(rows, published).filter((s) => s.publishedCount > 0));
+      setSeries(rows ? withPublishedCounts(rows, published || []).filter((s) => s.publishedCount > 0) : []);
+      setLoadFailed(!rows);
       setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   if (settingLoading || loading) return <PageLoader />;
 
@@ -66,10 +75,16 @@ export default function SeriesList() {
           <p className="mt-4 text-foreground/80 leading-relaxed max-w-2xl">
             Stories that grow with your child — every series we publish, gathered in reading order.
           </p>
-          <p className="mt-3 text-sm font-semibold text-muted-foreground">{series.length} series</p>
+          <p className="mt-3 text-sm font-semibold text-muted-foreground">
+            {loadFailed ? "This didn't load. Try again." : `${series.length} series`}
+          </p>
         </header>
 
-        {series.length === 0 ? (
+        {loadFailed ? (
+          <div className="mt-10">
+            <LoadError noun="series" onRetry={() => setReloadKey((k) => k + 1)} />
+          </div>
+        ) : series.length === 0 ? (
           <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-muted-foreground">
             No series are published yet. Browse the library to meet each story on its own.
           </div>

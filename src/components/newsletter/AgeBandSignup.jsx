@@ -4,6 +4,7 @@ import { Mail, Check, BookOpen, Download, Eye } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import LegalLinks from "@/components/legal/LegalLinks";
 import StarterList from "@/components/newsletter/StarterList";
+import LoadError from "@/components/shared/LoadError";
 import useAgeStarters from "@/hooks/useAgeStarters";
 import useBookplate from "@/hooks/useBookplate";
 import { AGE_BANDS, BAND_LABELS } from "@/lib/ageStarters";
@@ -13,7 +14,7 @@ import { AGE_BANDS, BAND_LABELS } from "@/lib/ageStarters";
 // end of a free read-along, checkout) renders this component, so the ask, the
 // tags and the freebie are identical.
 export default function AgeBandSignup({ source = "home", variant = "section" }) {
-  const { starters, extra } = useAgeStarters();
+  const { starters, extra, error: startersError, retry: retryStarters } = useAgeStarters();
   const bookplate = useBookplate();
   const [email, setEmail] = useState("");
   const [band, setBand] = useState("");
@@ -77,7 +78,12 @@ export default function AgeBandSignup({ source = "home", variant = "section" }) 
         we never ask for a child&rsquo;s name.
       </p>
 
-      <StarterList starters={starters} extra={extra} />
+      {/* Never an empty pack: a failed read says so and can be retried. */}
+      {startersError ? (
+        <LoadError className="mt-4" noun="starter pack" onRetry={retryStarters} />
+      ) : (
+        <StarterList starters={starters} extra={extra} />
+      )}
 
       {result ? (
         <div className="mt-5 rounded-2xl border border-primary/25 bg-card p-5">

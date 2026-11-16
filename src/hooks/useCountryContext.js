@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { COUNTRIES } from "@/config/safetyFillForms";
 import { usePreviewCountry } from "@/lib/previewMode";
+import { CACHE_KEYS, loadOnce } from "@/lib/visitCache";
 
 // The visitor's country for the Family Safety Printables — detected from the
 // browser locale + timezone only (no IP lookup, nothing stored server-side),
@@ -141,12 +142,14 @@ export default function useCountryContext() {
 
   useEffect(() => {
     let cancelled = false;
-    base44.entities.Country
-      .filter({}, "name", 200)
+    // The country table is reference data: fetched once per visit and shared by
+    // every safety page, so walking between pages cannot ask for it again.
+    loadOnce(CACHE_KEYS.countries, () => base44.entities.Country.filter({}, "name", 200))
       .then((rows) => {
         if (!cancelled) setRecords(rows || []);
       })
       .catch(() => {
+        // The built-in IN/US/GB/Other fallback still fills the selector.
         if (!cancelled) setRecords([]);
       });
     return () => {

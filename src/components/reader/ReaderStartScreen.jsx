@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpen, BookMarked, Eye, Headphones } from "lucide-react";
+import { BookOpen, BookMarked, Headphones } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { resolveImage } from "@/lib/recordImage";
 import AuthorLink from "@/components/shared/AuthorLink";
@@ -64,10 +64,10 @@ export default function ReaderStartScreen({
           <button
             type="button"
             onClick={() => onModeSelect("readByMyself")}
-            className="w-full text-left px-6 py-4 rounded-2xl border border-[#1C2B2B]/20 text-[#1C2B2B] hover:bg-[#1C2B2B]/5 transition-colors"
+            className="w-full text-left px-6 py-4 rounded-2xl border-2 border-[#E9A23B]/70 bg-[#FDF1DC] text-[#1C2B2B] hover:bg-[#FBE7C6] transition-colors"
           >
             <span className="flex items-center gap-2.5 font-semibold text-base">
-              <Eye className="w-5 h-5" strokeWidth={1.5} /> Read by Myself
+              <BookOpen className="w-5 h-5 text-[#B4700F]" strokeWidth={1.7} /> Read by Myself
             </span>
             <span className="mt-1 block text-sm text-[#5C6B6A]">
               Like a book in class: the page is set out big and clear, nothing is read aloud, and you

@@ -64,6 +64,13 @@ export default function BookFormats({ book }) {
   const storeOf = (url) =>
     /amazon\.in\//i.test(url) ? "in" : /amazon\.com\//i.test(url) ? "us" : "";
   const kindleHref = storeOf(kindle) === storeKey ? kindle : "";
+  // A title with no Kindle link on record still gets a working Kindle route:
+  // a search on the visitor's own Amazon store, which claims nothing about an
+  // edition the record does not hold.
+  const storeMeta = AMAZON_STORES[storeKey] || AMAZON_STORES.us;
+  const kindleSearch = `https://${storeMeta.host}/s?k=${encodeURIComponent(
+    `${String(book.title || "").trim()} Kindle`
+  )}`;
   // Every story has pages, so the reader opens for every title that is not a
   // printable colouring book — including one sold only as a paperback.
   const readAlongOff = coloring;
@@ -124,12 +131,24 @@ export default function BookFormats({ book }) {
           }
           action={
             !coloring && printable ? (
-              <Link
-                to={`/printables/${printable.slug || printable.id}`}
-                className={`${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`}
-              >
-                Get the printable
-              </Link>
+              <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                <Link
+                  to={`/printables/${printable.slug || printable.id}`}
+                  className={`${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`}
+                >
+                  Get the printable
+                </Link>
+                {printable.downloadUrl && (
+                  <a
+                    href={printable.downloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${ACTION} border border-primary/40 bg-primary/5 text-primary hover:bg-primary/10`}
+                  >
+                    <Printer className="h-4 w-4" /> Print the PDF
+                  </a>
+                )}
+              </div>
             ) : null
           }
         />
@@ -198,13 +217,24 @@ export default function BookFormats({ book }) {
           detail={
             kindle
               ? `Sold on ${amazonStore(kindle)} — the Kindle edition.`
-              : "No Kindle edition is listed for this title yet."
+              : `No Kindle link is recorded for this title yet — search ${storeMeta.label} for its Kindle edition.`
           }
           missing={kindle ? null : <ToConfirm>add this book's Amazon Kindle link</ToConfirm>}
           action={
-            kindleHref && !storeBuild
-              ? amazonButton(kindleHref, `Buy the Kindle edition on ${amazonStore(kindleHref)}`)
-              : null
+            storeBuild
+              ? null
+              : kindleHref
+                ? amazonButton(kindleHref, `Buy the Kindle edition on ${amazonStore(kindleHref)}`)
+                : (
+                  <a
+                    href={kindleSearch}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${ACTION} border border-primary/40 bg-primary/5 text-primary hover:bg-primary/10`}
+                  >
+                    Search Kindle on {storeMeta.label} <ExternalLink className="h-4 w-4" />
+                  </a>
+                )
           }
         />
       </ul>

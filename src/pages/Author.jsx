@@ -8,7 +8,7 @@ import { hasText, parseFeatures } from "@/lib/homeUtils";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookCard from "@/components/shared/BookCard";
-import AuthorCredentials from "@/components/author/AuthorCredentials";
+import AuthorExpertise from "@/components/author/AuthorExpertise";
 import { AUTHORS } from "@/lib/authors";
 
 const FEATURE_ICONS = [Heart, Users, Sparkles];
@@ -118,6 +118,15 @@ export default function Author() {
         </div>
       </section>
 
+      {/* Background & professional expertise — the author's real qualifications,
+          filled in from Admin > Site. Placed straight after the hero so a parent
+          meets the credentials before the biography. */}
+      <AuthorExpertise
+        authorName={authorName}
+        role={s.authorRole}
+        credentials={s.authorCredentials}
+      />
+
       {/* Background / Bio — this author's own biography, never the other author's. */}
       {hasText(profile.blurb) && (
         <section className="container-pad mx-auto max-w-3xl py-16 md:py-20">
@@ -134,10 +143,6 @@ export default function Author() {
           </div>
         </section>
       )}
-
-      {/* Expert background & professional credentials — the author's real
-          qualifications, filled in from Admin > Site. Hidden while empty. */}
-      <AuthorCredentials text={s.authorCredentials} />
 
       {/* Professional highlights */}
       {features.length > 0 && (

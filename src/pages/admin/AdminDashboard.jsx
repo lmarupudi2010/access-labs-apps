@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { BookOpen, Smartphone, FileText, Newspaper, Mail, Settings, Star, Printer, ChevronRight, Users, Download, Upload } from "lucide-react";
+import { BookOpen, BookMarked, Library, Palette, Smartphone, FileText, Newspaper, Mail, Settings, Star, Printer, ChevronRight, Users, Download, Upload } from "lucide-react";
 import StatTile from "@/components/admin/StatTile";
 import PaymentStatusCard from "@/components/admin/PaymentStatusCard";
 
@@ -20,12 +20,16 @@ const LINKS = [
 ];
 
 export default function AdminDashboard() {
-  const [counts, setCounts] = useState({ books: 0, apps: 0, digital: 0, printables: 0, posts: 0, unread: 0, pendingReviews: 0, subscribers: 0, downloads: 0 });
+  const [counts, setCounts] = useState({ storyBooks: 0, coloringBooks: 0, digitalBooks: 0, booksInUse: 0, apps: 0, digital: 0, printables: 0, posts: 0, unread: 0, pendingReviews: 0, subscribers: 0, downloads: 0 });
 
   useEffect(() => {
     (async () => {
-      const [books, apps, digital, printables, posts, messages, pendingReviews, subscribers] = await Promise.all([
-        base44.entities.Book.list().catch(() => []),
+      // The library figures come from server counts, so the dashboard never has
+      // to load every book record to total them up.
+      const [storyBooks, coloringBooks, booksInUse, apps, digital, printables, posts, messages, pendingReviews, subscribers] = await Promise.all([
+        base44.entities.Book.count({ isPublished: true, category: { $nin: ["Coloring Book", "Book Collection"] } }).catch(() => 0),
+        base44.entities.Book.count({ isPublished: true, category: "Coloring Book" }).catch(() => 0),
+        base44.entities.Book.count({ isPublished: true }).catch(() => 0),
         base44.entities.App.list().catch(() => []),
         base44.entities.DigitalProduct.list().catch(() => []),
         base44.entities.Printable.list().catch(() => []),
@@ -34,8 +38,15 @@ export default function AdminDashboard() {
         base44.entities.Review.filter({ status: "pending" }).catch(() => []),
         base44.entities.NewsletterSubscriber.list().catch(() => []),
       ]);
+      // A digital book is a published digital edition — an eBook or a book
+      // collection — never a printable sheet or pack.
+      const isDigitalBook = (p) =>
+        p.isPublished !== false && ["eBook", "Book Collection"].includes(p.category);
       setCounts({
-        books: books.length,
+        storyBooks,
+        coloringBooks,
+        booksInUse,
+        digitalBooks: digital.filter(isDigitalBook).length,
         apps: apps.length,
         digital: digital.length,
         printables: printables.length,
@@ -49,7 +60,10 @@ export default function AdminDashboard() {
   }, []);
 
   const tiles = [
-    { to: "/Admin/Books", label: "Books", value: counts.books, Icon: BookOpen },
+    { to: "/Admin/Books", label: "Story Books", value: counts.storyBooks, Icon: BookOpen },
+    { to: "/Admin/Books", label: "Coloring Books", value: counts.coloringBooks, Icon: Palette },
+    { to: "/Admin/DigitalProducts", label: "Digital Books", value: counts.digitalBooks, Icon: BookMarked },
+    { to: "/Admin/Books", label: "Books In Use", value: counts.booksInUse, Icon: Library },
     { to: "/Admin/Apps", label: "Apps", value: counts.apps, Icon: Smartphone },
     { to: "/Admin/DigitalProducts", label: "Digital Products", value: counts.digital, Icon: FileText },
     { to: "/Admin/BlogPosts", label: "Blog Posts", value: counts.posts, Icon: Newspaper },

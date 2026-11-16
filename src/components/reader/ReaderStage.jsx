@@ -19,6 +19,7 @@ export default function ReaderStage({
   activeWord,
   onWordTap,
   notice,
+  onIllustrationTap,
   onTouchStart,
   onTouchEnd,
   onStageClick,
@@ -47,6 +48,7 @@ export default function ReaderStage({
             activeWord={activeWord}
             onWordTap={onWordTap}
             notice={notice}
+            onIllustrationTap={onIllustrationTap}
           />
         </div>
         {/* Outgoing spread, cross-fading away above the incoming one. */}

@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Maximize2 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 
 // One two-page spread for the Read-to-Me reader — the page's illustration on
@@ -26,6 +26,7 @@ function SpreadPage({
   activeWord = -1,
   onWordTap = null,
   notice = null,
+  onIllustrationTap = null,
 }) {
   const illustration = (page && page.ownIllustrationUrl) || null;
   const hasLeftPage = Boolean(media || illustration);
@@ -81,15 +82,35 @@ function SpreadPage({
     >
       {hasLeftPage && (
         <div className="relative h-full w-full bg-[#F2EDE2] flex items-center justify-center p-4 md:p-6 overflow-hidden">
-          {media || (
-            <Image
-              src={illustration}
-              alt={`Illustration for page ${pageIndex + 1}`}
-              className="w-full h-full object-contain object-center rounded-lg"
-              fittingType="fit"
-              quality={95}
-            />
-          )}
+          {media ||
+            (illustration && onIllustrationTap ? (
+              // The picture itself opens enlarged, so a child can look closely.
+              <button
+                type="button"
+                onClick={() => onIllustrationTap(illustration)}
+                aria-label={`Enlarge the illustration on page ${pageIndex + 1}`}
+                className="group relative flex items-center justify-center w-full h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8842F]"
+              >
+                <Image
+                  src={illustration}
+                  alt={`Illustration for page ${pageIndex + 1}`}
+                  className="w-full h-full object-contain object-center rounded-lg"
+                  fittingType="fit"
+                  quality={95}
+                />
+                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-full bg-[#1C2B2B]/70 px-2.5 py-1 reader-meta text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Maximize2 className="w-3.5 h-3.5" strokeWidth={2} /> Enlarge
+                </span>
+              </button>
+            ) : (
+              <Image
+                src={illustration}
+                alt={`Illustration for page ${pageIndex + 1}`}
+                className="w-full h-full object-contain object-center rounded-lg"
+                fittingType="fit"
+                quality={95}
+              />
+            ))}
           {author && (
             <span className="reader-meta absolute bottom-3 left-4 text-[#5C6B6A]">
               {author}

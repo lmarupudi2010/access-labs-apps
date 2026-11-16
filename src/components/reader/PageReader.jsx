@@ -32,6 +32,7 @@ import AudioModeOverlay from "@/components/reader/AudioModeOverlay";
 import OfflineReaderNotice from "@/components/reader/OfflineReaderNotice";
 import CaptionBar from "@/components/reader/CaptionBar";
 import ReaderPageTurnButtons from "@/components/reader/ReaderPageTurnButtons";
+import IllustrationLightbox from "@/components/reader/IllustrationLightbox";
 
 // Focused, full-screen page-by-page reader. Receives already-entitled content
 // from the orchestrator (ReadAlong.jsx), so no protected text is mounted before
@@ -63,6 +64,9 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   // The word a reader tapped in the story text, with the sentence it came from:
   // the tap-a-word glossary card is open while this holds a word.
   const [glossary, setGlossary] = useState(null);
+  // The current page's illustration shown on its own, enlarged. Holds the image
+  // URL while the lightbox is open.
+  const [enlarged, setEnlarged] = useState(null);
   // Listening mode: narration with the screen dimmed, its own sleep timer and
   // lock-screen transport. It drives the same narration as the on-screen bar.
   const [showAudioMode, setShowAudioMode] = useState(false);
@@ -403,6 +407,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   useEffect(() => {
     const onKey = (e) => {
       if (completed) return;
+      if (enlarged) return;
       if (showSettings || showCompanion || showAudioMode || recs.showStudio || showEndCard) return;
       const tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -415,7 +420,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [completed, showSettings, showCompanion, showAudioMode, recs.showStudio, showEndCard]);
+  }, [completed, enlarged, showSettings, showCompanion, showAudioMode, recs.showStudio, showEndCard]);
 
   // Choosing a mode only decides how narration behaves: the spread on screen —
   // and the page index behind it — is left exactly where it is. Narration is
@@ -587,6 +592,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               activeWord={prefs.highlightStyle === "word" ? timings.activeWord : -1}
               onWordTap={onWordTap}
               notice={pageNotice}
+              onIllustrationTap={(src) => {
+                showChrome();
+                setEnlarged(src);
+              }}
               onStageClick={onStageClick}
               onTouchStart={prefs.pageTurn === "swipe" ? onTouchStart : undefined}
               onTouchEnd={prefs.pageTurn === "swipe" ? onTouchEnd : undefined}
@@ -599,17 +608,16 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       <CaptionBar
         text={captionText}
         visible={prefs.captions && (narration.isPlaying || narration.isPaused)}
-        lifted={prefs.pageTurn === "buttons"}
+        lifted
       />
 
-      {/* Large Previous / Next buttons, for the "Buttons" page-turning method. */}
-      {!completed && !showEndCard && prefs.pageTurn === "buttons" && (
+      {/* Back / Next Page stay on screen in both reading modes. */}
+      {!completed && !showEndCard && !enlarged && (
         <ReaderPageTurnButtons
           onPrev={handlePrev}
           onNext={handleNext}
           atStart={pagesApi.pageIndex <= 0}
           atEnd={pagesApi.pageIndex + 1 >= totalPages}
-          chromeVisible={chromeVisible}
         />
       )}
 
@@ -648,6 +656,14 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
             onToggleMute: narration.toggleMute,
             onVolume: narration.changeVolume,
           }}
+        />
+      )}
+
+      {enlarged && (
+        <IllustrationLightbox
+          src={enlarged}
+          alt={`Illustration for page ${pagesApi.pageIndex + 1}`}
+          onClose={() => setEnlarged(null)}
         />
       )}
 

@@ -1,9 +1,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
 // Mobile menu: the same groups as the desktop dropdowns, listed under small
 // section labels so the long link list stays scannable.
 export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, onLogout }) {
+  const { t } = useSiteLanguage();
   return (
     <nav className="flex flex-col gap-4">
       {groups.map((group) => (
@@ -30,7 +32,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
           repeats the shop door so the menu still reaches it. */}
       <div>
         <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          Shop
+          {t("Shop")}
         </p>
         <div className="flex flex-col">
           <Link
@@ -38,7 +40,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
             onClick={onNavigate}
             className="flex items-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
           >
-            Shop &amp; checkout
+            {t("Shop & checkout")}
           </Link>
         </div>
       </div>
@@ -49,7 +51,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
             onClick={onLogout}
             className="flex items-center w-full min-h-14 px-4 py-3.5 rounded-xl text-left text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
           >
-            Sign out
+            {t("Sign out")}
           </button>
         ) : (
           <div className="flex flex-col gap-2">
@@ -58,14 +60,14 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
               onClick={onNavigate}
               className="flex items-center justify-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
             >
-              Sign In
+              {t("Sign In")}
             </Link>
             <Link
               to="/register"
               onClick={onNavigate}
               className="flex items-center justify-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-center bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
-              Create Account
+              {t("Create Account")}
             </Link>
           </div>
         )}

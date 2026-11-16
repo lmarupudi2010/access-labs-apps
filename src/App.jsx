@@ -128,6 +128,7 @@ import ConsentBanner from '@/components/ConsentBanner';
 import OfferBanner from '@/components/site/OfferBanner';
 import PendingAccessCodeSync from '@/components/PendingAccessCodeSync';
 import StoreModeProvider from '@/components/store/StoreModeProvider';
+import { SiteLanguageProvider } from '@/components/i18n/SiteLanguageProvider';
 import { installConsentGuard } from '@/lib/consent';
 
 const AuthenticatedApp = () => {
@@ -344,10 +345,12 @@ function App() {
             <OfflineIndicator />
             <OfflineSyncManager />
             <StoreModeProvider>
-              <OfferBanner />
-              <PendingAccessCodeSync />
-              <AuthenticatedApp />
-              <ConsentBanner />
+              <SiteLanguageProvider>
+                <OfferBanner />
+                <PendingAccessCodeSync />
+                <AuthenticatedApp />
+                <ConsentBanner />
+              </SiteLanguageProvider>
             </StoreModeProvider>
           </Router>
           <Toaster />

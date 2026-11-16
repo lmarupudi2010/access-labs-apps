@@ -65,8 +65,23 @@ export const accountGroup = {
   ],
 };
 
-export function buildNavGroups(isAuthenticated, isAdmin = false, isTranslator = false) {
-  if (!isAuthenticated) return navGroups;
+// `t` translates a group's heading and its link labels into the language the
+// visitor chose; untouched strings come back in English.
+function localize(group, t) {
+  return {
+    ...group,
+    label: t(group.label),
+    links: group.links.map((link) => ({ ...link, label: t(link.label) })),
+  };
+}
+
+export function buildNavGroups(
+  isAuthenticated,
+  isAdmin = false,
+  isTranslator = false,
+  t = (text) => text
+) {
+  if (!isAuthenticated) return navGroups.map((group) => localize(group, t));
   // Admin opens a panel only admins can use; the translation studio is for
   // admins and the reviewers an admin has added.
   const links = accountGroup.links.filter((l) => {
@@ -74,5 +89,5 @@ export function buildNavGroups(isAuthenticated, isAdmin = false, isTranslator = 
     if (l.to === "/Translate") return isAdmin || isTranslator;
     return true;
   });
-  return [...navGroups, { ...accountGroup, links }];
+  return [...navGroups.map((group) => localize(group, t)), localize({ ...accountGroup, links }, t)];
 }

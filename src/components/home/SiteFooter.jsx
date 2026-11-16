@@ -7,6 +7,7 @@ import { openConsentBanner } from "@/lib/consent";
 import DataPromise from "@/components/shared/DataPromise";
 import { businessLine, missingBusinessDetails } from "@/lib/businessLine";
 import { useAuth } from "@/lib/AuthContext";
+import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
 // Every main page is listed here, plus the legal pages, Contact and
 // Accessibility. Nothing in this footer points at a page that is not published.
@@ -60,6 +61,7 @@ const columns = [
 export default function SiteFooter({ setting }) {
   const s = setting || {};
   const { user } = useAuth();
+  const { t } = useSiteLanguage();
   const isAdmin = user?.role === "admin";
   const missing = missingBusinessDetails(s);
 
@@ -84,12 +86,12 @@ export default function SiteFooter({ setting }) {
 
           {columns.map((col) => (
             <div key={col.title}>
-              <h4 className="font-bold text-background mb-4">{col.title}</h4>
+              <h4 className="font-bold text-background mb-4">{t(col.title)}</h4>
               <ul className="space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l.label}>
                     <Link to={l.to} className="text-sm text-background/70 hover:text-accent transition-colors">
-                      {l.label}
+                      {t(l.label)}
                     </Link>
                   </li>
                 ))}
@@ -100,7 +102,7 @@ export default function SiteFooter({ setting }) {
                       onClick={openConsentBanner}
                       className="text-sm text-background/70 hover:text-accent transition-colors"
                     >
-                      Cookie settings
+                      {t("Cookie settings")}
                     </button>
                   </li>
                 )}
@@ -137,7 +139,7 @@ export default function SiteFooter({ setting }) {
               It stays hidden from visitors until then.
             </p>
           )}
-          <p>© 2026 Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.</p>
+          <p>{t("© 2026 Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.")}</p>
         </div>
       </div>
     </footer>

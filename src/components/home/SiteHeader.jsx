@@ -8,6 +8,9 @@ import NavDropdown from "@/components/home/NavDropdown";
 import MobileNavGroups from "@/components/home/MobileNavGroups";
 import { buildNavGroups } from "@/components/home/navMenu";
 import PreviewModeToggle, { PreviewBanner } from "@/components/admin/PreviewModeToggle";
+import LanguageSwitcher from "@/components/site/LanguageSwitcher";
+import LanguagePills from "@/components/site/LanguagePills";
+import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
 export default function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
@@ -16,7 +19,8 @@ export default function SiteHeader() {
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
   const [pinOpen, setPinOpen] = useState(false);
-  const groups = buildNavGroups(isAuthenticated, user?.role === "admin", user?.translator === true);
+  const { t } = useSiteLanguage();
+  const groups = buildNavGroups(isAuthenticated, user?.role === "admin", user?.translator === true, t);
 
   const submitSearch = (e) => {
     e.preventDefault();
@@ -52,17 +56,18 @@ export default function SiteHeader() {
           {groups.map((group) => (
             <NavDropdown key={group.label} group={group} />
           ))}
+          <LanguageSwitcher />
           {isAuthenticated ? (
             <button type="button" onClick={() => logout()} className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
-              Sign out
+              {t("Sign out")}
             </button>
           ) : (
             <>
               <Link to="/login" className="text-sm font-medium text-foreground/70 hover:text-primary transition-colors">
-                Sign In
+                {t("Sign In")}
               </Link>
               <Link to="/register" className="px-3.5 py-2 rounded-lg text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
-                Create Account
+                {t("Create Account")}
               </Link>
             </>
           )}
@@ -76,8 +81,8 @@ export default function SiteHeader() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search…"
-            aria-label="Search books, apps, printables"
+            placeholder={t("Search…")}
+            aria-label={t("Search books, apps, printables")}
             className="w-full pl-9 pr-3 py-2 rounded-lg border border-border bg-card text-sm outline-none focus:border-primary transition-colors"
           />
         </form>
@@ -86,8 +91,8 @@ export default function SiteHeader() {
             reachable by keyboard and shows a focus ring like every other control. */}
         <Link
           to="/shop"
-          aria-label="Shop and checkout"
-          title="Shop and checkout"
+          aria-label={t("Shop and checkout")}
+          title={t("Shop and checkout")}
           className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
           <ShoppingCart className="w-5 h-5" />
@@ -97,7 +102,7 @@ export default function SiteHeader() {
           <button
             type="button"
             onClick={() => setPinOpen(true)}
-            aria-label="Parent Zone"
+            aria-label={t("Parent Zone")}
             className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors"
           >
             <Lock className="w-5 h-5" />
@@ -107,7 +112,7 @@ export default function SiteHeader() {
         <button
           className="lg:hidden w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground"
           onClick={() => setOpen((v) => !v)}
-          aria-label="Toggle menu"
+          aria-label={t("Toggle menu")}
         >
           {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
@@ -118,14 +123,15 @@ export default function SiteHeader() {
       {open && (
         <div className="lg:hidden absolute inset-x-0 top-full z-40 h-[calc(100dvh-4rem)] md:h-[calc(100dvh-5rem)] bg-background border-t border-border overflow-y-auto overscroll-contain">
           <div className="container-pad mx-auto max-w-pad py-4 pb-10 flex flex-col gap-4">
+            <LanguagePills />
             <form onSubmit={submitSearch} className="flex items-center relative">
               <Search className="w-4 h-4 absolute left-3 text-muted-foreground pointer-events-none" />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search books, apps, printables…"
-                aria-label="Search books, apps, printables"
+                placeholder={t("Search books, apps, printables…")}
+                aria-label={t("Search books, apps, printables")}
                 className="w-full h-12 pl-9 pr-3 rounded-xl border border-border bg-card text-base outline-none focus:border-primary transition-colors"
               />
             </form>

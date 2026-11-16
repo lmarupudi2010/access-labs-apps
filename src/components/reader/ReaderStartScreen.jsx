@@ -70,7 +70,8 @@ export default function ReaderStartScreen({
               <Eye className="w-5 h-5" strokeWidth={1.5} /> Read by Myself
             </span>
             <span className="mt-1 block text-sm text-[#5C6B6A]">
-              No narration and no highlighting. You turn the pages and read the words yourself.
+              Like a book in class: the page is set out big and clear, nothing is read aloud, and you
+              turn each page yourself.
             </span>
           </button>
 

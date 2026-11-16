@@ -174,12 +174,14 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const page = pagesApi.pages[pagesApi.pageIndex];
   const hasAudio = !!(recs.recordingTracks[page?.pageNumber] || page?.audioUrl || narrationAudioUrl);
   const sceneTheme = useMemo(() => getSceneTheme(pageThemeName(page)), [page]);
+  // Read by Myself sets the page like a classroom book: big, clear type.
+  const selfRead = mode === "readByMyself";
   const textStyles = useMemo(() => getReaderTextStyles({
     typeface: prefs.typeface,
     fontSize: prefs.fontSize,
     textSpacing: prefs.textSpacing,
     backgroundTint: prefs.backgroundTint,
-  }), [prefs.typeface, prefs.fontSize, prefs.textSpacing, prefs.backgroundTint]);
+  }, { classroom: selfRead }), [prefs.typeface, prefs.fontSize, prefs.textSpacing, prefs.backgroundTint, selfRead]);
   // Captions: the sentence being narrated, in full, for a reader who cannot hear
   // the audio. Shown only while the narration is actually running.
   const captionText = useMemo(() => {
@@ -337,10 +339,11 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         completed: false,
       }).catch(() => {});
     }
-    if (keepPlaying) {
+    // Read by Myself never narrates: a page turned by the reader stays silent.
+    if (keepPlaying && mode === "readToMe") {
       setTimeout(() => playCurrentPage(), 60);
     }
-  }, [stopAll, resetHighlights, clearAudioFailed, playCurrentPage, pagesApi.pagesRef, pagesApi.pageIndexRef, pagesApi.setPageIndex, prefs.reducedMotionRef, pdfSignedUrl, book?.id, userId]);
+  }, [stopAll, resetHighlights, clearAudioFailed, playCurrentPage, pagesApi.pagesRef, pagesApi.pageIndexRef, pagesApi.setPageIndex, prefs.reducedMotionRef, pdfSignedUrl, book?.id, userId, mode]);
 
   const advancePage = useCallback((auto) => {
     const next = pagesApi.pageIndexRef.current + 1;
@@ -432,14 +435,14 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.key === "ArrowRight") { e.preventDefault(); navRef.current.next(); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); navRef.current.prev(); }
-      else if ((e.key === " " || e.key === "Spacebar") && tag !== "BUTTON" && tag !== "A") {
+      else if ((e.key === " " || e.key === "Spacebar") && tag !== "BUTTON" && tag !== "A" && mode === "readToMe") {
         e.preventDefault();
         navRef.current.play();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [completed, enlarged, showSettings, showCompanion, showAudioMode, recs.showStudio, showEndCard]);
+  }, [completed, enlarged, showSettings, showCompanion, showAudioMode, recs.showStudio, showEndCard, mode]);
 
   // Choosing a mode only decides how narration behaves: the spread on screen —
   // and the page index behind it — is left exactly where it is. Narration is

@@ -75,13 +75,18 @@ export const PAGE_TURNS = {
   buttons: { label: "Buttons" },
 };
 
-export function getReaderTextStyles(prefs = {}) {
+// `classroom` is the page a child reads themselves: one big, clear size that
+// never drops below 26px on a phone or 32px on a laptop, the way a book is shown
+// on a classroom screen. Typeface, spacing and tint stay the reader's own.
+export function getReaderTextStyles(prefs = {}, { classroom = false } = {}) {
   const typeface = TYPEFACES[prefs.typeface] || TYPEFACES.default;
   const sizeKey = typeface.forceXLarge ? "xlarge" : prefs.fontSize || "medium";
   const fontSize = FONT_SIZES[sizeKey] || FONT_SIZES.medium;
   const spacing = TEXT_SPACINGS[prefs.textSpacing] || TEXT_SPACINGS.normal;
   const tint = BACKGROUND_TINTS[prefs.backgroundTint] || BACKGROUND_TINTS.none;
-  const className = `rs-text ${fontSize.className} text-foreground`;
+  const className = classroom
+    ? "rs-text text-[26px] md:text-[32px] text-foreground"
+    : `rs-text ${fontSize.className} text-foreground`;
   const style = { lineHeight: spacing.lineHeight };
   if (tint.color) {
     style.backgroundColor = tint.color;

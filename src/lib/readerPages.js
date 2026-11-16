@@ -65,6 +65,7 @@ export function buildPagesFromStory(storyHtml, coverUrl, perPage = 5) {
     // Pages built from a plain story blob have no per-page art of their own —
     // the spread reader must not pair them with the cover (mismatched image).
     ownIllustrationUrl: null,
+    illustrationAlt: null,
     audioUrl: null,
     paragraphs: pg,
     sentenceTimings: null,
@@ -145,6 +146,9 @@ export function buildPagesFromBookPages(pages, coverUrl, language) {
         // The page's own art (never the cover fallback) — the spread reader
         // pairs this with the page's text so image and text always match.
         ownIllustrationUrl: p.illustrationUrl || null,
+        // The page's own description of its picture, for the alt text and the
+        // enlarged view. Empty keeps the reader's generic page wording.
+        illustrationAlt: p.illustration_alt || null,
         audioUrl: spanish ? null : p.narrationUrl || null,
         // Provenance of the timings above ('estimated_proportional' = server
         // estimate). The reader only karaokes on real read-along timing.
@@ -196,6 +200,7 @@ export function buildTranslationPages(translationHtml, sourcePages) {
       pageNumber: src.pageNumber || k + 1,
       illustrationUrl: src.ownIllustrationUrl || null,
       ownIllustrationUrl: src.ownIllustrationUrl || null,
+      illustrationAlt: src.illustrationAlt || null,
       audioUrl: null,
       paragraphs: text ? [{ html: `<p>${text}</p>`, text, sentences: take }] : [],
       sentenceTimings: null,

@@ -33,13 +33,17 @@ export default function ReaderFooterBar({
           <Sparkles className="w-5 h-5" strokeWidth={1.5} />
         </button>
         {showNarrationControls && <ReaderNarrationControls {...narration} />}
-        <ReaderPlayButton
-          onClick={narration.onPlayPause}
-          isPlaying={narration.isPlaying}
-          isPaused={narration.isPaused}
-          loading={narration.narrationLoading}
-          progressPct={progressPct}
-        />
+        {/* No play button in Read by Myself: that mode has no narration, and
+            the header's mode switch is the one way to turn it on. */}
+        {showNarrationControls && (
+          <ReaderPlayButton
+            onClick={narration.onPlayPause}
+            isPlaying={narration.isPlaying}
+            isPaused={narration.isPaused}
+            loading={narration.narrationLoading}
+            progressPct={progressPct}
+          />
+        )}
         <span className="w-px h-6 bg-[#1C2B2B]/15 mx-0.5" />
         {showNarrationControls && onOpenAudioMode && (
           <button

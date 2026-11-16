@@ -30,6 +30,10 @@ function SpreadPage({
 }) {
   const illustration = (page && page.ownIllustrationUrl) || null;
   const hasLeftPage = Boolean(media || illustration);
+  // The illustration's alt text is that page's own record; a page whose art has
+  // no description yet still names itself and its page number.
+  const illustrationAlt =
+    (page && page.illustrationAlt) || `Illustration for page ${pageIndex + 1}`;
   const paragraphs = (page && page.paragraphs) || [];
 
   // Flatten sentence + word spans so karaoke indices match narration order.
@@ -72,8 +76,11 @@ function SpreadPage({
     );
   });
 
+  // Two columns from 900px up (illustration left, text right). Below that the
+  // spread stacks in reading order — illustration, then text, then the page
+  // controls underneath — so the picture is seen first on a phone.
   const bookGrid = hasLeftPage
-    ? "grid-cols-1 grid-rows-[40%_60%] md:grid-cols-2 md:grid-rows-1"
+    ? "grid-cols-1 grid-rows-[42%_58%] min-[900px]:grid-cols-2 min-[900px]:grid-rows-1"
     : "grid-cols-1 grid-rows-1";
 
   return (
@@ -81,7 +88,7 @@ function SpreadPage({
       className={`spread ${hasLeftPage ? "" : "no-pic"} ${bookGrid} grid max-w-5xl w-full mx-auto h-[70vh] min-h-[500px] max-h-[700px] reader-paper reader-paper-grain overflow-hidden`}
     >
       {hasLeftPage && (
-        <div className="relative h-full w-full bg-[#F2EDE2] flex items-center justify-center p-4 md:p-6 overflow-hidden">
+        <div className="relative h-full w-full bg-[#F2EDE2] flex items-center justify-center p-3 min-[900px]:p-6 overflow-hidden">
           {media ||
             (illustration && onIllustrationTap ? (
               // The picture itself opens enlarged, so a child can look closely.
@@ -93,7 +100,7 @@ function SpreadPage({
               >
                 <Image
                   src={illustration}
-                  alt={`Illustration for page ${pageIndex + 1}`}
+                  alt={illustrationAlt}
                   className="w-full h-full object-contain object-center rounded-lg"
                   fittingType="fit"
                   quality={95}
@@ -105,7 +112,7 @@ function SpreadPage({
             ) : (
               <Image
                 src={illustration}
-                alt={`Illustration for page ${pageIndex + 1}`}
+                alt={illustrationAlt}
                 className="w-full h-full object-contain object-center rounded-lg"
                 fittingType="fit"
                 quality={95}
@@ -122,10 +129,10 @@ function SpreadPage({
           the illustration never resizes to make room for it. */}
       <div
         className={`rs-paper txt relative h-full flex flex-col ${
-          hasLeftPage ? "md:border-l md:border-[#00000010]" : ""
+          hasLeftPage ? "min-[900px]:border-l min-[900px]:border-[#00000010]" : ""
         }`}
       >
-        <div className="flex-1 overflow-y-auto custom-scrollbar px-10 md:px-16 pt-10 md:pt-14 pb-4">
+        <div className="flex-1 overflow-y-auto custom-scrollbar px-6 sm:px-10 md:px-16 pt-6 sm:pt-10 md:pt-14 pb-4">
           <div className={`${textStyles.className} w-full`} style={textStyles.style}>
             {renderedParagraphs}
             {renderedParagraphs.length === 0 && (

@@ -8,6 +8,7 @@ import { awardCompletionBadge } from "@/lib/badges";
 import { logBookReadEvent } from "@/lib/bookReadEvents";
 import { flatSentences } from "@/lib/readerPages";
 import { isColoringBook } from "@/lib/coloringBooks";
+import { readSavedMode, saveMode } from "@/lib/readerMode";
 import { base44 } from "@/api/base44Client";
 import useSyncedRef from "@/hooks/useSyncedRef";
 import useReaderPages from "@/hooks/reader/useReaderPages";
@@ -43,7 +44,9 @@ import IllustrationLightbox from "@/components/reader/IllustrationLightbox";
 // (useReaderNarration), the parent's recordings (useReaderRecordings) and the
 // source PDF pane (useReaderPdf).
 export default function PageReader({ book, content, userId, initialPage = 1, pdfSignedUrl, onExit }) {
-  const [mode, setMode] = useState(null); // null = start screen, "readToMe", "readByMyself"
+  const [mode, setMode] = useState(null); // null = chooser, "readToMe", "readByMyself"
+  // The mode this book was last read in, offered again on the chooser.
+  const savedMode = useMemo(() => readSavedMode(book?.id), [book?.id]);
   const [completed, setCompleted] = useState(false);
   const [earnedBadges, setEarnedBadges] = useState([]);
   const [showSettings, setShowSettings] = useState(false);
@@ -183,6 +186,12 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     if (!prefs.captions || timings.activeSentence < 0) return "";
     return flatSentences(page)[timings.activeSentence] || "";
   }, [prefs.captions, timings.activeSentence, page]);
+  // The pages that carry an illustration of their own, so the enlarged view can
+  // step from one picture to the next without leaving the book.
+  const withArt = useMemo(
+    () => pagesApi.pages.map((p, i) => (p.ownIllustrationUrl ? i : -1)).filter((i) => i >= 0),
+    [pagesApi.pages]
+  );
   // Tapping a word opens the glossary card for it. The word and the sentence it
   // sits in come straight from the spread, so the meaning is looked up in the
   // sense the child actually met the word in.
@@ -355,6 +364,16 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     goToPage(pagesApi.pageIndex - 1, { keepPlaying: narration.isPlaying });
   };
 
+  // Step through the book's illustrations from the enlarged view: the spread
+  // behind it moves to the same page, so closing returns to that page.
+  const stepIllustration = (direction) => {
+    const at = withArt.indexOf(pagesApi.pageIndex);
+    const target = at >= 0 ? withArt[at + direction] : undefined;
+    if (target === undefined) return;
+    goToPage(target);
+    setEnlarged(pagesApi.pages[target]?.ownIllustrationUrl || null);
+  };
+
   // Tap-to-turn (the "Tap" page-turning method): a tap on the left half of the
   // page goes back, a tap on the right half goes on. A tap on a word still opens
   // its glossary card, and a tap on any control is left to that control.
@@ -429,8 +448,21 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   // page the reader was already looking at.
   const handleModeSelect = (selectedMode) => {
     setMode(selectedMode);
+    // Remembered per book, so a reload or a return to this story keeps the mode
+    // it was being read in.
+    saveMode(book?.id, selectedMode);
     if (selectedMode === "readToMe") {
       prefs.enableAutoRead(true);
+      // Choosing Read for Me starts the narration on the page in view, so the
+      // mode does what its button promises. Read by Myself never starts it.
+      if (!isColoringBook(book) && !narration.isPlaying) {
+        try {
+          const started = playCurrentPage();
+          if (started && typeof started.catch === "function") started.catch(() => {});
+        } catch {
+          // A browser that refuses audio still lets the page be read on screen.
+        }
+      }
       return;
     }
     prefs.enableAutoRead(false);
@@ -477,6 +509,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         book={book}
         pageCount={pagesApi.pages.length}
         onModeSelect={handleModeSelect}
+        savedMode={savedMode}
+        hasTiming={timings.timingsReady}
       />
     );
   }
@@ -523,6 +557,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         chromeVisible={chromeVisible}
         showSpanish={spanishAvailable}
         language={readLanguage}
+        mode={mode}
+        onModeChange={handleModeSelect}
         onLanguageChange={(code) => {
           // The page list is rebuilt in the new language at the same page index,
           // so the reader keeps their place; narration stops and any stale
@@ -588,8 +624,12 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
               theme={sceneTheme}
               author={book?.author}
               textStyles={textStyles}
-              activeSentence={prefs.highlightStyle === "line" ? timings.activeSentence : -1}
-              activeWord={prefs.highlightStyle === "word" ? timings.activeWord : -1}
+              activeSentence={
+                mode === "readToMe" && prefs.highlightStyle === "line" ? timings.activeSentence : -1
+              }
+              activeWord={
+                mode === "readToMe" && prefs.highlightStyle === "word" ? timings.activeWord : -1
+              }
               onWordTap={onWordTap}
               notice={pageNotice}
               onIllustrationTap={(src) => {
@@ -618,6 +658,8 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           onNext={handleNext}
           atStart={pagesApi.pageIndex <= 0}
           atEnd={pagesApi.pageIndex + 1 >= totalPages}
+          page={pagesApi.pageIndex + 1}
+          total={totalPages}
         />
       )}
 
@@ -662,7 +704,16 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       {enlarged && (
         <IllustrationLightbox
           src={enlarged}
-          alt={`Illustration for page ${pagesApi.pageIndex + 1}`}
+          alt={page?.illustrationAlt || `Illustration for page ${pagesApi.pageIndex + 1}`}
+          pageNumber={pagesApi.pageIndex + 1}
+          totalPages={totalPages}
+          onPrev={() => stepIllustration(-1)}
+          onNext={() => stepIllustration(1)}
+          canPrev={withArt.indexOf(pagesApi.pageIndex) > 0}
+          canNext={
+            withArt.indexOf(pagesApi.pageIndex) >= 0 &&
+            withArt.indexOf(pagesApi.pageIndex) < withArt.length - 1
+          }
           onClose={() => setEnlarged(null)}
         />
       )}

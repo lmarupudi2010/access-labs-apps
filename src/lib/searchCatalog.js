@@ -17,7 +17,12 @@ export const SEARCH_FIELDS = {
     "readingLevel",
     "short_description",
     "description",
+    "long_description",
     "lesson_learned",
+    // A child asks for a story by its character, and a parent by the words the
+    // story teaches, so both are searched alongside the title and themes.
+    "character_names",
+    "vocabulary_words",
   ],
   safety: ["title", "description", "category", "hazards", "regions", "audience"],
   printable: ["title", "description", "category", "themes", "skill", "ageRange"],
@@ -35,7 +40,11 @@ function extraText(kind, item) {
 export function searchTextFor(kind, item) {
   const fields = SEARCH_FIELDS[kind] || [];
   return `${fields
-    .map((f) => item?.[f])
+    .map((field) => {
+      const value = item?.[field];
+      // A list field (characters, vocabulary) is searched as its words.
+      return Array.isArray(value) ? value.join(" ") : value;
+    })
     .filter(hasText)
     .join(" ")} ${extraText(kind, item)}`.toLowerCase();
 }

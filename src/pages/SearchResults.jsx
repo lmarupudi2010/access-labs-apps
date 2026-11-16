@@ -13,6 +13,7 @@ import { hasText } from "@/lib/homeUtils";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { appSlug } from "@/lib/addressSlugs";
 import { filterByTerm } from "@/lib/searchCatalog";
+import { FORMATS, readAlongPath } from "@/lib/bookFilters";
 
 const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
 
@@ -105,8 +106,23 @@ export default function SearchResults() {
     };
   }, [q]);
 
+  // Format filter: the same four formats the library offers. A story is found
+  // whichever way it is sold — read-along only, paperback only, or both — and
+  // every book result can still be opened in the reader.
+  const activeFormat = FORMATS.find((f) => f.id === (params.get("format") || "")) || null;
+  const bookResults = activeFormat ? results.books.filter(activeFormat.match) : results.books;
+  const formatCounts = FORMATS.map((f) => ({ ...f, count: results.books.filter(f.match).length }));
+
+  const selectFormat = (id) => {
+    const next = new URLSearchParams(params);
+    if (id) next.set("format", id);
+    else next.delete("format");
+    next.set("q", q);
+    setParams(next);
+  };
+
   const total =
-    results.books.length +
+    bookResults.length +
     results.safety.length +
     results.printables.length +
     results.digital.length +
@@ -177,10 +193,53 @@ export default function SearchResults() {
             {results.books.length > 0 && (
               <section>
                 <h2 className="flex items-center gap-2 text-lg font-bold text-foreground mb-4">
-                  <BookOpen className="w-5 h-5 text-primary" /> Books ({results.books.length})
+                  <BookOpen className="w-5 h-5 text-primary" /> Books ({bookResults.length})
                 </h2>
+                {/* Read-along, printable, paperback, Kindle — a story is found
+                    whichever format it is sold in. */}
+                <div className="flex flex-wrap gap-2 mb-5">
+                  <button
+                    type="button"
+                    onClick={() => selectFormat("")}
+                    aria-pressed={!activeFormat}
+                    className={`px-3.5 py-2 rounded-full text-sm font-semibold border transition-colors ${
+                      activeFormat
+                        ? "border-border bg-card text-foreground hover:border-primary/40"
+                        : "border-primary bg-primary text-primary-foreground"
+                    }`}
+                  >
+                    All formats ({results.books.length})
+                  </button>
+                  {formatCounts.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => selectFormat(f.id)}
+                      aria-pressed={activeFormat?.id === f.id}
+                      className={`px-3.5 py-2 rounded-full text-sm font-semibold border transition-colors ${
+                        activeFormat?.id === f.id
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-foreground hover:border-primary/40"
+                      }`}
+                    >
+                      {f.label} ({f.count})
+                    </button>
+                  ))}
+                </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                  {results.books.map((b) => <BookCard key={b.id} book={b} />)}
+                  {bookResults.map((b) => (
+                    <div key={b.id} className="flex flex-col gap-2">
+                      <BookCard book={b} />
+                      {/* Every story has pages, so every result can be opened
+                          in the reader — never a dead end at a buy button. */}
+                      <Link
+                        to={readAlongPath(b)}
+                        className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+                      >
+                        Read this story
+                      </Link>
+                    </div>
+                  ))}
                 </div>
               </section>
             )}

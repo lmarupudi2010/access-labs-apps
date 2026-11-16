@@ -20,6 +20,10 @@
     "illustrationUrl": {
       "type": "string"
     },
+    "illustration_alt": {
+      "type": "string",
+      "description": "What this page's picture shows, in one plain sentence, used as the illustration's alt text in the reader and in the enlarged view. Leave empty and the reader falls back to naming the page number only."
+    },
     "narrationUrl": {
       "type": "string"
     },

@@ -2,12 +2,12 @@ import React from "react";
 import { X } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import AuthorLink from "@/components/shared/AuthorLink";
+import { READER_MODES } from "@/lib/readerMode";
 
-// Minimal transparent reader header that fades out with the chrome. The
-// progress indicator is the thin gold line pinned to the viewport top in
-// PageReader; this bar carries only the close button, the book title/author,
-// the English / Espanol switch for a book that has a Spanish edition, and the
-// page position in small caps.
+// Minimal transparent reader header that fades out with the chrome. It carries
+// the close button, the book title/author, the active reading mode with a way
+// to switch it, the English / Espanol switch for a book that has a Spanish
+// edition, and the page position.
 function LanguageSwitch({ language, onChange }) {
   const options = [
     { code: "en", label: "English" },
@@ -39,6 +39,38 @@ function LanguageSwitch({ language, onChange }) {
   );
 }
 
+// Which mode is active, and the one tap that changes it. The chosen mode holds
+// for the rest of the book, so every page turn stays in it.
+function ModeSwitch({ mode, onChange }) {
+  if (!mode) return null;
+  return (
+    <div
+      role="group"
+      aria-label="Reading mode"
+      className="inline-flex items-center rounded-full border border-[#1C2B2B]/15 bg-white/60 p-0.5"
+    >
+      {READER_MODES.map((option) => {
+        const active = mode === option.id;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            onClick={() => onChange(option.id)}
+            aria-pressed={active}
+            title={option.label}
+            className={`px-2.5 sm:px-3 py-1 rounded-full reader-meta transition-colors ${
+              active ? "bg-[#2D6A6A] text-white" : "text-[#5C6B6A] hover:text-[#1C2B2B]"
+            }`}
+          >
+            <span className="sm:hidden">{option.short}</span>
+            <span className="hidden sm:inline">{option.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ReaderTopBar({
   book,
   pageIndex,
@@ -49,17 +81,19 @@ export default function ReaderTopBar({
   showSpanish = false,
   language = "en",
   onLanguageChange,
+  mode = null,
+  onModeChange,
 }) {
   return (
     <header
       className={`reader-chrome fixed top-0 inset-x-0 z-30 ${chromeVisible ? "" : "reader-chrome-hidden"}`}
     >
-      <div className="mx-auto max-w-5xl flex items-center gap-4 px-6 py-4">
+      <div className="mx-auto max-w-5xl flex items-center gap-3 px-4 sm:px-6 py-4">
         <button
           type="button"
           onClick={onExit}
           aria-label="Exit reader"
-          className="reader-ghost inline-flex items-center justify-center w-9 h-9 rounded-full"
+          className="reader-ghost inline-flex items-center justify-center w-9 h-9 rounded-full shrink-0"
         >
           <X className="w-4 h-4" strokeWidth={1.5} />
         </button>
@@ -76,12 +110,17 @@ export default function ReaderTopBar({
             </p>
           )}
         </div>
-        {showSpanish && onLanguageChange && (
+        {onModeChange && (
           <div className="shrink-0">
+            <ModeSwitch mode={mode} onChange={onModeChange} />
+          </div>
+        )}
+        {showSpanish && onLanguageChange && (
+          <div className="shrink-0 hidden md:block">
             <LanguageSwitch language={language} onChange={onLanguageChange} />
           </div>
         )}
-        <div className="reader-meta text-[#5C6B6A] w-28 text-right hidden sm:block">
+        <div className="reader-meta text-[#5C6B6A] w-24 text-right hidden sm:block shrink-0">
           Page {pageIndex + 1} of {totalPages}
         </div>
       </div>

@@ -1,20 +1,35 @@
 import React from "react";
-import { BookOpen, Headphones, Eye } from "lucide-react";
+import { BookOpen, BookMarked, Eye, Headphones } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { resolveImage } from "@/lib/recordImage";
 import AuthorLink from "@/components/shared/AuthorLink";
+import { modeLabel } from "@/lib/readerMode";
 
-// Start/cover screen shown before reading begins, on the same warm paper
-// stage as the reader. Offers two mode buttons: "Read to Me" (narrated page by
-// page) and "Read by Myself" (self-read, narration off until the reader asks).
-// The cover and title fade in gently so the illustration can breathe.
-export default function ReaderStartScreen({ book, pageCount, onModeSelect }) {
+// The chooser every entry into a story lands on: the hero's "Start reading
+// free", a library or shop card, a search result, the book page, the end of
+// another story — they all open the reader, and the reader opens here. Two
+// modes are always offered; a title sold as a paperback adds a third line
+// pointing at that book's own Amazon listing.
+export default function ReaderStartScreen({
+  book,
+  pageCount,
+  onModeSelect,
+  savedMode = null,
+  hasTiming = false,
+}) {
+  const paperback = String(book?.amazon_url || "").trim();
+
   return (
     <div className="reader-shell min-h-screen flex flex-col items-center justify-center px-4 py-10">
       <div className="max-w-md w-full animate-fade-up">
         <div className="reader-paper reader-paper-grain overflow-hidden aspect-[4/3] flex items-center justify-center mb-8 p-3">
           {resolveImage(book) ? (
-            <Image src={resolveImage(book)} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} className="w-full h-full rounded" fittingType="fit" />
+            <Image
+              src={resolveImage(book)}
+              alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
+              className="w-full h-full rounded"
+              fittingType="fit"
+            />
           ) : (
             <BookOpen className="w-16 h-16 text-[#5C6B6A]/40" strokeWidth={1.5} />
           )}
@@ -32,24 +47,49 @@ export default function ReaderStartScreen({ book, pageCount, onModeSelect }) {
           </p>
         )}
 
-        <div className="mt-10 space-y-3">
+        <div className="mt-9 space-y-3">
           <button
             type="button"
             onClick={() => onModeSelect("readToMe")}
-            className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-full bg-primary text-primary-foreground font-semibold text-base hover:bg-primary/90 transition-colors shadow-sm"
+            className="w-full text-left px-6 py-4 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
           >
-            <Headphones className="w-5 h-5" strokeWidth={1.5} /> Read to Me
+            <span className="flex items-center gap-2.5 font-semibold text-base">
+              <Headphones className="w-5 h-5" strokeWidth={1.5} /> Read for Me
+            </span>
+            <span className="mt-1 block text-sm text-primary-foreground/85">
+              The story is read aloud{hasTiming ? ", with each word highlighted as it is spoken" : ""}.
+            </span>
           </button>
+
           <button
             type="button"
             onClick={() => onModeSelect("readByMyself")}
-            className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-full border border-[#1C2B2B]/20 text-[#1C2B2B] font-semibold text-base hover:bg-[#1C2B2B]/5 transition-colors"
+            className="w-full text-left px-6 py-4 rounded-2xl border border-[#1C2B2B]/20 text-[#1C2B2B] hover:bg-[#1C2B2B]/5 transition-colors"
           >
-            <Eye className="w-5 h-5" strokeWidth={1.5} /> Read by Myself
+            <span className="flex items-center gap-2.5 font-semibold text-base">
+              <Eye className="w-5 h-5" strokeWidth={1.5} /> Read by Myself
+            </span>
+            <span className="mt-1 block text-sm text-[#5C6B6A]">
+              No narration and no highlighting. You turn the pages and read the words yourself.
+            </span>
           </button>
+
+          {paperback && (
+            <a
+              href={paperback}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-2xl border border-[#A8842F]/40 text-[#8A6A22] text-sm font-semibold hover:bg-[#A8842F]/10 transition-colors"
+            >
+              <BookMarked className="w-4 h-4" strokeWidth={1.6} /> Buy the paperback
+            </a>
+          )}
         </div>
 
-        <p className="reader-meta text-[#5C6B6A] text-center mt-8">{pageCount || 0} pages</p>
+        <p className="reader-meta text-[#5C6B6A] text-center mt-8">
+          {pageCount || 0} pages
+          {savedMode ? ` · you last chose ${modeLabel(savedMode)}` : ""}
+        </p>
       </div>
     </div>
   );

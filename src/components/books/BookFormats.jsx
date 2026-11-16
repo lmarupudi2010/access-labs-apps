@@ -65,7 +65,9 @@ export default function BookFormats({ book }) {
   const storeOf = (url) =>
     /amazon\.in\//i.test(url) ? "in" : /amazon\.com\//i.test(url) ? "us" : "";
   const kindleHref = storeOf(kindle) === storeKey ? kindle : "";
-  const readAlongOff = coloring || book.readAlongEnabled === false;
+  // Every story has pages, so the reader opens for every title that is not a
+  // printable colouring book — including one sold only as a paperback.
+  const readAlongOff = coloring;
   // A printable activity sheet published for this story (Printable.related_book),
   // so the printable row can hand the visitor the actual sheet.
   const [printable, setPrintable] = useState(null);
@@ -96,7 +98,8 @@ export default function BookFormats({ book }) {
             coloring
               ? "Not for this title — it is a printable colouring book."
               : book.readAlongEnabled === false
-                ? "Coming soon for this title."
+                ? "The full story in our reader. Narration isn't available for this title yet, so choose Read by Myself."
+
                 : storeBuild
                   ? "The full story in our reader, with narration and word highlighting where the title has timing."
                   : `${formatDigitalPrice(book, currency)} · the full story in our reader, with narration and word highlighting where the title has timing.`

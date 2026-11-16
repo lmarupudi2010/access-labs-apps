@@ -8,6 +8,7 @@ import usePlans from "@/hooks/usePlans";
 import MembershipPlans from "@/components/membership/MembershipPlans";
 import PlanComparison from "@/components/membership/PlanComparison";
 import MembershipFaq, { MEMBERSHIP_FAQ } from "@/components/membership/MembershipFaq";
+import FreeAccessCodeNote from "@/components/membership/FreeAccessCodeNote";
 import { applySeo, breadcrumbJsonLd, faqJsonLd } from "@/lib/seo";
 
 // The one sentence the site uses about cancelling, everywhere it is mentioned.
@@ -75,6 +76,8 @@ export default function Membership() {
             The plans are being prepared — please check back shortly.
           </div>
         )}
+
+        <FreeAccessCodeNote setting={setting} />
 
         <p className="mt-6 flex items-start gap-2 text-sm text-muted-foreground">
           <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

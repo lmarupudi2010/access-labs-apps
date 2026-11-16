@@ -12,7 +12,6 @@ export default function PlanComparison({ plan, trialDays }) {
   const monthly = plan?.monthly;
   const yearly = plan?.yearly;
   const digital = money(BOOK_PRICES.digital.usd);
-  const paper = money(BOOK_PRICES.paper.usd);
   const trial = trialDays > 0 ? `${trialDays}-day free trial` : "No free trial";
   const planName = plan?.name || "Reader";
 
@@ -23,7 +22,7 @@ export default function PlanComparison({ plan, trialDays }) {
       : "";
 
   const rows = [
-    ["Cost", `${digital} for one eBook with its read-along. ${paper} for one paperback.`, planCost],
+    ["Cost", `${digital} for one eBook with its read-along. Paperbacks are sold on Amazon.`, planCost],
     ["Read-alongs", "You pay for each title you want.", "Every read-along in the library while you're a member"],
     ["Free books", "Free", "Free for everyone, member or not"],
     ["New books", "Buy each one as it publishes", "Included as they publish"],

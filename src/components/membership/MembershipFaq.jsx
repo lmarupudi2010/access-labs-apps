@@ -6,11 +6,11 @@ import { Link } from "react-router-dom";
 export const MEMBERSHIP_FAQ = [
   {
     q: "Can I cancel any time?",
-    a: "Yes. Cancel any time from your account page; access continues to the end of the period you paid for. If you cancel during the free trial you are not charged.",
+    a: "Yes. Cancel any time from your account page; access continues to the end of the period you paid for.",
   },
   {
-    q: "What happens after the 7-day trial?",
-    a: "Your card is charged the plan you chose — monthly or yearly — when the trial ends, and then renews at the same interval until you cancel. We email you three days before the trial ends so the charge is never a surprise.",
+    q: "When am I charged?",
+    a: "When you join, and then at the same interval until you cancel.",
   },
   {
     q: "What about refunds?",
@@ -51,7 +51,7 @@ export default function MembershipFaq() {
             <Link to="/account" className="font-semibold text-primary hover:underline">
               Your account page
             </Link>{" "}
-            shows your plan, your trial end date and every payment, and is where you cancel.
+            shows your plan, your next payment date and every payment, and is where you cancel.
           </dd>
         </div>
       </dl>

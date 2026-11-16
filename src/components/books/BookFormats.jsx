@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Headphones, Printer, BookMarked, Tablet, ExternalLink } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import NotifyMeLink from "@/components/catalog/NotifyMeLink";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import useAmazonStore from "@/hooks/useAmazonStore";
 import {
@@ -64,6 +66,20 @@ export default function BookFormats({ book }) {
     /amazon\.in\//i.test(url) ? "in" : /amazon\.com\//i.test(url) ? "us" : "";
   const kindleHref = storeOf(kindle) === storeKey ? kindle : "";
   const readAlongOff = coloring || book.readAlongEnabled === false;
+  // A printable activity sheet published for this story (Printable.related_book),
+  // so the printable row can hand the visitor the actual sheet.
+  const [printable, setPrintable] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    base44.entities.Printable.filter({ related_book: book.id, isPublished: true }, "sortOrder", 1)
+      .then((rows) => {
+        if (!cancelled) setPrintable((rows || [])[0] || null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [book.id]);
 
   return (
     <section aria-labelledby="formats-heading">
@@ -100,7 +116,19 @@ export default function BookFormats({ book }) {
           detail={
             coloring
               ? "This title is a printable pack — download or print the PDF with the buttons at the top of this page."
-              : "No printable pack is published for this title."
+              : printable
+                ? "A printable activity sheet for this story, free to download as a PDF."
+                : "No printable pack is published for this title."
+          }
+          action={
+            !coloring && printable ? (
+              <Link
+                to={`/printables/${printable.slug || printable.id}`}
+                className={`${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`}
+              >
+                Get the printable
+              </Link>
+            ) : null
           }
         />
 
@@ -151,7 +179,14 @@ export default function BookFormats({ book }) {
                   </div>
                 )}
               </div>
-            ) : null
+            ) : (
+              <Link
+                to="/contact"
+                className={`${ACTION} bg-card border border-border text-foreground hover:border-primary/40`}
+              >
+                Ask about the paperback
+              </Link>
+            )
           }
         />
 
@@ -167,16 +202,16 @@ export default function BookFormats({ book }) {
           action={
             kindleHref && !storeBuild
               ? amazonButton(kindleHref, `Buy the Kindle edition on ${amazonStore(kindleHref)}`)
-              : null
+              : <NotifyMeLink productTitle={`${book.title} (Kindle edition)`} />
           }
         />
       </ul>
 
-      <p className="mt-3 text-sm text-muted-foreground">
-        {paperHref
-          ? "Paperbacks are sold and shipped by Amazon, not by us."
-          : "Ask us about a paperback edition of this title."}
-      </p>
+      {paperHref && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Paperbacks are sold and shipped by Amazon, not by us.
+        </p>
+      )}
       {/* Behind Admin > Site "Direct paperback fulfilment" (off by default):
           while Amazon fulfils orders the shipping offer is not printed. */}
       <PaperbackOffer />

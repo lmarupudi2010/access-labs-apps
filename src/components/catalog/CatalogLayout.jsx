@@ -82,13 +82,17 @@ export default function CatalogLayout({
     let cancelled = false;
     setLoading(true);
     setLoadFailed(false);
-    // A failed request is retried once before the page admits it could not
-    // load. An empty result and a failed request are different things, and the
-    // page now says which one happened instead of showing "0 available" for
-    // both.
-    const load = (attempt = 0) =>
-      base44.entities[entityName]
-        .filter({ isPublished: true }, "sortOrder", 200)
+    // A failed request is retried before the page admits it could not load: first
+    // with the catalogue's own sort order, then as the plainest query there is,
+    // which still fills the list if only the sort was rejected. An empty result
+    // and a failed request are different things, and the page now says which one
+    // happened instead of showing "0 available" for both.
+    const load = (attempt = 0) => {
+      const request =
+        attempt === 0
+          ? base44.entities[entityName].filter({ isPublished: true }, "sortOrder", 200)
+          : base44.entities[entityName].filter({ isPublished: true });
+      return request
         .then((rows) => {
           if (cancelled) return;
           setRecords(Array.isArray(rows) ? rows : rows?.items || []);
@@ -96,11 +100,12 @@ export default function CatalogLayout({
         })
         .catch(() => {
           if (cancelled) return;
-          if (attempt === 0) return load(1);
+          if (attempt < 1) return load(attempt + 1);
           setRecords([]);
           setLoading(false);
           setLoadFailed(true);
         });
+    };
     load();
     return () => {
       cancelled = true;

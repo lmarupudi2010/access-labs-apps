@@ -3,6 +3,8 @@
 // sees exactly one of them: whole rupees (never paise) in India, dollars
 // everywhere else. USD is the default.
 
+import { appSlug } from "@/lib/addressSlugs";
+
 function cadence(billingPeriod) {
   if (billingPeriod === "month") return "/month";
   if (billingPeriod === "year") return "/year";
@@ -53,5 +55,9 @@ export function appCta(app) {
   if (appIsOpen(app) && external) {
     return { label: "Get Started", href: String(app.ctaUrl).trim(), external: true };
   }
-  return { label: "Join the waitlist", to: `/Apps/${app?.id || ""}${WAITLIST_HASH}`, external: false };
+  // The app's named address wherever it has one, so the waitlist link lands on
+  // the same page as the card's title: /apps/nutri-plan-360, not a record id.
+  const slug = appSlug(app);
+  const to = slug ? `/apps/${slug}${WAITLIST_HASH}` : `/Apps/${app?.id || ""}${WAITLIST_HASH}`;
+  return { label: "Join the waitlist", to, external: false };
 }

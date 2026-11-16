@@ -4,6 +4,7 @@ import { ArrowRight, Star, Sparkles } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import { showCount } from "@/lib/catalogCounts";
 import HeroBookSlideshow from "@/components/home/HeroBookSlideshow";
+import LibraryCountStrip from "@/components/home/LibraryCountStrip";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
 const DEFAULT_HIGHLIGHT = "Read-along stories";
@@ -28,6 +29,8 @@ function renderHeadline(headline, highlight) {
 export default function Hero({
   setting,
   publishedBookCount = 0,
+  coloringBookCount = 0,
+  digitalBookCount = 0,
   freeBook = null,
   rating = null,
   books = [],
@@ -54,6 +57,13 @@ export default function Hero({
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-10 lg:gap-14 items-center">
         {/* Left: the promise */}
         <div className="animate-fade-up">
+          {/* Top-left of the page: what the library actually holds, above the
+              read-along promise it leads with. */}
+          <LibraryCountStrip
+            storyCount={publishedBookCount}
+            coloringCount={coloringBookCount}
+            digitalCount={digitalBookCount}
+          />
           {hasText(s.heroEyebrow) && (
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-semibold mb-6">
               <Sparkles className="w-4 h-4" />

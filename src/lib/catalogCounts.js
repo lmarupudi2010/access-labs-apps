@@ -118,6 +118,8 @@ export async function fetchCatalogCounts() {
     printables: whole(counts.printables),
     safetySheets: whole(counts.safetySheets),
     digitalProducts: whole(counts.digitalProducts),
+    coloringBooks: whole(counts.coloringBooks),
+    digitalBooks: whole(counts.digitalBooks),
     publishedBooks: whole(counts.publishedBooks),
     freePrintables: whole(counts.freePrintables),
     menus: whole(counts.menus),

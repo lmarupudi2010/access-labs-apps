@@ -19,8 +19,12 @@ export default async function (req: Request): Promise<Response> {
     const base44 = createClientFromRequest(req);
     const safe = (promise: Promise<any>, fallback: any) => promise.catch(() => fallback);
 
-    const [publishedBooks, readAlongBooks, safetySheets, digitalRows, menus] = await Promise.all([
+    const [publishedBooks, coloringBooks, readAlongBooks, safetySheets, digitalRows, menus] = await Promise.all([
       safe(base44.asServiceRole.entities.Book.count({ isPublished: true }), 0),
+      safe(
+        base44.asServiceRole.entities.Book.count({ isPublished: true, category: "Coloring Book" }),
+        0
+      ),
       safe(
         base44.asServiceRole.entities.Book.filter(
           { isPublished: true, readAlongEnabled: { $ne: false } },
@@ -55,6 +59,13 @@ export default async function (req: Request): Promise<Response> {
       (row: any) => isPrintableRow(row) && row?.isFree === true
     ).length;
     const digitalProducts = digitalList.filter((row: any) => row?.isFree !== true).length;
+    // A digital book is a published digital edition — an eBook or a book
+    // collection — never a printable sheet or a pack.
+    const digitalBooks = digitalList.filter(
+      (row: any) =>
+        row?.isPublished !== false &&
+        ["eBook", "Book Collection"].includes(String(row?.category || ""))
+    ).length;
 
     // A story count means books that actually carry read-along pages, and a page
     // count means real BookPage records of published books — not a pageCount
@@ -101,6 +112,10 @@ export default async function (req: Request): Promise<Response> {
       freePrintables: num(freePrintables),
       safetySheets: num(safetySheets),
       digitalProducts: num(digitalProducts),
+      // The library split a parent sees: stories, coloring books and digital
+      // editions, each counted from its own record type.
+      coloringBooks: num(coloringBooks),
+      digitalBooks: num(digitalBooks),
       menus: num(menus),
       // Every published book record, read-along or not. A catalogue-wide label
       // ("N published books") must use this, never `stories`.

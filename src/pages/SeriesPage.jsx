@@ -11,8 +11,7 @@ import SeriesCollections from "@/components/series/SeriesCollections";
 import SeriesVolumeGroup from "@/components/series/SeriesVolumeGroup";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks } from "@/lib/bookFilters";
-import { booksInSeries } from "@/lib/seriesCounts";
-import { STORIES_PER_VOLUME } from "@/lib/shopPricing";
+import { booksInSeries, seriesStoryCount } from "@/lib/seriesCounts";
 import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
 
 // Public series page at /series/{slug}: series intro plus its books in reading
@@ -100,7 +99,7 @@ export default function SeriesPage() {
   const volumeBundles = bundles.filter(
     (b) => Array.isArray(b.unlock_volumes) && b.unlock_volumes.length > 0
   );
-  const volumeStories = volumeBundles.length * STORIES_PER_VOLUME;
+  const volumeStories = seriesStoryCount(series, bundles, books.length);
 
   // One continuous reading-order sequence across the whole series: each section
   // carries the offset of the books before it, so position numbers run 1..N

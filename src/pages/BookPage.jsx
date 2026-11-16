@@ -26,6 +26,7 @@ import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks, themeTags } from "@/lib/bookFilters";
+import { seriesStoryCount } from "@/lib/seriesCounts";
 import { recordAgeRange } from "@/lib/ageBands";
 import { isColoringBook } from "@/lib/coloringBooks";
 import {
@@ -74,6 +75,7 @@ export default function BookPage() {
   const [redirectTo, setRedirectTo] = useState(null);
   const [seriesRow, setSeriesRow] = useState(null);
   const [seriesOrder, setSeriesOrder] = useState([]);
+  const [storyCount, setStoryCount] = useState(null);
   const [related, setRelated] = useState([]);
   const { pending: checkoutPending } = useCheckoutReturn();
 
@@ -141,7 +143,20 @@ export default function BookPage() {
       const others = (all || []).filter((b) => b.id !== found.id);
       // The whole series in reading order, this title included, so the page can
       // tell which book comes next.
-      setSeriesOrder(series ? sortSeriesBooks(all.filter((b) => b.series === found.series)) : []);
+      const order = series ? sortSeriesBooks(all.filter((b) => b.series === found.series)) : [];
+      setSeriesOrder(order);
+      setStoryCount(null);
+      if (series) {
+        // The series' story total, from its volume bundles — the same rule the
+        // series page uses, so "All … stories" quotes the same figure.
+        const collections = await base44.entities.DigitalProduct.filter(
+          { isPublished: true, category: "Book Collection" },
+          null,
+          100
+        ).catch(() => []);
+        if (cancelled) return;
+        setStoryCount(seriesStoryCount(series, collections, order.length));
+      }
       setRelated(relatedBooks(found, others));
     })();
     return () => {
@@ -249,6 +264,7 @@ export default function BookPage() {
               currentBookId={book.id}
               seriesName={seriesRow?.name}
               seriesPath={seriesPath}
+              storyCount={storyCount}
             />
 
             <BookRail

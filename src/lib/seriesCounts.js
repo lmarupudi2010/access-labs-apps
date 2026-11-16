@@ -1,3 +1,5 @@
+import { STORIES_PER_VOLUME } from "@/lib/shopPricing";
+
 // Live series counts. A series' size is the number of its published titles as
 // the book records actually stand today — not the `books` id list captured when
 // the series was created (which goes stale as new titles are published) and not
@@ -8,6 +10,26 @@ export function withPublishedCounts(seriesRows, publishedBooks) {
     ...s,
     publishedCount: booksInSeries(s, publishedBooks).length,
   }));
+}
+
+// How many stories a series holds once every volume is published: the volume
+// bundles it is sold in, times the 15 stories a volume holds. This is the figure
+// the series page states, and the series card and the book page quote the same
+// one, so the three can never disagree. A series with no volume bundles holds
+// only what it has published.
+export function seriesStoryCount(series, bundles, publishedCount) {
+  const name = String(series?.name || "").trim();
+  const volumes = (bundles || []).filter(
+    (p) =>
+      p.category === "Book Collection" &&
+      Array.isArray(p.unlock_volumes) &&
+      p.unlock_volumes.length > 0 &&
+      name &&
+      typeof p.title === "string" &&
+      p.title.startsWith(`${name} `)
+  ).length;
+  const total = volumes * STORIES_PER_VOLUME;
+  return total > (publishedCount || 0) ? total : publishedCount || 0;
 }
 
 // The same rule, for one series' page: every published book that belongs to it,

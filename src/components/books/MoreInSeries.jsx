@@ -19,9 +19,16 @@ function placeLabel(book, books, volumeCounts) {
 // "More in this series" on a book page. It knows the whole series in reading
 // order — volume, then story — so the next book it offers is the next story in
 // that volume, and every tile carries the number the series gives it.
-export default function MoreInSeries({ books, currentBookId, seriesName, seriesPath }) {
+export default function MoreInSeries({ books, currentBookId, seriesName, seriesPath, storyCount }) {
   const order = Array.isArray(books) ? books : [];
   if (order.length < 2) return null;
+
+  // The series' own story total when it holds more than is published yet, so
+  // this link quotes the same number the series page does.
+  const allLabel =
+    Number.isFinite(storyCount) && storyCount > order.length
+      ? `${storyCount} stories`
+      : `${order.length} ${order.length === 1 ? "book" : "books"}`;
 
   const position = order.findIndex((b) => b.id === currentBookId);
   const current = position >= 0 ? order[position] : null;
@@ -54,7 +61,7 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
             to={seriesPath}
             className="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
           >
-            All {order.length} books <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            All {allLabel} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
         )}
       </div>

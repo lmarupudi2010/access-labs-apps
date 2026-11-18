@@ -29,6 +29,13 @@ const GROWING_GOOD_KIDS_USD = () =>
 // The Family Essentials contents: the three printable kits at their own prices.
 const FAMILY_ESSENTIALS_USD = () => 5.99 + 9.99 + 5.99;
 
+// The Everything Bundle is the two bundles sold together, so its "was" is what
+// those two bundles cost bought separately (14.99 + 19.99) — the basis its own
+// card quotes: "Save $4.99 vs buying both bundles separately". It is deliberately
+// not their contents at single-item prices, which would quote a saving the bundle
+// does not actually give.
+const EVERYTHING_BUNDLE_USD = () => 14.99 + 19.99;
+
 // The few bundles whose components are fixed and known, each one computed from
 // the prices of the items inside it — never typed in as a marketing number.
 const COMPOSITIONS = [
@@ -36,12 +43,8 @@ const COMPOSITIONS = [
   { match: /growing good kids: complete collection/i, total: GROWING_GOOD_KIDS_USD },
   { match: /growing good kids: printable bundle/i, total: () => 4 * SINGLE_PRICE_USD.pack },
   { match: /family essentials bundle/i, total: FAMILY_ESSENTIALS_USD },
-  // Everything Bundle holds both kits above, so its "was" is their contents at
-  // single-item prices — which is what moves when an eBook's price moves.
-  {
-    match: /everything bundle/i,
-    total: () => FAMILY_ESSENTIALS_USD() + GROWING_GOOD_KIDS_USD(),
-  },
+  // Everything Bundle is both bundles together: bundle-vs-bundle, as its copy says.
+  { match: /everything bundle/i, total: EVERYTHING_BUNDLE_USD },
 ];
 
 // What the contents cost as separate items, or null when that cannot be proven.

@@ -9,6 +9,7 @@ import ReadAlongLibraryCard from "@/components/readalong/ReadAlongLibraryCard";
 import ReadAlongFilters from "@/components/readalong/ReadAlongFilters";
 import OfflineDownloadsPanel from "@/components/pwa/OfflineDownloadsPanel";
 import { AGE_BANDS, recordAgeRange, rangeOverlapsBand } from "@/lib/ageBands";
+import { LEVEL_BANDS, levelOf, matchesLevelBands } from "@/lib/readingLevels";
 import { hasText } from "@/lib/homeUtils";
 
 const PAGE_SIZE = 12;
@@ -44,6 +45,12 @@ function buildTopics(books) {
   return Array.from(topics).sort((a, b) => a.localeCompare(b));
 }
 
+// Reading-level bands offered only where books actually sit, named the way a
+// parent reads them ("Early Reader"), not by number.
+function buildLevels(books) {
+  return LEVEL_BANDS.filter((band) => books.some((b) => matchesLevelBands(levelOf(b), [band.id])));
+}
+
 function bookTopics(book) {
   return String(book.themes || "")
     .split(/[,;]/)
@@ -69,6 +76,7 @@ export default function ReadAlongLibrary() {
   const [loading, setLoading] = useState(true);
   const [activeBand, setActiveBand] = useState("all"); // all | free | <ageRange>
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeLevel, setActiveLevel] = useState("");
   const [activeTopic, setActiveTopic] = useState("");
   const [activeCategory, setActiveCategory] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
@@ -94,6 +102,7 @@ export default function ReadAlongLibrary() {
   }, []);
 
   const ageBands = useMemo(() => buildAgeBands(books), [books]);
+  const levels = useMemo(() => buildLevels(books), [books]);
   const topics = useMemo(() => buildTopics(books), [books]);
   const categories = useMemo(() => buildCategories(books), [books]);
 
@@ -103,12 +112,13 @@ export default function ReadAlongLibrary() {
     return books.filter((b) => {
       if (activeBand === "free" && b.isFree !== true) return false;
       if (band && !rangeOverlapsBand(recordAgeRange(b), band.key)) return false;
+      if (activeLevel && !matchesLevelBands(levelOf(b), [activeLevel])) return false;
       if (activeTopic && !matchesTopic(b, activeTopic)) return false;
       if (activeCategory && b.category !== activeCategory) return false;
       if (q && !matchesQuery(b, q)) return false;
       return true;
     });
-  }, [books, ageBands, activeBand, activeTopic, activeCategory, searchQuery]);
+  }, [books, ageBands, activeBand, activeLevel, activeTopic, activeCategory, searchQuery]);
 
   const shown = filtered.slice(0, visible);
 
@@ -162,6 +172,12 @@ export default function ReadAlongLibrary() {
             setSearchQuery(value);
             setVisible(PAGE_SIZE);
           }}
+          levels={levels}
+          activeLevel={activeLevel}
+          onLevelChange={(level) => {
+            setActiveLevel(level);
+            setVisible(PAGE_SIZE);
+          }}
           topics={topics}
           activeTopic={activeTopic}
           onTopicChange={(topic) => {
@@ -188,7 +204,7 @@ export default function ReadAlongLibrary() {
             <p className="text-muted-foreground mb-4">No read-along books match your filters.</p>
             <button
               type="button"
-              onClick={() => { setActiveBand("all"); setActiveTopic(""); setActiveCategory(""); setSearchQuery(""); setVisible(PAGE_SIZE); }}
+              onClick={() => { setActiveBand("all"); setActiveLevel(""); setActiveTopic(""); setActiveCategory(""); setSearchQuery(""); setVisible(PAGE_SIZE); }}
               className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
             >
               Clear Filters

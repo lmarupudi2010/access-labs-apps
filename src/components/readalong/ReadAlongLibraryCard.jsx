@@ -8,6 +8,7 @@ import { formatDigitalPrice } from "@/lib/bookPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { base44 } from "@/api/base44Client";
 import { ageText } from "@/lib/ageBands";
+import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 
 // Card for the Read-Along Library. Checks entitlement via verifyBookAccess:
 // - Free or accessible books link straight to the read-along reader.
@@ -76,6 +77,8 @@ export default function ReadAlongLibraryCard({ book }) {
         {ageText(book) && (
           <p className="text-sm text-muted-foreground mt-1">{ageText(book)}</p>
         )}
+        {/* The level the filter matches, said the way a parent reads it. */}
+        <ReadingLevelBadge book={book} className="mt-2 self-start" />
         <div className="mt-4 flex items-center justify-between gap-3">
           <span className="text-sm font-bold text-foreground">
             {formatDigitalPrice(book, currency)}

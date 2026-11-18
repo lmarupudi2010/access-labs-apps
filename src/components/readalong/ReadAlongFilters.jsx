@@ -1,6 +1,7 @@
 import React from "react";
 import { Search } from "lucide-react";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { LEVEL_BANDS } from "@/lib/readingLevels";
 import {
   Select,
   SelectContent,
@@ -11,15 +12,19 @@ import {
 
 const ALL_TOPICS = "__all__";
 
-// Filter bar for the Read-Along Library: age-band chips, dropdowns for topic
-// (built from the books' own themes) and book type, and a free-text search
-// across title, topics, summary and age range.
+// Filter bar for the Read-Along Library: age-band chips, then dropdowns for
+// reading level (in the level names parents already see), topic (built from the
+// books' own themes) and book type, plus a free-text search across title, topics,
+// summary and age range.
 export default function ReadAlongFilters({
   chips,
   activeBand,
   onSelectBand,
   query,
   onQueryChange,
+  levels,
+  activeLevel,
+  onLevelChange,
   topics,
   activeTopic,
   onTopicChange,
@@ -58,6 +63,28 @@ export default function ReadAlongFilters({
             className="w-full pl-11 pr-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>
+
+        {levels.length > 0 && (
+          <Select
+            value={activeLevel || ALL_TOPICS}
+            onValueChange={(value) => onLevelChange(value === ALL_TOPICS ? "" : value)}
+          >
+            <SelectTrigger
+              aria-label="Filter read-along books by reading level"
+              className="w-full sm:w-56 h-auto py-3 rounded-xl"
+            >
+              <SelectValue placeholder="All reading levels" />
+            </SelectTrigger>
+            <SelectContent className="max-h-72">
+              <SelectItem value={ALL_TOPICS}>All reading levels</SelectItem>
+              {levels.map((level) => (
+                <SelectItem key={level.id} value={level.id}>
+                  {LEVEL_BANDS.find((band) => band.id === level.id)?.name || level.id}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
 
         <Select
           value={activeTopic || ALL_TOPICS}

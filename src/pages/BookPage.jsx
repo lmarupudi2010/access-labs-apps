@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookHeroPanel from "@/components/books/BookHeroPanel";
+import ColoringAwardMaker from "@/components/awards/ColoringAwardMaker";
 import BookInfoTabs from "@/components/books/BookInfoTabs";
 import BookTeacherStandards from "@/components/books/BookTeacherStandards";
 import BookProductDetails from "@/components/books/BookProductDetails";
@@ -198,6 +199,11 @@ export default function BookPage() {
         ) : (
           <>
             <BookHeroPanel book={book} />
+
+            {/* A coloring book carries an award maker right under its Download
+                PDF and Print buttons. Driven by the category, so every coloring
+                book has it, including ones added later. */}
+            {coloring ? <ColoringAwardMaker book={book} /> : null}
 
             <div className="mt-3">
               <ReadingLevelBadge book={book} />

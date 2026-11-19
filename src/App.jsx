@@ -30,6 +30,7 @@ import NutritionCorner from './pages/NutritionCorner';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
 import DigitalProductDetail from './pages/catalog/DigitalProductDetail';
 import PrintablesCatalog from './pages/catalog/PrintablesCatalog';
+import FreePrintables from './pages/FreePrintables';
 import FillPrintable from './pages/FillPrintable';
 import SafetyPrintables from './pages/SafetyPrintables';
 import SafetyPrintableDetail from './pages/SafetyPrintableDetail';
@@ -249,6 +250,8 @@ const AuthenticatedApp = () => {
       {/* One named address per printable (/printables/{slug}). The old
           /Catalog/Printables/{id} address resolves to it inside the page. */}
       <Route path="/catalog/printables" element={<PrintablesCatalog />} />
+      {/* One grid of every free printable PDF, each with its own download. */}
+      <Route path="/free-printables" element={<FreePrintables />} />
       <Route path="/printables/:slug" element={<PrintableDetail />} />
       <Route path="/catalog/printables/:slug" element={<PrintableDetail />} />
       <Route path="/blogs" element={<BlogList />} />

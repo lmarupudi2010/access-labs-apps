@@ -1,0 +1,133 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ChevronRight, Printer } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useSiteSetting } from "@/hooks/useSiteSetting";
+import PageShell from "@/components/layout/PageShell";
+import PageLoader from "@/components/layout/PageLoader";
+import LoadError from "@/components/shared/LoadError";
+import FreePrintableCard from "@/components/printables/FreePrintableCard";
+import FreePrintablesFilters from "@/components/printables/FreePrintablesFilters";
+import { matchesAgeBand } from "@/lib/printableFilters";
+import { hasText } from "@/lib/homeUtils";
+
+// Every free printable PDF in one clean grid: thumbnail, title and a direct
+// download. Filtered by the sheet's own category and the site's age bands.
+export default function FreePrintables() {
+  const { setting, loading: settingLoading } = useSiteSetting();
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [activeCategory, setActiveCategory] = useState("");
+  const [activeAge, setActiveAge] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setFailed(false);
+    base44.entities.Printable
+      .filter({ isPublished: true }, { sort: "sortOrder", limit: 200 })
+      .then((page) => {
+        if (cancelled) return;
+        const rows = Array.isArray(page) ? page : page?.items || [];
+        setItems(rows.filter((r) => hasText(r.downloadUrl)));
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setItems([]);
+        setFailed(true);
+        setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [reloadKey]);
+
+  const categories = useMemo(() => {
+    const set = new Set();
+    for (const item of items) {
+      if (hasText(item.category)) set.add(item.category.trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [items]);
+
+  const filtered = useMemo(
+    () =>
+      items.filter((item) => {
+        if (activeCategory && item.category !== activeCategory) return false;
+        if (activeAge && !matchesAgeBand(item, activeAge)) return false;
+        return true;
+      }),
+    [items, activeCategory, activeAge]
+  );
+
+  if (settingLoading) return <PageLoader />;
+
+  return (
+    <PageShell
+      setting={setting}
+      seo={{
+        title: "Free Printables",
+        description:
+          "Every free printable PDF in one place: colouring pages, activity sheets, checklists and planners. Download any sheet straight away, no email needed.",
+        path: "/free-printables",
+      }}
+    >
+      <div className="container-pad mx-auto max-w-pad py-10">
+        <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
+          <Link to="/" className="hover:text-primary">Home</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <span className="text-foreground font-medium">Free Printables</span>
+        </nav>
+
+        <div className="flex items-center gap-3">
+          <Printer className="w-8 h-8 text-accent" strokeWidth={2} />
+          <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">Free Printables</h1>
+        </div>
+        <p className="mt-2 text-muted-foreground max-w-2xl">
+          Every free PDF in one place. Download any sheet straight away, no email needed.
+        </p>
+
+        <FreePrintablesFilters
+          categories={categories}
+          activeCategory={activeCategory}
+          onCategoryChange={setActiveCategory}
+          activeAge={activeAge}
+          onAgeChange={setActiveAge}
+        />
+
+        {loading ? (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-64 rounded-2xl bg-muted animate-pulse" />
+            ))}
+          </div>
+        ) : failed ? (
+          <LoadError noun="printables" onRetry={() => setReloadKey((k) => k + 1)} />
+        ) : filtered.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+            <p className="text-muted-foreground mb-4">No printables match your filters.</p>
+            <button
+              type="button"
+              onClick={() => { setActiveCategory(""); setActiveAge(""); }}
+              className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+            >
+              Clear Filters
+            </button>
+          </div>
+        ) : (
+          <>
+            <p className="mb-5 text-sm text-muted-foreground">
+              {filtered.length} printable{filtered.length === 1 ? "" : "s"}
+            </p>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {filtered.map((item) => (
+                <FreePrintableCard key={item.id} item={item} />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </PageShell>
+  );
+}

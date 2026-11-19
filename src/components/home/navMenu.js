@@ -20,6 +20,7 @@ export const navGroups = [
     label: "Printables",
     links: [
       { label: "Printables", to: "/catalog/printables" },
+      { label: "Free Printables", to: "/free-printables" },
       { label: "Digital Products", to: "/catalog/digital" },
     ],
   },

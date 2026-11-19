@@ -121,6 +121,18 @@ function star(doc, cx, cy, radius, color) {
   doc.lines(deltas, points[0][0], points[0][1], [1, 1], "F", true);
 }
 
+// A small, quiet brand mark in the bottom-right corner of the finished award, so
+// a saved or emailed certificate always carries who made it. Drawn in the
+// design's own muted ink at half strength, under the certificate's own words.
+function drawCornerMark(doc, pageW, s) {
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.5);
+  doc.setTextColor(...s.muted);
+  doc.setGState(new doc.GState({ opacity: 0.5 }));
+  doc.text("Access Labs", pageW - 50, 736, { align: "right", charSpace: 0.8 });
+  doc.setGState(new doc.GState({ opacity: 1 }));
+}
+
 // ── The four frames ───────────────────────────────────────────────────────────
 function drawStar(doc, { pageW, mid, heading, cover, photo }) {
   const s = STYLES.star;
@@ -325,6 +337,7 @@ export async function buildAwardPdf({
     art: artUrl,
   });
   drawWords(doc, { mid, name, bookTitle, giver, dateText, s: style });
+  drawCornerMark(doc, pageW, style);
 
   return { blob: doc.output("blob"), fileName: fileNameFor(name) };
 }

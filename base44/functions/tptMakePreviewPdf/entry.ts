@@ -51,6 +51,19 @@ async function buildPreview(base44, record) {
       color: rgb(0.35, 0.35, 0.35),
       opacity: 0.7,
     });
+
+    // A small, quiet brand mark in the opposite corner: present on every page,
+    // light enough to sit under the sheet's own content.
+    const mark = 'Access Labs';
+    const markSize = 8;
+    page.drawText(mark, {
+      x: width - font.widthOfTextAtSize(mark, markSize) - 24,
+      y: 18,
+      size: markSize,
+      font,
+      color: rgb(0.35, 0.35, 0.35),
+      opacity: 0.55,
+    });
   });
   out.setTitle(`${record.title || 'Printable'} - Preview`);
 
@@ -79,8 +92,10 @@ export default async function (req) {
       records = (await entities.filter({ id: { $in: body.ids.slice(0, MAX_PER_CALL) } })) || [];
     } else {
       const all = (await entities.list('created_date', 500)) || [];
+      // `rebuild: true` refreshes previews that already exist, so a change to
+      // the watermark reaches every printable rather than only the new ones.
       records = all
-        .filter((r) => !r.preview_pdf_url)
+        .filter((r) => body.rebuild === true || !r.preview_pdf_url)
         .slice(0, Math.min(Number(body.limit) || 3, MAX_PER_CALL));
     }
     if (!records.length) return Response.json({ ok: true, built: 0, results: [] });

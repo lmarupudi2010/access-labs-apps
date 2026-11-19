@@ -7,6 +7,45 @@ export const isUrl = (s) =>
 
 const BLOCK_SELECTOR = "p, h1, h2, h3, h4, li, blockquote";
 
+// Hard-wrapped plain text (the usual shape of an extracted PDF page) → readable
+// paragraphs. A line break ends a paragraph when the line closes a sentence and
+// the next one opens a new one, when the line is short enough to be a heading or
+// a paragraph's last line, or at a blank line.
+const SENTENCE_END = /[.!?…]["'”’»)\]]?$/;
+const NEW_OPENING = /^["'“‘(\[]?[A-Z0-9]/;
+const TRAILING_JOINER = /[,;:\-–—]$/;
+
+export function splitPlainParagraphs(text) {
+  const lines = String(text || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim());
+  const out = [];
+  let current = "";
+  const flush = () => {
+    const value = current.trim();
+    if (value) out.push(value);
+    current = "";
+  };
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (!line) {
+      flush();
+      continue;
+    }
+    current = current ? `${current} ${line}` : line;
+    const next = lines[i + 1];
+    if (next === undefined || next === "") {
+      flush();
+      continue;
+    }
+    const nextOpens = NEW_OPENING.test(next) || !/[A-Za-z]/.test(next);
+    const shortLine = line.length <= 45 && !TRAILING_JOINER.test(line);
+    if ((SENTENCE_END.test(line) && nextOpens) || shortLine) flush();
+  }
+  flush();
+  return out;
+}
+
 // Extract block-level paragraphs from an HTML string.
 export function extractParagraphs(html) {
   if (!html) return [];
@@ -18,8 +57,13 @@ export function extractParagraphs(html) {
   if (!root) return [];
   const blocks = Array.from(root.querySelectorAll(BLOCK_SELECTOR));
   if (blocks.length === 0) {
-    const text = (root.textContent || "").trim();
-    return text ? [{ html: `<p>${text}</p>`, text }] : [];
+    // A page with no HTML blocks is plain text: split it into real paragraphs,
+    // so a long book reads as pages of prose instead of one wall of text (and
+    // each paragraph can be tapped to start narration from it).
+    return splitPlainParagraphs(root.textContent || "").map((text) => ({
+      html: `<p>${text}</p>`,
+      text,
+    }));
   }
   return blocks
     .map((b) => ({ html: b.outerHTML, text: (b.textContent || "").trim() }))

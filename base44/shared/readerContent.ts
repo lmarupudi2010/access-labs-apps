@@ -19,8 +19,14 @@ export async function fetchReaderContent(base44, book) {
   // Estimate + cache per-word timings for pages that have none. Real
   // ReadAlong_Timing data (when present) is never overwritten. The estimate
   // is cached on the BookPage record so it's computed once, not on every load.
+  // A long book with no narration audio has no use for estimated pacing: the
+  // device's own voice reads it and highlights as it speaks, so computing and
+  // shipping a timing blob per page for 320 pages only made the first open slow.
+  // Books with real narration, and every short book, keep their timings.
+  const skipEstimates = pages.length > 100 && !pages.some((p) => p.narrationUrl);
   const timingUpdates = [];
   for (const p of pages) {
+    if (skipEstimates) break;
     // Skip chunk pages (readerHtml, pageNumber <= 0) — they have no story text.
     if (p.readerHtml && (p.pageNumber || 0) <= 0) continue;
     // Already cached: keep the timings, but stamp (or backfill) their provenance.
@@ -123,8 +129,8 @@ export async function fetchReaderContent(base44, book) {
       textEs: p.textEs || null,
       illustrationUrl: p.illustrationUrl,
       narrationUrl: p.narrationUrl,
-      sentenceTimings: p.sentenceTimings,
-      wordTimings: p.wordTimings,
+      sentenceTimings: skipEstimates ? null : p.sentenceTimings,
+      wordTimings: skipEstimates ? null : p.wordTimings,
       // Provenance: the reader refuses to karaoke-highlight estimated timings.
       timingSource: p.timingSource || null,
     })),

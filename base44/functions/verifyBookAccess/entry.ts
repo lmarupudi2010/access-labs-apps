@@ -46,7 +46,11 @@ export default async function(req) {
             readAlongUrl: result.book.readAlongUrl || "",
             coverImageUrl: result.book.coverImageUrl || "",
             author: result.book.author || "",
+            pageCount: result.book.pageCount || 0,
             category: result.book.category || "",
+            // The book's own language, so the reader looks for a voice of that
+            // language instead of reading it with an English one.
+            language: result.book.language || "en",
             hasSpanishEdition: !!result.book.hasSpanishEdition,
           }
         : null,

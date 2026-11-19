@@ -78,16 +78,22 @@ export const PAGE_TURNS = {
 // `classroom` is the page a child reads themselves: one big, clear size that
 // never drops below 26px on a phone or 32px on a laptop, the way a book is shown
 // on a classroom screen. Typeface, spacing and tint stay the reader's own.
-export function getReaderTextStyles(prefs = {}, { classroom = false } = {}) {
+export function getReaderTextStyles(prefs = {}, { classroom = false, longForm = false } = {}) {
   const typeface = TYPEFACES[prefs.typeface] || TYPEFACES.default;
   const sizeKey = typeface.forceXLarge ? "xlarge" : prefs.fontSize || "medium";
   const fontSize = FONT_SIZES[sizeKey] || FONT_SIZES.medium;
   const spacing = TEXT_SPACINGS[prefs.textSpacing] || TEXT_SPACINGS.normal;
   const tint = BACKGROUND_TINTS[prefs.backgroundTint] || BACKGROUND_TINTS.none;
+  // A long book (over 100 pages) is set like a book page: 1.25rem at 1.9 line
+  // height on a 65-character measure, rather than the big picture-book type.
+  // A reader who asked for the extra-large typeface still gets it.
+  const bookSetting = longForm && !typeface.forceXLarge;
   const className = classroom
     ? "rs-text text-[26px] md:text-[32px] text-foreground"
-    : `rs-text ${fontSize.className} text-foreground`;
-  const style = { lineHeight: spacing.lineHeight };
+    : bookSetting
+      ? "rs-text text-[1.25rem] text-foreground"
+      : `rs-text ${fontSize.className} text-foreground`;
+  const style = { lineHeight: bookSetting ? 1.9 : spacing.lineHeight };
   if (tint.color) {
     style.backgroundColor = tint.color;
     style.padding = "1rem";

@@ -16,6 +16,8 @@ export default function ReaderStartScreen({
   onModeSelect,
   savedMode = null,
   hasTiming = false,
+  // "story" for a picture book, "book" for a long one.
+  bookNoun = "story",
 }) {
   const paperback = String(book?.amazon_url || "").trim();
 
@@ -57,7 +59,7 @@ export default function ReaderStartScreen({
               <Headphones className="w-5 h-5" strokeWidth={1.5} /> Read for Me
             </span>
             <span className="mt-1 block text-sm text-primary-foreground/85">
-              The story is read aloud{hasTiming ? ", with each word highlighted as it is spoken" : ""}.
+              The {bookNoun} is read aloud{hasTiming ? ", with each word highlighted as it is spoken" : ""}.
             </span>
           </button>
 

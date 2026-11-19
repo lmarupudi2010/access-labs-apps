@@ -9,6 +9,8 @@ import StoryTalkCheck from "@/components/reader/StoryTalkCheck";
 // AI quiz) once the check is finished or skipped.
 export default function ReaderCompletion({
   book,
+  // "story" for a picture book, "book" for a long one.
+  bookNoun = "story",
   userId,
   earnedBadges,
   discussionQuestions,
@@ -23,7 +25,7 @@ export default function ReaderCompletion({
   onContinueEndCard,
   onCheckDone,
 }) {
-  if (showEndCard) return <EndCard onContinue={onContinueEndCard} />;
+  if (showEndCard) return <EndCard bookNoun={bookNoun} onContinue={onContinueEndCard} />;
   if (Array.isArray(checkQuestions) && checkQuestions.length > 0 && !checkDone) {
     return (
       <StoryTalkCheck
@@ -40,6 +42,7 @@ export default function ReaderCompletion({
   return (
     <CompletionScreen
       book={book}
+      bookNoun={bookNoun}
       earnedBadges={earnedBadges}
       discussionQuestions={discussionQuestions}
       onReadAgain={onReadAgain}

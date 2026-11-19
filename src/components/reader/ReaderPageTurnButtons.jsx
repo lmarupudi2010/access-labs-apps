@@ -35,7 +35,7 @@ export default function ReaderPageTurnButtons({
         ) : (
           <span
             aria-live="polite"
-            className="reader-meta rounded-full bg-[#FBEFD6] px-3 py-1 text-[#8A5A12] shadow-sm ring-1 ring-[#E9C87F]/70"
+            className="reader-meta normal-case rounded-full bg-[#FBEFD6] px-3 py-1 text-[#8A5A12] shadow-sm ring-1 ring-[#E9C87F]/70"
           >
             Page {page} of {total}
           </span>

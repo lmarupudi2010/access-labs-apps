@@ -67,8 +67,17 @@ export function pickPreferredVoice(voices, language) {
 // an English voice is worse than saying plainly that no Spanish voice is
 // installed.
 export function voiceForLanguage(voices, language) {
-  const list = preferQualityVoices(voices, language);
-  return list.find((voice) => speaksLanguage(voice, language)) || null;
+  // Every installed voice in that language is considered, and a quality-sounding
+  // name is only a preference — never a filter. Filtering by name first would
+  // pass over a perfectly good Telugu voice simply because it is called
+  // "Telugu" and not "Telugu Natural".
+  const matching = (Array.isArray(voices) ? voices : [])
+    .filter(Boolean)
+    .filter((voice) => speaksLanguage(voice, language));
+  if (matching.length === 0) return null;
+  const quality = matching.filter(isHighQualityVoice);
+  const list = quality.length ? quality : matching;
+  return list.slice().sort((a, b) => languageRank(b, language) - languageRank(a, language))[0] || null;
 }
 
 // True when the device offers any voice in that language at all.

@@ -266,6 +266,10 @@ export default function ReadAlong() {
     });
   }, []);
 
+  // A long book is a book, never a story: the wording follows the length of the
+  // title the reader is opening.
+  const bookNoun = Number(book?.pageCount) > 100 ? "book" : "story";
+
   if (settingLoading || status === "loading" || status === "checking") {
     return <PageLoader />;
   }
@@ -319,7 +323,7 @@ export default function ReadAlong() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted text-muted-foreground mb-5">
             <Lock className="w-8 h-8" strokeWidth={1.5} />
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-foreground">This story is locked</h1>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-foreground">This {bookNoun} is locked</h1>
           <p className="mt-2 text-muted-foreground">
             {lockReason === "club_inactive"
               ? "Your membership is no longer active. Rejoin on the membership page to keep listening."

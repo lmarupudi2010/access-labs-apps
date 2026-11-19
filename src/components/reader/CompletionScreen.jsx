@@ -10,7 +10,7 @@ import UpNextNextButton from "@/components/upnext/UpNextNextButton";
 // Friendly end-of-book screen. Does not auto-close — the child picks the next
 // action. When badges were earned by finishing, they're shown here with a
 // confetti celebration. Read Again restarts from page 1.
-export default function CompletionScreen({ book, earnedBadges = [], discussionQuestions = [], onReadAgain, onTryQuiz }) {
+export default function CompletionScreen({ book, bookNoun = "story", earnedBadges = [], discussionQuestions = [], onReadAgain, onTryQuiz }) {
   useEffect(() => {
     try {
       if (earnedBadges.length > 0) {
@@ -111,7 +111,7 @@ export default function CompletionScreen({ book, earnedBadges = [], discussionQu
 
       <div className="mt-8 rounded-2xl border border-accent/30 bg-accent/10 p-5 max-w-lg w-full">
         <p className="text-sm font-bold text-accent-foreground flex items-center justify-center gap-1.5">
-          <Compass className="w-4 h-4" /> Want every story?
+          <Compass className="w-4 h-4" /> Want every {bookNoun}?
         </p>
         <p className="mt-1 text-sm text-muted-foreground text-center">
           Unlock unlimited reading and full narration for every book.

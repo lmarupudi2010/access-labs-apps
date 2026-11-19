@@ -1,5 +1,5 @@
 import React from "react";
-import { X } from "lucide-react";
+import { List, X } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import AuthorLink from "@/components/shared/AuthorLink";
 import { READER_MODES } from "@/lib/readerMode";
@@ -83,6 +83,9 @@ export default function ReaderTopBar({
   onLanguageChange,
   mode = null,
   onModeChange,
+  // Long books carry a contents drawer; a picture book does not.
+  onOpenContents = null,
+  bookNoun = "story",
 }) {
   return (
     <header
@@ -120,7 +123,18 @@ export default function ReaderTopBar({
             <LanguageSwitch language={language} onChange={onLanguageChange} />
           </div>
         )}
-        <div className="reader-meta text-[#5C6B6A] w-24 text-right hidden sm:block shrink-0">
+        {onOpenContents && (
+          <button
+            type="button"
+            onClick={onOpenContents}
+            aria-label={`Contents of this ${bookNoun}`}
+            title="Contents"
+            className="reader-ghost inline-flex items-center justify-center w-9 h-9 rounded-full shrink-0"
+          >
+            <List className="w-4 h-4" strokeWidth={1.5} />
+          </button>
+        )}
+        <div className="reader-meta normal-case text-[#5C6B6A] w-24 text-right hidden sm:block shrink-0">
           Page {pageIndex + 1} of {totalPages}
         </div>
       </div>

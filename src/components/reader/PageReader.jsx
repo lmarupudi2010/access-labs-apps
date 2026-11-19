@@ -33,6 +33,9 @@ import AudioModeOverlay from "@/components/reader/AudioModeOverlay";
 import OfflineReaderNotice from "@/components/reader/OfflineReaderNotice";
 import ReaderPageTurnButtons from "@/components/reader/ReaderPageTurnButtons";
 import IllustrationLightbox from "@/components/reader/IllustrationLightbox";
+import ReaderContentsDrawer from "@/components/reader/ReaderContentsDrawer";
+import { computeWordOffsets } from "@/lib/readerNarration";
+import { chapterOpenings } from "@/lib/readerContents";
 
 // Focused, full-screen page-by-page reader. Receives already-entitled content
 // from the orchestrator (ReadAlong.jsx), so no protected text is mounted before
@@ -81,6 +84,8 @@ export default function PageReader({
   // Listening mode: narration with the screen dimmed, its own sleep timer and
   // lock-screen transport. It drives the same narration as the on-screen bar.
   const [showAudioMode, setShowAudioMode] = useState(false);
+  // Contents for a long book: the chapter openings, in a drawer.
+  const [showContents, setShowContents] = useState(false);
 
   const audioRef = useRef(null);
   const narrationAudioUrlRef = useRef(null);
@@ -114,7 +119,12 @@ export default function PageReader({
   // default and the saved reader language is never rewritten.
   const [spanish, setSpanish] = useState(false);
   const spanishAvailable = !!book?.hasSpanishEdition;
-  const readLanguage = spanishAvailable && spanish ? "es" : "en";
+  // The book's own language when it is neither English nor Spanish. Narration
+  // then looks for a voice of that language instead of reading the text with an
+  // English voice, which would only be gibberish.
+  const bookLanguage = String(book?.language || "en").toLowerCase().slice(0, 2) || "en";
+  const readLanguage =
+    spanishAvailable && spanish ? "es" : bookLanguage === "en" ? "en" : bookLanguage;
   const readLanguageRef = useSyncedRef(readLanguage);
   const pagesApi = useReaderPages({
     content,
@@ -124,6 +134,13 @@ export default function PageReader({
     initialPage,
     onStopAudio: () => stopAllRef.current(),
   });
+  // A long book (over 100 pages) is set out and navigated like a book: book-page
+  // type, a contents drawer, a short pause between pages, paragraph taps.
+  const longForm = pagesApi.pages.length > 100;
+  const chapters = useMemo(
+    () => (longForm ? chapterOpenings(pagesApi.pages) : []),
+    [longForm, pagesApi.pages]
+  );
   const recs = useReaderRecordings({
     bookId: book?.id,
     userId,
@@ -164,12 +181,15 @@ export default function PageReader({
     highlightWord: timings.highlightWord,
     resetHighlights: timings.resetHighlights,
     onAdvance: (auto) => advanceRef.current(auto),
+    // A long book pauses for a moment between pages instead of running on.
+    autoAdvanceDelayMs: longForm ? 1400 : 0,
   });
   const pdf = useReaderPdf(pdfSignedUrl, pagesApi.pageIndex);
 
   const {
     stopAll,
     playCurrentPage,
+    playFrom,
     restartIfActive,
     togglePlayPause,
     clearAudioFailed,
@@ -191,7 +211,7 @@ export default function PageReader({
     fontSize: prefs.fontSize,
     textSpacing: prefs.textSpacing,
     backgroundTint: prefs.backgroundTint,
-  }, { classroom: selfRead }), [prefs.typeface, prefs.fontSize, prefs.textSpacing, prefs.backgroundTint, selfRead]);
+  }, { classroom: selfRead, longForm }), [prefs.typeface, prefs.fontSize, prefs.textSpacing, prefs.backgroundTint, selfRead, longForm]);
   // The pages that carry an illustration of their own, so the enlarged view can
   // step from one picture to the next without leaving the book.
   const withArt = useMemo(
@@ -206,6 +226,16 @@ export default function PageReader({
     if (clean.length < 2) return;
     setGlossary({ wi, word: clean, context: String(sentence || "").trim() });
   }, []);
+  // In a long book a tap on a paragraph starts the narration from that paragraph
+  // instead of from the top of the page.
+  const onParagraphTap = useCallback((wi) => {
+    if (mode !== "readToMe") return;
+    showChrome();
+    const current = pagesApi.pagesRef.current[pagesApi.pageIndexRef.current];
+    const { offsets } = computeWordOffsets(current);
+    const entry = offsets[wi];
+    playFrom(entry ? entry.start : 0);
+  }, [mode, showChrome, pagesApi.pagesRef, pagesApi.pageIndexRef, playFrom]);
   // The card's "Read from here" keeps the old tap-to-jump behaviour, and is only
   // offered on pages that carry real word timings for the audio playing.
   const wordSeek = useCallback(() => {
@@ -229,8 +259,25 @@ export default function PageReader({
           here. The Spanish text is shown in full — you can read it yourself.
         </p>
       )}
+      {/* Telugu is never read with an English voice: without a Telugu voice the
+          page stays silent and says exactly what to do instead. */}
+      {readLanguage === "te" && narration.missingVoiceFor === "te" && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Your device has no Telugu voice installed. Install one in your phone settings, or use
+          Read by Myself to read the pages.
+        </p>
+      )}
+      {readLanguage === "en" &&
+        narration.ttsSupported &&
+        !hasAudio &&
+        narration.browserVoices.length === 0 && (
+          <p className="mt-4 text-sm text-muted-foreground">
+            This device has no reading voice installed. Use Read by Myself to read the pages, or
+            install a voice in your device settings.
+          </p>
+        )}
     </>
-  ), [narration.audioFailed, narration.ttsSupported, hasAudio, readLanguage, narration.missingVoiceFor]);
+  ), [narration.audioFailed, narration.ttsSupported, narration.browserVoices.length, hasAudio, readLanguage, narration.missingVoiceFor]);
 
   useEffect(() => {
     restartRef.current = restartIfActive;
@@ -386,6 +433,9 @@ export default function PageReader({
   // its glossary card, and a tap on any control is left to that control.
   const onStageClick = (e) => {
     if (prefs.pageTurnRef.current !== "tap") return;
+    // A tap inside a paragraph belongs to the paragraph (it starts narration
+    // from there in a long book), never to the page turn.
+    if (longForm && e.target.closest("[data-pi]")) return;
     if (e.target.closest("button, a, input, select, textarea, .rs-word")) return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (e.clientX - rect.left < rect.width / 2) handlePrev();
@@ -524,6 +574,7 @@ export default function PageReader({
     return (
       <ReaderStartScreen
         book={book}
+        bookNoun={longForm ? "book" : "story"}
         pageCount={pagesApi.pages.length}
         onModeSelect={handleModeSelect}
         savedMode={savedMode}
@@ -572,6 +623,8 @@ export default function PageReader({
         progressPct={progressPct}
         onExit={onExit}
         chromeVisible={chromeVisible}
+        onOpenContents={longForm ? () => setShowContents(true) : null}
+        bookNoun={longForm ? "book" : "story"}
         showSpanish={spanishAvailable}
         language={readLanguage}
         mode={mode}
@@ -617,6 +670,7 @@ export default function PageReader({
           {completed ? (
             <ReaderCompletion
               book={book}
+              bookNoun={longForm ? "book" : "story"}
               userId={userId}
               earnedBadges={earnedBadges}
               discussionQuestions={content?.book?.discussionQuestions || []}
@@ -647,7 +701,9 @@ export default function PageReader({
               activeWord={
                 mode === "readToMe" && prefs.highlightStyle === "word" ? timings.activeWord : -1
               }
-              onWordTap={onWordTap}
+              onWordTap={longForm ? null : onWordTap}
+              onParagraphTap={longForm ? onParagraphTap : null}
+              longForm={longForm}
               notice={pageNotice}
               onIllustrationTap={(src) => {
                 showChrome();
@@ -771,6 +827,18 @@ export default function PageReader({
         volume={narration.volume}
         onStop={narration.stop}
       />
+
+      {showContents && longForm && (
+        <ReaderContentsDrawer
+          chapters={chapters}
+          pageIndex={pagesApi.pageIndex}
+          onJump={(index) => {
+            setShowContents(false);
+            goToPage(index);
+          }}
+          onClose={() => setShowContents(false)}
+        />
+      )}
 
       <CompanionPanel
         open={showCompanion && !completed}

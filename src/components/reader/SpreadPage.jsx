@@ -27,6 +27,9 @@ function SpreadPage({
   onWordTap = null,
   notice = null,
   onIllustrationTap = null,
+  // A tap on a paragraph starts narration from that paragraph (long books).
+  onParagraphTap = null,
+  longForm = false,
 }) {
   const illustration = (page && page.ownIllustrationUrl) || null;
   const hasLeftPage = Boolean(media || illustration);
@@ -40,6 +43,8 @@ function SpreadPage({
   let flatSi = 0;
   let flatWi = 0;
   const renderedParagraphs = paragraphs.map((p, pi) => {
+    // The paragraph's first word, so a tap can start the narration here.
+    const paragraphWi = flatWi;
     const sentenceSpans = (p.sentences || []).map((s) => {
       const si = flatSi++;
       const words = s.split(/\s+/).filter(Boolean);
@@ -70,7 +75,13 @@ function SpreadPage({
       );
     });
     return (
-      <p key={pi} className="mb-4">
+      <p
+        key={pi}
+        className={longForm ? "mb-5" : "mb-4"}
+        data-pi={pi}
+        onClick={onParagraphTap ? () => onParagraphTap(paragraphWi) : undefined}
+        style={onParagraphTap ? { cursor: "pointer" } : undefined}
+      >
         {sentenceSpans}
       </p>
     );
@@ -147,7 +158,7 @@ function SpreadPage({
           <span className="reader-meta text-[#5C6B6A]">
             {!hasLeftPage && author ? author : ""}
           </span>
-          <span className="reader-meta text-[#5C6B6A]">Page {pageIndex + 1}</span>
+          <span className="reader-meta normal-case text-[#5C6B6A]">Page {pageIndex + 1}</span>
         </div>
       </div>
     </div>

@@ -41,6 +41,9 @@ export default function useReaderNarration({
   highlightWord,
   resetHighlights,
   onAdvance,
+  // A short pause between one page finishing and the next one starting, so a
+  // long book read aloud does not run pages together.
+  autoAdvanceDelayMs = 0,
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -84,6 +87,9 @@ export default function useReaderNarration({
   // The pause between two spoken sentences, held so a stop, a page turn or a
   // pace change can clear it instead of letting it speak into the next state.
   const gapTimerRef = useRef(null);
+  // The pause before an automatic page turn, held so a stop or a manual turn
+  // cancels it instead of the page moving on after the reader stopped it.
+  const advanceTimerRef = useRef(null);
 
   const ttsSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
@@ -192,6 +198,10 @@ export default function useReaderNarration({
       clearTimeout(gapTimerRef.current);
       gapTimerRef.current = null;
     }
+    if (advanceTimerRef.current) {
+      clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
     currentPositionRef.current = 0;
     isPausedRef.current = false;
     if (ttsSupported) {
@@ -220,6 +230,23 @@ export default function useReaderNarration({
     }
     resetHighlights();
   }, [cancelPendingPlayback, audioRef, setNarrationAudioUrl, narrationAudioUrlRef, resetHighlights]);
+
+  // The end of a page under auto-advance: move on, after the short pause a long
+  // book wants between its pages. A stop, a manual turn or a mode change cancels
+  // it, because cancelPendingPlayback clears the timer.
+  const scheduleAdvance = useCallback(() => {
+    if (!autoReadRef.current) return;
+    if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
+    if (!autoAdvanceDelayMs) {
+      advanceTimerRef.current = null;
+      onAdvanceRef.current(true);
+      return;
+    }
+    advanceTimerRef.current = setTimeout(() => {
+      advanceTimerRef.current = null;
+      if (!stoppedRef.current && autoReadRef.current) onAdvanceRef.current(true);
+    }, autoAdvanceDelayMs);
+  }, [autoReadRef, autoAdvanceDelayMs]);
 
   // Speak the page, or the part of it still unspoken. The page is spoken one sentence
   // at a time, because an utterance's own start and end are reported by every engine
@@ -256,7 +283,7 @@ export default function useReaderNarration({
       setIsPlaying(false);
       setIsSpeaking(false);
       playingRef.current = false;
-      if (autoReadRef.current) onAdvanceRef.current(true);
+      scheduleAdvance();
     };
     if (!fullText.trim()) {
       finish();
@@ -390,7 +417,7 @@ export default function useReaderNarration({
     };
     speakFrom(startAt, resumeWithin);
     setIsSpeaking(true);
-  }, [ttsSupported, browserVoices, speedRef, pitchRef, languageRef, autoReadRef, highlightSentence, highlightWord]);
+  }, [ttsSupported, browserVoices, speedRef, pitchRef, languageRef, autoReadRef, highlightSentence, highlightWord, scheduleAdvance]);
 
   useEffect(() => {
     speakPageRef.current = speakPage;
@@ -581,6 +608,29 @@ export default function useReaderNarration({
     });
   }, [stopAll, cancelPendingPlayback, muted, volume, deviceVoiceCount, speakPage, playAudioSource, fetchBackendNarration, audioRef, pagesRef, pageIndexRef, activeRecordingRef, recordingTracksRef, narrationVoiceRef, languageRef, setNarrationAudioUrl, narrationAudioUrlRef]);
 
+  // Start this page's narration from a given character position — what a tap on a
+  // paragraph asks for. The device's voice begins at the sentence holding that
+  // position; a device with no voice falls back to the page's own audio.
+  const playFrom = useCallback((fromChar) => {
+    const page = pagesRef.current[pageIndexRef.current];
+    if (!page) return;
+    stopAll();
+    const start = Math.max(0, Number(fromChar) || 0);
+    currentPositionRef.current = start;
+    isPausedRef.current = false;
+    setAudioFailed(false);
+    stoppedRef.current = false;
+    setIsPlaying(true);
+    setIsPaused(false);
+    playingRef.current = true;
+    if (deviceVoiceCount() > 0) {
+      engineRef.current = "speech";
+      speakPage(page, { fromChar: start });
+      return;
+    }
+    playCurrentPage();
+  }, [stopAll, deviceVoiceCount, speakPage, playCurrentPage, pagesRef, pageIndexRef]);
+
   const markPlaying = useCallback(() => {
     setIsPlaying(true);
     setIsPaused(false);
@@ -703,8 +753,8 @@ export default function useReaderNarration({
     playingRef.current = false;
     setNarrationAudioUrl(null);
     narrationAudioUrlRef.current = null;
-    if (autoReadRef.current) onAdvanceRef.current(true);
-  }, [highlightSentence, highlightWord, autoReadRef, setNarrationAudioUrl, narrationAudioUrlRef]);
+    scheduleAdvance();
+  }, [highlightSentence, highlightWord, autoReadRef, setNarrationAudioUrl, narrationAudioUrlRef, scheduleAdvance]);
 
   const onAudioError = useCallback(() => {
     setAudioFailed(true);
@@ -730,6 +780,7 @@ export default function useReaderNarration({
     missingVoiceFor,
     clearMissingVoiceFor,
     playCurrentPage,
+    playFrom,
     togglePlayPause,
     markPlaying,
     stop,

@@ -69,6 +69,14 @@ export async function listProfiles() {
   return page?.items ?? (Array.isArray(page) ? page : []);
 }
 
+// The profile the parent is reading as: the stored choice when it is still one
+// of their own profiles, otherwise their first profile.
+export function pickActiveProfile(profiles) {
+  const list = profiles || [];
+  const stored = getActiveProfileId();
+  return list.find((p) => p.id === stored) || list[0] || null;
+}
+
 // "Ages 5-8" -> [5, 8]
 export function bandRange(band) {
   const match = String(band || "").match(/(\d+)\s*[-\u2013]\s*(\d+)/);

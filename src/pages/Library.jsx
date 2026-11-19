@@ -12,6 +12,8 @@ import OfflineDownloadsPanel from "@/components/pwa/OfflineDownloadsPanel";
 import SavedBooksSection from "@/components/library/SavedBooksSection";
 import ReadHistorySection from "@/components/library/ReadHistorySection";
 import DownloadHistorySection from "@/components/library/DownloadHistorySection";
+import { listProfiles, pickActiveProfile } from "@/lib/readerProfiles";
+import useFavourites from "@/hooks/useFavourites";
 
 // Signed-in reader's library: Continue Reading, My Books (purchases),
 // Completed, and Available Through Subscription. Purchases stay visible
@@ -20,6 +22,20 @@ export default function Library() {
   const { isAuthenticated, user } = useAuth();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [data, setData] = useState(null);
+  const [profiles, setProfiles] = useState([]);
+  const activeProfile = pickActiveProfile(profiles);
+  const { isSaved, toggle, busyId } = useFavourites(activeProfile?.id);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let alive = true;
+    listProfiles()
+      .then((items) => alive && setProfiles(items))
+      .catch(() => alive && setProfiles([]));
+    return () => {
+      alive = false;
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -108,7 +124,16 @@ export default function Library() {
   );
 
   const cardFor = (book, opts) => (
-    <LibraryBookCard key={book.id} book={book} {...opts} />
+    <LibraryBookCard
+      key={book.id}
+      book={book}
+      {...opts}
+      favourite={
+        activeProfile
+          ? { saved: isSaved(book.id), busy: busyId === book.id, onToggle: () => toggle(book.id) }
+          : null
+      }
+    />
   );
 
   return (

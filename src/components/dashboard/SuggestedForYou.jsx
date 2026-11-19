@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
-import { listProfiles } from "@/lib/readerProfiles";
+import { callProfiles, listProfiles } from "@/lib/readerProfiles";
 import { fetchUpNext } from "@/lib/upNext";
 import SuggestedBookTile from "@/components/dashboard/SuggestedBookTile";
 
@@ -14,6 +14,8 @@ const RAIL_STEP = 520;
 // has unlocked), then interleaved so one child never fills the whole shelf.
 export default function SuggestedForYou() {
   const [state, setState] = useState({ loading: true, items: [], children: 0 });
+  const [favs, setFavs] = useState({});
+  const [favBusy, setFavBusy] = useState(null);
   const railRef = useRef(null);
 
   useEffect(() => {
@@ -27,12 +29,23 @@ export default function SuggestedForYou() {
       }
 
       const paths = await Promise.all(profiles.map((profile) => fetchUpNext(profile.id)));
+      const savedLists = await Promise.all(
+        profiles.map((profile) =>
+          callProfiles("read", { profileId: profile.id }).catch(() => ({ favourites: [] }))
+        )
+      );
       if (!alive) return;
+      setFavs(
+        Object.fromEntries(
+          profiles.map((profile, index) => [profile.id, savedLists[index]?.favourites || []])
+        )
+      );
 
       const seen = new Set();
       const perChild = paths.map((path, index) => {
         const profile = path?.profile || profiles[index] || {};
         const child = {
+          id: profile.id || profiles[index]?.id || null,
           nickname: profile.nickname || "your reader",
           ageBand: profile.ageBand || null,
         };
@@ -57,6 +70,20 @@ export default function SuggestedForYou() {
       alive = false;
     };
   }, []);
+
+  // The heart on a suggestion saves that book to the child it was picked for.
+  const toggleFavourite = async (profileId, bookId) => {
+    const saved = !(favs[profileId] || []).includes(bookId);
+    setFavBusy(bookId);
+    try {
+      const result = await callProfiles("favourite", { profileId, bookId, saved });
+      setFavs((current) => ({ ...current, [profileId]: result.favourites || [] }));
+    } catch {
+      // The heart simply stays as it was.
+    } finally {
+      setFavBusy(null);
+    }
+  };
 
   const scrollRail = (direction) => {
     const rail = railRef.current;
@@ -136,7 +163,20 @@ export default function SuggestedForYou() {
           className="hide-scrollbar -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0"
         >
           {items.map(({ pick, child }) => (
-            <SuggestedBookTile key={pick.id} pick={pick} child={child} />
+            <SuggestedBookTile
+              key={pick.id}
+              pick={pick}
+              child={child}
+              favourite={
+                child.id
+                  ? {
+                      saved: (favs[child.id] || []).includes(pick.id),
+                      busy: favBusy === pick.id,
+                      onToggle: () => toggleFavourite(child.id, pick.id),
+                    }
+                  : null
+              }
+            />
           ))}
         </div>
       )}

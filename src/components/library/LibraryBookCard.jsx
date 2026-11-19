@@ -8,6 +8,7 @@ import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
+import FavouriteHeart from "@/components/books/FavouriteHeart";
 
 // A compact card for the Library page. Shows cover, title, progress bar,
 // completed badge, and a single primary action supplied by the page.
@@ -23,13 +24,25 @@ export default function LibraryBookCard({
   badge,
   unavailable = false,
   canSaveOffline = false,
+  favourite = null,
 }) {
   const to = actionTo || `/read-along/${book.id}`;
   return (
     <div className="rounded-2xl border border-border bg-card overflow-hidden soft-shadow flex flex-col">
-      <Link to={`/books/${book.id}`} className="block aspect-[3/4] bg-muted overflow-hidden">
-        <BookCover record={book} title={book.title} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
-      </Link>
+      <div className="relative">
+        <Link to={`/books/${book.id}`} className="block aspect-[3/4] bg-muted overflow-hidden">
+          <BookCover record={book} title={book.title} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
+        </Link>
+        {favourite && (
+          <FavouriteHeart
+            saved={favourite.saved}
+            busy={favourite.busy}
+            onToggle={favourite.onToggle}
+            title={book.title}
+            className="absolute right-2 top-2 z-10"
+          />
+        )}
+      </div>
       <div className="p-4 flex flex-col flex-1">
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-bold text-foreground leading-tight line-clamp-2">{book.title}</h3>

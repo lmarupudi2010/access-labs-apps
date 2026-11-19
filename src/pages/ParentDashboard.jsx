@@ -19,6 +19,7 @@ import PhonicsProgressCard from "@/components/dashboard/PhonicsProgressCard";
 import ProfileManager from "@/components/profiles/ProfileManager";
 import PlacementCard from "@/components/placement/PlacementCard";
 import MyPrintables from "@/components/dashboard/MyPrintables";
+import ReadingList from "@/components/dashboard/ReadingList";
 import AllAccessPanel from "@/components/dashboard/AllAccessPanel";
 import { getBadgeStats, computeReadingStreak } from "@/lib/badges";
 import { Image } from "@/components/ui/image";
@@ -237,6 +238,8 @@ export default function ParentDashboard() {
             )}
           </section>
         </div>
+
+        <ReadingList />
 
         <ProfileManager />
 

@@ -151,14 +151,6 @@ export default function PageReader({
     synth.addEventListener("voiceschanged", update);
     return () => synth.removeEventListener("voiceschanged", update);
   }, [needsDeviceVoice, readLanguage]);
-  // Narration must not start (and the button must not read "Pause narration")
-  // while the device has no voice for this book.
-  const narrationBlocked = needsDeviceVoice && deviceVoiceMissing;
-  const noDeviceVoiceNotice = narrationBlocked
-    ? `Your device has no ${
-        readLanguage === "te" ? "Telugu" : readLanguage.toUpperCase()
-      } voice installed. Install one in your phone settings, or use Read by Myself to read the pages.`
-    : null;
   const pagesApi = useReaderPages({
     content,
     book,
@@ -167,6 +159,19 @@ export default function PageReader({
     initialPage,
     onStopAudio: () => stopAllRef.current(),
   });
+  // A book whose pages carry their own recordings (the Telugu edition stores one
+  // per page) is read aloud from those files on any device, with no voice
+  // needed from the phone. Only a book with nothing stored depends on a voice
+  // installed here, and only then does the reader say so.
+  const hasStoredNarration = pagesApi.pages.some((p) => p.audioUrl || p.narrationUrl);
+  // Narration must not start (and the button must not read "Pause narration")
+  // while there is nothing this device can play for the book.
+  const narrationBlocked = needsDeviceVoice && deviceVoiceMissing && !hasStoredNarration;
+  const noDeviceVoiceNotice = narrationBlocked
+    ? `Your device has no ${
+        readLanguage === "te" ? "Telugu" : readLanguage.toUpperCase()
+      } voice installed. Install one in your phone settings, or use Read by Myself to read the pages.`
+    : null;
   // A long book (over 100 pages) is set out and navigated like a book: book-page
   // type, a contents drawer, a short pause between pages, paragraph taps.
   const longForm = pagesApi.pages.length > 100;

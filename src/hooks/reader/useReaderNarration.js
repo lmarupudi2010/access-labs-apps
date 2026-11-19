@@ -527,9 +527,6 @@ export default function useReaderNarration({
   const warmedAudioRef = useRef(new Map());
 
   useEffect(() => {
-    // A device-voice-only language is never narrated by the server, so there is
-    // nothing to warm.
-    if (preferDeviceVoice) return;
     const next = pagesRef.current[pageIndex + 1];
     if (!next) return;
     const ingested =
@@ -549,6 +546,8 @@ export default function useReaderNarration({
     // Device narration needs no audio file, so warming the next page would only
     // ask the server for narration nobody is going to play.
     if (canSpeakLocally(languageRef.current) && !activeRecordingRef.current) return;
+    // A language the narration server cannot speak is never generated there.
+    if (preferDeviceVoice) return;
     if (!isPlaying) return;
     const warmKey = `${next.pageNumber}|${narrationVoiceRef.current}|${languageRef.current}`;
     if (prefetchWarmedRef.current.has(warmKey)) return;
@@ -608,9 +607,10 @@ export default function useReaderNarration({
     // the book's voice, identical on every device. Only a page without one is
     // read by the device's own voice.
     const ownAudio = page.narrationUrl || page.audioUrl || null;
-    // A book in a language the narration server cannot speak is read only by
-    // this device's own voice — never by stored audio, never by a server call.
-    if (!recSrc && preferDeviceVoice) {
+    // A book in a language the narration server cannot speak has no server
+    // audio to fall back on: a page without its own recording is read by this
+    // device's own voice. A page that carries one plays it, as on any book.
+    if (!recSrc && !ownAudio && preferDeviceVoice) {
       if (canSpeakLocally(languageRef.current)) {
         engineRef.current = "speech";
         speakPage(page);
@@ -619,6 +619,7 @@ export default function useReaderNarration({
       setIsPlaying(false);
       setIsPaused(false);
       setIsSpeaking(false);
+      setAudioFailed(true);
       playingRef.current = false;
       stoppedRef.current = true;
       return;

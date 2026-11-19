@@ -1,78 +1,109 @@
-// Grouped navigation config for the site header. The header shows five clear
-// doors — Stories, Printables, Safety, Nutrition, About — each opening the real
-// pages behind it. Shop and checkout sit behind the header's cart icon, not in
-// the menu, and Membership joins the menu once it goes live. The advisor pages
-// are not linked anywhere: they stay on disk but are unpublished until there
-// are named advisors to list.
+// Grouped navigation config for the site header. Five doors, in this order:
+// Read, Print, Family Safety, For Teachers, then Pricing as a plain link.
+// Shop and checkout sit behind the header's cart icon, never in the menu, and
+// About, Contact and Accessibility live in the footer only. The advisor pages
+// are not linked anywhere: they stay on disk but are unpublished.
+//
+// A group either lists `columns` (the wide Read panel, each column with its own
+// heading) or a flat `links` list (a small dropdown). A group with `to` and no
+// children is a plain link, not a menu.
 export const navGroups = [
   {
-    label: "Stories",
-    links: [
-      { label: "Start reading", to: "/books" },
-      { label: "Browse by age", to: "/books#browse-by-age" },
-      { label: "Series", to: "/series" },
-      { label: "Read-Along Library", to: "/read-along-library" },
-      { label: "Previews", to: "/ReadyBooks" },
-      { label: "Learn to Read · ages 3–7", to: "/learn-to-read" },
+    label: "Read",
+    columns: [
+      {
+        title: "By age",
+        links: [
+          { label: "Ages 3–5", to: "/books?age=3-5" },
+          { label: "Ages 6–8", to: "/books?age=6-8" },
+          { label: "Ages 9–12", to: "/books?age=9-12" },
+          { label: "Teens", to: "/books?age=13+" },
+        ],
+      },
+      {
+        title: "By type",
+        links: [
+          { label: "Read-along", to: "/read-along-library" },
+          { label: "Picture books", to: "/books?category=Picture%20Book" },
+          { label: "Chapter books", to: "/books?category=Chapter%20Book" },
+          { label: "Coloring books", to: "/books?format=printable" },
+          { label: "Series", to: "/series" },
+        ],
+      },
+      {
+        title: "Start here",
+        links: [
+          { label: "Free stories", to: "/books?price=free" },
+          { label: "New this week", to: "/books?sort=newest" },
+          { label: "Bedtime", to: "/books?theme=bedtime" },
+        ],
+      },
     ],
   },
   {
-    label: "Printables",
+    label: "Print",
     links: [
-      { label: "Printables", to: "/catalog/printables" },
-      { label: "Free Printables", to: "/free-printables" },
-      { label: "Digital Products", to: "/catalog/digital" },
+      { label: "Free printables", to: "/free-printables" },
+      { label: "Coloring packs", to: "/catalog/digital?category=Coloring%20Book" },
+      { label: "Activity packs & planners", to: "/catalog/digital?category=Printable" },
+      { label: "Bundles", to: "/catalog/digital?category=Bundle" },
     ],
   },
   {
-    label: "Safety",
+    label: "Family Safety",
     links: [
-      { label: "Family Safety Corner", to: "/safety" },
-      { label: "Safety Sheets", to: "/safety-printables" },
-      { label: "Emergency Contact Lists", to: "/emergency-contacts" },
+      { label: "Safety Corner", to: "/safety" },
+      { label: "Safety sheets", to: "/safety-printables" },
+      { label: "Emergency contact builder", to: "/emergency-contacts" },
+      { label: "Nutrition guides", to: "/nutrition" },
+      { label: "Family apps – coming soon", to: "/apps" },
     ],
   },
   {
-    label: "Nutrition",
+    label: "For Teachers",
     links: [
-      { label: "Nutrition Corner", to: "/nutrition" },
-      { label: "Family apps", to: "/apps" },
+      { label: "Classroom licence", to: "/schools" },
+      { label: "Parent & teacher guides", to: "/guides" },
+      { label: "Blog", to: "/blogs" },
     ],
   },
-  {
-    label: "About",
-    links: [
-      { label: "About & Trust", to: "/about" },
-      { label: "Membership & plans", to: "/membership" },
-      { label: "Parent & Teacher Guides", to: "/guides" },
-      { label: "Schools & teachers", to: "/schools" },
-      { label: "Blogs", to: "/blogs" },
-      { label: "Contact", to: "/contact" },
-      { label: "Accessibility", to: "/accessibility" },
-    ],
-  },
+  { label: "Pricing", to: "/membership" },
 ];
 
 export const accountGroup = {
   label: "My Account",
   links: [
     { label: "Library", to: "/Library" },
-    { label: "Membership", to: "/account" },
+    { label: "Billing", to: "/account" },
     { label: "Progress", to: "/Progress" },
     { label: "Teacher dashboard", to: "/Teacher" },
     { label: "My Profile", to: "/settings" },
     { label: "Translation studio", to: "/Translate" },
     { label: "Admin", to: "/Admin" },
+    // Rendered as a button by the menu itself, so signing out is reachable at
+    // every width without a second control in the header.
+    { label: "Sign out", action: "logout" },
   ],
 };
 
-// `t` translates a group's heading and its link labels into the language the
+// `t` translates a group's headings and link labels into the language the
 // visitor chose; untouched strings come back in English.
+function localizeLink(link, t) {
+  return { ...link, label: t(link.label) };
+}
+
 function localize(group, t) {
   return {
     ...group,
     label: t(group.label),
-    links: group.links.map((link) => ({ ...link, label: t(link.label) })),
+    links: group.links ? group.links.map((link) => localizeLink(link, t)) : undefined,
+    columns: group.columns
+      ? group.columns.map((column) => ({
+          ...column,
+          title: t(column.title),
+          links: column.links.map((link) => localizeLink(link, t)),
+        }))
+      : undefined,
   };
 }
 

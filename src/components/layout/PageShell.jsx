@@ -16,7 +16,8 @@ export default function PageShell({ setting, children, mainClassName, seo }) {
   }, [title, description, path]);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    // pb-16 keeps the fixed five-door bar on phones from covering the footer.
+    <div className="min-h-screen bg-background text-foreground flex flex-col pb-16 md:pb-0">
       <SiteHeader />
       <main className={`flex-1 ${mainClassName || ""}`}>{children}</main>
       <SiteFooter setting={setting} />

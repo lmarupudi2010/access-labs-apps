@@ -60,7 +60,12 @@ export default function BooksLibrary() {
   const [reloadKey, setReloadKey] = useState(0);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [sort, setSort] = useState("newest");
+  // A link can ask for an order ("New this week" opens newest first); anything
+  // else falls back to the catalogue's own default.
+  const [sort, setSort] = useState(() => {
+    const wanted = new URLSearchParams(window.location.search).get("sort");
+    return BOOK_SORTS.some((s) => s.id === wanted) ? wanted : "newest";
+  });
   const { toast } = useToast();
 
   useEffect(() => {

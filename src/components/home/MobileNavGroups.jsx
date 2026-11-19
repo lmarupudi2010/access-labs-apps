@@ -3,9 +3,14 @@ import { Link } from "react-router-dom";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
 // Mobile menu: the same groups as the desktop dropdowns, listed under small
-// section labels so the long link list stays scannable.
+// section labels so the long link list stays scannable. The wide Read panel's
+// columns become sub-headings here, and a group's plain link (Pricing) shows
+// as a single row. Sign out is drawn once, at the bottom.
 export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, onLogout }) {
   const { t } = useSiteLanguage();
+  const row =
+    "flex items-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors";
+
   return (
     <nav className="flex flex-col gap-4">
       {groups.map((group) => (
@@ -13,18 +18,40 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
           <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
             {group.label}
           </p>
-          <div className="flex flex-col">
-            {group.links.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                onClick={onNavigate}
-                className="flex items-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
-              >
-                {link.label}
-              </Link>
+
+          {group.to && !group.links && !group.columns && (
+            <Link to={group.to} onClick={onNavigate} className={row}>
+              {group.label}
+            </Link>
+          )}
+
+          {group.columns &&
+            group.columns.map((column) => (
+              <div key={column.title} className="mb-1">
+                <p className="px-4 pb-0.5 text-xs font-semibold text-muted-foreground">
+                  {column.title}
+                </p>
+                <div className="flex flex-col">
+                  {column.links.map((link) => (
+                    <Link key={link.to} to={link.to} onClick={onNavigate} className={row}>
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             ))}
-          </div>
+
+          {group.links && (
+            <div className="flex flex-col">
+              {group.links
+                .filter((link) => link.action !== "logout")
+                .map((link) => (
+                  <Link key={link.to} to={link.to} onClick={onNavigate} className={row}>
+                    {link.label}
+                  </Link>
+                ))}
+            </div>
+          )}
         </div>
       ))}
 
@@ -35,11 +62,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
           {t("Shop")}
         </p>
         <div className="flex flex-col">
-          <Link
-            to="/shop"
-            onClick={onNavigate}
-            className="flex items-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
-          >
+          <Link to="/shop" onClick={onNavigate} className={row}>
             {t("Shop & checkout")}
           </Link>
         </div>
@@ -49,17 +72,13 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
           <button
             type="button"
             onClick={onLogout}
-            className="flex items-center w-full min-h-14 px-4 py-3.5 rounded-xl text-left text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
+            className={`${row} w-full text-left`}
           >
             {t("Sign out")}
           </button>
         ) : (
           <div className="flex flex-col gap-2">
-            <Link
-              to="/login"
-              onClick={onNavigate}
-              className="flex items-center justify-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors"
-            >
+            <Link to="/login" onClick={onNavigate} className={`${row} justify-center`}>
               {t("Sign In")}
             </Link>
             <Link
@@ -67,7 +86,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
               onClick={onNavigate}
               className="flex items-center justify-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-center bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
-              {t("Create Account")}
+              {t("Start free")}
             </Link>
           </div>
         )}

@@ -33,6 +33,9 @@ export default function DigitalCatalog() {
         defaultSort={bySortOrder}
         nameAccessor={(d) => d.title}
         searchFields={(d) => [d.title, d.category, d.description]}
+        // The header's Print menu opens this catalogue already filtered (coloring
+        // packs, activity packs and planners, bundles), so category is a filter.
+        valueFilters={[{ key: "category", label: "Category", accessor: (d) => d.category }]}
         renderCard={(d) => <DigitalCatalogCard item={d} />}
       />
     </PageShell>

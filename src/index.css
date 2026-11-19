@@ -615,12 +615,49 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
    `.award-sheet` is the US Letter sheet that prints, at true page size. Both
    share the `.award-*` content classes, so the words and their order are
    identical in the preview, the printout and the PDF. */
+/* Four designs share this markup. Each sets its own palette and frame, and the
+   printed sheet picks the same ones up because it is the same markup. */
+.award-star {
+  --aw-accent: #2d6a6a;
+  --aw-frame: rgba(45, 106, 106, 0.55);
+  --aw-soft: #b08a3e;
+  --aw-paper: #fffdf7;
+  --aw-ink: #1c2b2a;
+  --aw-muted: #5c6b6a;
+}
+.award-artist {
+  --aw-accent: #c1523f;
+  --aw-frame: rgba(193, 82, 63, 0.45);
+  --aw-soft: #8a5a8f;
+  --aw-paper: #fffaf6;
+  --aw-ink: #3a2a2c;
+  --aw-muted: #7a5c58;
+}
+.award-safety {
+  --aw-accent: #1f4f6b;
+  --aw-frame: rgba(31, 79, 107, 0.6);
+  --aw-soft: #2f7a5f;
+  --aw-paper: #fbfdfd;
+  --aw-ink: #12262f;
+  --aw-muted: #4f6672;
+}
+.award-custom {
+  --aw-accent: #6f5b45;
+  --aw-frame: rgba(111, 91, 69, 0.55);
+  --aw-soft: #b08a3e;
+  --aw-paper: #fffdf8;
+  --aw-ink: #241f1a;
+  --aw-muted: #6b6055;
+}
+
 .award-card {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   max-width: 32rem;
   margin-inline: auto;
-  background: #fffdf7;
-  color: #1c2b2a;
+  background: var(--aw-paper, #fffdf7);
+  color: var(--aw-ink, #1c2b2a);
   border: 1px solid #e5e3dc;
   border-radius: 14px;
   box-shadow: 0 22px 44px -26px rgba(28, 43, 42, 0.38);
@@ -631,9 +668,20 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 @media (min-width: 640px) {
   .award-card { aspect-ratio: 8.5 / 11; }
 }
-.award-frame {
+/* A visitor's own artwork, behind everything, filling the card and the sheet. */
+.award-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  border: 1.5px solid rgba(45, 106, 106, 0.5);
+  object-fit: cover;
+  z-index: 0;
+}
+.award-frame {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  border: 1.5px solid var(--aw-frame, rgba(45, 106, 106, 0.5));
   border-radius: 8px;
   padding: clamp(10px, 3.4vw, 22px) clamp(8px, 2.6vw, 18px);
   display: flex;
@@ -642,6 +690,17 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   justify-content: center;
   text-align: center;
   gap: clamp(6px, 1.8vw, 12px);
+}
+/* The design's own name, worn as a badge. Each design dresses it differently. */
+.award-badge {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: clamp(9px, 2.6vw, 11px);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--aw-muted, #5c6b6a);
 }
 .award-cover {
   width: clamp(30px, 9vw, 46px);
@@ -664,7 +723,7 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #5c6b6a;
+  color: var(--aw-muted, #5c6b6a);
   line-height: 1.4;
 }
 .award-name {
@@ -672,7 +731,7 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   font-size: clamp(26px, 8.2vw, 40px);
   font-weight: 800;
   line-height: 1.1;
-  color: #1c2b2a;
+  color: var(--aw-ink, #1c2b2a);
   overflow-wrap: anywhere;
 }
 .award-photo {
@@ -680,7 +739,7 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   height: clamp(84px, 26vw, 150px);
   border-radius: 50%;
   overflow: hidden;
-  border: 3px solid #2d6a6a;
+  border: 3px solid var(--aw-accent, #2d6a6a);
   background: #f4efe5;
   display: flex;
   align-items: center;
@@ -695,7 +754,7 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 }
 .award-photo-empty {
   font-size: clamp(9px, 2.4vw, 11px);
-  color: #5c6b6a;
+  color: var(--aw-muted, #5c6b6a);
   text-align: center;
   padding: 0 8px;
   line-height: 1.3;
@@ -706,18 +765,18 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #5c6b6a;
+  color: var(--aw-muted, #5c6b6a);
 }
 .award-title {
   font-family: var(--font-display);
   font-size: clamp(15px, 4.6vw, 22px);
   font-weight: 700;
   line-height: 1.25;
-  color: #1c2b2a;
+  color: var(--aw-ink, #1c2b2a);
 }
 .award-meta {
   font-size: clamp(11px, 3.1vw, 14px);
-  color: #1c2b2a;
+  color: var(--aw-ink, #1c2b2a);
   display: grid;
   gap: 2px;
 }
@@ -726,11 +785,149 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #8a9795;
+  color: var(--aw-muted, #8a9795);
+}
+
+/* ── Star Reader: a teal band of gold stars, a double rule, a rounded name ── */
+.award-star .award-badge {
+  background: var(--aw-accent);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 5px 15px;
+  letter-spacing: 0.18em;
+}
+.award-star .award-badge::before { content: "★  "; color: #f6d98b; }
+.award-star .award-badge::after { content: "  ★"; color: #f6d98b; }
+.award-star .award-frame { box-shadow: inset 0 0 0 1px rgba(176, 138, 62, 0.45); }
+
+/* ── Creative Artist: an arch, a coral italic heading, a row of paint dots ── */
+.award-artist .award-frame {
+  border-width: 2px;
+  border-radius: clamp(56px, 22vw, 116px) clamp(56px, 22vw, 116px) 10px 10px;
+  padding-bottom: clamp(20px, 6vw, 34px);
+}
+.award-artist .award-frame::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: clamp(7px, 2vw, 12px);
+  transform: translateX(-50%);
+  width: 62px;
+  height: 8px;
+  background-image:
+    radial-gradient(circle, #c1523f 0 3px, transparent 3.5px),
+    radial-gradient(circle, #8a5a8f 0 3px, transparent 3.5px),
+    radial-gradient(circle, #e3b25f 0 3px, transparent 3.5px);
+  background-size: 24px 8px, 24px 8px, 24px 8px;
+  background-position: 0 0, 8px 0, 16px 0;
+  background-repeat: repeat-x;
+  pointer-events: none;
+}
+.award-artist .award-badge {
+  font-family: var(--font-display);
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: clamp(13px, 4.4vw, 19px);
+  color: var(--aw-accent);
+}
+.award-artist .award-name {
+  font-family: "Fraunces", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.award-artist .award-photo { border-radius: 50% 50% 12px 12px; }
+
+/* ── Safety Expert: square official rules, a navy banner, a capitalised name ── */
+.award-safety .award-frame { border-width: 3px; border-radius: 4px; }
+.award-safety .award-frame::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--aw-soft);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.award-safety .award-badge {
+  background: var(--aw-accent);
+  color: #ffffff;
+  border-radius: 2px;
+  padding: 5px 17px;
+  letter-spacing: 0.2em;
+}
+.award-safety .award-name {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+}
+.award-safety .award-photo { border-radius: 16px; }
+
+/* ── Your own image: the artwork is the frame, the words sit on light paper ── */
+.award-custom .award-frame {
+  background: rgba(255, 255, 255, 0.93);
+  border-color: var(--aw-frame);
+}
+.award-custom .award-badge { letter-spacing: 0.2em; }
+
+/* The chooser's small sample of each design. */
+.award-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 52px;
+  flex: none;
+  border: 1.5px solid var(--aw-accent);
+  border-radius: 4px;
+  background: var(--aw-paper);
+}
+.award-chip::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--aw-frame);
+  border-radius: 2px;
+}
+.award-chip.award-star::after {
+  content: "★";
+  position: relative;
+  color: var(--aw-soft);
+  font-size: 15px;
+  line-height: 1;
+}
+.award-chip.award-artist { border-radius: 18px 18px 4px 4px; }
+.award-chip.award-artist::after {
+  content: "";
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--aw-accent);
+  box-shadow: 8px -5px 0 -3px var(--aw-soft), -8px 6px 0 -3px #e3b25f;
+}
+.award-chip.award-safety { border-radius: 2px; }
+.award-chip.award-safety::after {
+  content: "";
+  position: relative;
+  width: 15px;
+  height: 17px;
+  background: var(--aw-accent);
+  clip-path: polygon(50% 0, 100% 18%, 100% 58%, 50% 100%, 0 58%, 0 18%);
+}
+.award-chip.award-custom::after {
+  content: "";
+  position: relative;
+  width: 18px;
+  height: 14px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--aw-accent) 0 50%, var(--aw-soft) 50% 100%);
 }
 
 .award-sheet {
   display: none;
+  position: relative;
   width: 8.5in;
   height: 11in;
   box-sizing: border-box;
@@ -755,6 +952,34 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .award-sheet .award-title { font-size: 20pt; }
 .award-sheet .award-meta { font-size: 13pt; gap: 0.06in; }
 .award-sheet .award-foot { font-size: 9pt; }
+
+/* Each design at page size. These come last so they beat the sheet's own
+   sizes above. */
+.award-sheet .award-badge { font-size: 11.5pt; }
+.award-sheet.award-star .award-badge { font-size: 11pt; padding: 0.06in 0.26in; }
+.award-sheet.award-star .award-frame { box-shadow: inset 0 0 0 2px rgba(176, 138, 62, 0.45); }
+.award-sheet.award-star .award-name { font-size: 40pt; }
+.award-sheet.award-artist .award-frame {
+  border-width: 2.5px;
+  border-radius: 1.45in 1.45in 10px 10px;
+  padding-bottom: 0.4in;
+}
+.award-sheet.award-artist .award-frame::after {
+  bottom: 0.2in;
+  width: 1.1in;
+  height: 0.14in;
+  background-size: 0.4in 0.14in, 0.4in 0.14in, 0.4in 0.14in;
+  background-position: 0 0, 0.13in 0, 0.27in 0;
+}
+.award-sheet.award-artist .award-badge { font-size: 19pt; padding: 0; }
+.award-sheet.award-artist .award-name { font-size: 44pt; }
+.award-sheet.award-artist .award-photo { border-radius: 50% 50% 0.28in 0.28in; }
+.award-sheet.award-safety .award-frame { border-width: 4px; border-radius: 2px; }
+.award-sheet.award-safety .award-frame::after { inset: 9px; border-width: 1.5px; }
+.award-sheet.award-safety .award-badge { font-size: 12pt; padding: 0.06in 0.3in; }
+.award-sheet.award-safety .award-name { font-size: 33pt; letter-spacing: 0.06em; }
+.award-sheet.award-custom .award-name { font-size: 40pt; }
+.award-sheet.award-custom .award-frame { background: rgba(255, 255, 255, 0.93); }
 
 /* Printing an award prints the award and nothing else: the rest of the app is
    taken out of the flow entirely (so it cannot spill onto a second sheet), and

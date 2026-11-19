@@ -3,14 +3,18 @@ import { createPortal } from "react-dom";
 import { Download, Printer } from "lucide-react";
 import AwardCertificate from "@/components/awards/AwardCertificate";
 import AwardFormFields from "@/components/awards/AwardFormFields";
+import AwardTemplatePicker from "@/components/awards/AwardTemplatePicker";
 import PhotoUploadField from "@/components/awards/PhotoUploadField";
-import { readPhotoFile } from "@/lib/awardPhoto";
+import { readArtworkFile, readPhotoFile } from "@/lib/awardPhoto";
 import { downloadAwardPdf, formatAwardDate, todayValue } from "@/lib/awardCertificate";
 
-// A printable award for one coloring book. The photo lives in this component's
-// state only: it is never uploaded, saved to an entity or kept after the visitor
-// leaves or reloads the page.
+// A printable award for one coloring book. The photo and any uploaded artwork
+// live in this component's state only: they are never uploaded, saved to an
+// entity or kept after the visitor leaves or reloads the page.
 export default function ColoringAwardMaker({ book }) {
+  const [template, setTemplate] = useState("star");
+  const [art, setArt] = useState(null);
+  const [artError, setArtError] = useState("");
   const [name, setName] = useState("");
   const [giver, setGiver] = useState("");
   const [date, setDate] = useState(todayValue);
@@ -18,10 +22,13 @@ export default function ColoringAwardMaker({ book }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const ready = Boolean(name.trim() && photo);
+  const needsArt = template === "custom";
+  const ready = Boolean(name.trim() && photo && (!needsArt || art));
   const award = {
+    template,
     name: name.trim(),
     photoUrl: photo,
+    artUrl: needsArt ? art : null,
     bookTitle: book.title,
     coverUrl: book.coverImageUrl,
     giver: giver.trim(),
@@ -51,6 +58,20 @@ export default function ColoringAwardMaker({ book }) {
     }
   };
 
+  const pickArt = async (file) => {
+    setArtError("");
+    if (!file) {
+      setArt(null);
+      return;
+    }
+    try {
+      setArt(await readArtworkFile(file));
+    } catch (e) {
+      setArt(null);
+      setArtError(e.message);
+    }
+  };
+
   const download = async () => {
     setBusy(true);
     setError("");
@@ -75,12 +96,19 @@ export default function ColoringAwardMaker({ book }) {
         Make an award for this book
       </h2>
       <p className="mt-2 text-muted-foreground">
-        Add a photo of the child and their name, then download or print a US Letter award to hand
-        out.
+        Add a photo of the child and their name, choose a design, then download or print a US
+        Letter award to hand out.
       </p>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] lg:items-start">
         <div className="flex flex-col gap-5">
+          <AwardTemplatePicker
+            value={template}
+            onChange={setTemplate}
+            art={art}
+            artError={artError}
+            onArt={pickArt}
+          />
           <PhotoUploadField photo={photo} name={name} error={error} onPick={pick} />
           <AwardFormFields
             name={name}
@@ -115,7 +143,9 @@ export default function ColoringAwardMaker({ book }) {
           </div>
           {!ready ? (
             <p className="mt-2 text-sm text-muted-foreground">
-              Add a photo and the child’s name to make the award.
+              {needsArt && !art
+                ? "Add a photo, the child’s name and your image to make the award."
+                : "Add a photo and the child’s name to make the award."}
             </p>
           ) : null}
         </div>

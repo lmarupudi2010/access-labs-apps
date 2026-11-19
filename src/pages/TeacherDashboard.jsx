@@ -146,7 +146,7 @@ export default function TeacherDashboard() {
       seo={{
         title: "Teacher dashboard | Access Labs",
         description: "Create a class, share the code, assign books and see how the class is reading.",
-        path: "/Teacher",
+        path: "/teacher",
       }}
     >
       <div className="container-pad mx-auto max-w-pad py-10">

@@ -38,7 +38,7 @@ export default function StageCard({ stage, rec, busy, onApprove, bookId }) {
           </Button>
         )}
         <Link
-          to={`/Admin/Production/${bookId}/${stage}`}
+          to={`/admin/production/${bookId}/${stage}`}
           className="text-xs font-semibold text-primary inline-flex items-center gap-0.5 hover:underline"
         >
           Open <ChevronRight className="w-3 h-3" />

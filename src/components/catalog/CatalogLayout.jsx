@@ -294,7 +294,7 @@ export default function CatalogLayout({
                 We can&rsquo;t reach the {sectionLabel.toLowerCase()} right now. Downloaded books still work — find them in your Library.
               </p>
               <Link
-                to="/Library"
+                to="/library"
                 className="mt-5 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
               >
                 Go to Library

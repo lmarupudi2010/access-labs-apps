@@ -9,7 +9,7 @@ const DISMISS_KEY = "ala_offer_banner_hidden";
 
 // Pages with their own focused frame stay clean: the code page itself, the
 // reader, a class screen and checkout.
-const HIDDEN_PREFIXES = ["/redeem", "/read-along/", "/classroom/", "/Checkout"];
+const HIDDEN_PREFIXES = ["/redeem", "/read-along/", "/classroom/", "/checkout"];
 
 function alreadyDismissed() {
   try {

@@ -53,7 +53,7 @@ export default function JustRightRow({ books }) {
         {picks.map((book) => (
           <Link
             key={book.id}
-            to={`/Catalog/Books/${book.id}`}
+            to={`/books/${book.id}`}
             className="w-[124px] shrink-0 snap-start"
           >
             <div className="aspect-[3/4] overflow-hidden rounded-xl bg-muted">

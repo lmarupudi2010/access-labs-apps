@@ -49,7 +49,7 @@ export default function ShopCard({ product, rating }) {
       )}
 
       <Link
-        to={`/Catalog/Digital/${product.id}`}
+        to={`/catalog/digital/${product.id}`}
         aria-label={`View ${product.title}`}
         className="relative block bg-muted overflow-hidden aspect-square"
       >
@@ -82,14 +82,14 @@ export default function ShopCard({ product, rating }) {
         )}
 
         <h3 className="mt-2 font-bold text-foreground leading-tight text-lg">
-          <Link to={`/Catalog/Digital/${product.id}`} className="hover:text-primary transition-colors">
+          <Link to={`/catalog/digital/${product.id}`} className="hover:text-primary transition-colors">
             {product.title}
           </Link>
         </h3>
 
         {product.page_previews?.length > 0 && (
           <Link
-            to={`/Catalog/Digital/${product.id}`}
+            to={`/catalog/digital/${product.id}`}
             className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
           >
             <Eye className="w-3.5 h-3.5" /> See all {product.page_previews.length} pages

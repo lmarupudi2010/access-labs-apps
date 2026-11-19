@@ -93,7 +93,7 @@ export default function HabitLoopCard() {
           </p>
         </div>
         <Link
-          to="/Progress"
+          to="/progress"
           className="whitespace-nowrap text-sm font-semibold text-primary hover:underline"
         >
           All progress

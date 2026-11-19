@@ -90,7 +90,7 @@ export default function ReadyBookReader() {
         <div className="container-pad mx-auto max-w-xl py-16 text-center">
           <h1 className="text-2xl font-extrabold text-foreground">Book not found</h1>
           <p className="mt-2 text-muted-foreground">This book isn't available for preview yet.</p>
-          <Link to="/ReadyBooks" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+          <Link to="/readybooks" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
             <ArrowLeft className="w-4 h-4" /> Back to previews
           </Link>
         </div>
@@ -113,7 +113,7 @@ export default function ReadyBookReader() {
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
-              to="/Catalog/Books"
+              to="/books"
               className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
             >
               Browse books
@@ -135,7 +135,7 @@ export default function ReadyBookReader() {
   // ready — reuse the existing readers.
   const book = data.book;
   const back = () => {
-    window.location.href = "/ReadyBooks";
+    window.location.href = "/readybooks";
   };
   if (data.readerHtml) {
     return <HtmlReader book={book} readerHtml={data.readerHtml} onExit={back} />;

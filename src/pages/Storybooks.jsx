@@ -57,7 +57,7 @@ export default function Storybooks() {
             </p>
           </div>
           <Link
-            to="/AddStorybook"
+            to="/addstorybook"
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
           >
             <Plus className="w-5 h-5" /> Add a storybook
@@ -73,7 +73,7 @@ export default function Storybooks() {
               narrate it page by page for bedtime reading.
             </p>
             <Link
-              to="/AddStorybook"
+              to="/addstorybook"
               className="mt-5 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
             >
               <Plus className="w-5 h-5" /> Add your first storybook

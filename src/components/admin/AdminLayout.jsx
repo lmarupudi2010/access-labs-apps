@@ -37,39 +37,39 @@ import {
 import { useAuth } from "@/lib/AuthContext";
 
 const NAV = [
-  { to: "/Admin", label: "Dashboard", Icon: LayoutDashboard, end: true },
-  { to: "/Admin/Books", label: "Books", Icon: BookOpen },
-  { to: "/Admin/Covers", label: "Covers to replace", Icon: ImageOff },
-  { to: "/Admin/ReadingLevels", label: "Reading Levels", Icon: Gauge },
-  { to: "/Admin/Phonics", label: "Learn to Read", Icon: Sparkles },
-  { to: "/Admin/Standards", label: "Standards", Icon: GraduationCap },
-  { to: "/Admin/BookQuestions", label: "Story Questions", Icon: MessageCircleQuestion },
-  { to: "/Admin/BookImport", label: "Book Import (CSV)", Icon: Upload },
-  { to: "/Admin/BookPages", label: "Book Pages", Icon: Layers },
-  { to: "/Admin/PdfImport", label: "PDF Import", Icon: FileUp },
-  { to: "/Admin/DriveSync", label: "Drive Sync", Icon: Cloud },
-  { to: "/Admin/Production", label: "Production Tracker", Icon: ClipboardCheck },
-  { to: "/Admin/Intake", label: "Intake Dashboard", Icon: ClipboardList },
-  { to: "/Storybooks", label: "Storybook Studio", Icon: Wand2 },
-  { to: "/Admin/Apps", label: "Apps", Icon: Smartphone },
-  { to: "/Admin/DigitalProducts", label: "Digital Products", Icon: FileText },
-  { to: "/Admin/Printables", label: "Printables", Icon: Printer },
-  { to: "/Admin/SafetyPrintables", label: "Safety Printables", Icon: ShieldCheck },
-  { to: "/Admin/Tpt", label: "TpT Prep (export)", Icon: Download },
-  { to: "/Admin/Gifts", label: "Gift queue", Icon: Gift },
-  { to: "/Admin/Countries", label: "Countries", Icon: Globe },
-  { to: "/Admin/AccessCodes", label: "Access Codes", Icon: KeyRound },
-  { to: "/Admin/BlogPosts", label: "Blog Posts", Icon: Newspaper },
-  { to: "/Admin/Messages", label: "Messages", Icon: Mail },
-  { to: "/Admin/Reviews", label: "Reviews", Icon: Star },
-  { to: "/Admin/SearchConsole", label: "Search Console", Icon: LineChart },
-  { to: "/Admin/NarrationCoverage", label: "Narration Coverage", Icon: Headphones },
-  { to: "/Admin/Memberships", label: "Memberships", Icon: Users },
-  { to: "/Admin/Teachers", label: "Teachers", Icon: GraduationCap },
-  { to: "/Translate", label: "Translation studio", Icon: Languages },
-  { to: "/Admin/Subscribers", label: "Subscribers", Icon: Users },
-  { to: "/Admin/Downloads", label: "Top Downloads", Icon: Download },
-  { to: "/Admin/Site", label: "Site Settings", Icon: Settings },
+  { to: "/admin", label: "Dashboard", Icon: LayoutDashboard, end: true },
+  { to: "/admin/books", label: "Books", Icon: BookOpen },
+  { to: "/admin/covers", label: "Covers to replace", Icon: ImageOff },
+  { to: "/admin/readinglevels", label: "Reading Levels", Icon: Gauge },
+  { to: "/admin/phonics", label: "Learn to Read", Icon: Sparkles },
+  { to: "/admin/standards", label: "Standards", Icon: GraduationCap },
+  { to: "/admin/bookquestions", label: "Story Questions", Icon: MessageCircleQuestion },
+  { to: "/admin/bookimport", label: "Book Import (CSV)", Icon: Upload },
+  { to: "/admin/bookpages", label: "Book Pages", Icon: Layers },
+  { to: "/admin/pdfimport", label: "PDF Import", Icon: FileUp },
+  { to: "/admin/drivesync", label: "Drive Sync", Icon: Cloud },
+  { to: "/admin/production", label: "Production Tracker", Icon: ClipboardCheck },
+  { to: "/admin/intake", label: "Intake Dashboard", Icon: ClipboardList },
+  { to: "/storybooks", label: "Storybook Studio", Icon: Wand2 },
+  { to: "/admin/apps", label: "Apps", Icon: Smartphone },
+  { to: "/admin/digitalproducts", label: "Digital Products", Icon: FileText },
+  { to: "/admin/printables", label: "Printables", Icon: Printer },
+  { to: "/admin/safetyprintables", label: "Safety Printables", Icon: ShieldCheck },
+  { to: "/admin/tpt", label: "TpT Prep (export)", Icon: Download },
+  { to: "/admin/gifts", label: "Gift queue", Icon: Gift },
+  { to: "/admin/countries", label: "Countries", Icon: Globe },
+  { to: "/admin/accesscodes", label: "Access Codes", Icon: KeyRound },
+  { to: "/admin/blogposts", label: "Blog Posts", Icon: Newspaper },
+  { to: "/admin/messages", label: "Messages", Icon: Mail },
+  { to: "/admin/reviews", label: "Reviews", Icon: Star },
+  { to: "/admin/searchconsole", label: "Search Console", Icon: LineChart },
+  { to: "/admin/narrationcoverage", label: "Narration Coverage", Icon: Headphones },
+  { to: "/admin/memberships", label: "Memberships", Icon: Users },
+  { to: "/admin/teachers", label: "Teachers", Icon: GraduationCap },
+  { to: "/translate", label: "Translation studio", Icon: Languages },
+  { to: "/admin/subscribers", label: "Subscribers", Icon: Users },
+  { to: "/admin/downloads", label: "Top Downloads", Icon: Download },
+  { to: "/admin/site", label: "Site Settings", Icon: Settings },
 ];
 
 export default function AdminLayout() {
@@ -78,7 +78,7 @@ export default function AdminLayout() {
     <div className="min-h-screen bg-muted/30 flex">
       <aside className="w-64 shrink-0 bg-card border-r border-border flex flex-col sticky top-0 h-screen">
         <div className="p-5 border-b border-border">
-          <Link to="/Admin" className="flex items-center gap-2.5">
+          <Link to="/admin" className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
               <ShieldCheck className="w-5 h-5" />
             </span>

@@ -103,7 +103,7 @@ export default function AdminDriveSync() {
     setCommitting(false);
     setProgress(null);
     const first = out.find((r) => r.bookId);
-    if (first) navigate(`/Admin/Production/${first.bookId}`);
+    if (first) navigate(`/admin/production/${first.bookId}`);
   };
 
   return (
@@ -234,7 +234,7 @@ export default function AdminDriveSync() {
                 <div key={`imp-${i}`} className="text-sm flex items-center justify-between gap-2">
                   <span className="truncate">{r.title}</span>
                   <span className="text-emerald-600 whitespace-nowrap">
-                    {r.pages} pages → <Link to={`/Storybooks/${r.bookId}`} className="underline">view</Link>
+                    {r.pages} pages → <Link to={`/storybooks/${r.bookId}`} className="underline">view</Link>
                   </span>
                 </div>
               ))}

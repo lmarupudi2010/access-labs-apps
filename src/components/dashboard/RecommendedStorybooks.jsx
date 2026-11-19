@@ -94,7 +94,7 @@ export default function RecommendedStorybooks({ excludeBookIds }) {
           </p>
         </div>
         <Link
-          to="/Catalog/Books"
+          to="/books"
           className="text-sm font-semibold text-primary hover:underline shrink-0"
         >
           Browse all
@@ -126,7 +126,7 @@ export default function RecommendedStorybooks({ excludeBookIds }) {
             No published storybooks match ages {ageGroup} yet.
           </p>
           <Link
-            to="/Catalog/Books"
+            to="/books"
             className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
           >
             Browse the catalog

@@ -132,7 +132,7 @@ export default function ParentZone() {
               <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-8 text-center">
                 <BookOpen className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" strokeWidth={1.5} />
                 <p className="text-muted-foreground">No books in progress yet.</p>
-                <Link to="/Catalog/Books" className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors">
+                <Link to="/books" className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors">
                   Browse books
                 </Link>
               </div>
@@ -177,7 +177,7 @@ export default function ParentZone() {
               <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-8 text-center">
                 <Calendar className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" strokeWidth={1.5} />
                 <p className="text-muted-foreground">No sessions scheduled.</p>
-                <Link to="/ReadingSchedule" className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors">
+                <Link to="/readingschedule" className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors">
                   Schedule a session
                 </Link>
               </div>

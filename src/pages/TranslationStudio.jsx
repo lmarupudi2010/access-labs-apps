@@ -103,7 +103,7 @@ export default function TranslationStudio() {
       seo={{
         title: "Translation studio",
         description: "Review translations side by side with the original story.",
-        path: "/Translate",
+        path: "/translate",
       }}
     >
       <div className="container-pad mx-auto max-w-pad py-10">

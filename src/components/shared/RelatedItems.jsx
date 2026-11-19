@@ -6,9 +6,9 @@ import { Image } from "@/components/ui/image";
 import { categoryLabel } from "@/lib/categoryLabels";
 
 const CONFIG = {
-  Book: { route: "/Catalog/Books", imageKey: "coverImageUrl", titleKey: "title", Icon: BookOpen },
-  App: { route: "/Catalog/Apps", imageKey: "imageUrl", titleKey: "name", Icon: Smartphone },
-  Printable: { route: "/Catalog/Printables", imageKey: "imageUrl", titleKey: "title", Icon: FileText },
+  Book: { route: "/books", imageKey: "coverImageUrl", titleKey: "title", Icon: BookOpen },
+  App: { route: "/apps", imageKey: "imageUrl", titleKey: "name", Icon: Smartphone },
+  Printable: { route: "/free-printables", imageKey: "imageUrl", titleKey: "title", Icon: FileText },
 };
 
 export default function RelatedItems({ entityName, category, currentId }) {

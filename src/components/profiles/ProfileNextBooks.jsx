@@ -21,7 +21,7 @@ export default function ProfileNextBooks({ books, favourites, onToggleFavourite,
               <li key={book.id} className="min-w-0">
                 <div className="relative">
                   <Link
-                    to={`/Catalog/Books/${book.id}`}
+                    to={`/books/${book.id}`}
                     className="block aspect-[3/4] rounded-lg overflow-hidden bg-muted border border-border"
                   >
                     <BookCover record={book} title={book.title} alt={`Cover of ${book.title}`} />

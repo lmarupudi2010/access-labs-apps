@@ -32,7 +32,7 @@ export default function MembershipPlans({ plans = [] }) {
         let action;
         if (plan.isFree) {
           action = (
-            <Link to="/Library" className={BTN}>
+            <Link to="/library" className={BTN}>
               Start free <ArrowRight className="h-4 w-4" />
             </Link>
           );

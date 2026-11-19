@@ -22,7 +22,7 @@ export default function PrintablesCatalog() {
       title: "Free Printables",
       description:
         "Free printable worksheets and family resources for ages 3–10: colouring, vocabulary, writing, feelings and safety. No email needed to download.",
-      path: "/Catalog/Printables",
+      path: "/free-printables",
     });
   }, []);
   if (loading) return <PageLoader />;
@@ -70,7 +70,7 @@ export default function PrintablesCatalog() {
                     <p className="text-sm text-muted-foreground truncate">{weekly.title}</p>
                   </div>
                   <Link
-                    to={`/Catalog/Printables/${weekly.id}`}
+                    to={`/catalog/printables/${weekly.id}`}
                     className="px-5 py-2.5 rounded-xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 transition-colors"
                   >
                     Get it free

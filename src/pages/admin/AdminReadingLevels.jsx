@@ -55,7 +55,7 @@ export default function AdminReadingLevels() {
 
   return (
     <div>
-      <Link to="/Admin" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+      <Link to="/admin" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
         <ArrowLeft className="h-4 w-4" /> Admin
       </Link>
 

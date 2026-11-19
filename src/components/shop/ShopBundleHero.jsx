@@ -25,7 +25,7 @@ export default function ShopBundleHero({ stats, bundle }) {
     { Icon: BookOpen, label: COUNT_LABELS.stories, value: showCount(stats?.stories), to: "/books" },
     { Icon: ShieldCheck, label: COUNT_LABELS.safety, value: showCount(stats?.safetySheets), to: "/safety-printables" },
     { Icon: Apple, label: COUNT_LABELS.menus, value: showCount(stats?.menus), to: "/nutrition" },
-    { Icon: Layers, label: COUNT_LABELS.printables, value: showCount(stats?.printables), to: "/Catalog/Printables" },
+    { Icon: Layers, label: COUNT_LABELS.printables, value: showCount(stats?.printables), to: "/free-printables" },
   ];
   const buy = String(bundle?.buy_url || "").trim();
   const priceLabel = formatProductPrice(bundle, currency);
@@ -98,7 +98,7 @@ export default function ShopBundleHero({ stats, bundle }) {
         </div>
       ) : (
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link to="/Catalog/Books" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors">
+          <Link to="/books" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors">
             Explore books <ArrowRight className="w-4 h-4" />
           </Link>
           <Link to="/safety-printables" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-card border border-border text-sm font-semibold hover:border-primary transition-colors">

@@ -11,7 +11,7 @@ import { printableAgeLabel } from "@/lib/printableFilters";
 export default function DietitianAdviceCard({ item }) {
   return (
     <div className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
-      <Link to={`/Catalog/Printables/${item.id}`} className="flex flex-col flex-1 min-h-0">
+      <Link to={`/catalog/printables/${item.id}`} className="flex flex-col flex-1 min-h-0">
         <div className="relative h-40 overflow-hidden">
           <RecordImage
             record={item}

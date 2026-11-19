@@ -156,7 +156,7 @@ export default function AddStorybook() {
         title: "Storybook ready!",
         description: "Narration will generate as you read each page.",
       });
-      navigate(`/Storybooks/${d.id}`);
+      navigate(`/storybooks/${d.id}`);
     } catch (e) {
       toast({ title: "Save failed", description: e.message, variant: "destructive" });
       setStep("review");
@@ -175,7 +175,7 @@ export default function AddStorybook() {
     <PageShell setting={setting}>
       <div className="container-pad mx-auto max-w-3xl py-10">
         <Link
-          to="/Storybooks"
+          to="/storybooks"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground mb-4"
         >
           <ArrowLeft className="w-4 h-4" /> Back to storybooks

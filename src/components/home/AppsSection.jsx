@@ -57,7 +57,7 @@ export default function AppsSection({ setting, apps }) {
       <SectionHeading
         title={setting?.appsSectionTitle || "Family safety & wellness apps"}
         viewAllLabel="View All Apps"
-        viewAllTo="/Apps"
+        viewAllTo="/apps"
       />
       <AppMembershipNote className="mt-4 max-w-2xl" />
       {list.length === 0 ? (

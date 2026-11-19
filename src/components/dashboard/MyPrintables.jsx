@@ -41,7 +41,7 @@ export default function MyPrintables() {
     <section className="mt-10">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-extrabold text-foreground">My Printables</h2>
-        <Link to="/Catalog/Digital" className="text-sm font-semibold text-primary hover:underline">
+        <Link to="/catalog/digital" className="text-sm font-semibold text-primary hover:underline">
           Browse printables
         </Link>
       </div>
@@ -51,7 +51,7 @@ export default function MyPrintables() {
           <FileText className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" strokeWidth={1.5} />
           <p className="text-muted-foreground">Fill any printable and it will be saved here.</p>
           <Link
-            to="/Catalog/Digital"
+            to="/catalog/digital"
             className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
           >
             Find a printable

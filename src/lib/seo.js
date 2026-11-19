@@ -164,6 +164,16 @@ export function canonicalUrl(pathOrUrl) {
   return `${SITE_URL}${canonicalPath(pathOrUrl)}`;
 }
 
+// Set only the canonical (and og:url) for an address, leaving the title and
+// description a page already set untouched. The shared page frame uses this for a
+// page with no SEO of its own, so it never inherits the previous page's canonical.
+export function applyCanonical(path) {
+  if (typeof document === "undefined") return;
+  const url = canonicalUrl(path || window.location.pathname);
+  upsertLink("canonical", url);
+  upsertMeta('meta[property="og:url"]', { property: "og:url", content: url });
+}
+
 // `fullTitle` pages pass a title that already carries the brand suffix (book
 // pages do, in the "Title – Read-Along Story for Ages 3–5 | Access Labs Apps"
 // shape); every other page gets " · Access Labs Apps" appended.
@@ -216,7 +226,7 @@ export function applySeo({ title, description, image, path, type = "website", js
 // values come from the stored record only, and the prices are the book's own
 // (or the standard price when a field is empty), never a converted guess.
 export function bookJsonLd(book, path) {
-  const url = canonicalUrl(path || (book.slug ? `/books/${book.slug}` : `/Catalog/Books/${book.id}`));
+  const url = canonicalUrl(path || (book.slug ? `/books/${book.slug}` : `/catalog/books/${book.id}`));
   const free = isBookFree(book);
   // An Offer is published only for a title priced above zero: a free story is
   // marked up as a Book alone, never as a product it cannot be bought as.

@@ -105,7 +105,7 @@ export default function SpotlightGallery({ apps, books }) {
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </Link>
             <Link
-              to="/Catalog/Books"
+              to="/books"
               className="group inline-flex items-center gap-1.5 text-primary hover:text-accent transition-colors"
             >
               All books

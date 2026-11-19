@@ -135,7 +135,7 @@ export default function ParentDashboard() {
           <section>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-extrabold text-foreground">Continue Reading</h2>
-              <Link to="/Library" className="text-sm font-semibold text-primary hover:underline">
+              <Link to="/library" className="text-sm font-semibold text-primary hover:underline">
                 View library
               </Link>
             </div>
@@ -144,7 +144,7 @@ export default function ParentDashboard() {
                 <BookOpen className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" strokeWidth={1.5} />
                 <p className="text-muted-foreground">No books in progress yet.</p>
                 <Link
-                  to="/Catalog/Books"
+                  to="/books"
                   className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
                 >
                   Browse books
@@ -186,7 +186,7 @@ export default function ParentDashboard() {
           <section>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-extrabold text-foreground">Upcoming Sessions</h2>
-              <Link to="/ReadingSchedule" className="text-sm font-semibold text-primary hover:underline">
+              <Link to="/readingschedule" className="text-sm font-semibold text-primary hover:underline">
                 Schedule
               </Link>
             </div>
@@ -195,7 +195,7 @@ export default function ParentDashboard() {
                 <Calendar className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" strokeWidth={1.5} />
                 <p className="text-muted-foreground">No sessions scheduled.</p>
                 <Link
-                  to="/ReadingSchedule"
+                  to="/readingschedule"
                   className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
                 >
                   Schedule a session
@@ -209,7 +209,7 @@ export default function ParentDashboard() {
                   return (
                     <Link
                       key={s.id}
-                      to={book ? `/Catalog/Books/${book.id}` : "/ReadingSchedule"}
+                      to={book ? `/books/${book.id}` : "/readingschedule"}
                       className="flex items-center gap-4 p-3 rounded-2xl bg-card border border-border hover:soft-shadow transition-all"
                     >
                       <div className="flex flex-col items-center justify-center w-14 h-14 rounded-xl bg-accent/15 text-accent-foreground flex-shrink-0">
@@ -252,7 +252,7 @@ export default function ParentDashboard() {
           <section className="mt-10">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-extrabold text-foreground">Recently Earned Badges</h2>
-              <Link to="/Progress" className="text-sm font-semibold text-primary hover:underline">
+              <Link to="/progress" className="text-sm font-semibold text-primary hover:underline">
                 All badges
               </Link>
             </div>

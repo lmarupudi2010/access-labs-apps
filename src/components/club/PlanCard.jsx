@@ -24,7 +24,7 @@ export default function PlanCard({ plan, term = "monthly" }) {
     );
   } else if (plan.isFree || !chosen) {
     action = (
-      <Link to="/Library" className={LINK}>
+      <Link to="/library" className={LINK}>
         Start free <ArrowRight className="w-4 h-4" />
       </Link>
     );

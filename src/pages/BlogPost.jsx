@@ -73,12 +73,12 @@ export default function BlogPost() {
       title: post.title,
       description: post.excerpt || plainText(post.body),
       image: post.coverImageUrl,
-      path: `/Blogs/${post.slug || post.id}`,
+      path: `/blogs/${post.slug || post.id}`,
       type: "article",
       jsonLd: breadcrumbJsonLd([
         { name: "Home", path: "/" },
-        { name: "Journal", path: "/Blogs" },
-        { name: post.title, path: `/Blogs/${post.slug || post.id}` },
+        { name: "Journal", path: "/blogs" },
+        { name: post.title, path: `/blogs/${post.slug || post.id}` },
       ]),
     });
   }, [status, post]);
@@ -91,7 +91,7 @@ export default function BlogPost() {
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link to="/Blogs" className="hover:text-primary">Blog</Link>
+          <Link to="/blogs" className="hover:text-primary">Blog</Link>
           <ChevronRight className="w-3.5 h-3.5" />
           <span className="text-foreground font-medium truncate max-w-[200px]">{post?.title}</span>
         </nav>
@@ -99,7 +99,7 @@ export default function BlogPost() {
         {status === "notfound" || !post ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
             <h1 className="text-2xl font-extrabold text-foreground">Post not found</h1>
-            <Link to="/Blogs" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+            <Link to="/blogs" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
               <ArrowLeft className="w-4 h-4" /> Back to blog
             </Link>
           </div>
@@ -143,7 +143,7 @@ export default function BlogPost() {
               <BlogNewsletterSignup />
             </div>
             <div className="mt-8">
-              <Link to="/Blogs" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+              <Link to="/blogs" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                 <ArrowLeft className="w-4 h-4" /> Back to all posts
               </Link>
             </div>

@@ -180,7 +180,7 @@ export default function SiteHeader() {
 
       <MobileBottomBar hidden={open} />
 
-      <PinGateModal open={pinOpen} onClose={() => setPinOpen(false)} onSuccess={() => { setPinOpen(false); navigate("/ParentZone"); }} />
+      <PinGateModal open={pinOpen} onClose={() => setPinOpen(false)} onSuccess={() => { setPinOpen(false); navigate("/parentzone"); }} />
     </header>
   );
 }

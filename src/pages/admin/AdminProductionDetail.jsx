@@ -92,7 +92,7 @@ export default function AdminProductionDetail() {
     return (
       <div className="p-10 text-center">
         <p className="text-muted-foreground">Book not found.</p>
-        <Link to="/Admin/Production" className="text-primary hover:underline text-sm">
+        <Link to="/admin/production" className="text-primary hover:underline text-sm">
           Back to tracker
         </Link>
       </div>
@@ -105,7 +105,7 @@ export default function AdminProductionDetail() {
   return (
     <div className="p-6 md:p-10 max-w-7xl mx-auto space-y-6">
       <Link
-        to="/Admin/Production"
+        to="/admin/production"
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="w-4 h-4" /> Back to tracker

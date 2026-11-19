@@ -1,11 +1,11 @@
 User-agent: *
 Allow: /
-Disallow: /Admin
-Disallow: /Admin/
-Disallow: /ParentZone
-Disallow: /Dashboard
+Disallow: /admin
+Disallow: /admin/
+Disallow: /parentzone
+Disallow: /dashboard
 Disallow: /read-along/
-Disallow: /ReadyBooks/
+Disallow: /readybooks/
 
 # Page sitemap (served as a static file at /sitemap.xml).
 Sitemap: https://www.accesslabsapps.com/sitemap.xml

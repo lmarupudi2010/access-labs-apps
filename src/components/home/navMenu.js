@@ -73,13 +73,13 @@ export const navGroups = [
 export const accountGroup = {
   label: "My Account",
   links: [
-    { label: "Library", to: "/Library" },
+    { label: "Library", to: "/library" },
     { label: "Billing", to: "/account" },
-    { label: "Progress", to: "/Progress" },
-    { label: "Teacher dashboard", to: "/Teacher" },
+    { label: "Progress", to: "/progress" },
+    { label: "Teacher dashboard", to: "/teacher" },
     { label: "My Profile", to: "/settings" },
-    { label: "Translation studio", to: "/Translate" },
-    { label: "Admin", to: "/Admin" },
+    { label: "Translation studio", to: "/translate" },
+    { label: "Admin", to: "/admin" },
     // Rendered as a button by the menu itself, so signing out is reachable at
     // every width without a second control in the header.
     { label: "Sign out", action: "logout" },
@@ -117,8 +117,8 @@ export function buildNavGroups(
   // Admin opens a panel only admins can use; the translation studio is for
   // admins and the reviewers an admin has added.
   const links = accountGroup.links.filter((l) => {
-    if (l.to === "/Admin") return isAdmin;
-    if (l.to === "/Translate") return isAdmin || isTranslator;
+    if (l.to === "/admin") return isAdmin;
+    if (l.to === "/translate") return isAdmin || isTranslator;
     return true;
   });
   return [...navGroups.map((group) => localize(group, t)), localize({ ...accountGroup, links }, t)];

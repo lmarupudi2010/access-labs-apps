@@ -62,7 +62,7 @@ export default function ReadyBooks() {
             {books.map((b) => (
               <Link
                 key={b.id}
-                to={`/ReadyBooks/${b.id}`}
+                to={`/readybooks/${b.id}`}
                 className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col hover:-translate-y-1 transition-transform duration-300"
               >
                 <div className="relative aspect-[3/4] bg-muted overflow-hidden">

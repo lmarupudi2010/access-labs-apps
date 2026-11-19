@@ -7,7 +7,7 @@ export default function BlogSection({ setting, posts }) {
   return (
     <section id="blog" className="bg-secondary/40 border-y border-border scroll-mt-24">
       <div className="container-pad mx-auto max-w-pad py-20">
-        <SectionHeading title={setting?.blogSectionTitle} viewAllLabel="View All Posts" viewAllTo="/Blogs" />
+        <SectionHeading title={setting?.blogSectionTitle} viewAllLabel="View All Posts" viewAllTo="/blogs" />
         {list.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-card p-12 text-center text-muted-foreground">
             No posts published yet.

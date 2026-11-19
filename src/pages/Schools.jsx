@@ -142,7 +142,7 @@ export default function Schools() {
               ))}
             </ul>
             <Link
-              to="/Teacher"
+              to="/teacher"
               className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline"
             >
               <BookOpen className="w-4 h-4" /> Open the teacher dashboard

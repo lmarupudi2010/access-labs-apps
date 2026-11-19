@@ -47,7 +47,7 @@ export default function BundleColoringBooks() {
               : "Every coloring book joins the Complete Collection as it is published."}
           </p>
         </div>
-        <Link to="/Catalog/Printables" className="text-sm font-semibold text-primary hover:text-accent">
+        <Link to="/free-printables" className="text-sm font-semibold text-primary hover:text-accent">
           See all printables
         </Link>
       </div>

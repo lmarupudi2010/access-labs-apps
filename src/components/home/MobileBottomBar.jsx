@@ -16,7 +16,7 @@ export default function MobileBottomBar({ hidden }) {
     { label: "Read", to: "/books", icon: BookOpen },
     { label: "Print", to: "/free-printables", icon: Printer },
     { label: "Safety", to: "/safety", icon: ShieldCheck },
-    { label: "Account", to: isAuthenticated ? "/Library" : "/login", icon: User },
+    { label: "Account", to: isAuthenticated ? "/library" : "/login", icon: User },
   ];
 
   if (hidden) return null;

@@ -400,7 +400,7 @@ export default function StorybookReader() {
             This storybook isn’t available. It may have been removed.
           </p>
           <Link
-            to="/Storybooks"
+            to="/storybooks"
             className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold"
           >
             <ArrowLeft className="w-4 h-4" /> Back to storybooks
@@ -443,7 +443,7 @@ export default function StorybookReader() {
       <header className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
         <div className="container-pad mx-auto max-w-4xl flex items-center gap-3 py-3">
           <Link
-            to="/Storybooks"
+            to="/storybooks"
             aria-label="Exit reader"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
           >

@@ -13,7 +13,7 @@ export default function SuggestedBookTile({ pick, child }) {
 
   return (
     <Link
-      to={`/Catalog/Books/${pick.id}`}
+      to={`/books/${pick.id}`}
       className="group flex w-[210px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-border bg-card soft-shadow transition-transform duration-300 hover:-translate-y-1 sm:w-[236px]"
     >
       <div className="relative aspect-[3/4] overflow-hidden bg-muted">

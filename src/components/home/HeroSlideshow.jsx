@@ -11,8 +11,8 @@ const SLIDE_MS = 5500;
 const MAX_SLIDES = 6;
 
 const TYPE_META = {
-  Book: { label: "Book", icon: BookOpen, route: "/Catalog/Books" },
-  App: { label: "App", icon: Smartphone, route: "/Catalog/Apps" },
+  Book: { label: "Book", icon: BookOpen, route: "/books" },
+  App: { label: "App", icon: Smartphone, route: "/apps" },
 };
 
 // The hero shows stories only. The paid apps live in their own section lower

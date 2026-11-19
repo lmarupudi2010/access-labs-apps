@@ -39,7 +39,7 @@ export default function ActivitySheetCard({ item }) {
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <Link
-        to={`/Catalog/Printables/${item.id}`}
+        to={`/catalog/printables/${item.id}`}
         className="relative block aspect-[3/4] overflow-hidden bg-muted/60 border-b border-border"
       >
         <RecordImage

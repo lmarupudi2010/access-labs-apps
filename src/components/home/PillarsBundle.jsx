@@ -23,7 +23,7 @@ export default function PillarsBundle() {
       Icon: Palette,
       title: "Printables",
       blurb: "Free printables and fillable sheets that pair with the stories your child loves.",
-      to: "/Catalog/Printables",
+      to: "/free-printables",
       cta: "Get printables",
       tint: "bg-accent/15 text-accent-foreground",
     },

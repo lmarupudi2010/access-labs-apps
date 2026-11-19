@@ -31,7 +31,7 @@ export default function Browse() {
       title: "Browse books and printables by theme and age",
       description:
         "Find the right story or printable in a click: browse every title by theme and age range, with read-along narration for ages 3 to 12.",
-      path: "/Browse",
+      path: "/books",
     });
   }, []);
 
@@ -142,7 +142,7 @@ export default function Browse() {
               {themes.map((t) => (
                 <CategoryCard
                   key={t}
-                  to={`/Catalog/Books?theme=${encodeURIComponent(t)}`}
+                  to={`/books?theme=${encodeURIComponent(t)}`}
                   title={themeLabel(t)}
                   count={themeMap[t]}
                   countLabel={themeMap[t] === 1 ? "book" : "books"}
@@ -169,7 +169,7 @@ export default function Browse() {
               {ages.map((band) => (
                 <CategoryCard
                   key={band.id}
-                  to={`/Catalog/Books?ageRange=${encodeURIComponent(band.id)}`}
+                  to={`/books?ageRange=${encodeURIComponent(band.id)}`}
                   title={band.label}
                   count={band.count}
                   countLabel={band.count === 1 ? "title" : "titles"}
@@ -185,13 +185,13 @@ export default function Browse() {
         <section className="mt-14 rounded-2xl bg-muted/50 border border-border p-6 md:p-8">
           <h2 className="text-lg font-extrabold text-foreground mb-4">Or jump straight to a catalog</h2>
           <div className="flex flex-wrap gap-3">
-            <Link to="/Catalog/Books" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-card border border-border text-sm font-semibold hover:border-primary/40">
+            <Link to="/books" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-card border border-border text-sm font-semibold hover:border-primary/40">
               <BookOpen className="w-4 h-4" /> Books
             </Link>
-            <Link to="/Catalog/Printables" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-card border border-border text-sm font-semibold hover:border-primary/40">
+            <Link to="/free-printables" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-card border border-border text-sm font-semibold hover:border-primary/40">
               <FileText className="w-4 h-4" /> Printables
             </Link>
-            <Link to="/Catalog/Apps" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-card border border-border text-sm font-semibold hover:border-primary/40">
+            <Link to="/apps" className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-card border border-border text-sm font-semibold hover:border-primary/40">
               <ArrowRight className="w-4 h-4" /> Apps
             </Link>
           </div>

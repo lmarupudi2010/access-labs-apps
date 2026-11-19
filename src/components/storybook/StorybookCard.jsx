@@ -16,7 +16,7 @@ export default function StorybookCard({ book, progress }) {
 
   return (
     <Link
-      to={`/Storybooks/${book.id}`}
+      to={`/storybooks/${book.id}`}
       className="group block rounded-2xl bg-card border border-border overflow-hidden soft-shadow hover:soft-shadow-lg transition-shadow"
     >
       <div className="aspect-[3/4] bg-muted overflow-hidden">

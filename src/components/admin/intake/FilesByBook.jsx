@@ -21,7 +21,7 @@ export default function FilesByBook({ files, booksById }) {
         return (
           <div key={id} className="rounded-xl border border-border bg-card p-4">
             <Link
-              to={`/Admin/Production/${book?.book_id || ""}`}
+              to={`/admin/production/${book?.book_id || ""}`}
               className="font-bold text-sm text-primary hover:underline"
             >
               {book?.title || book?.book_id || id}

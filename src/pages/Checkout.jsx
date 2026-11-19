@@ -75,7 +75,7 @@ export default function Checkout() {
     <PageShell setting={setting}>
       <div className="container-pad mx-auto max-w-2xl py-12">
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
-          <Link to="/Shop" className="hover:text-primary">
+          <Link to="/shop" className="hover:text-primary">
             Shop
           </Link>
           <span>/</span>
@@ -113,7 +113,7 @@ export default function Checkout() {
               <div className="font-bold text-foreground">Checkout couldn't start</div>
               <p className="mt-2 text-sm text-muted-foreground">{problem}</p>
               <Link
-                to="/Shop"
+                to="/shop"
                 className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" /> Back to the shop

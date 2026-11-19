@@ -45,7 +45,7 @@ export default function ForSchools() {
       title: "For schools: classroom licences & printable packs",
       description:
         "A $59-a-year classroom licence for one teacher and up to 35 students, with sample lesson plan templates, classroom printable packs and reading progress.",
-      path: "/ForSchools",
+      path: "/schools",
     });
   }, []);
   const { setting, loading } = useSiteSetting();

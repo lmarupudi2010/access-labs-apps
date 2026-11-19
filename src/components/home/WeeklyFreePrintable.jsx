@@ -218,7 +218,7 @@ export default function WeeklyFreePrintable() {
           )}
           {item && (
             <Link
-              to={`/Catalog/Printables/${item.id}`}
+              to={`/catalog/printables/${item.id}`}
               className="absolute bottom-4 right-4 px-4 py-2.5 rounded-xl bg-background/90 backdrop-blur text-sm font-semibold text-primary hover:bg-background transition-colors"
             >
               Printable details

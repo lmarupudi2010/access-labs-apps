@@ -147,7 +147,7 @@ export default function AppDetail() {
                 <AppMembershipNote className="mt-5" />
                 {hasText(app.themes) && (
                   <div className="mt-5">
-                    <TagChips themes={app.themes} catalogRoute="/Catalog/Apps" />
+                    <TagChips themes={app.themes} catalogRoute="/apps" />
                   </div>
                 )}
               </div>

@@ -60,7 +60,7 @@ export default function TeacherMaterialsPanel({ bookId }) {
             {printables.map((printable) => (
               <li key={printable.id}>
                 <Link
-                  to={`/Catalog/Printables/${printable.id}`}
+                  to={`/catalog/printables/${printable.id}`}
                   className="text-sm font-semibold text-primary hover:underline"
                 >
                   {printable.title}

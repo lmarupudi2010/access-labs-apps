@@ -82,7 +82,7 @@ export default function CompletionScreen({ book, earnedBadges = [], discussionQu
           <RotateCcw className="w-5 h-5" /> Read Again
         </button>
         <Link
-          to="/Progress"
+          to="/progress"
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-accent/15 text-accent-foreground font-semibold hover:bg-accent/25 transition-colors"
         >
           <Award className="w-5 h-5" /> View My Badges

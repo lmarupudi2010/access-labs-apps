@@ -124,7 +124,7 @@ export default function Progress() {
                 Read a story to the end and a badge will be awarded automatically.
               </p>
               <Link
-                to="/Catalog/Books"
+                to="/books"
                 className="mt-5 inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
               >
                 Browse books

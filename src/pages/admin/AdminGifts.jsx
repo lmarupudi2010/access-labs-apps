@@ -112,7 +112,7 @@ export default function AdminGifts() {
                   <td className="whitespace-nowrap p-3 font-semibold text-foreground">{gift.sendDate}</td>
                   <td className="p-3">
                     {gift.bookId ? (
-                      <Link to={`/Catalog/Books/${gift.bookId}`} className="text-primary underline underline-offset-2">
+                      <Link to={`/books/${gift.bookId}`} className="text-primary underline underline-offset-2">
                         {gift.bookTitle || "Open the book"}
                       </Link>
                     ) : (

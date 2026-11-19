@@ -85,7 +85,7 @@ export default function RedeemCode() {
               Start reading <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
-              to="/Library"
+              to="/library"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-card border border-border text-sm font-semibold hover:border-primary/40 transition-colors"
             >
               Your library

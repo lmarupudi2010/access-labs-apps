@@ -17,7 +17,7 @@ export default function BadgeCard({ book, finishedDate }) {
 
   return (
     <Link
-      to={`/Catalog/Books/${book.id}`}
+      to={`/books/${book.id}`}
       className="group block rounded-2xl bg-card border border-border soft-shadow overflow-hidden hover:-translate-y-1 transition-transform duration-300"
     >
       <div className="relative aspect-[4/5] bg-muted">

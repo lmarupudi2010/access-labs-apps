@@ -76,7 +76,7 @@ export default function AdminIntake() {
         </div>
         <div className="flex items-center gap-2">
           <Link
-            to="/Admin/Production"
+            to="/admin/production"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
           >
             <FolderUp className="w-4 h-4" /> Tracker

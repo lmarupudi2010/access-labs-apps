@@ -134,7 +134,7 @@ export default function ClassroomMode() {
           <Link to={`/books/${book?.slug || bookId}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline">
             <ArrowLeft className="w-4 h-4" /> Back to the book
           </Link>
-          <Link to="/Teacher" className="text-sm font-bold text-muted-foreground hover:text-foreground">
+          <Link to="/teacher" className="text-sm font-bold text-muted-foreground hover:text-foreground">
             Teacher dashboard
           </Link>
         </div>

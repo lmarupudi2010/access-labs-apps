@@ -100,7 +100,7 @@ export default function SuggestedForYou() {
               </button>
             </>
           )}
-          <Link to="/Catalog/Books" className="text-sm font-semibold text-primary hover:underline">
+          <Link to="/books" className="text-sm font-semibold text-primary hover:underline">
             All books
           </Link>
         </div>
@@ -124,7 +124,7 @@ export default function SuggestedForYou() {
               : "No new picks right now, every story we would suggest is already started."}
           </p>
           <Link
-            to="/Catalog/Books"
+            to="/books"
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
           >
             Browse books

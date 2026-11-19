@@ -99,10 +99,10 @@ export default function AdminProduction() {
           <p className="text-muted-foreground">Full-story read-along book production pipeline.</p>
         </div>
         <div className="flex items-center gap-4">
-          <Link to="/Admin/Intake" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+          <Link to="/admin/intake" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
             Intake Dashboard
           </Link>
-          <Link to="/Admin/Books" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+          <Link to="/admin/books" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
             <Plus className="w-4 h-4" /> New book
           </Link>
         </div>

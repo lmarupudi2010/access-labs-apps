@@ -124,7 +124,7 @@ export default function ProductionTable({ books }) {
               shown.map((b) => (
                 <tr
                   key={b.id}
-                  onClick={() => navigate(`/Admin/Production/${b.id}`)}
+                  onClick={() => navigate(`/admin/production/${b.id}`)}
                   className="border-b border-border hover:bg-muted/30 cursor-pointer transition-colors"
                 >
                   <td className="px-3 py-2.5 font-semibold text-foreground whitespace-nowrap">{b.title || "—"}</td>

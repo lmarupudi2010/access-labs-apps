@@ -48,7 +48,7 @@ export default function DigitalCatalogCard({ item }) {
         </div>
       </div>
 
-      <Link to={`/Catalog/Digital/${item.id}`} className="absolute inset-0" aria-label={`View ${item.title}`} />
+      <Link to={`/catalog/digital/${item.id}`} className="absolute inset-0" aria-label={`View ${item.title}`} />
     </article>
   );
 }

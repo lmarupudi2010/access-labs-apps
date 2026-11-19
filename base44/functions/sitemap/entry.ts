@@ -50,7 +50,7 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/books", lastmod: today, priority: "0.9" },
       { loc: "/membership", lastmod: today, priority: "0.8" },
       // Every address is the lower-case one the site redirects to.
-      { loc: "/catalog/printables", lastmod: today, priority: "0.8" },
+      { loc: "/free-printables", lastmod: today, priority: "0.8" },
       { loc: "/safety-printables", lastmod: today, priority: "0.9" },
       { loc: "/guides", lastmod: today, priority: "0.8" },
       { loc: "/safety", lastmod: today, priority: "0.8" },

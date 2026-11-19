@@ -30,7 +30,7 @@ export default function AdminPdfReview() {
     return (
       <div className="p-8">
         Book not found.{" "}
-        <Link to="/Admin/PdfImport" className="text-primary hover:underline">
+        <Link to="/admin/pdfimport" className="text-primary hover:underline">
           Back
         </Link>
       </div>
@@ -39,7 +39,7 @@ export default function AdminPdfReview() {
   return (
     <div className="p-6 md:p-8 max-w-3xl mx-auto">
       <Link
-        to="/Admin/PdfImport"
+        to="/admin/pdfimport"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4"
       >
         <ArrowLeft className="w-4 h-4" /> Back to imports

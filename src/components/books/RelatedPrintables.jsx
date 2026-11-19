@@ -45,7 +45,7 @@ export default function RelatedPrintables({ bookId }) {
               key={item.id}
               className="rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col"
             >
-              <Link to={`/Catalog/Printables/${item.id}`} className="block h-40 bg-muted overflow-hidden">
+              <Link to={`/catalog/printables/${item.id}`} className="block h-40 bg-muted overflow-hidden">
                 {image ? (
                   <Image src={image} alt={`${item.title} preview`} className="w-full h-full object-cover" fittingType="fill" />
                 ) : (
@@ -70,7 +70,7 @@ export default function RelatedPrintables({ bookId }) {
                   </a>
                 ) : (
                   <Link
-                    to={`/Catalog/Printables/${item.id}`}
+                    to={`/catalog/printables/${item.id}`}
                     className="mt-4 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border font-semibold hover:border-primary/40 transition-colors"
                   >
                     Preview

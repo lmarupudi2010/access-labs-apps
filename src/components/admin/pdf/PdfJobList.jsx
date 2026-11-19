@@ -36,7 +36,7 @@ export default function PdfJobList({ jobs, books }) {
             </span>
             {j.status === "completed" && book && (
               <Link
-                to={`/Admin/PdfReview/${book.id}`}
+                to={`/admin/pdfreview/${book.id}`}
                 className="text-xs text-primary font-medium hover:underline shrink-0"
               >
                 Review →

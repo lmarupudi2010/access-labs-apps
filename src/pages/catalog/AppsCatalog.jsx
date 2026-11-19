@@ -15,7 +15,7 @@ export default function AppsCatalog() {
       title: "Family safety & wellbeing apps",
       description:
         "SafeCircle, Nutri Plan 360, Health Plan 360 and the rest of our family apps: what each one does, what it costs, and when it opens. The reading membership does not include them.",
-      path: "/Apps",
+      path: "/apps",
     });
   }, []);
   const { setting, loading } = useSiteSetting();

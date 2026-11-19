@@ -68,7 +68,7 @@ export default function Onboarding() {
         onboardingCompleted: true,
         ...overrides,
       });
-      navigate("/Progress");
+      navigate("/progress");
     } catch {
       setSaving(false);
     }

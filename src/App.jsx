@@ -125,6 +125,7 @@ import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 import OfflineSyncManager from '@/components/pwa/OfflineSyncManager';
 import OrganizationSchema from '@/components/seo/OrganizationSchema';
 import AddressNormalizer from '@/components/seo/AddressNormalizer';
+import LowercasePaths from '@/components/seo/LowercasePaths';
 import NoindexPaths from '@/components/seo/NoindexPaths';
 import BookIdRedirect from '@/components/books/BookIdRedirect';
 import ConsentBanner from '@/components/ConsentBanner';
@@ -174,7 +175,7 @@ const AuthenticatedApp = () => {
       {/* Where the site-wide offer banner sends a new reader: a code can be
           entered with no account and no payment. */}
       <Route path="/redeem" element={<RedeemCode />} />
-      <Route path="/Checkout" element={<Checkout />} />
+      <Route path="/checkout" element={<Checkout />} />
       {/* The app catalogue and one named page per app (/apps/nutri-plan-360).
           The old /Catalog/Apps address leads to the catalogue, and an old
           /Catalog/Apps/{id} link resolves to the app's named address. */}
@@ -233,8 +234,8 @@ const AuthenticatedApp = () => {
       <Route path="/safety-printables/fill/:formId" element={<SafetyPrintableFill />} />
       <Route path="/fill-printable/:productId" element={<FillPrintable />} />
       <Route path="/safety-printables/:slug" element={<SafetyPrintableDetail />} />
-      <Route path="/ReadyBooks" element={<ReadyBooks />} />
-      <Route path="/ReadyBooks/:bookId" element={<ReadyBookReader />} />
+      <Route path="/readybooks" element={<ReadyBooks />} />
+      <Route path="/readybooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />
       {/* One membership page only: /membership shows every plan, and the old
           /club address leads straight there. */}
@@ -277,57 +278,57 @@ const AuthenticatedApp = () => {
       <Route path="/terms" element={<Terms />} />
       <Route path="/refund" element={<Refund />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
-        <Route path="/Progress" element={<Progress />} />
+        <Route path="/progress" element={<Progress />} />
         <Route path="/account" element={<Account />} />
-        <Route path="/Library" element={<Library />} />
-        <Route path="/ReadAlongCompanion" element={<ReadAlongCompanion />} />
+        <Route path="/library" element={<Library />} />
+        <Route path="/readalongcompanion" element={<ReadAlongCompanion />} />
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/Storybooks" element={<Storybooks />} />
-        <Route path="/Storybooks/:id" element={<StorybookReader />} />
-        <Route path="/AddStorybook" element={<AddStorybook />} />
-        <Route path="/ReadingSchedule" element={<ReadingSchedule />} />
-        <Route path="/Teacher" element={<TeacherDashboard />} />
-        <Route path="/Dashboard" element={<ParentDashboard />} />
-        <Route path="/ParentZone" element={<ParentZone />} />
+        <Route path="/storybooks" element={<Storybooks />} />
+        <Route path="/storybooks/:id" element={<StorybookReader />} />
+        <Route path="/addstorybook" element={<AddStorybook />} />
+        <Route path="/readingschedule" element={<ReadingSchedule />} />
+        <Route path="/teacher" element={<TeacherDashboard />} />
+        <Route path="/dashboard" element={<ParentDashboard />} />
+        <Route path="/parentzone" element={<ParentZone />} />
         <Route path="/sick-day-planner" element={<SickDayPlanner />} />
         {/* Translator dashboard: original and translation side by side, with
             edits and review. Admins and flagged reviewers only. */}
-        <Route path="/Translate" element={<TranslationStudio />} />
+        <Route path="/translate" element={<TranslationStudio />} />
         <Route element={<AdminLayout />}>
-          <Route path="/Admin" element={<AdminDashboard />} />
-          <Route path="/Admin/Memberships" element={<AdminMemberships />} />
-          <Route path="/Admin/Books" element={<AdminBooks />} />
-          <Route path="/Admin/Covers" element={<AdminCovers />} />
-          <Route path="/Admin/ReadingLevels" element={<AdminReadingLevels />} />
-          <Route path="/Admin/Phonics" element={<AdminPhonics />} />
-          <Route path="/Admin/Standards" element={<AdminStandards />} />
-          <Route path="/Admin/BookQuestions" element={<AdminBookQuestions />} />
-          <Route path="/Admin/BookImport" element={<AdminBookImport />} />
-          <Route path="/Admin/Subscribers" element={<AdminSubscribers />} />
-          <Route path="/Admin/Downloads" element={<AdminDownloads />} />
-          <Route path="/Admin/BookPages" element={<AdminBookPages />} />
-          <Route path="/Admin/Apps" element={<AdminApps />} />
-          <Route path="/Admin/DigitalProducts" element={<AdminDigitalProducts />} />
-          <Route path="/Admin/Printables" element={<AdminPrintables />} />
-          <Route path="/Admin/SafetyPrintables" element={<AdminSafetyPrintables />} />
-          <Route path="/Admin/Tpt" element={<AdminTpt />} />
-          <Route path="/Admin/Gifts" element={<AdminGifts />} />
-          <Route path="/Admin/Countries" element={<AdminCountries />} />
-          <Route path="/Admin/AccessCodes" element={<AdminAccessCodes />} />
-          <Route path="/Admin/BlogPosts" element={<AdminBlogPosts />} />
-          <Route path="/Admin/Messages" element={<AdminMessages />} />
-          <Route path="/Admin/Reviews" element={<AdminReviews />} />
-          <Route path="/Admin/SearchConsole" element={<AdminSearchConsole />} />
-          <Route path="/Admin/NarrationCoverage" element={<AdminNarrationCoverage />} />
-          <Route path="/Admin/Site" element={<AdminSite />} />
-          <Route path="/Admin/PdfImport" element={<AdminPdfImport />} />
-          <Route path="/Admin/PdfReview/:bookId" element={<AdminPdfReview />} />
-          <Route path="/Admin/DriveSync" element={<AdminDriveSync />} />
-          <Route path="/Admin/Production" element={<AdminProduction />} />
-          <Route path="/Admin/Production/:bookId" element={<AdminProductionDetail />} />
-          <Route path="/Admin/Intake" element={<AdminIntake />} />
-          <Route path="/Admin/Teachers" element={<AdminTeachers />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/memberships" element={<AdminMemberships />} />
+          <Route path="/admin/books" element={<AdminBooks />} />
+          <Route path="/admin/covers" element={<AdminCovers />} />
+          <Route path="/admin/readinglevels" element={<AdminReadingLevels />} />
+          <Route path="/admin/phonics" element={<AdminPhonics />} />
+          <Route path="/admin/standards" element={<AdminStandards />} />
+          <Route path="/admin/bookquestions" element={<AdminBookQuestions />} />
+          <Route path="/admin/bookimport" element={<AdminBookImport />} />
+          <Route path="/admin/subscribers" element={<AdminSubscribers />} />
+          <Route path="/admin/downloads" element={<AdminDownloads />} />
+          <Route path="/admin/bookpages" element={<AdminBookPages />} />
+          <Route path="/admin/apps" element={<AdminApps />} />
+          <Route path="/admin/digitalproducts" element={<AdminDigitalProducts />} />
+          <Route path="/admin/printables" element={<AdminPrintables />} />
+          <Route path="/admin/safetyprintables" element={<AdminSafetyPrintables />} />
+          <Route path="/admin/tpt" element={<AdminTpt />} />
+          <Route path="/admin/gifts" element={<AdminGifts />} />
+          <Route path="/admin/countries" element={<AdminCountries />} />
+          <Route path="/admin/accesscodes" element={<AdminAccessCodes />} />
+          <Route path="/admin/blogposts" element={<AdminBlogPosts />} />
+          <Route path="/admin/messages" element={<AdminMessages />} />
+          <Route path="/admin/reviews" element={<AdminReviews />} />
+          <Route path="/admin/searchconsole" element={<AdminSearchConsole />} />
+          <Route path="/admin/narrationcoverage" element={<AdminNarrationCoverage />} />
+          <Route path="/admin/site" element={<AdminSite />} />
+          <Route path="/admin/pdfimport" element={<AdminPdfImport />} />
+          <Route path="/admin/pdfreview/:bookId" element={<AdminPdfReview />} />
+          <Route path="/admin/drivesync" element={<AdminDriveSync />} />
+          <Route path="/admin/production" element={<AdminProduction />} />
+          <Route path="/admin/production/:bookId" element={<AdminProductionDetail />} />
+          <Route path="/admin/intake" element={<AdminIntake />} />
+          <Route path="/admin/teachers" element={<AdminTeachers />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />
@@ -349,6 +350,7 @@ function App() {
           <Router>
             <ScrollToTop />
             <AddressNormalizer />
+            <LowercasePaths />
             <NoindexPaths />
             <OrganizationSchema />
             <OfflineIndicator />

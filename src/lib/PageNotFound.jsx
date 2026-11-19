@@ -1,75 +1,104 @@
-import { useLocation } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { BookOpen, Printer, ShieldCheck, Home } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 
+// The not-found screen. It is never indexed and never claims a canonical address,
+// because it is not a page of its own: it tells the search engine this address
+// does not exist (prerender-status-code 404) and sends the visitor to the three
+// shelves that cover almost every address the site has ever had.
+export default function PageNotFound() {
+  const location = useLocation();
+  const pageName = location.pathname.substring(1);
 
-export default function PageNotFound({}) {
-    const location = useLocation();
-    const pageName = location.pathname.substring(1);
+  useEffect(() => {
+    const status = document.createElement('meta');
+    status.setAttribute('name', 'prerender-status-code');
+    status.setAttribute('content', '404');
+    const robots = document.createElement('meta');
+    robots.setAttribute('name', 'robots');
+    robots.setAttribute('content', 'noindex, follow');
+    document.head.appendChild(status);
+    document.head.appendChild(robots);
+    // A page that does not exist has no canonical of its own, so the previous
+    // page's is taken out rather than left pointing at the wrong address.
+    const canonical = document.head.querySelector('link[rel="canonical"]');
+    const previousCanonical = canonical ? canonical.getAttribute('href') : null;
+    if (canonical) canonical.remove();
+    return () => {
+      if (status.parentNode) status.parentNode.removeChild(status);
+      if (robots.parentNode) robots.parentNode.removeChild(robots);
+      if (canonical && previousCanonical) {
+        canonical.setAttribute('href', previousCanonical);
+        document.head.appendChild(canonical);
+      }
+    };
+  }, []);
 
-    const { data: authData, isFetched } = useQuery({
-        queryKey: ['user'],
-        queryFn: async () => {
-            try {
-                const user = await base44.auth.me();
-                return { user, isAuthenticated: true };
-            } catch (error) {
-                return { user: null, isAuthenticated: false };
-            }
-        }
-    });
-    
-    return (
-        <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
-            <div className="max-w-md w-full">
-                <div className="text-center space-y-6">
-                    {/* 404 Error Code */}
-                    <div className="space-y-2">
-                        <h1 className="text-7xl font-light text-slate-300">404</h1>
-                        <div className="h-0.5 w-16 bg-slate-200 mx-auto"></div>
-                    </div>
-                    
-                    {/* Main Message */}
-                    <div className="space-y-3">
-                        <h2 className="text-2xl font-medium text-slate-800">
-                            Page Not Found
-                        </h2>
-                        <p className="text-slate-600 leading-relaxed">
-                            The page <span className="font-medium text-slate-700">"{pageName}"</span> could not be found in this application.
-                        </p>
-                    </div>
-                    
-                    {/* Admin Note */}
-                    {isFetched && authData.isAuthenticated && authData.user?.role === 'admin' && (
-                        <div className="mt-8 p-4 bg-slate-100 rounded-lg border border-slate-200">
-                            <div className="flex items-start space-x-3">
-                                <div className="flex-shrink-0 w-5 h-5 rounded-full bg-orange-100 flex items-center justify-center mt-0.5">
-                                    <div className="w-2 h-2 rounded-full bg-orange-400"></div>
-                                </div>
-                                <div className="text-left space-y-1">
-                                    <p className="text-sm font-medium text-slate-700">Admin Note</p>
-                                    <p className="text-sm text-slate-600 leading-relaxed">
-                                        This could mean that the AI hasn't implemented this page yet. Ask it to implement it in the chat.
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-                    
-                    {/* Action Button */}
-                    <div className="pt-6">
-                        <button 
-                            onClick={() => window.location.href = '/'} 
-                            className="inline-flex items-center px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:border-slate-300 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-500"
-                        >
-                            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                            </svg>
-                            Go Home
-                        </button>
-                    </div>
-                </div>
+  const { data: authData, isFetched } = useQuery({
+    queryKey: ['user'],
+    queryFn: async () => {
+      try {
+        const user = await base44.auth.me();
+        return { user, isAuthenticated: true };
+      } catch (error) {
+        return { user: null, isAuthenticated: false };
+      }
+    }
+  });
+
+  const door =
+    'inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-border bg-card text-sm font-semibold text-foreground hover:border-primary/40 transition-colors';
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6 bg-background">
+      <div className="max-w-lg w-full">
+        <div className="text-center space-y-6">
+          <div className="space-y-2">
+            <h1 className="text-7xl font-light text-muted-foreground/40">404</h1>
+            <div className="h-0.5 w-16 bg-border mx-auto" />
+          </div>
+
+          <div className="space-y-3">
+            <h2 className="text-2xl font-semibold text-foreground">Page not found</h2>
+            <p className="text-muted-foreground leading-relaxed">
+              The page <span className="font-medium text-foreground">"{pageName}"</span> is not here.
+              These three shelves cover almost everything on the site.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link to="/books" className={door}>
+              <BookOpen className="w-4 h-4" /> Books
+            </Link>
+            <Link to="/free-printables" className={door}>
+              <Printer className="w-4 h-4" /> Free printables
+            </Link>
+            <Link to="/safety" className={door}>
+              <ShieldCheck className="w-4 h-4" /> Family safety
+            </Link>
+          </div>
+
+          {isFetched && authData.isAuthenticated && authData.user?.role === 'admin' && (
+            <div className="mt-6 p-4 bg-muted/50 rounded-xl border border-border text-left">
+              <p className="text-sm font-semibold text-foreground">Admin note</p>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                No page is implemented at this address. If one should be, add it to the app router.
+              </p>
             </div>
+          )}
+
+          <div className="pt-2">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+            >
+              <Home className="w-4 h-4" /> Go home
+            </Link>
+          </div>
         </div>
-    )
+      </div>
+    </div>
+  );
 }

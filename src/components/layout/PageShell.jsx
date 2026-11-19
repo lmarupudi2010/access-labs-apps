@@ -1,7 +1,8 @@
 import React, { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import SiteHeader from "@/components/home/SiteHeader";
 import SiteFooter from "@/components/home/SiteFooter";
-import { applySeo } from "@/lib/seo";
+import { applyCanonical, applySeo } from "@/lib/seo";
 
 // The shared page frame. A page that has no SEO of its own passes `seo`, and
 // the shell then sets its title, description and canonical for the route — so
@@ -11,9 +12,14 @@ export default function PageShell({ setting, children, mainClassName, seo }) {
   const description = seo?.description;
   const path = seo?.path;
 
+  const { pathname } = useLocation();
+
+  // A page with SEO of its own sets all of it here. A page without one still gets
+  // a canonical of its own address, so it never keeps the previous page's.
   useEffect(() => {
     if (title) applySeo({ title, description, path });
-  }, [title, description, path]);
+    else applyCanonical(pathname);
+  }, [title, description, path, pathname]);
 
   return (
     // pb-16 keeps the fixed five-door bar on phones from covering the footer.

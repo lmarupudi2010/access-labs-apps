@@ -6,17 +6,17 @@ import StatTile from "@/components/admin/StatTile";
 import PaymentStatusCard from "@/components/admin/PaymentStatusCard";
 
 const LINKS = [
-  { to: "/Admin/Books", label: "Books", Icon: BookOpen },
-  { to: "/Admin/BookImport", label: "Import Books (CSV)", Icon: Upload },
-  { to: "/Admin/Subscribers", label: "Subscribers", Icon: Users },
-  { to: "/Admin/Downloads", label: "Top Downloads", Icon: Download },
-  { to: "/Admin/Apps", label: "Apps", Icon: Smartphone },
-  { to: "/Admin/DigitalProducts", label: "Digital Products", Icon: FileText },
-  { to: "/Admin/Printables", label: "Printables", Icon: Printer },
-  { to: "/Admin/BlogPosts", label: "Blog Posts", Icon: Newspaper },
-  { to: "/Admin/Messages", label: "Messages", Icon: Mail },
-  { to: "/Admin/Reviews", label: "Reviews", Icon: Star },
-  { to: "/Admin/Site", label: "Site Settings", Icon: Settings },
+  { to: "/admin/books", label: "Books", Icon: BookOpen },
+  { to: "/admin/bookimport", label: "Import Books (CSV)", Icon: Upload },
+  { to: "/admin/subscribers", label: "Subscribers", Icon: Users },
+  { to: "/admin/downloads", label: "Top Downloads", Icon: Download },
+  { to: "/admin/apps", label: "Apps", Icon: Smartphone },
+  { to: "/admin/digitalproducts", label: "Digital Products", Icon: FileText },
+  { to: "/admin/printables", label: "Printables", Icon: Printer },
+  { to: "/admin/blogposts", label: "Blog Posts", Icon: Newspaper },
+  { to: "/admin/messages", label: "Messages", Icon: Mail },
+  { to: "/admin/reviews", label: "Reviews", Icon: Star },
+  { to: "/admin/site", label: "Site Settings", Icon: Settings },
 ];
 
 export default function AdminDashboard() {
@@ -60,18 +60,18 @@ export default function AdminDashboard() {
   }, []);
 
   const tiles = [
-    { to: "/Admin/Books", label: "Story Books", value: counts.storyBooks, Icon: BookOpen },
-    { to: "/Admin/Books", label: "Coloring Books", value: counts.coloringBooks, Icon: Palette },
-    { to: "/Admin/DigitalProducts", label: "Digital Books", value: counts.digitalBooks, Icon: BookMarked },
-    { to: "/Admin/Books", label: "Books In Use", value: counts.booksInUse, Icon: Library },
-    { to: "/Admin/Apps", label: "Apps", value: counts.apps, Icon: Smartphone },
-    { to: "/Admin/DigitalProducts", label: "Digital Products", value: counts.digital, Icon: FileText },
-    { to: "/Admin/BlogPosts", label: "Blog Posts", value: counts.posts, Icon: Newspaper },
-    { to: "/Admin/Printables", label: "Printables", value: counts.printables, Icon: Printer },
-    { to: "/Admin/Subscribers", label: "Subscribers", value: counts.subscribers, Icon: Users },
-    { to: "/Admin/Downloads", label: "Printable Downloads", value: counts.downloads, Icon: Download },
-    { to: "/Admin/Messages", label: "Unread Messages", value: counts.unread, Icon: Mail, accent: true },
-    { to: "/Admin/Reviews", label: "Pending Reviews", value: counts.pendingReviews, Icon: Star, accent: true },
+    { to: "/admin/books", label: "Story Books", value: counts.storyBooks, Icon: BookOpen },
+    { to: "/admin/books", label: "Coloring Books", value: counts.coloringBooks, Icon: Palette },
+    { to: "/admin/digitalproducts", label: "Digital Books", value: counts.digitalBooks, Icon: BookMarked },
+    { to: "/admin/books", label: "Books In Use", value: counts.booksInUse, Icon: Library },
+    { to: "/admin/apps", label: "Apps", value: counts.apps, Icon: Smartphone },
+    { to: "/admin/digitalproducts", label: "Digital Products", value: counts.digital, Icon: FileText },
+    { to: "/admin/blogposts", label: "Blog Posts", value: counts.posts, Icon: Newspaper },
+    { to: "/admin/printables", label: "Printables", value: counts.printables, Icon: Printer },
+    { to: "/admin/subscribers", label: "Subscribers", value: counts.subscribers, Icon: Users },
+    { to: "/admin/downloads", label: "Printable Downloads", value: counts.downloads, Icon: Download },
+    { to: "/admin/messages", label: "Unread Messages", value: counts.unread, Icon: Mail, accent: true },
+    { to: "/admin/reviews", label: "Pending Reviews", value: counts.pendingReviews, Icon: Star, accent: true },
   ];
 
   return (

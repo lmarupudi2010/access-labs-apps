@@ -220,7 +220,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                   title={reviewedBooks > 0 ? "Books families reviewed" : "Newest stories"}
                   links={[
                     {
-                      to: "/Catalog/Books",
+                      to: "/books",
                       // The number is the catalogue's read-along total, so the
                       // label names that, not a vaguer "books".
                       // The shared stories count, formatted by the one module.
@@ -236,7 +236,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                   {books.map(({ book, average, count, quote }) => (
                     <div key={book.id} className={RAIL_ITEM}>
                       <FeaturedTitleCard
-                        to={`/Catalog/Books/${book.id}`}
+                        to={`/books/${book.id}`}
                         record={book}
                         title={book.title}
                         meta={ageText(book)}
@@ -256,15 +256,15 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                 <GroupHeading
                   title="Most downloaded printables"
                   links={[
-                    { to: "/Catalog/Printables?skill=Colouring", label: "Coloring books" },
-                    { to: "/Catalog/Printables", label: "All printables" },
+                    { to: "/free-printables?skill=Colouring", label: "Coloring books" },
+                    { to: "/free-printables", label: "All printables" },
                   ]}
                 />
                 <div className={RAIL}>
                   {printables.map((printable) => (
                     <div key={printable.id} className={RAIL_ITEM}>
                       <Tile
-                        to={`/Catalog/Printables/${printable.id}`}
+                        to={`/catalog/printables/${printable.id}`}
                         record={printable}
                         label={
                           printable.download_count > 0 ? (

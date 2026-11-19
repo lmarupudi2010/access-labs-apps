@@ -15,7 +15,7 @@ export default function ShopCollection({ collection }) {
       return (
         <ShopCollectionCard
           key={`product-${product.id}`}
-          to={`/Catalog/Digital/${product.id}`}
+          to={`/catalog/digital/${product.id}`}
           record={product}
           title={product.title}
           kicker={categoryLabel(productCategoryLabel(product))}

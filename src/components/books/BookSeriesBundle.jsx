@@ -87,7 +87,7 @@ export default function BookSeriesBundle({ book }) {
         <strong>{formatUsd(savings.saveUsd)}</strong>.
       </p>
       <Link
-        to={`/Catalog/Digital/${bundle.id}`}
+        to={`/catalog/digital/${bundle.id}`}
         className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary/90"
       >
         See the bundle <ArrowRight className="h-4 w-4" />

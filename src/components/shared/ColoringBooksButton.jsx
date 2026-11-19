@@ -5,7 +5,7 @@ import { categoryLabel } from "@/lib/categoryLabels";
 
 // The coloring books live in the free printables catalogue under the Colouring
 // skill, so this one link reaches them from wherever the books and guides are.
-export const COLORING_BOOKS_PATH = "/Catalog/Printables?skill=Colouring";
+export const COLORING_BOOKS_PATH = "/free-printables?skill=Colouring";
 
 export default function ColoringBooksButton({ className = "" }) {
   return (

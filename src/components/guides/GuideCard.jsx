@@ -55,7 +55,7 @@ export default function GuideCard({ guide, booksById = {}, printablesById = {} }
                 {relatedPrintables.map((p) => (
                   <Link
                     key={p.id}
-                    to={`/Catalog/Printables/${p.id}`}
+                    to={`/catalog/printables/${p.id}`}
                     className="relative z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-accent/15 text-accent-foreground hover:bg-accent/25 transition-colors"
                   >
                     {p.title}

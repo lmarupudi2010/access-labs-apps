@@ -22,7 +22,7 @@ export default function BrowseByAgeBar({ themes = [] }) {
     if (theme) p.set("theme", theme);
     if (name.trim()) p.set("q", name.trim());
     const query = p.toString();
-    navigate(`/Catalog/Books${query ? `?${query}` : ""}`);
+    navigate(`/books${query ? `?${query}` : ""}`);
   };
 
   return (

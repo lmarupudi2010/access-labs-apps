@@ -139,13 +139,13 @@ export default function Library() {
           </div>
           <div className="flex items-center gap-2">
             <Link
-              to="/Storybooks"
+              to="/storybooks"
               className="px-4 py-2.5 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors"
             >
               My Storybooks
             </Link>
             <Link
-              to="/AddStorybook"
+              to="/addstorybook"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
             >
               <Plus className="w-4 h-4" /> Add a storybook

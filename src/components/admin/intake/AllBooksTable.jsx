@@ -54,7 +54,7 @@ export default function AllBooksTable({ books }) {
             return (
               <tr key={b.id} className="border-t border-border hover:bg-muted/30">
                 <td className="px-3 py-2">
-                  <Link to={`/Admin/Production/${b.book_id}`} className="font-semibold text-primary hover:underline">
+                  <Link to={`/admin/production/${b.book_id}`} className="font-semibold text-primary hover:underline">
                     {b.title || b.book_id}
                   </Link>
                   <div className="text-[11px] text-muted-foreground">{b.drive_folder || b.book_id}</div>

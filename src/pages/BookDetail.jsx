@@ -89,7 +89,7 @@ export default function BookDetail() {
       fullTitle: true,
       description: bookSeoDescription(book),
       image: String(book.coverImageUrl || "").trim() || undefined,
-      path: book.slug ? `/books/${book.slug}` : `/Catalog/Books/${book.id}`,
+      path: book.slug ? `/books/${book.slug}` : `/books/${book.id}`,
       type: "book",
       jsonLd: bookJsonLd(book),
     });
@@ -104,7 +104,7 @@ export default function BookDetail() {
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link to="/Catalog/Books" className="hover:text-primary">Books</Link>
+          <Link to="/books" className="hover:text-primary">Books</Link>
           <ChevronRight className="w-3.5 h-3.5" />
           <span className="text-foreground font-medium truncate max-w-[200px]">{book?.title}</span>
         </nav>
@@ -112,7 +112,7 @@ export default function BookDetail() {
         {status === "notfound" || !book ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
             <h1 className="text-2xl font-extrabold text-foreground">Book not found</h1>
-            <Link to="/Catalog/Books" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+            <Link to="/books" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
               <ArrowLeft className="w-4 h-4" /> Back to books
             </Link>
           </div>
@@ -140,7 +140,7 @@ export default function BookDetail() {
                 </div>
                 {hasText(book.themes) && (
                   <div className="mt-4">
-                    <TagChips themes={book.themes} catalogRoute="/Catalog/Books" />
+                    <TagChips themes={book.themes} catalogRoute="/books" />
                   </div>
                 )}
                 <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
@@ -182,7 +182,7 @@ export default function BookDetail() {
                     </div>
                     <OfflineBookButton book={book} />
                     <div className="mt-3">
-                      <Link to={`/ReadingSchedule?bookId=${book.id}`} className="inline-flex items-center gap-1.5 text-primary font-semibold hover:underline">
+                      <Link to={`/readingschedule?bookId=${book.id}`} className="inline-flex items-center gap-1.5 text-primary font-semibold hover:underline">
                         <CalendarPlus className="w-4 h-4" /> Schedule a reading session
                       </Link>
                     </div>
@@ -214,7 +214,7 @@ export default function BookDetail() {
             <RelatedItems entityName="Book" category={book.category} currentId={book.id} />
 
             <div className="mt-10">
-              <Link to="/Catalog/Books" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+              <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                 <ArrowLeft className="w-4 h-4" /> Back to all books
               </Link>
             </div>

@@ -47,7 +47,7 @@ export default function About() {
       title: "About & Trust",
       description:
         "Who we are, what we collect from parents and teachers, how we handle data, and our print imprint — Access Labs Apps.",
-      path: "/About",
+      path: "/about",
     });
   }, []);
   if (loading) return <PageLoader />;

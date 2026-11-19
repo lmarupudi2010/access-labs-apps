@@ -50,7 +50,7 @@ export default function PostCard({ post }) {
           <p className="mt-2 text-sm text-muted-foreground line-clamp-3 flex-1">{post.excerpt}</p>
         )}
         <Link
-          to={`/Blogs/${post.slug || post.id}`}
+          to={`/blogs/${post.slug || post.id}`}
           className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
         >
           Read More

@@ -58,7 +58,7 @@ export default function DigitalProductDetail() {
           title: found.title,
           description: found.description,
           image: found.imageUrl,
-          path: `/Catalog/Digital/${found.id}`,
+          path: `/catalog/digital/${found.id}`,
           jsonLd: productJsonLd(found),
         });
       } catch {
@@ -89,7 +89,7 @@ export default function DigitalProductDetail() {
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link to="/Catalog/Digital" className="hover:text-primary">Digital Products</Link>
+          <Link to="/catalog/digital" className="hover:text-primary">Digital Products</Link>
           <ChevronRight className="w-3.5 h-3.5" />
           <span className="text-foreground font-medium truncate max-w-[200px]">{product?.title}</span>
         </nav>
@@ -104,7 +104,7 @@ export default function DigitalProductDetail() {
               </Link>
               .
             </p>
-            <Link to="/Catalog/Digital" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+            <Link to="/catalog/digital" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
               <ArrowLeft className="w-4 h-4" /> Back to digital products
             </Link>
           </div>
@@ -207,7 +207,7 @@ export default function DigitalProductDetail() {
             <ReviewSection targetType="DigitalProduct" targetId={product.id} />
 
             <div className="mt-10">
-              <Link to="/Catalog/Digital" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+              <Link to="/catalog/digital" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                 <ArrowLeft className="w-4 h-4" /> Back to all digital products
               </Link>
             </div>

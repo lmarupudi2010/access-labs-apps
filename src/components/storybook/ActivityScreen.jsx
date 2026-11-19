@@ -104,7 +104,7 @@ export default function ActivityScreen({ book, onReadAgain }) {
           <RotateCcw className="w-5 h-5" /> Read Again
         </button>
         <Link
-          to="/Storybooks"
+          to="/storybooks"
           className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors"
         >
           <BookOpen className="w-5 h-5" /> My Storybooks

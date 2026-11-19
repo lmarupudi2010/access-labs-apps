@@ -106,7 +106,7 @@ export default function ProfileBadges() {
               No badges yet — finish a story to earn your first badge.
             </p>
             <Link
-              to="/Catalog/Books"
+              to="/books"
               className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
             >
               Browse books

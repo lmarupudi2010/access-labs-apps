@@ -50,7 +50,7 @@ export default function BooksCatalog() {
       title: "Books & guides catalogue",
       description:
         "Every original title with its age range, themes and reading level, plus the parent guides that pair with our stories.",
-      path: "/Catalog/Books",
+      path: "/books",
     });
   }, []);
   const { setting, loading } = useSiteSetting();

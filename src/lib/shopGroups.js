@@ -26,13 +26,13 @@ export const SHOP_GROUPS = [
     key: "printables",
     title: "Printable packs",
     blurb: "Fillable family sheets and activity packs you print at home, as often as you like.",
-    cta: { label: "All printables", to: "/Catalog/Printables" },
+    cta: { label: "All printables", to: "/free-printables" },
   },
   {
     key: "apps",
     title: "Family apps",
     blurb: "Apps we are building for the household — each one a separate monthly subscription.",
-    cta: { label: "All apps", to: "/Apps" },
+    cta: { label: "All apps", to: "/apps" },
   },
 ];
 

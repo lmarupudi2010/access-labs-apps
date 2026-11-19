@@ -25,7 +25,7 @@ export default function SeriesCollections({ seriesName, bundles }) {
         {bundles.map((bundle) => (
           <Link
             key={bundle.id}
-            to={`/Catalog/Digital/${bundle.id}`}
+            to={`/catalog/digital/${bundle.id}`}
             className="group rounded-2xl border border-border bg-card p-5 soft-shadow transition hover:border-primary/40"
           >
             <div className="flex items-start gap-4">

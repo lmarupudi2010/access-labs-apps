@@ -23,7 +23,7 @@ function retryHref(dest) {
   if (dest.kind === "book") return bookCheckoutHref(dest.bookId);
   if (dest.kind === "plan") return planCheckoutHref(dest.planId, dest.term);
   if (dest.kind === "product") return productCheckoutHref(dest.productId);
-  return "/Shop";
+  return "/shop";
 }
 
 export default function CheckoutReturn({ status, purchaseKey }) {
@@ -111,7 +111,7 @@ export default function CheckoutReturn({ status, purchaseKey }) {
           <Link to={retryHref(dest)} className={`${LINK} bg-primary text-primary-foreground hover:bg-primary/90`}>
             Try again
           </Link>
-          <Link to="/Shop" className={`${LINK} bg-card border border-border text-foreground hover:border-primary/40`}>
+          <Link to="/shop" className={`${LINK} bg-card border border-border text-foreground hover:border-primary/40`}>
             Back to the shop
           </Link>
         </div>
@@ -139,7 +139,7 @@ export default function CheckoutReturn({ status, purchaseKey }) {
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} Download now
             </button>
             <div className="mt-3">
-              <RateInvite to={`/Catalog/Digital/${dest.productId}`} label="Rate this product" />
+              <RateInvite to={`/catalog/digital/${dest.productId}`} label="Rate this product" />
             </div>
           </>
         )}
@@ -152,7 +152,7 @@ export default function CheckoutReturn({ status, purchaseKey }) {
               Open the Read-Along
             </Link>
             <div className="mt-3">
-              <RateInvite to={`/Catalog/Books/${dest.bookId}`} label="Rate this book" />
+              <RateInvite to={`/books/${dest.bookId}`} label="Rate this book" />
             </div>
           </>
         )}
@@ -161,7 +161,7 @@ export default function CheckoutReturn({ status, purchaseKey }) {
             <p className="mt-2 text-sm text-muted-foreground">
               Your membership is active — every book's read-along is unlocked, with no key to enter.
             </p>
-            <Link to="/Library" className={`mt-4 ${LINK} bg-accent text-accent-foreground hover:bg-accent/90`}>
+            <Link to="/library" className={`mt-4 ${LINK} bg-accent text-accent-foreground hover:bg-accent/90`}>
               Start reading
             </Link>
           </>
@@ -183,10 +183,10 @@ export default function CheckoutReturn({ status, purchaseKey }) {
           with the email you used and it will appear on your account.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link to="/Library" className={`${LINK} bg-card border border-border text-foreground hover:border-primary/40`}>
+          <Link to="/library" className={`${LINK} bg-card border border-border text-foreground hover:border-primary/40`}>
             Back to your library
           </Link>
-          <Link to="/Contact" className={`${LINK} bg-muted text-foreground hover:bg-muted/70`}>
+          <Link to="/contact" className={`${LINK} bg-muted text-foreground hover:bg-muted/70`}>
             Contact us
           </Link>
         </div>

@@ -15,7 +15,7 @@ export default function BlogList() {
       title: "Blog: reading, safety & nutrition notes",
       description:
         "Short, practical notes for parents and teachers on reading aloud together, family safety and everyday nutrition.",
-      path: "/Blogs",
+      path: "/blogs",
     });
   }, []);
   const { setting, loading: settingLoading } = useSiteSetting();

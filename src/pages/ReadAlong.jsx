@@ -235,7 +235,7 @@ export default function ReadAlong() {
       <PageShell setting={setting}>
         <div className="container-pad mx-auto max-w-xl py-16 text-center">
           <h1 className="text-2xl font-extrabold text-foreground">Book not found</h1>
-          <Link to="/Catalog/Books" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+          <Link to="/books" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
             <ArrowLeft className="w-4 h-4" /> Back to books
           </Link>
         </div>
@@ -274,7 +274,7 @@ export default function ReadAlong() {
               Membership plans
             </Link>
             <Link
-              to={`/Catalog/Books/${book.id}`}
+              to={`/books/${book.id}`}
               className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
             >
               Unlock this book
@@ -298,7 +298,7 @@ export default function ReadAlong() {
   // and browser Web Speech narration. The embedded HTML reader is bypassed so
   // all books use the new-generation read-along experience.
   const backToBook = () => {
-    window.location.href = `/Catalog/Books/${book.id}`;
+    window.location.href = `/books/${book.id}`;
   };
   return (
     <>

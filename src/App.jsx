@@ -81,6 +81,7 @@ import AdminPhonics from './pages/admin/AdminPhonics';
 import AdminStandards from './pages/admin/AdminStandards';
 import LessonPlan from './pages/LessonPlan';
 import TranslationStudio from './pages/TranslationStudio';
+import SiteLabels from './pages/SiteLabels';
 import AdminBookQuestions from './pages/admin/AdminBookQuestions';
 import AdminBookImport from './pages/admin/AdminBookImport';
 import AdminSubscribers from './pages/admin/AdminSubscribers';
@@ -295,6 +296,8 @@ const AuthenticatedApp = () => {
         {/* Translator dashboard: original and translation side by side, with
             edits and review. Admins and flagged reviewers only. */}
         <Route path="/translate" element={<TranslationStudio />} />
+        {/* The site's own interface labels — for admins and the translator role. */}
+        <Route path="/translate/labels" element={<SiteLabels />} />
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/memberships" element={<AdminMemberships />} />

@@ -4,10 +4,16 @@
   "properties": {
     "role": {
       "type": "string",
-      "description": "The role of the user in the app.",
+      "description": "The role of the user in the app. translator = may edit the site's interface labels in their assigned languages and nothing else.",
       "enum": [
         "admin",
+        "translator",
         "user"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "gray"
       ]
     },
     "translator": {

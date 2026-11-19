@@ -401,3 +401,16 @@ export function translate(language, text) {
   const dict = SITE_STRINGS[language];
   return (dict && dict[text]) || text;
 }
+
+// Every English string the interface can show, in one list, so the translator
+// workspace can offer all of them with the wording the file already carries.
+export const SITE_STRING_KEYS = Array.from(
+  new Set(Object.values(SITE_STRINGS).flatMap((dict) => Object.keys(dict)))
+).sort((a, b) => a.localeCompare(b));
+
+// The wording a language already has in the file itself, or null when this
+// string has no translation yet.
+export function builtInLabel(language, key) {
+  const dict = SITE_STRINGS[language];
+  return (dict && dict[key]) || null;
+}

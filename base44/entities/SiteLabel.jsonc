@@ -1,0 +1,61 @@
+{
+  "name": "SiteLabel",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "description": "The exact English interface string this label translates, e.g. \"Free printables\". It must match a key in the site's label file, so the wording replaces that string everywhere it appears."
+    },
+    "language": {
+      "type": "string",
+      "enum": [
+        "es",
+        "hi",
+        "te",
+        "ta"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "purple",
+        "green"
+      ],
+      "description": "The interface language this wording is for: es Spanish, hi Hindi, te Telugu, ta Tamil. English is the original and never stored here."
+    },
+    "value": {
+      "type": "string",
+      "maxLength": 600,
+      "description": "The wording shown instead of the built-in translation. Clearing it puts the built-in wording back."
+    },
+    "updated_by_name": {
+      "type": "string",
+      "description": "The translator who last saved this wording, so an admin can see who changed it."
+    },
+    "updated_at": {
+      "type": "string",
+      "description": "ISO timestamp of the moment this wording was last saved."
+    }
+  },
+  "required": [
+    "key",
+    "language"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

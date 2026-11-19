@@ -21,7 +21,13 @@ export default function SiteHeader() {
   const navigate = useNavigate();
   const [pinOpen, setPinOpen] = useState(false);
   const { t } = useSiteLanguage();
-  const groups = buildNavGroups(isAuthenticated, user?.role === "admin", user?.translator === true, t);
+  const groups = buildNavGroups(
+    isAuthenticated,
+    user?.role === "admin",
+    user?.translator === true,
+    user?.role === "admin" || user?.role === "translator" || user?.translator === true,
+    t
+  );
 
   const submitSearch = (e) => {
     e.preventDefault();

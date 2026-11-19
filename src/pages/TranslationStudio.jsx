@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageShell from "@/components/layout/PageShell";
@@ -129,6 +130,12 @@ export default function TranslationStudio() {
                   {needsReview} translation{needsReview === 1 ? "" : "s"} waiting for a read.
                 </p>
               )}
+              <Link
+                to="/translate/labels"
+                className="mt-4 inline-flex rounded-full border border-border px-4 py-2 text-sm font-semibold text-foreground hover:border-primary"
+              >
+                Site labels
+              </Link>
             </header>
 
             {!allowed ? (

@@ -79,6 +79,7 @@ export const accountGroup = {
     { label: "Teacher dashboard", to: "/teacher" },
     { label: "My Profile", to: "/settings" },
     { label: "Translation studio", to: "/translate" },
+    { label: "Site labels", to: "/translate/labels" },
     { label: "Admin", to: "/admin" },
     // Rendered as a button by the menu itself, so signing out is reachable at
     // every width without a second control in the header.
@@ -111,14 +112,17 @@ export function buildNavGroups(
   isAuthenticated,
   isAdmin = false,
   isTranslator = false,
+  canEditLabels = false,
   t = (text) => text
 ) {
   if (!isAuthenticated) return navGroups.map((group) => localize(group, t));
   // Admin opens a panel only admins can use; the translation studio is for
-  // admins and the reviewers an admin has added.
+  // admins and the reviewers an admin has added; the site's own labels are for
+  // admins and the translator role.
   const links = accountGroup.links.filter((l) => {
     if (l.to === "/admin") return isAdmin;
     if (l.to === "/translate") return isAdmin || isTranslator;
+    if (l.to === "/translate/labels") return isAdmin || canEditLabels;
     return true;
   });
   return [...navGroups.map((group) => localize(group, t)), localize({ ...accountGroup, links }, t)];

@@ -8,6 +8,7 @@ import LoadError from "@/components/shared/LoadError";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import SeriesCard from "@/components/books/SeriesCard";
+import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import { withPublishedCounts } from "@/lib/seriesCounts";
 
 const SEO = {
@@ -78,6 +79,9 @@ export default function SeriesList() {
           <p className="mt-3 text-sm font-semibold text-muted-foreground">
             {loadFailed ? "This didn't load. Try again." : `${series.length} series`}
           </p>
+          <div className="mt-5">
+            <ColoringBooksButton />
+          </div>
         </header>
 
         {loadFailed ? (

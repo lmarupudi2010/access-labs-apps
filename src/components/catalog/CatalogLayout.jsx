@@ -231,7 +231,7 @@ export default function CatalogLayout({
       </p>
 
       {typeof headerSlot === "function" &&
-        headerSlot({ selectedValues, records, filtered, loading, hasActiveFilters })}
+        headerSlot({ selectedValues, records, filtered, loading, hasActiveFilters, onToggleValue: toggleValue })}
 
       <div className="mt-8 grid lg:grid-cols-[260px_1fr] gap-8">
         <aside className="hidden lg:block">
@@ -241,7 +241,8 @@ export default function CatalogLayout({
         </aside>
 
         <div>
-          {typeof topSlot === "function" && topSlot({ selectedValues, priceBands, records, filtered, hasActiveFilters })}
+          {typeof topSlot === "function" &&
+            topSlot({ selectedValues, priceBands, records, filtered, hasActiveFilters, onToggleValue: toggleValue })}
           {searchFields && (
             <div className="relative mb-6">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />

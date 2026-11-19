@@ -139,7 +139,7 @@ export default function SiteFooter({ setting }) {
               It stays hidden from visitors until then.
             </p>
           )}
-          <p>{t("© 2026 Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.")}</p>
+          <p>{t("© 2026 Access Labs Apps. Stories by Rao Marupudi.")}</p>
         </div>
       </div>
     </footer>

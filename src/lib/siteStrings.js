@@ -96,8 +96,8 @@ const es = {
   "Terms of Use": "Términos de uso",
   "Refund Policy": "Política de reembolsos",
   "Cookie settings": "Ajustes de cookies",
-  "© 2026 Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.":
-    "© 2026 Access Labs Apps. Historias de Rao Marupudi y Namu Marupudi.",
+  "© 2026 Access Labs Apps. Stories by Rao Marupudi.":
+    "© 2026 Access Labs Apps. Historias de Rao Marupudi.",
   Language: "Idioma",
   [LANGUAGE_NOTE]:
     "Los menús, enlaces y botones cambian a este idioma. El texto de las historias y de las páginas sigue en inglés hasta que cada título esté traducido.",
@@ -193,8 +193,8 @@ const hi = {
   "Terms of Use": "उपयोग की शर्तें",
   "Refund Policy": "धनवापसी नीति",
   "Cookie settings": "कुकी सेटिंग्स",
-  "© 2026 Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.":
-    "© 2026 Access Labs Apps. कहानियाँ राव मारुपुडी और नामु मारुपुडी की।",
+  "© 2026 Access Labs Apps. Stories by Rao Marupudi.":
+    "© 2026 Access Labs Apps. कहानियाँ राव मारुपुडी की।",
   Language: "भाषा",
   [LANGUAGE_NOTE]:
     "मेन्यू, लिंक और बटन इस भाषा में बदल जाते हैं। कहानियों का पाठ और पेज की सामग्री तब तक अंग्रेज़ी में रहती है जब तक वह शीर्षक अनुवादित न हो जाए।",
@@ -290,8 +290,8 @@ const te = {
   "Terms of Use": "వినియోగ నిబంధనలు",
   "Refund Policy": "రీఫండ్ విధానం",
   "Cookie settings": "కుకీ సెట్టింగ్‌లు",
-  "© 2026 Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.":
-    "© 2026 Access Labs Apps. కథలు రావు మారుపూడి మరియు నాము మారుపూడి వి.",
+  "© 2026 Access Labs Apps. Stories by Rao Marupudi.":
+    "© 2026 Access Labs Apps. కథలు రావు మారుపూడి వి.",
   Language: "భాష",
   [LANGUAGE_NOTE]:
     "మెనూలు, లింక్‌లు, బటన్లు ఈ భాషలోకి మారుతాయి. కథల పాఠం మరియు పేజీ కంటెంట్ ఆ శీర్షిక అనువదించబడే వరకు ఇంగ్లీషులోనే ఉంటాయి.",
@@ -387,8 +387,8 @@ const ta = {
   "Terms of Use": "பயன்பாட்டு விதிமுறைகள்",
   "Refund Policy": "பணம் திருப்பிக் கொள்கை",
   "Cookie settings": "குக்கீ அமைப்புகள்",
-  "© 2026 Access Labs Apps. Stories by Rao Marupudi and Namu Marupudi.":
-    "© 2026 Access Labs Apps. கதைகள் ராவ் மாருபுடி மற்றும் நாமு மாருபுடி.",
+  "© 2026 Access Labs Apps. Stories by Rao Marupudi.":
+    "© 2026 Access Labs Apps. கதைகள் ராவ் மாருபுடி.",
   Language: "மொழி",
   [LANGUAGE_NOTE]:
     "மெனுக்கள், இணைப்புகள், பொத்தான்கள் இந்த மொழிக்கு மாறும். கதை உரையும் பக்க உள்ளடக்கமும் அந்தத் தலைப்பு மொழிபெயர்க்கப்படும் வரை ஆங்கிலத்திலேயே இருக்கும்.",

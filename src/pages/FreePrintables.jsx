@@ -18,8 +18,13 @@ export default function FreePrintables() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [activeCategory, setActiveCategory] = useState("");
-  const [activeAge, setActiveAge] = useState("");
+  // A link from the old printables catalogue carries its filters across.
+  const [activeCategory, setActiveCategory] = useState(
+    () => new URLSearchParams(window.location.search).get("category") || ""
+  );
+  const [activeAge, setActiveAge] = useState(
+    () => new URLSearchParams(window.location.search).get("age") || ""
+  );
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {

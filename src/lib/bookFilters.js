@@ -5,7 +5,7 @@
 // filtered out of the library.
 
 import { digitalPrice, isBookFree } from "@/lib/bookPricing";
-import { AGE_BANDS, bandById, recordAgeRange } from "@/lib/ageBands";
+import { AGE_BANDS, bandById, bandForLowestAge, recordAgeRange } from "@/lib/ageBands";
 import { matchesLevelBands } from "@/lib/readingLevels";
 import { bookInLanguage } from "@/lib/languages";
 import { isColoringBook } from "@/lib/coloringBooks";
@@ -60,7 +60,14 @@ const THEME_KEYWORDS = {
 
 // The bands themselves live in one place (src/lib/ageBands.js) and are re-exported
 // here, so every existing import keeps working while nothing can drift.
-export { AGE_BANDS, AGE_BAND_IDS, AGE_BAND_LABELS, ageText, bandsForRecord } from "@/lib/ageBands";
+export {
+  AGE_BANDS,
+  AGE_BAND_IDS,
+  AGE_BAND_LABELS,
+  ageText,
+  bandsForRecord,
+  bandForLowestAge,
+} from "@/lib/ageBands";
 
 export const ageBand = bandById;
 
@@ -69,16 +76,13 @@ export const ageBand = bandById;
 // least this many published books, otherwise it is hidden.
 export const MIN_BAND_ITEMS = 5;
 
-// How many published books sit in each band. A book counts in every band its
-// own range overlaps, exactly as the filter matches it.
+// How many published books sit in each band. A book counts in the one band its
+// lowest age falls in, exactly as the filter matches it.
 export function ageBandCounts(books) {
   const counts = Object.fromEntries(AGE_BANDS.map((band) => [band.id, 0]));
   for (const book of books || []) {
-    const range = recordAgeRange(book);
-    if (!range) continue;
-    for (const band of AGE_BANDS) {
-      if (range[0] <= band.max && range[1] >= band.min) counts[band.id] += 1;
-    }
+    const id = bandForLowestAge(book);
+    if (id) counts[id] += 1;
   }
   return counts;
 }
@@ -320,11 +324,9 @@ export function filterBooks(
     .filter(Boolean);
 
   return books.filter((book) => {
-    if (selectedAges.length) {
-      const range = ageRangeOf(book);
-      if (!range) return false;
-      const overlaps = selectedAges.some((band) => range[0] <= band.max && range[1] >= band.min);
-      if (!overlaps) return false;
+    // A book answers one band: the band its lowest age falls in.
+    if (selectedAges.length && !selectedAges.some((band) => band.id === bandForLowestAge(book))) {
+      return false;
     }
     // A coloring or activity book carries no reading level, so it is never
     // returned by a reading-level filter it could not honestly satisfy.

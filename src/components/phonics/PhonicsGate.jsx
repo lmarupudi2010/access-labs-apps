@@ -46,9 +46,10 @@ export default function PhonicsGate({ setting, onUnlocked }) {
             Learn to Read is open with a code
           </h1>
           <p className="mt-3 text-muted-foreground">
-            Twelve gentle phonics units — hear each sound, find it, blend it, then read a little book
-            made only from sounds your child knows. Enter your code and the whole path opens free for
-            seven days.
+            Learn to Read is a phonics path: the link between letters and the sounds they make. Twelve
+            gentle units take a child from hearing each sound, to finding it, to blending it into a real
+            word, then reading a little book made only from sounds they already know. Enter your code and
+            the whole path opens free for seven days.
           </p>
 
           <form onSubmit={submit} className="mt-6 text-left">

@@ -30,10 +30,7 @@ export default function ReadingLevelBadge({ book, level, onCover = false, classN
       }
     >
       <Gauge className="h-3 w-3" aria-hidden="true" />
-      {levelBadgeText(value)}
-      {estimated && (
-        <span className="text-[9px] font-semibold uppercase tracking-wide opacity-70">estimated</span>
-      )}
+      {estimated ? `Level ${value} (estimated)` : levelBadgeText(value)}
     </span>
   );
 }

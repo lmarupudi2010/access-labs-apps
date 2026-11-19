@@ -5,7 +5,7 @@
 export const AUTHORS = {
   "Namu Marupudi": {
     name: "Namu Marupudi",
-    href: "/Author",
+    href: "/author/namu-marupudi",
     role: "Children's Literature Author",
     photoUrl:
       "https://media.base44.com/images/public/6aac5b702d3cebcc19353126/673b5984f_IMG_3532.jpeg",
@@ -14,7 +14,7 @@ export const AUTHORS = {
   },
   "Rao Marupudi": {
     name: "Rao Marupudi",
-    href: "/Author/Rao-Marupudi",
+    href: "/author/rao-marupudi",
     role: "Children's Literature Author",
     initials: "RM",
     photoUrl:

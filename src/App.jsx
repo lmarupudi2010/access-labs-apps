@@ -29,7 +29,9 @@ import EmergencyContacts from './pages/EmergencyContacts';
 import NutritionCorner from './pages/NutritionCorner';
 import DigitalCatalog from './pages/catalog/DigitalCatalog';
 import DigitalProductDetail from './pages/catalog/DigitalProductDetail';
-import PrintablesCatalog from './pages/catalog/PrintablesCatalog';
+// One free printables page only: /free-printables. The old catalogue address
+// redirects there and the page file stays on disk.
+import PrintablesRedirect from './components/catalog/PrintablesRedirect';
 import FreePrintables from './pages/FreePrintables';
 import FillPrintable from './pages/FillPrintable';
 import SafetyPrintables from './pages/SafetyPrintables';
@@ -211,7 +213,7 @@ const AuthenticatedApp = () => {
           their addresses stay live and lead to the catalogue each one helped
           with. The page files remain on disk. */}
       <Route path="/StoryAdvisor" element={<Navigate to="/books" replace />} />
-      <Route path="/PrintableAdvisor" element={<Navigate to="/catalog/printables" replace />} />
+      <Route path="/PrintableAdvisor" element={<Navigate to="/free-printables" replace />} />
       <Route path="/DigitalAdvisor" element={<Navigate to="/catalog/digital" replace />} />
       <Route path="/guides" element={<GuidesList />} />
       {/* The Parent Guides Collection was withdrawn: every guide it packaged is
@@ -249,7 +251,7 @@ const AuthenticatedApp = () => {
       <Route path="/catalog/digital/:id" element={<DigitalProductDetail />} />
       {/* One named address per printable (/printables/{slug}). The old
           /Catalog/Printables/{id} address resolves to it inside the page. */}
-      <Route path="/catalog/printables" element={<PrintablesCatalog />} />
+      <Route path="/catalog/printables" element={<PrintablesRedirect />} />
       {/* One grid of every free printable PDF, each with its own download. */}
       <Route path="/free-printables" element={<FreePrintables />} />
       <Route path="/printables/:slug" element={<PrintableDetail />} />
@@ -257,12 +259,16 @@ const AuthenticatedApp = () => {
       <Route path="/blogs" element={<BlogList />} />
       <Route path="/blogs/:slug" element={<BlogPost />} />
       <Route path="/about" element={<About />} />
-      {/* One named profile per author: /Author/Namu-Marupudi sits beside
-          /Author/Rao-Marupudi. The bare /Author address leads to Namu's page, so
-          an old bookmark or inbound link still lands on the right profile. */}
-      <Route path="/Author" element={<Navigate to="/Author/Namu-Marupudi" replace />} />
-      <Route path="/Author/Rao-Marupudi" element={<AuthorRao />} />
-      <Route path="/Author/Namu-Marupudi" element={<Author />} />
+      {/* One named profile per author, in lowercase: /author/rao-marupudi and
+          /author/namu-marupudi. The bare /author address opens Rao's page, so an
+          old bookmark or inbound link still lands on a profile, and the mixed-case
+          addresses lead to the lowercase ones. */}
+      <Route path="/author" element={<AuthorRao />} />
+      <Route path="/author/rao-marupudi" element={<AuthorRao />} />
+      <Route path="/author/namu-marupudi" element={<Author />} />
+      <Route path="/Author" element={<Navigate to="/author" replace />} />
+      <Route path="/Author/Rao-Marupudi" element={<Navigate to="/author/rao-marupudi" replace />} />
+      <Route path="/Author/Namu-Marupudi" element={<Navigate to="/author/namu-marupudi" replace />} />
       <Route path="/contact" element={<Contact />} />
       <Route path="/search" element={<SearchResults />} />
       <Route path="/Browse" element={<Navigate to="/books" replace />} />

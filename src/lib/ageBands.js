@@ -3,7 +3,7 @@
 // Every filter, badge, starter pack, nutrition guide, safety sheet and child
 // profile reads its bands from this file, so no screen can invent a band that
 // another screen contradicts. A book keeps its own exact range — "Ages 5–10" —
-// and appears in every band that range overlaps. Bands are written with an en
+// and belongs to the one band its lowest age falls in. Bands are written with an en
 // dash (0–2, 3–5, 6–8, 9–12, 13+) everywhere they are shown.
 
 export const AGE_BANDS = [
@@ -116,12 +116,19 @@ export function rangeOverlapsBand(range, bandId) {
   return range[0] <= band.max && range[1] >= band.min;
 }
 
-// Every standard band a record belongs in — a book for ages 5–10 sits in 3–5,
-// 6–8 and 9–12.
-export function bandsForRecord(record) {
+// The one standard band a record belongs in: the band its lowest age falls in, so a
+// book for ages 5–10 is a 3–5 book and never sits in three bands at once.
+export function bandForLowestAge(record) {
   const range = recordAgeRange(record);
-  if (!range) return [];
-  return AGE_BANDS.filter((band) => rangeOverlapsBand(range, band.id)).map((band) => band.id);
+  if (!range) return null;
+  const band = AGE_BANDS.find((b) => range[0] >= b.min && range[0] <= b.max);
+  return band ? band.id : null;
+}
+
+// Every standard band a record belongs in — one band, taken from its lowest age.
+export function bandsForRecord(record) {
+  const id = bandForLowestAge(record);
+  return id ? [id] : [];
 }
 
 // The lowest and highest age the records actually cover, for the site's own

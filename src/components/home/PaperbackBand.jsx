@@ -37,7 +37,7 @@ export default function PaperbackBand() {
               Amazon, alongside the free Read for Me version for your family.
             </p>
             <Link
-              to="/books"
+              to="/books?format=paperback"
               className="mt-6 inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
             >
               Browse the library <ArrowRight className="w-4 h-4" />

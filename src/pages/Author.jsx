@@ -19,7 +19,7 @@ export default function Author() {
       title: "Namu Marupudi, children's author",
       description:
         "Meet Namu Marupudi: original children's books that build emotional intelligence and social awareness for ages 3 to 12.",
-      path: "/Author",
+      path: "/author/namu-marupudi",
     });
   }, []);
   const { setting, loading } = useSiteSetting();

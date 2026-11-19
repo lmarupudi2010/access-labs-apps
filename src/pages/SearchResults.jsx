@@ -13,7 +13,8 @@ import { hasText } from "@/lib/homeUtils";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { appSlug } from "@/lib/addressSlugs";
 import { filterByTerm } from "@/lib/searchCatalog";
-import { FORMATS, readAlongPath } from "@/lib/bookFilters";
+import { FORMATS, filterBooks, readAlongPath } from "@/lib/bookFilters";
+import SearchBookFilters from "@/components/search/SearchBookFilters";
 
 const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
 
@@ -84,16 +85,27 @@ export default function SearchResults() {
       const safe = (p, f) => p.catch(() => f);
       // Every catalogue a visitor can buy or print from is searched, so a term
       // like "fire" finds a safety sheet as readily as a story.
-      const [books, safetyRows, printables, digital, apps] = await Promise.all([
+      const [books, safetyRows, printables, digital, apps, seriesRows] = await Promise.all([
         safe(base44.entities.Book.filter({ isPublished: true }, "sortOrder", 300), []),
         safe(base44.entities.SafetyPrintable.filter({ status: "published" }, "title", 300), []),
         safe(base44.entities.Printable.filter({ isPublished: true }, "sortOrder", 300), []),
         safe(base44.entities.DigitalProduct.filter({ isPublished: true }, "sortOrder", 300), []),
         safe(base44.entities.App.filter({ isPublished: true }, "sortOrder", 200), []),
+        safe(base44.entities.Series.list("order", 50), []),
       ]);
       if (cancelled) return;
+      // A book records its series by id, so the readable name is attached here
+      // for the series filter to show.
+      const seriesNames = {};
+      (seriesRows || []).forEach((s) => {
+        if (s.id) seriesNames[s.id] = s.name || "";
+      });
+      const booksWithSeries = (books || []).map((b) => ({
+        ...b,
+        seriesName: seriesNames[b.series] || "",
+      }));
       setResults({
-        books: filterByTerm("book", books, q),
+        books: filterByTerm("book", booksWithSeries, q),
         safety: filterByTerm("safety", safetyRows, q),
         printables: filterByTerm("printable", printables, q),
         digital: filterByTerm("digital", digital, q),
@@ -110,8 +122,37 @@ export default function SearchResults() {
   // whichever way it is sold — read-along only, paperback only, or both — and
   // every book result can still be opened in the reader.
   const activeFormat = FORMATS.find((f) => f.id === (params.get("format") || "")) || null;
-  const bookResults = activeFormat ? results.books.filter(activeFormat.match) : results.books;
-  const formatCounts = FORMATS.map((f) => ({ ...f, count: results.books.filter(f.match).length }));
+
+  // Genre, age group and series narrow the book results. They live in the
+  // address, so a refined view can be shared as a link.
+  const filterState = {
+    genres: params.getAll("genre"),
+    ages: params.getAll("age"),
+    series: params.getAll("series"),
+  };
+  const refinedBooks = filterBooks(results.books, {
+    themes: filterState.genres,
+    ages: filterState.ages,
+    series: filterState.series,
+  });
+  const bookResults = activeFormat ? refinedBooks.filter(activeFormat.match) : refinedBooks;
+  const formatCounts = FORMATS.map((f) => ({ ...f, count: refinedBooks.filter(f.match).length }));
+
+  const toggleFilter = (key, value) => {
+    const next = new URLSearchParams(params);
+    const current = next.getAll(key);
+    next.delete(key);
+    (current.includes(value) ? current.filter((v) => v !== value) : [...current, value]).forEach((v) =>
+      next.append(key, v)
+    );
+    setParams(next);
+  };
+
+  const clearFilters = () => {
+    const next = new URLSearchParams(params);
+    ["genre", "age", "series"].forEach((key) => next.delete(key));
+    setParams(next);
+  };
 
   const selectFormat = (id) => {
     const next = new URLSearchParams(params);
@@ -195,6 +236,12 @@ export default function SearchResults() {
                 <h2 className="flex items-center gap-2 text-lg font-bold text-foreground mb-4">
                   <BookOpen className="w-5 h-5 text-primary" /> Books ({bookResults.length})
                 </h2>
+                <SearchBookFilters
+                  books={results.books}
+                  state={filterState}
+                  onToggle={toggleFilter}
+                  onClear={clearFilters}
+                />
                 {/* Read-along, printable, paperback, Kindle — a story is found
                     whichever format it is sold in. */}
                 <div className="flex flex-wrap gap-2 mb-5">
@@ -208,7 +255,7 @@ export default function SearchResults() {
                         : "border-primary bg-primary text-primary-foreground"
                     }`}
                   >
-                    All formats ({results.books.length})
+                    All formats ({refinedBooks.length})
                   </button>
                   {formatCounts.map((f) => (
                     <button
@@ -226,6 +273,11 @@ export default function SearchResults() {
                     </button>
                   ))}
                 </div>
+                {bookResults.length === 0 && (
+                  <p className="text-sm text-muted-foreground rounded-xl border border-dashed border-border bg-muted/40 p-6 text-center">
+                    No books match these filters. Clear one to see more.
+                  </p>
+                )}
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
                   {bookResults.map((b) => (
                     <div key={b.id} className="flex flex-col gap-2">

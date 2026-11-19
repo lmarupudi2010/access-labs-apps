@@ -599,7 +599,7 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
       {/* Canvas: the open book sits centred in the viewport, on a warm wash that
           fades into the page background. */}
       <main className="flex-1 overflow-y-auto reader-shell">
-        <div className={completed ? "container-pad mx-auto max-w-4xl py-10 pt-24" : "min-h-full w-full flex items-center justify-center px-4 pt-24 pb-28"}>
+        <div className={completed ? "container-pad mx-auto max-w-4xl py-10 pt-24" : "min-h-full w-full flex items-center justify-center px-4 pt-20 pb-64 md:pt-24 md:pb-56"}>
           {completed ? (
             <ReaderCompletion
               book={book}

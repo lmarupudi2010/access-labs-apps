@@ -80,12 +80,12 @@ function SpreadPage({
   // spread stacks in reading order — illustration, then text, then the page
   // controls underneath — so the picture is seen first on a phone.
   const bookGrid = hasLeftPage
-    ? "grid-cols-1 grid-rows-[42%_58%] min-[900px]:grid-cols-2 min-[900px]:grid-rows-1"
+    ? "grid-cols-1 grid-rows-[38%_62%] min-[900px]:grid-cols-2 min-[900px]:grid-rows-1"
     : "grid-cols-1 grid-rows-1";
 
   return (
     <div
-      className={`spread ${hasLeftPage ? "" : "no-pic"} ${bookGrid} grid max-w-5xl w-full mx-auto h-[70vh] min-h-[500px] max-h-[700px] reader-paper reader-paper-grain overflow-hidden`}
+      className={`spread ${hasLeftPage ? "" : "no-pic"} ${bookGrid} grid max-w-5xl w-full mx-auto h-[58vh] min-[900px]:h-[70vh] min-h-[400px] max-h-[700px] reader-paper reader-paper-grain overflow-hidden`}
     >
       {hasLeftPage && (
         <div className="relative h-full w-full bg-[#F2EDE2] flex items-center justify-center p-3 min-[900px]:p-6 overflow-hidden">

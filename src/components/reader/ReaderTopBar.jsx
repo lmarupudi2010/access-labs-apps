@@ -86,6 +86,8 @@ export default function ReaderTopBar({
   // Long books carry a contents drawer; a picture book does not.
   onOpenContents = null,
   bookNoun = "story",
+  // The narration strip (page menu, paces, play, text size) sits under the row.
+  children = null,
 }) {
   return (
     <header
@@ -138,6 +140,9 @@ export default function ReaderTopBar({
           Page {pageIndex + 1} of {totalPages}
         </div>
       </div>
+      {children && (
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 pb-2">{children}</div>
+      )}
     </header>
   );
 }

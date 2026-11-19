@@ -22,6 +22,7 @@ import ReaderSettingsPanel from "@/components/reader/ReaderSettingsPanel";
 import CompanionPanel from "@/components/reader/CompanionPanel";
 import RecordingStudio from "@/components/reader/RecordingStudio";
 import ReaderTopBar from "@/components/reader/ReaderTopBar";
+import ReaderNarrationBar from "@/components/reader/ReaderNarrationBar";
 import ReaderStage from "@/components/reader/ReaderStage";
 import ReaderFooterBar from "@/components/reader/ReaderFooterBar";
 import ReaderCompletion from "@/components/reader/ReaderCompletion";
@@ -249,6 +250,13 @@ export default function PageReader({
     if (narrationBlocked) return;
     playCurrentPage();
   }, [narrationBlocked, playCurrentPage]);
+  // A- / A+ step the text through the four saved sizes.
+  const stepFontSize = (dir) => {
+    const steps = ["small", "medium", "large", "xlarge"];
+    const at = Math.max(0, steps.indexOf(prefs.fontSize));
+    const next = steps[Math.min(steps.length - 1, Math.max(0, at + dir))];
+    if (next !== prefs.fontSize) prefs.applySettings({ fontSize: next });
+  };
 
   // Everything the spread renders from is memoized. The spread is one span per
   // word, so it must stay exactly as it is while narration state changes:
@@ -688,7 +696,26 @@ export default function PageReader({
           narration.clearMissingVoiceFor();
           setSpanish(code === "es");
         }}
-      />
+      >
+        {!completed && !showEndCard && (
+          <ReaderNarrationBar
+            chapters={chapters}
+            pageIndex={pagesApi.pageIndex}
+            totalPages={totalPages}
+            onJump={(index) => goToPage(index)}
+            onPrev={handlePrev}
+            onNext={handleNext}
+            speed={prefs.speed}
+            onSpeedChange={prefs.changeSpeed}
+            isPlaying={narration.isPlaying || narration.isPaused}
+            onPlayPause={playNarration}
+            loading={narration.narrationLoading}
+            disabled={narrationBlocked || silent}
+            fontSize={prefs.fontSize}
+            onFontStep={stepFontSize}
+          />
+        )}
+      </ReaderTopBar>
 
       {/* Edge page-navigation chevrons — fade with the chrome. */}
       {!completed && !showEndCard && (
@@ -717,7 +744,7 @@ export default function PageReader({
       {/* Canvas: the open book sits centred in the viewport, on a warm wash that
           fades into the page background. */}
       <main className="flex-1 overflow-y-auto reader-shell">
-        <div className={completed ? "container-pad mx-auto max-w-4xl py-10 pt-24" : "min-h-full w-full flex items-center justify-center px-4 pt-20 pb-64 md:pt-24 md:pb-56"}>
+        <div className={completed ? "container-pad mx-auto max-w-4xl py-10 pt-24" : "min-h-full w-full flex items-center justify-center px-4 pt-32 pb-64 md:pt-36 md:pb-56"}>
           {completed ? (
             <ReaderCompletion
               book={book}

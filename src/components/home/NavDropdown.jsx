@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, Search } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import {
   DropdownMenu,
@@ -54,6 +54,18 @@ export default function NavDropdown({ group }) {
           align="start"
           className="w-[660px] max-w-[calc(100vw-2rem)] rounded-2xl p-4"
         >
+          {group.search && (
+            <DropdownMenuItem asChild>
+              <Link
+                to={group.search.to}
+                className="mb-3 flex items-center gap-2.5 min-h-[44px] rounded-xl border border-border bg-muted/50 px-3 py-2.5 text-sm text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors"
+              >
+                <Search className="w-4 h-4 text-primary" />
+                <span className="font-semibold text-foreground">{group.search.label}</span>
+                <span className="truncate">by {group.search.hint}</span>
+              </Link>
+            </DropdownMenuItem>
+          )}
           <div className="grid grid-cols-3 gap-4">
             {columns.map((column) => (
               <div key={column.title}>

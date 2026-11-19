@@ -10,6 +10,9 @@
 export const navGroups = [
   {
     label: "Read",
+    // A search door at the top of the Read panel: one click, and the search page
+    // opens with its field ready for a title, an author, a genre or an age.
+    search: { to: "/search", label: "Search books", hint: "title, author, genre or age" },
     columns: [
       {
         title: "By age",
@@ -73,7 +76,7 @@ export const navGroups = [
 export const accountGroup = {
   label: "My Account",
   links: [
-    { label: "Library", to: "/library" },
+    { label: "My Library", to: "/library" },
     { label: "Billing", to: "/account" },
     { label: "Progress", to: "/progress" },
     { label: "Teacher dashboard", to: "/teacher" },

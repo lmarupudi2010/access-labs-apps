@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { Search } from "lucide-react";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
 // Mobile menu: the same groups as the desktop dropdowns, listed under small
@@ -22,6 +23,17 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
           {group.to && !group.links && !group.columns && (
             <Link to={group.to} onClick={onNavigate} className={row}>
               {group.label}
+            </Link>
+          )}
+
+          {group.search && (
+            <Link
+              to={group.search.to}
+              onClick={onNavigate}
+              className={`${row} gap-2 border border-border bg-muted/50`}
+            >
+              <Search className="w-5 h-5 text-primary" />
+              {t(group.search.label)}
             </Link>
           )}
 

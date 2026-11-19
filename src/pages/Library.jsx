@@ -9,12 +9,15 @@ import PageLoader from "@/components/layout/PageLoader";
 import LibraryBookCard from "@/components/library/LibraryBookCard";
 import UpNextRow from "@/components/upnext/UpNextRow";
 import OfflineDownloadsPanel from "@/components/pwa/OfflineDownloadsPanel";
+import SavedBooksSection from "@/components/library/SavedBooksSection";
+import ReadHistorySection from "@/components/library/ReadHistorySection";
+import DownloadHistorySection from "@/components/library/DownloadHistorySection";
 
 // Signed-in reader's library: Continue Reading, My Books (purchases),
 // Completed, and Available Through Subscription. Purchases stay visible
 // forever; subscription books show unavailable if the subscription lapses.
 export default function Library() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [data, setData] = useState(null);
 
@@ -169,6 +172,18 @@ export default function Library() {
           )}
         </Section>
 
+        <Section title="Saved Books">
+          <SavedBooksSection booksById={byId} canSaveOffline={hasActiveSub} />
+        </Section>
+
+        <Section title="Read History">
+          <ReadHistorySection
+            progress={data.progress}
+            booksById={byId}
+            finishedIds={finishedIds}
+          />
+        </Section>
+
         <Section title="My Books" empty="You haven't purchased any books yet.">
           {myBooks.length > 0 && (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
@@ -202,6 +217,10 @@ export default function Library() {
               )}
             </div>
           )}
+        </Section>
+
+        <Section title="Download History">
+          <DownloadHistorySection userId={user?.id} />
         </Section>
 
         <Section

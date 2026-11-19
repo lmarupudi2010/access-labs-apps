@@ -23,6 +23,7 @@ import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
 import BookReviews from "@/components/books/BookReviews";
+import ColoringBookFeedback from "@/components/books/ColoringBookFeedback";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
@@ -278,6 +279,10 @@ export default function BookPage() {
               books={related}
               viewAllTo={tags.length ? `/books?theme=${tags[0]}` : "/books"}
             />
+
+            {/* A coloring book asks parents for a quick rating and note about
+                how the printables went with their child. */}
+            {coloring ? <ColoringBookFeedback book={book} /> : null}
 
             <BookReviews book={book} />
 

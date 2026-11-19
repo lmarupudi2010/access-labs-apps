@@ -1,0 +1,69 @@
+{
+  "name": "ColoringBookFeedback",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "string",
+      "description": "The coloring book this feedback is about. Verified server-side before anything is saved."
+    },
+    "bookTitle": {
+      "type": "string",
+      "description": "The book's title at the time of the feedback, copied from the record so the list reads without extra lookups."
+    },
+    "rating": {
+      "type": "number",
+      "description": "Rating from 1 to 5 stars for the printable materials. Whole numbers only."
+    },
+    "comment": {
+      "type": "string",
+      "format": "long",
+      "description": "The parent's quick note about their child's experience with the printables, stored exactly as written."
+    },
+    "parentName": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "Optional first name the parent chose to share. The form never asks for an email or any contact details."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "hidden"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "pending",
+      "description": "Moderation state. pending = waiting to be read; approved = read and kept; hidden = kept but not shown."
+    }
+  },
+  "required": [
+    "bookId",
+    "rating"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

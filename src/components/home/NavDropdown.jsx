@@ -19,6 +19,11 @@ const ITEM = "w-full min-h-[44px] rounded-lg px-3 py-2.5 flex items-center font-
 // (`columns`); the smaller menus are a plain list (`links`).
 export default function NavDropdown({ group }) {
   const { logout } = useAuth();
+  // A group is either the wide panel of columns or a flat list of links (the
+  // Account menu is the flat kind). Both are read defensively, so a group that
+  // arrives without one of them can never take the header — and the page — down.
+  const columns = Array.isArray(group?.columns) ? group.columns : null;
+  const links = Array.isArray(group?.links) ? group.links : [];
 
   const renderItem = (link) =>
     link.action === "logout" ? (
@@ -44,25 +49,25 @@ export default function NavDropdown({ group }) {
         {group.label}
         <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
       </DropdownMenuTrigger>
-      {group.columns ? (
+      {columns ? (
         <DropdownMenuContent
           align="start"
           className="w-[660px] max-w-[calc(100vw-2rem)] rounded-2xl p-4"
         >
           <div className="grid grid-cols-3 gap-4">
-            {group.columns.map((column) => (
+            {columns.map((column) => (
               <div key={column.title}>
                 <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   {column.title}
                 </p>
-                <div className="flex flex-col">{column.links.map(renderItem)}</div>
+                <div className="flex flex-col">{(column.links || []).map(renderItem)}</div>
               </div>
             ))}
           </div>
         </DropdownMenuContent>
       ) : (
         <DropdownMenuContent align="start" className="w-64 rounded-xl p-1.5">
-          {group.links.map(renderItem)}
+          {links.map(renderItem)}
         </DropdownMenuContent>
       )}
     </DropdownMenu>

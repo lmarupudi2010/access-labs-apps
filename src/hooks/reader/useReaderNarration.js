@@ -45,6 +45,10 @@ export default function useReaderNarration({
   // A short pause between one page finishing and the next one starting, so a
   // long book read aloud does not run pages together.
   autoAdvanceDelayMs = 0,
+  // A language the narration server has no voice for. The device's own voice is
+  // then the only engine: the server is never asked for audio, and with no
+  // device voice nothing is played at all.
+  preferDeviceVoice = false,
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -523,6 +527,9 @@ export default function useReaderNarration({
   const warmedAudioRef = useRef(new Map());
 
   useEffect(() => {
+    // A device-voice-only language is never narrated by the server, so there is
+    // nothing to warm.
+    if (preferDeviceVoice) return;
     const next = pagesRef.current[pageIndex + 1];
     if (!next) return;
     const ingested =
@@ -563,7 +570,7 @@ export default function useReaderNarration({
         if (url) warmedAudioRef.current.set(warmKey, url);
       })
       .catch(() => {});
-  }, [pageIndex, isPlaying, bookId, pagesRef, recordingTracksRef, narrationVoiceRef, languageRef, canSpeakLocally]);
+  }, [pageIndex, isPlaying, bookId, pagesRef, recordingTracksRef, narrationVoiceRef, languageRef, canSpeakLocally, preferDeviceVoice]);
 
   const playCurrentPage = useCallback(() => {
     const page = pagesRef.current[pageIndexRef.current];
@@ -601,6 +608,21 @@ export default function useReaderNarration({
     // the book's voice, identical on every device. Only a page without one is
     // read by the device's own voice.
     const ownAudio = page.narrationUrl || page.audioUrl || null;
+    // A book in a language the narration server cannot speak is read only by
+    // this device's own voice — never by stored audio, never by a server call.
+    if (!recSrc && preferDeviceVoice) {
+      if (canSpeakLocally(languageRef.current)) {
+        engineRef.current = "speech";
+        speakPage(page);
+        return;
+      }
+      setIsPlaying(false);
+      setIsPaused(false);
+      setIsSpeaking(false);
+      playingRef.current = false;
+      stoppedRef.current = true;
+      return;
+    }
     if (!recSrc && !ownAudio && canSpeakLocally(languageRef.current)) {
       engineRef.current = "speech";
       speakPage(page);
@@ -634,7 +656,7 @@ export default function useReaderNarration({
         playingRef.current = false;
       }
     });
-  }, [stopAll, cancelPendingPlayback, muted, volume, canSpeakLocally, speakPage, playAudioSource, fetchBackendNarration, audioRef, pagesRef, pageIndexRef, activeRecordingRef, recordingTracksRef, narrationVoiceRef, languageRef, setNarrationAudioUrl, narrationAudioUrlRef]);
+  }, [stopAll, cancelPendingPlayback, muted, volume, canSpeakLocally, speakPage, playAudioSource, fetchBackendNarration, audioRef, pagesRef, pageIndexRef, activeRecordingRef, recordingTracksRef, narrationVoiceRef, languageRef, setNarrationAudioUrl, narrationAudioUrlRef, preferDeviceVoice]);
 
   // Start this page's narration from a given character position — what a tap on a
   // paragraph asks for. The device's voice begins at the sentence holding that

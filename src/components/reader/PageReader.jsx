@@ -126,6 +126,39 @@ export default function PageReader({
   const readLanguage =
     spanishAvailable && spanish ? "es" : bookLanguage === "en" ? "en" : bookLanguage;
   const readLanguageRef = useSyncedRef(readLanguage);
+  // Languages the narration server has a voice for. A Telugu book (or any other
+  // language it cannot speak) is read ONLY by a voice installed on this device:
+  // the server is never called for it, and with no such voice the reader says so
+  // instead of showing a Pause button that plays nothing.
+  const needsDeviceVoice = readLanguage !== "en" && readLanguage !== "es";
+  const [deviceVoiceMissing, setDeviceVoiceMissing] = useState(false);
+  useEffect(() => {
+    if (!needsDeviceVoice) {
+      setDeviceVoiceMissing(false);
+      return undefined;
+    }
+    const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
+    const findVoice = () =>
+      !!(
+        synth &&
+        (synth.getVoices() || []).some((v) =>
+          String(v.lang || "").toLowerCase().startsWith(readLanguage)
+        )
+      );
+    const update = () => setDeviceVoiceMissing(!findVoice());
+    update();
+    if (!synth || !synth.addEventListener) return undefined;
+    synth.addEventListener("voiceschanged", update);
+    return () => synth.removeEventListener("voiceschanged", update);
+  }, [needsDeviceVoice, readLanguage]);
+  // Narration must not start (and the button must not read "Pause narration")
+  // while the device has no voice for this book.
+  const narrationBlocked = needsDeviceVoice && deviceVoiceMissing;
+  const noDeviceVoiceNotice = narrationBlocked
+    ? `Your device has no ${
+        readLanguage === "te" ? "Telugu" : readLanguage.toUpperCase()
+      } voice installed. Install one in your phone settings, or use Read by Myself to read the pages.`
+    : null;
   const pagesApi = useReaderPages({
     content,
     book,
@@ -183,6 +216,9 @@ export default function PageReader({
     onAdvance: (auto) => advanceRef.current(auto),
     // A long book pauses for a moment between pages instead of running on.
     autoAdvanceDelayMs: longForm ? 1400 : 0,
+    // A language the narration server cannot speak: this device's own voice is
+    // the only engine, so no narration is ever requested for it.
+    preferDeviceVoice: needsDeviceVoice,
   });
   const pdf = useReaderPdf(pdfSignedUrl, pagesApi.pageIndex);
 
@@ -197,6 +233,17 @@ export default function PageReader({
     playingRef,
   } = narration;
   const { resetHighlights } = timings;
+
+  // Every play control goes through here, so a book this device cannot speak
+  // never reaches a playing state.
+  const playNarration = useCallback(() => {
+    if (narrationBlocked) return;
+    togglePlayPause();
+  }, [narrationBlocked, togglePlayPause]);
+  const replayPage = useCallback(() => {
+    if (narrationBlocked) return;
+    playCurrentPage();
+  }, [narrationBlocked, playCurrentPage]);
 
   // Everything the spread renders from is memoized. The spread is one span per
   // word, so it must stay exactly as it is while narration state changes:
@@ -229,13 +276,13 @@ export default function PageReader({
   // In a long book a tap on a paragraph starts the narration from that paragraph
   // instead of from the top of the page.
   const onParagraphTap = useCallback((wi) => {
-    if (mode !== "readToMe") return;
+    if (mode !== "readToMe" || narrationBlocked) return;
     showChrome();
     const current = pagesApi.pagesRef.current[pagesApi.pageIndexRef.current];
     const { offsets } = computeWordOffsets(current);
     const entry = offsets[wi];
     playFrom(entry ? entry.start : 0);
-  }, [mode, showChrome, pagesApi.pagesRef, pagesApi.pageIndexRef, playFrom]);
+  }, [mode, narrationBlocked, showChrome, pagesApi.pagesRef, pagesApi.pageIndexRef, playFrom]);
   // The card's "Read from here" keeps the old tap-to-jump behaviour, and is only
   // offered on pages that carry real word timings for the audio playing.
   const wordSeek = useCallback(() => {
@@ -259,13 +306,11 @@ export default function PageReader({
           here. The Spanish text is shown in full — you can read it yourself.
         </p>
       )}
-      {/* Telugu is never read with an English voice: without a Telugu voice the
-          page stays silent and says exactly what to do instead. */}
-      {readLanguage === "te" && narration.missingVoiceFor === "te" && (
-        <p className="mt-4 text-sm text-muted-foreground">
-          Your device has no Telugu voice installed. Install one in your phone settings, or use
-          Read by Myself to read the pages.
-        </p>
+      {/* Telugu is never read with an English voice, and never fetched from the
+          narration server: without a Telugu voice on this device the page stays
+          silent and says exactly what to do instead. */}
+      {noDeviceVoiceNotice && (
+        <p className="mt-4 text-sm text-muted-foreground">{noDeviceVoiceNotice}</p>
       )}
       {readLanguage === "en" &&
         narration.ttsSupported &&
@@ -277,7 +322,7 @@ export default function PageReader({
           </p>
         )}
     </>
-  ), [narration.audioFailed, narration.ttsSupported, narration.browserVoices.length, hasAudio, readLanguage, narration.missingVoiceFor]);
+  ), [narration.audioFailed, narration.ttsSupported, narration.browserVoices.length, hasAudio, readLanguage, narration.missingVoiceFor, noDeviceVoiceNotice]);
 
   useEffect(() => {
     restartRef.current = restartIfActive;
@@ -445,7 +490,7 @@ export default function PageReader({
   // Keep the latest navigation handlers in a ref so the key listener below
   // always turns the spread that is actually on screen (never a stale page).
   useEffect(() => {
-    navRef.current = { next: handleNext, prev: handlePrev, play: togglePlayPause };
+    navRef.current = { next: handleNext, prev: handlePrev, play: playNarration };
   });
 
   useEffect(() => {
@@ -512,7 +557,7 @@ export default function PageReader({
       prefs.enableAutoRead(true);
       // Choosing Read for Me starts the narration on the page in view, so the
       // mode does what its button promises. Read by Myself never starts it.
-      if (!isColoringBook(book) && !narration.isPlaying) {
+      if (!isColoringBook(book) && !narration.isPlaying && !narrationBlocked) {
         try {
           const started = playCurrentPage();
           if (started && typeof started.catch === "function") started.catch(() => {});
@@ -579,6 +624,7 @@ export default function PageReader({
         onModeSelect={handleModeSelect}
         savedMode={savedMode}
         hasTiming={timings.timingsReady}
+        readToMeNotice={noDeviceVoiceNotice}
       />
     );
   }
@@ -742,9 +788,9 @@ export default function PageReader({
           narration={{
             isPlaying: narration.isPlaying,
             isPaused: narration.isPaused,
-            onPlayPause: togglePlayPause,
+            onPlayPause: playNarration,
             autoRead: prefs.autoRead,
-            onReplay: () => playCurrentPage(),
+            onReplay: replayPage,
             onStop: narration.stop,
             onToggleAuto: prefs.toggleAuto,
             speed: prefs.speed,
@@ -818,7 +864,7 @@ export default function PageReader({
         isPlaying={narration.isPlaying}
         isPaused={narration.isPaused}
         isLoading={narration.narrationLoading}
-        onPlayPause={togglePlayPause}
+        onPlayPause={playNarration}
         hasRecordedAudio={
           Object.keys(recs.recordingTracks || {}).length > 0 ||
           pagesApi.pages.some((p) => p.audioUrl)

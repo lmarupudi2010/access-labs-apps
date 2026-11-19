@@ -18,6 +18,9 @@ export default function ReaderStartScreen({
   hasTiming = false,
   // "story" for a picture book, "book" for a long one.
   bookNoun = "story",
+  // Shown under Read for Me when this device has no voice for the book's
+  // language, so the choice is never offered as if it would play.
+  readToMeNotice = null,
 }) {
   const paperback = String(book?.amazon_url || "").trim();
 
@@ -61,6 +64,11 @@ export default function ReaderStartScreen({
             <span className="mt-1 block text-sm text-primary-foreground/85">
               The {bookNoun} is read aloud{hasTiming ? ", with each word highlighted as it is spoken" : ""}.
             </span>
+            {readToMeNotice && (
+              <span className="mt-2 block rounded-xl bg-primary-foreground/15 px-3 py-2 text-sm font-semibold">
+                {readToMeNotice}
+              </span>
+            )}
           </button>
 
           <button

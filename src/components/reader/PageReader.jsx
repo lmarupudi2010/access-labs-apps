@@ -42,7 +42,16 @@ import IllustrationLightbox from "@/components/reader/IllustrationLightbox";
 // highlighting and timing (useReaderHighlighting), narration
 // (useReaderNarration), the parent's recordings (useReaderRecordings) and the
 // source PDF pane (useReaderPdf).
-export default function PageReader({ book, content, userId, initialPage = 1, pdfSignedUrl, onExit }) {
+export default function PageReader({
+  book,
+  content,
+  userId,
+  initialPage = 1,
+  pdfSignedUrl,
+  onExit,
+  // A printed QR scan opens straight into Read for Me instead of the chooser.
+  autoListen = false,
+}) {
   const [mode, setMode] = useState(null); // null = chooser, "readToMe", "readByMyself"
   // The mode this book was last read in, offered again on the chooser.
   const savedMode = useMemo(() => readSavedMode(book?.id), [book?.id]);
@@ -86,8 +95,10 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
   const showChrome = useCallback(() => {
     setChromeVisible(true);
     if (inactivityRef.current) clearTimeout(inactivityRef.current);
-    inactivityRef.current = setTimeout(() => setChromeVisible(false), 3000);
-  }, []);
+    // A scan keeps the controls up a little longer, so the Play button is there
+    // to tap on a phone that blocks autoplay.
+    inactivityRef.current = setTimeout(() => setChromeVisible(false), autoListen ? 9000 : 3000);
+  }, [autoListen]);
   // Bridges: hooks declared earlier (pages, recordings, preferences) call into
   // callbacks that are only defined further down.
   const restartRef = useRef(() => {});
@@ -464,6 +475,16 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     prefs.enableAutoRead(false);
     if (narration.isPlaying || narration.isPaused) narration.stop();
   };
+
+  // A scan asks for audio straight away: once the pages are in, open in Read
+  // for Me rather than the chooser. A reader who has already picked a mode for
+  // this book keeps their own choice, and a coloring book never narrates.
+  useEffect(() => {
+    if (!autoListen || mode !== null || savedMode) return;
+    if (pagesApi.pagesLoading || pagesApi.pages.length === 0) return;
+    if (isColoringBook(book)) return;
+    handleModeSelect("readToMe");
+  }, [autoListen, mode, savedMode, pagesApi.pagesLoading, pagesApi.pages.length, book]);
 
   const readAgain = () => {
     setCompleted(false);

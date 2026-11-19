@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { promoPassToken } from "@/lib/promoPass";
 
 // Fetches cached word-level timings for a book+page+voice+language from the
 // getReadAlongTiming backend function. Returns null when no cached timing
@@ -24,6 +25,8 @@ export async function getReadAlongTiming(bookId, pageIndex, voice, language = "e
       pageIndex,
       voice,
       language,
+      // Present only for a browser holding a free-week pass.
+      guestPassToken: promoPassToken(),
     });
     const data = res?.data;
     if (!data || !data.found) return null;

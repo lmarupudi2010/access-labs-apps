@@ -1,0 +1,56 @@
+{
+  "name": "BookGuestPass",
+  "type": "object",
+  "properties": {
+    "passToken": {
+      "type": "string",
+      "description": "Random key handed to the browser that redeemed a trial code. It is the only thing the browser holds; the pass itself is checked here on the server on every read."
+    },
+    "codeId": {
+      "type": "string",
+      "description": "The AccessCode record that was redeemed for this pass."
+    },
+    "code": {
+      "type": "string",
+      "description": "The code that was redeemed, kept so the reader can name it in its notice (e.g. READFREE7)."
+    },
+    "bookId": {
+      "type": "string",
+      "description": "Empty for a pass that covers every published book (an all_books code); set for a one_book code, where the pass opens only that book."
+    },
+    "startedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the pass began."
+    },
+    "expiresAt": {
+      "type": "string",
+      "description": "ISO timestamp the pass runs out: the code's own trial length from the moment it was redeemed."
+    }
+  },
+  "required": [
+    "passToken",
+    "expiresAt"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

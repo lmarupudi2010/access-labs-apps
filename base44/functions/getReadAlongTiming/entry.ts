@@ -24,7 +24,9 @@ export default async function (req) {
     const voice = ALLOWED_VOICES.has(body.voice) ? body.voice : DEFAULT_VOICE;
     const language = body.language ? String(body.language) : 'en';
 
-    const access = await checkBookAccess(base44, user, bookId);
+    const access = await checkBookAccess(base44, user, bookId, {
+      guestPassToken: body.guestPassToken,
+    });
     if (!access.hasAccess) {
       return Response.json({ hasAccess: false, reason: access.reason || 'no_entitlement' }, { status: 403 });
     }

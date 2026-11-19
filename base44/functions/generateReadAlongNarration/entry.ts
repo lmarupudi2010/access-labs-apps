@@ -156,7 +156,9 @@ export default async function (req) {
     if (!bookId) {
       return Response.json({ error: 'bookId or bookPageId required' }, { status: 400 });
     }
-    const access = await checkBookAccess(base44, user, bookId);
+    const access = await checkBookAccess(base44, user, bookId, {
+      guestPassToken: body.guestPassToken,
+    });
     if (!access.hasAccess) {
       return Response.json({ hasAccess: false, reason: access.reason || 'no_entitlement' }, { status: 403 });
     }

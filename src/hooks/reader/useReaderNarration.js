@@ -9,6 +9,7 @@ import {
   voiceForLanguage,
 } from "@/lib/browserSpeech";
 import { sentenceGapMs, speedRate } from "@/lib/readerSpeeds";
+import { promoPassToken } from "@/lib/promoPass";
 
 // The reader's narration engine for one page at a time: the device's own voice
 // speaks the page by default (free, and the voice's word boundaries drive the
@@ -419,6 +420,8 @@ export default function useReaderNarration({
         language: languageRef.current,
         bookPageId: page.bookPageId || null,
         pageIndex: page.pageNumber || null,
+        // Present only for a browser holding a free-week pass.
+        guestPassToken: promoPassToken(),
       });
       if (fetchId !== narrationFetchIdRef.current) return null; // stale
       const data = res?.data || {};

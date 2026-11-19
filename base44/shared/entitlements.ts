@@ -3,6 +3,25 @@
 // BookEntitlement / UserSubscription reads are RLS-scoped to the user, so a guest
 // (no user.id) naturally gets no records.
 
+// A free-week pass, looked up by its random key. It is the only thing an
+// anonymous scanner holds, so it is checked here with the service role (the
+// entity takes no client reads) and only a live pass for this book comes back.
+async function guestPassFor(base44, token, bookId) {
+  if (!token) return null;
+  try {
+    const db = base44.asServiceRole || base44;
+    const rows = await db.entities.BookGuestPass.filter({ passToken: token }, null, 1);
+    const pass = (rows || [])[0] || null;
+    if (!pass) return null;
+    const end = new Date(pass.expiresAt || 0).getTime();
+    if (!Number.isFinite(end) || end <= Date.now()) return null;
+    if (pass.bookId && String(pass.bookId) !== String(bookId)) return null;
+    return pass;
+  } catch {
+    return null;
+  }
+}
+
 export async function checkBookAccess(base44, user, bookId, options = {}) {
   const allowUnpublishedPreview = options && options.allowUnpublishedPreview === true;
   // The admin "view as visitor" preview: the owner's own unlock is skipped so the page
@@ -33,6 +52,22 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   // Free books are open to everyone, including guests.
   if (book.isFree) {
     return { hasAccess: true, accessType: "free", reason: "free_book", book };
+  }
+  // A free-week pass opens a published, read-along book for the life of the
+  // pass, with or without an account. It is a trial, not a purchase: it never
+  // writes an entitlement and nothing about downloads or paid files reads it.
+  const passToken = String((options && options.guestPassToken) || "").trim();
+  if (passToken) {
+    const pass = await guestPassFor(base44, passToken, bookId);
+    if (pass) {
+      return {
+        hasAccess: true,
+        accessType: "guest_pass",
+        reason: "guest_pass_active",
+        book,
+        guestPass: pass,
+      };
+    }
   }
   // Non-free books require an authenticated user.
   if (!user) {

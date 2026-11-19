@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { KeyRound, Loader2 } from "lucide-react";
 import { savePendingAccessCode } from "@/lib/pendingAccessCode";
+import { savePromoPass } from "@/lib/promoPass";
 
 // Redeem an access code on the locked reader screen. A signed-in reader is
 // unlocked straight away; a brand-new visitor gets the code checked, then is
@@ -45,6 +46,9 @@ export default function AccessCodeForm({
         setError(data.message || "That code didn't work. Please try again.");
         return;
       }
+      // A visitor with no account is handed a free-week pass instead of an
+      // entitlement; keeping it here is what lets the reader open in place.
+      savePromoPass(data, code);
       setDone(
         data.duration_days
           ? `Unlocked — you have ${data.duration_days} days to enjoy it.`

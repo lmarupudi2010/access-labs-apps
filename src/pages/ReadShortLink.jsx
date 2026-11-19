@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -6,19 +6,27 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { readSlug } from "@/lib/readSlug";
+import { applyPromoCode, promoAutoApplied, promoCodeFrom, readPromoPass } from "@/lib/promoPass";
+import { isColoringBook } from "@/lib/coloringBooks";
 
 // Permanent short link from the printed QR campaign: /read/{slug}.
-// Resolves the book with the frozen QR slug rule, then hands off to the
-// existing reader route /read-along/{bookId} so narration, entitlement gating
-// and the language picker behave exactly as they do from the catalog.
+// Resolves the book with the frozen QR slug rule, redeems the site's free-week
+// promo once for this browser, then hands off to the existing reader route
+// /read-along/{bookId}?source=qr so narration, entitlement gating and the
+// language picker behave exactly as they do from the catalog — but a first scan
+// opens on audio with nothing to type and no account.
 export default function ReadShortLink() {
   const { slug } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [status, setStatus] = useState("loading");
   const [bookId, setBookId] = useState(null);
+  // Holds the resolved id so a stalled network call can still hand off instead
+  // of leaving the visitor on a spinner.
+  const resolvedRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
+    resolvedRef.current = null;
     (async () => {
       setStatus("loading");
       const wanted = readSlug(slug);
@@ -26,28 +34,61 @@ export default function ReadShortLink() {
         setStatus("notfound");
         return;
       }
-      // Fast path: the stored slug is computed with this same rule.
-      const stored = await base44.entities.Book.filter({ slug: wanted }, null, 2).catch(() => []);
+      // Fast path: the stored slug is computed with this same rule. Only a
+      // published record can be opened from a printed link.
+      const stored = await base44.entities.Book.filter(
+        { slug: wanted, isPublished: true },
+        null,
+        2
+      ).catch(() => []);
       let found = (stored || [])[0] || null;
       // Safety net for a stored slug that ever drifts from the printed rule.
       if (!found || readSlug(found.slug) !== wanted) {
         const all = await base44.entities.Book.list("-created_date", 500).catch(() => []);
-        found = (all || []).find((b) => readSlug(b.title) === wanted) || null;
+        found =
+          (all || []).find(
+            (b) => b.isPublished !== false && readSlug(b.title) === wanted
+          ) || null;
       }
       if (cancelled) return;
       if (!found) {
         setStatus("notfound");
         return;
       }
+      resolvedRef.current = found.id;
+
+      // A scan is one step: redeem the site's free-week promo once for this
+      // browser so the reader opens with narration instead of the lock. If the
+      // code is refused (used up, switched off) the reader still opens and shows
+      // its own locked state with the one-tap button and the code box.
+      // A coloring book has nothing to narrate, so it never spends a redemption.
+      if (!isColoringBook(found) && !readPromoPass() && !promoAutoApplied()) {
+        await Promise.race([
+          applyPromoCode(promoCodeFrom(setting)).catch(() => null),
+          new Promise((resolve) => setTimeout(resolve, 8000)),
+        ]);
+        if (cancelled) return;
+      }
       setBookId(found.id);
       setStatus("redirect");
     })();
+    // Never leave a scan on a spinner: once the book is known, hand off anyway.
+    const stall = setTimeout(() => {
+      if (cancelled) return;
+      setStatus((current) => {
+        if (current !== "loading") return current;
+        return resolvedRef.current ? "redirect" : "notfound";
+      });
+    }, 15000);
     return () => {
       cancelled = true;
+      clearTimeout(stall);
     };
-  }, [slug]);
+  }, [slug, setting]);
 
-  if (status === "redirect" && bookId) return <Navigate to={`/read-along/${bookId}`} replace />;
+  if (status === "redirect" && (bookId || resolvedRef.current)) {
+    return <Navigate to={`/read-along/${bookId || resolvedRef.current}?source=qr`} replace />;
+  }
   if (settingLoading || status === "loading") return <PageLoader />;
 
   return (

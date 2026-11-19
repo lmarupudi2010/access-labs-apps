@@ -88,6 +88,39 @@ export default async function (req) {
       }
 
       const guestDays = Number(record.duration_days || 0);
+
+      // A trial code (one with a duration) also opens the books for this browser
+      // with no account: a random pass key, valid for the code's own trial
+      // length and checked on the server for every read. It is never an
+      // entitlement record, never permanent, and never reaches downloads.
+      if (guestDays > 0) {
+        const now = new Date();
+        const expiresAt = new Date(now.getTime() + guestDays * DAY_MS).toISOString();
+        const passToken = crypto.randomUUID();
+        await db.entities.BookGuestPass.create({
+          passToken,
+          codeId: record.id,
+          code,
+          startedAt: now.toISOString(),
+          expiresAt,
+          ...(record.grants === "one_book" && record.bookId
+            ? { bookId: String(record.bookId) }
+            : {}),
+        });
+        await db.entities.AccessCode.update(record.id, {
+          times_used: Number(record.times_used || 0) + 1,
+          last_redeemed_at: now.toISOString(),
+        });
+        return Response.json({
+          ok: true,
+          guest_pass: passToken,
+          code,
+          expires_at: expiresAt,
+          duration_days: guestDays,
+          books: record.grants === "one_book" ? 1 : null,
+        });
+      }
+
       return Response.json({
         ok: false,
         reason: "auth_required",

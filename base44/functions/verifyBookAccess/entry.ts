@@ -13,12 +13,28 @@ export default async function(req) {
       // Set by the admin "View as visitor" toggle: it only ever hides the caller's own
       // admin unlock, never grants access.
       previewVisitor: body.previewVisitor === true,
+      // The free-week pass an anonymous scanner holds, checked server-side.
+      guestPassToken: body.guestPassToken,
     });
     return Response.json({
       hasAccess: result.hasAccess,
       accessType: result.accessType,
       subscriptionSource: result.hasAccess ? result.accessType : null,
       reason: result.reason,
+      // Set only while a free-week pass is what opened the book, so the reader
+      // can say what happened in plain words.
+      guestPass: result.guestPass
+        ? {
+            code: result.guestPass.code || "",
+            expiresAt: result.guestPass.expiresAt || null,
+            daysLeft: Math.max(
+              1,
+              Math.ceil(
+                (new Date(result.guestPass.expiresAt).getTime() - Date.now()) / 86400000
+              )
+            ),
+          }
+        : null,
       book: result.book
         ? {
             id: result.book.id,

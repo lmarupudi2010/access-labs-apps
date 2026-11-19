@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Lock, WifiOff } from "lucide-react";
+import { ArrowLeft, Headphones, Loader2, Lock, WifiOff } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { getProgress } from "@/lib/readerProgress";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -12,6 +12,13 @@ import PageReader from "@/components/reader/PageReader";
 import useClubMembership from "@/hooks/useClubMembership";
 import AccessCodeForm from "@/components/reader/AccessCodeForm";
 import { redeemPendingAccessCode } from "@/lib/pendingAccessCode";
+import {
+  applyPromoCode,
+  promoAutoApplied,
+  promoCodeFrom,
+  promoPassToken,
+  readPromoPass,
+} from "@/lib/promoPass";
 import ColoringBookPreview from "@/components/books/ColoringBookPreview";
 import { isColoringBook } from "@/lib/coloringBooks";
 import ProfileSwitcher from "@/components/profiles/ProfileSwitcher";
@@ -31,6 +38,11 @@ export default function ReadAlong() {
   const [initialPage, setInitialPage] = useState(1);
   // Bumped once a Club key is activated, so the access check runs again in place.
   const [checkNonce, setCheckNonce] = useState(0);
+  // The free-week pass that opened the book, when one did: { code, expiresAt,
+  // daysLeft }. Set from the server's own answer, never from storage.
+  const [passInfo, setPassInfo] = useState(null);
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [promoError, setPromoError] = useState("");
   // A Club key older than 7 days is re-checked on open; if it is no longer active the
   // reader locks again and the membership page is offered.
   const { membershipLost } = useClubMembership({
@@ -79,7 +91,11 @@ export default function ReadAlong() {
       }
       // Online path: verify access server-side.
       try {
-        const res = await base44.functions.invoke("verifyBookAccess", { bookId });
+        const res = await base44.functions.invoke("verifyBookAccess", {
+          bookId,
+          // Empty unless this browser holds a free-week pass.
+          guestPassToken: promoPassToken(),
+        });
         if (cancelled) return;
         const data = res.data;
         if (!data || !data.book) {
@@ -87,6 +103,7 @@ export default function ReadAlong() {
           return;
         }
         setBook(data.book);
+        setPassInfo(data.hasAccess ? data.guestPass || null : null);
         // A coloring book is a printable with nothing to narrate: show the silent
         // page-flip preview with Download PDF / Print instead of the reader.
         if (isColoringBook(data.book)) {
@@ -135,6 +152,47 @@ export default function ReadAlong() {
     };
   }, [isAuthenticated]);
 
+  // A printed QR scan carries ?source=qr: redeem the site's free-week promo once
+  // for this browser and let the normal access check open the book, so a scan
+  // reaches narration with no typing and no account. A refusal (the code used
+  // up, or switched off) simply leaves the locked state below.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("source") !== "qr") return;
+    if (readPromoPass() || promoAutoApplied()) return;
+    let cancelled = false;
+    (async () => {
+      setPromoBusy(true);
+      const result = await applyPromoCode(promoCodeFrom(setting)).catch(() => ({ ok: false }));
+      if (cancelled) return;
+      setPromoBusy(false);
+      if (result.ok) setCheckNonce((n) => n + 1);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [setting]);
+
+  // The one-tap free week: redeem the site's promo for this browser, then run
+  // the access check again in place, so the reader opens on this same book with
+  // no reload and nothing to type.
+  const startFreeWeek = async () => {
+    if (promoBusy) return;
+    setPromoBusy(true);
+    setPromoError("");
+    const result = await applyPromoCode(promoCodeFrom(setting)).catch(() => ({ ok: false }));
+    setPromoBusy(false);
+    if (result.ok) {
+      setCheckNonce((n) => n + 1);
+      return;
+    }
+    setPromoError(
+      result.reason === "code_exhausted"
+        ? "The free week has been claimed by as many readers as it can take. Enter a code below, or see the plans."
+        : "We couldn't start the free week just now. Enter a code below, or see the plans."
+    );
+  };
+
   // A Club key that no longer verifies locks the reader again.
   useEffect(() => {
     if (membershipLost) {
@@ -150,7 +208,10 @@ export default function ReadAlong() {
     (async () => {
       const attempt = async () => {
         try {
-          const r = await base44.functions.invoke("getBookReaderContent", { bookId });
+          const r = await base44.functions.invoke("getBookReaderContent", {
+            bookId,
+            guestPassToken: promoPassToken(),
+          });
           return { data: r.data, status: r.status };
         } catch (e) {
           return {
@@ -260,24 +321,29 @@ export default function ReadAlong() {
           </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-foreground">This story is locked</h1>
           <p className="mt-2 text-muted-foreground">
-            {lockReason === "auth_required"
-              ? "Sign in to access your library."
-              : lockReason === "club_inactive"
-                ? "Your membership is no longer active. Rejoin on the membership page to keep listening."
-                : "Buy this book or subscribe to unlock the read-along experience."}
+            {lockReason === "club_inactive"
+              ? "Your membership is no longer active. Rejoin on the membership page to keep listening."
+              : "Listen free for 7 days — no account, no card. Or enter a code you were given."}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={startFreeWeek}
+              disabled={promoBusy}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-accent text-accent-foreground font-semibold hover:bg-accent/90 transition-colors disabled:opacity-70"
+            >
+              {promoBusy ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Headphones className="w-4 h-4" strokeWidth={1.8} />
+              )}
+              {promoBusy ? "Opening…" : "Listen free for 7 days"}
+            </button>
             <Link
               to="/membership"
-              className="px-5 py-3 rounded-xl bg-accent text-accent-foreground font-semibold hover:bg-accent/90 transition-colors"
+              className="px-5 py-3 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors"
             >
               Membership plans
-            </Link>
-            <Link
-              to={`/books/${book.id}`}
-              className="px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-            >
-              Unlock this book
             </Link>
             {!isAuthenticated && (
               <Link
@@ -288,6 +354,9 @@ export default function ReadAlong() {
               </Link>
             )}
           </div>
+          {promoError ? (
+            <p className="mt-3 text-sm font-semibold text-destructive">{promoError}</p>
+          ) : null}
           <AccessCodeForm onRedeemed={() => setCheckNonce((n) => n + 1)} />
         </div>
       </PageShell>
@@ -300,11 +369,32 @@ export default function ReadAlong() {
   const backToBook = () => {
     window.location.href = `/books/${book.id}`;
   };
+  // A printed QR scan asks the reader to start on audio rather than the chooser.
+  const scannedQr =
+    new URLSearchParams(window.location.search).get("source") === "qr";
+
   return (
     <>
       {/* Who is reading. Switching profile re-scopes progress, sessions,
           favourites and badges; reloading is what re-reads that progress. */}
       <ProfileSwitcher onSwitch={() => window.location.reload()} />
+      {/* What opened the book, in plain words: a free week, with the way to see
+          what comes after it. Shown only while the pass is what grants access. */}
+      {passInfo ? (
+        <div className="fixed top-[4.5rem] inset-x-0 z-20 flex justify-center px-4 pointer-events-none">
+          <div className="pointer-events-auto max-w-md rounded-2xl border border-[#1C2B2B]/10 bg-white/85 px-4 py-2 text-center backdrop-blur">
+            <p className="text-[13px] font-semibold text-[#1C2B2B]">
+              Listening free for 7 days{passInfo.code ? ` with ${passInfo.code}` : ""}. No card, no plan.
+            </p>
+            <Link
+              to="/membership"
+              className="mt-0.5 inline-block text-[12px] font-semibold text-[#2D6A6A] underline underline-offset-2"
+            >
+              What comes after the week
+            </Link>
+          </div>
+        </div>
+      ) : null}
       <PageReader
         book={book}
         content={content}
@@ -312,6 +402,7 @@ export default function ReadAlong() {
         initialPage={initialPage}
         pdfSignedUrl={content?.pdfSignedUrl}
         onExit={backToBook}
+        autoListen={scannedQr}
       />
     </>
   );

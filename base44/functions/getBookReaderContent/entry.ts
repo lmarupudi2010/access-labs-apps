@@ -10,7 +10,9 @@ export default async function(req) {
     const body = await req.json().catch(() => ({}));
     const bookId = body.bookId;
     if (!bookId) return Response.json({ error: 'bookId required' }, { status: 400 });
-    const access = await checkBookAccess(base44, user, bookId);
+    const access = await checkBookAccess(base44, user, bookId, {
+      guestPassToken: body.guestPassToken,
+    });
     if (!access.hasAccess) {
       return Response.json({ hasAccess: false, reason: access.reason }, { status: 403 });
     }

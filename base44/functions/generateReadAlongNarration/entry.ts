@@ -121,13 +121,17 @@ export default async function (req) {
     const user = await base44.auth.me().catch(() => null);
     const body = await req.json().catch(() => ({}));
 
-    // AI narration is a paid integration: require a signed-in caller, then cap
-    // each identity. The bucket key is the authenticated user id — never a
+    // AI narration is a paid integration. A signed-in caller is capped per
+    // identity; a reader who reached the book from a printed QR holds the
+    // site's free-week guest pass instead, and is capped per pass. Everyone
+    // else is refused before any work is done. The bucket key is never a
     // forwarding header, which a script can rotate to reset its own bucket.
-    if (!user) {
+    const guestPassToken = typeof body.guestPassToken === 'string' ? body.guestPassToken.slice(0, 200) : '';
+    const bucket = user ? user.id : guestPassToken ? `guest:${await sha256Hex(guestPassToken)}` : '';
+    if (!bucket) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (!(await checkCallerRateLimit(base44, user.id, { prefix: 'narration', windowMs: RATE_LIMIT_WINDOW_MS, max: RATE_LIMIT_MAX }))) {
+    if (!(await checkCallerRateLimit(base44, bucket, { prefix: 'narration', windowMs: RATE_LIMIT_WINDOW_MS, max: RATE_LIMIT_MAX }))) {
       return Response.json({ error: 'rate_limited' }, { status: 429 });
     }
 
@@ -157,7 +161,7 @@ export default async function (req) {
       return Response.json({ error: 'bookId or bookPageId required' }, { status: 400 });
     }
     const access = await checkBookAccess(base44, user, bookId, {
-      guestPassToken: body.guestPassToken,
+      guestPassToken,
     });
     if (!access.hasAccess) {
       return Response.json({ hasAccess: false, reason: access.reason || 'no_entitlement' }, { status: 403 });
@@ -166,9 +170,14 @@ export default async function (req) {
     const voiceName = ALLOWED_VOICES.has(body.voiceName) ? body.voiceName : DEFAULT_VOICE;
     const language = body.language ? String(body.language) : undefined;
 
-    // Derive the narration text server-side from a trusted source. English
-    // uses the BookPage record; translations (e.g. Hindi) use BookTranslation.
-    let text = (!language || language === 'en') && bookPage ? stripHtml(bookPage.pageText) : '';
+    // Derive the narration text server-side from a trusted source: the page's
+    // own text whenever it is written in the language being narrated — English
+    // pages, and a book that is itself in that language (the Telugu edition's
+    // pages are Telugu). A translation of an English book comes from
+    // BookTranslation instead.
+    const bookLanguage = String((access.book && access.book.language) || 'en').toLowerCase().slice(0, 2) || 'en';
+    const spokenLanguage = String(language || bookLanguage).toLowerCase().slice(0, 2);
+    let text = bookPage && spokenLanguage === bookLanguage ? stripHtml(bookPage.pageText) : '';
     // Fallback: only accept the client-supplied text if it is a verbatim
     // excerpt of the trusted source (Book.storyText for English, or the
     // BookTranslation record for other languages), so cache writes can never
@@ -254,7 +263,7 @@ export default async function (req) {
           const tts = await base44.asServiceRole.integrations.Core.GenerateSpeech({
             text,
             voice: voiceName,
-            language_code: language,
+            language_code: spokenLanguage,
           });
           audioUrl = tts.url;
           durationMs = Math.round((text.length / 15) * 1000);

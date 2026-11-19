@@ -23,7 +23,10 @@ export async function fetchReaderContent(base44, book) {
   // device's own voice reads it and highlights as it speaks, so computing and
   // shipping a timing blob per page for 320 pages only made the first open slow.
   // Books with real narration, and every short book, keep their timings.
-  const skipEstimates = pages.length > 100 && !pages.some((p) => p.narrationUrl);
+  // A long book is always opened without estimated timings: they are never used
+  // to karaoke-highlight (only real read-along timing is), and computing and
+  // shipping a timing blob for every one of 300+ pages made the first open slow.
+  const skipEstimates = pages.length > 100;
   const timingUpdates = [];
   for (const p of pages) {
     if (skipEstimates) break;

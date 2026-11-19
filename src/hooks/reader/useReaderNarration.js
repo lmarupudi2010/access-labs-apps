@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { flatSentences } from "@/lib/readerPages";
 import { computeWordOffsets, sentenceSpans } from "@/lib/readerNarration";
 import {
+  hasVoiceForLanguage,
   pickPreferredVoice,
   preferQualityVoices,
   speechPitch,
@@ -174,6 +175,26 @@ export default function useReaderNarration({
       return 0;
     }
   }, [ttsSupported, browserVoices]);
+
+  // Can this device read the page aloud itself, in the language on screen? A
+  // device with only English voices must not be handed a Telugu page: the engine
+  // would go silent. Those pages use their recorded/generated narration instead,
+  // so a book is audible on every device, not only on one with that voice.
+  const canSpeakLocally = useCallback(
+    (language) => {
+      if (deviceVoiceCount() === 0) return false;
+      let list = browserVoices;
+      if (!list.length) {
+        try {
+          list = window.speechSynthesis.getVoices();
+        } catch {
+          return false;
+        }
+      }
+      return hasVoiceForLanguage(list, language);
+    },
+    [deviceVoiceCount, browserVoices]
+  );
 
   // Cleanup speech on unmount.
   useEffect(() => {
@@ -445,6 +466,9 @@ export default function useReaderNarration({
         text,
         voiceName: narrationVoiceRef.current,
         language: languageRef.current,
+        // A reader who arrived from a printed QR has no account: the pass that
+        // opened the book is what entitles this page's narration.
+        guestPassToken: promoPassToken(),
         bookPageId: page.bookPageId || null,
         pageIndex: page.pageNumber || null,
         // Present only for a browser holding a free-week pass.
@@ -478,7 +502,7 @@ export default function useReaderNarration({
     paceAudio(audio);
     audio.play().catch(() => {
       setAudioFailed(true);
-      if (ttsFallback && deviceVoiceCount() > 0) {
+      if (ttsFallback && canSpeakLocally(languageRef.current)) {
         engineRef.current = "speech";
         speakPage(page);
       } else {
@@ -486,7 +510,7 @@ export default function useReaderNarration({
         playingRef.current = false;
       }
     });
-  }, [audioRef, muted, volume, deviceVoiceCount, speakPage, paceAudio]);
+  }, [audioRef, muted, volume, canSpeakLocally, languageRef, speakPage, paceAudio]);
 
   // Warm the next page while this one is on screen, so a turn starts straight
   // away. A page whose narration is already ingested is merely fetched by an
@@ -501,10 +525,6 @@ export default function useReaderNarration({
   useEffect(() => {
     const next = pagesRef.current[pageIndex + 1];
     if (!next) return;
-    // Device narration needs no audio file, so warming the next page would only
-    // ask the server for narration nobody is going to play. A parent's own
-    // recording is still warmed as before.
-    if (deviceVoiceCount() > 0 && !activeRecordingRef.current) return;
     const ingested =
       (recordingTracksRef.current && recordingTracksRef.current[next.pageNumber]) ||
       next.narrationUrl ||
@@ -519,6 +539,9 @@ export default function useReaderNarration({
       prefetchedRef.current = { key: ingested, audio };
       return;
     }
+    // Device narration needs no audio file, so warming the next page would only
+    // ask the server for narration nobody is going to play.
+    if (canSpeakLocally(languageRef.current) && !activeRecordingRef.current) return;
     if (!isPlaying) return;
     const warmKey = `${next.pageNumber}|${narrationVoiceRef.current}|${languageRef.current}`;
     if (prefetchWarmedRef.current.has(warmKey)) return;
@@ -531,6 +554,7 @@ export default function useReaderNarration({
         text,
         voiceName: narrationVoiceRef.current,
         language: languageRef.current,
+        guestPassToken: promoPassToken(),
         bookPageId: next.bookPageId || null,
         pageIndex: next.pageNumber || null,
       })
@@ -539,7 +563,7 @@ export default function useReaderNarration({
         if (url) warmedAudioRef.current.set(warmKey, url);
       })
       .catch(() => {});
-  }, [pageIndex, isPlaying, bookId, pagesRef, recordingTracksRef, narrationVoiceRef, languageRef, deviceVoiceCount]);
+  }, [pageIndex, isPlaying, bookId, pagesRef, recordingTracksRef, narrationVoiceRef, languageRef, canSpeakLocally]);
 
   const playCurrentPage = useCallback(() => {
     const page = pagesRef.current[pageIndexRef.current];
@@ -573,7 +597,11 @@ export default function useReaderNarration({
     // each word as it is spoken, so there is nothing to fetch and no server
     // cost. A parent's own recording still wins, and a device without speech
     // falls through to the recorded/ingested audio below exactly as before.
-    if (!recSrc && deviceVoiceCount() > 0) {
+    // A page that carries the book's own narration plays that recording: it is
+    // the book's voice, identical on every device. Only a page without one is
+    // read by the device's own voice.
+    const ownAudio = page.narrationUrl || page.audioUrl || null;
+    if (!recSrc && !ownAudio && canSpeakLocally(languageRef.current)) {
       engineRef.current = "speech";
       speakPage(page);
       return;
@@ -598,7 +626,7 @@ export default function useReaderNarration({
         setNarrationAudioUrl(url);
         narrationAudioUrlRef.current = url;
         playAudioSource(url, page, { ttsFallback: true });
-      } else if (deviceVoiceCount() > 0) {
+      } else if (canSpeakLocally(languageRef.current)) {
         speakPage(page);
       } else {
         setAudioFailed(true);
@@ -606,7 +634,7 @@ export default function useReaderNarration({
         playingRef.current = false;
       }
     });
-  }, [stopAll, cancelPendingPlayback, muted, volume, deviceVoiceCount, speakPage, playAudioSource, fetchBackendNarration, audioRef, pagesRef, pageIndexRef, activeRecordingRef, recordingTracksRef, narrationVoiceRef, languageRef, setNarrationAudioUrl, narrationAudioUrlRef]);
+  }, [stopAll, cancelPendingPlayback, muted, volume, canSpeakLocally, speakPage, playAudioSource, fetchBackendNarration, audioRef, pagesRef, pageIndexRef, activeRecordingRef, recordingTracksRef, narrationVoiceRef, languageRef, setNarrationAudioUrl, narrationAudioUrlRef]);
 
   // Start this page's narration from a given character position — what a tap on a
   // paragraph asks for. The device's voice begins at the sentence holding that
@@ -623,13 +651,13 @@ export default function useReaderNarration({
     setIsPlaying(true);
     setIsPaused(false);
     playingRef.current = true;
-    if (deviceVoiceCount() > 0) {
+    if (canSpeakLocally(languageRef.current)) {
       engineRef.current = "speech";
       speakPage(page, { fromChar: start });
       return;
     }
     playCurrentPage();
-  }, [stopAll, deviceVoiceCount, speakPage, playCurrentPage, pagesRef, pageIndexRef]);
+  }, [stopAll, canSpeakLocally, languageRef, speakPage, playCurrentPage, pagesRef, pageIndexRef]);
 
   const markPlaying = useCallback(() => {
     setIsPlaying(true);

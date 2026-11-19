@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, LogOut, Search } from "lucide-react";
+import { ChevronDown, LogOut } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
+import ReadSearchBar from "@/components/home/ReadSearchBar";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -19,6 +20,9 @@ const ITEM = "w-full min-h-[44px] rounded-lg px-3 py-2.5 flex items-center font-
 // (`columns`); the smaller menus are a plain list (`links`).
 export default function NavDropdown({ group }) {
   const { logout } = useAuth();
+  // The panel is controlled so the Read tab's search bar can close it once it has
+  // sent the reader to the library.
+  const [open, setOpen] = useState(false);
   // A group is either the wide panel of columns or a flat list of links (the
   // Account menu is the flat kind). Both are read defensively, so a group that
   // arrives without one of them can never take the header — and the page — down.
@@ -44,7 +48,7 @@ export default function NavDropdown({ group }) {
     );
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger className={TRIGGER}>
         {group.label}
         <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -55,16 +59,12 @@ export default function NavDropdown({ group }) {
           className="w-[660px] max-w-[calc(100vw-2rem)] rounded-2xl p-4"
         >
           {group.search && (
-            <DropdownMenuItem asChild>
-              <Link
-                to={group.search.to}
-                className="mb-3 flex items-center gap-2.5 min-h-[44px] rounded-xl border border-border bg-muted/50 px-3 py-2.5 text-sm text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors"
-              >
-                <Search className="w-4 h-4 text-primary" />
-                <span className="font-semibold text-foreground">{group.search.label}</span>
-                <span className="truncate">by {group.search.hint}</span>
-              </Link>
-            </DropdownMenuItem>
+            <div className="mb-3 rounded-xl border border-border bg-muted/40 p-2.5">
+              <p className="px-1 pb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {group.search.label}
+              </p>
+              <ReadSearchBar onNavigate={() => setOpen(false)} />
+            </div>
           )}
           <div className="grid grid-cols-3 gap-4">
             {columns.map((column) => (

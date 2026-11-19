@@ -73,22 +73,29 @@ export default function ReaderSettingsPanel({
                 ))}
               </select>
             </Field>
-            {browserVoices.length > 0 && (
-              <Field label="Browser voice">
-                <select
-                  value={selectedVoiceURI || ""}
-                  onChange={(e) => onVoiceChange && onVoiceChange(e.target.value)}
-                  aria-label="Browser narration voice"
-                  className="w-full h-10 rounded-lg bg-white/60 border border-[#E5E3DC] text-[#1C2B2B] px-3 text-sm focus:outline-none focus:border-[#A8842F]/60"
-                >
-                  {browserVoices.map((v) => (
+            {/* The voice row is always here, in the same place in every
+                edition. A language this device has no voice for (Telugu, say)
+                keeps the row and says so, instead of dropping a control the
+                other editions show. */}
+            <Field label="Browser voice">
+              <select
+                value={selectedVoiceURI || ""}
+                onChange={(e) => onVoiceChange && onVoiceChange(e.target.value)}
+                disabled={browserVoices.length === 0}
+                aria-label="Browser narration voice"
+                className="w-full h-10 rounded-lg bg-white/60 border border-[#E5E3DC] text-[#1C2B2B] px-3 text-sm focus:outline-none focus:border-[#A8842F]/60 disabled:opacity-60"
+              >
+                {browserVoices.length === 0 ? (
+                  <option value="">No voice for this language on this device</option>
+                ) : (
+                  browserVoices.map((v) => (
                     <option key={v.voiceURI} value={v.voiceURI} className="bg-[#FFFBF3]">
                       {v.name}
                     </option>
-                  ))}
-                </select>
-              </Field>
-            )}
+                  ))
+                )}
+              </select>
+            </Field>
             <Field label="Playback speed">
               <Segmented value={prefs.speed || "normal"} options={SPEEDS} onChange={(v) => set("speed", v)} />
             </Field>

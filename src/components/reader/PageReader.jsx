@@ -31,7 +31,6 @@ import ReaderEmptyScreen from "@/components/reader/ReaderEmptyScreen";
 import WordGlossaryCard from "@/components/reader/WordGlossaryCard";
 import AudioModeOverlay from "@/components/reader/AudioModeOverlay";
 import OfflineReaderNotice from "@/components/reader/OfflineReaderNotice";
-import CaptionBar from "@/components/reader/CaptionBar";
 import ReaderPageTurnButtons from "@/components/reader/ReaderPageTurnButtons";
 import IllustrationLightbox from "@/components/reader/IllustrationLightbox";
 
@@ -182,12 +181,6 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
     textSpacing: prefs.textSpacing,
     backgroundTint: prefs.backgroundTint,
   }, { classroom: selfRead }), [prefs.typeface, prefs.fontSize, prefs.textSpacing, prefs.backgroundTint, selfRead]);
-  // Captions: the sentence being narrated, in full, for a reader who cannot hear
-  // the audio. Shown only while the narration is actually running.
-  const captionText = useMemo(() => {
-    if (!prefs.captions || timings.activeSentence < 0) return "";
-    return flatSentences(page)[timings.activeSentence] || "";
-  }, [prefs.captions, timings.activeSentence, page]);
   // The pages that carry an illustration of their own, so the enlarged view can
   // step from one picture to the next without leaving the book.
   const withArt = useMemo(
@@ -647,13 +640,6 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
         </div>
       </main>
 
-      {/* Captions for the narration that is playing right now. */}
-      <CaptionBar
-        text={captionText}
-        visible={prefs.captions && (narration.isPlaying || narration.isPaused)}
-        lifted
-      />
-
       {/* Back / Next Page stay on screen in both reading modes. */}
       {!completed && !showEndCard && !enlarged && (
         <ReaderPageTurnButtons
@@ -791,7 +777,6 @@ export default function PageReader({ book, content, userId, initialPage = 1, pdf
           highlightColor: prefs.highlightColor,
           backgroundTint: prefs.backgroundTint,
           pageTurn: prefs.pageTurn,
-          captions: prefs.captions,
           reducedMotion: prefs.reducedMotionPref,
           language: prefs.language,
         }}

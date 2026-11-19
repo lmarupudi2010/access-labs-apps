@@ -137,11 +137,6 @@
       "default": "swipe",
       "description": "How a page is turned: swipe the page, tap the left or right half of the page, or use the large Previous and Next buttons. Keyboard arrow keys always work."
     },
-    "captions": {
-      "type": "boolean",
-      "default": true,
-      "description": "Show the sentence being narrated as a large caption strip, so a deaf or hard-of-hearing reader can follow any narrated content."
-    },
     "reducedMotion": {
       "type": "boolean",
       "default": false,

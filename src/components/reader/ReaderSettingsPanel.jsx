@@ -104,12 +104,6 @@ export default function ReaderSettingsPanel({
                 aria-label="Narration pitch"
               />
             </Field>
-            <Toggle
-              label="Captions"
-              description="Show the sentence being narrated as large text"
-              checked={prefs.captions !== false}
-              onChange={(v) => set("captions", v)}
-            />
           </Section>
 
           {/* Reading text */}

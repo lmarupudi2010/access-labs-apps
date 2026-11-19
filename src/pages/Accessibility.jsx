@@ -31,26 +31,20 @@ const sections = [
     ],
   },
   {
-    heading: "4. Captions",
-    paragraphs: [
-      "Captions are on by default. While a page is being narrated, the sentence being spoken is shown as large text above the controls, so a reader who cannot hear the audio can still follow the story word for word.",
-    ],
-  },
-  {
-    heading: "5. Images and motion",
+    heading: "4. Images and motion",
     paragraphs: [
       "Illustrations carry a description of what they show, and decorative shapes are hidden from screen readers. Book covers are described as the cover of that book by its author.",
       "Reduced motion can be switched on inside the reader, and page-turn animations and drifting backgrounds also switch off automatically when your device asks for reduced motion.",
     ],
   },
   {
-    heading: "6. Settings that follow your child",
+    heading: "5. Settings that follow your child",
     paragraphs: [
       "Reading settings are saved to the child profile in view, not to the browser, so the same typeface, spacing, tint, highlight and page-turn method is there when that child opens the reader on another device.",
     ],
   },
   {
-    heading: "7. Tell us about a barrier",
+    heading: "6. Tell us about a barrier",
     paragraphs: [
       "If something on this site stops you or your child from using it, write to contact@accesslabsapps.com with the page and what happened. We will reply within two business days and tell you what we can change.",
     ],
@@ -62,7 +56,7 @@ export default function Accessibility() {
     applySeo({
       title: "Accessibility",
       description:
-        "The reader's typeface, spacing, highlight, tint, caption and page-turning options, keyboard reading, and how to report a barrier.",
+        "The reader's typeface, spacing, highlight, tint and page-turning options, keyboard reading, and how to report a barrier.",
       path: "/accessibility",
     });
   }, []);

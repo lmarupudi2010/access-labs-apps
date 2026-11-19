@@ -11,7 +11,7 @@ import { DEFAULT_SPEED, speedForRate, speedRate } from "@/lib/readerSpeeds";
 import useSyncedRef from "@/hooks/useSyncedRef";
 
 // Owns every saved reader preference (narration voice, pace, pitch, auto-read,
-// typeface, text spacing, highlight, tint, page turning, captions, language) for
+// typeface, text spacing, highlight, tint, page turning, language) for
 // the signed-in reader — per child profile, so a child's accessibility settings
 // follow them to any device. Each value is mirrored in a ref so narration reads
 // the value in force at call time, and so a change is persisted with the value
@@ -28,7 +28,6 @@ export default function useReaderPreferences({ userId, profileId = null, onResta
   const [highlightColor, setHighlightColor] = useState("gold");
   const [backgroundTint, setBackgroundTint] = useState("none");
   const [pageTurn, setPageTurn] = useState("swipe");
-  const [captions, setCaptions] = useState(true);
   const [reducedMotionPref, setReducedMotionPref] = useState(false);
   const [language, setLanguage] = useState(() => getLanguagePreference());
 
@@ -43,7 +42,6 @@ export default function useReaderPreferences({ userId, profileId = null, onResta
   const highlightColorRef = useSyncedRef(highlightColor);
   const backgroundTintRef = useSyncedRef(backgroundTint);
   const pageTurnRef = useSyncedRef(pageTurn);
-  const captionsRef = useSyncedRef(captions);
   const reducedMotionRef = useSyncedRef(reducedMotionPref);
   const languageRef = useSyncedRef(language);
   const userIdRef = useSyncedRef(userId);
@@ -74,13 +72,12 @@ export default function useReaderPreferences({ userId, profileId = null, onResta
         highlightColor: highlightColorRef.current,
         backgroundTint: backgroundTintRef.current,
         pageTurn: pageTurnRef.current,
-        captions: captionsRef.current,
         ...overrides,
         reducedMotion: reducedMotionRef.current,
       },
       profileIdRef.current
     ).catch(() => {});
-  }, [userIdRef, profileIdRef, speedRef, pitchRef, narrationVoiceRef, autoReadRef, typefaceRef, fontSizeRef, textSpacingRef, highlightStyleRef, highlightColorRef, backgroundTintRef, pageTurnRef, captionsRef, reducedMotionRef]);
+  }, [userIdRef, profileIdRef, speedRef, pitchRef, narrationVoiceRef, autoReadRef, typefaceRef, fontSizeRef, textSpacingRef, highlightStyleRef, highlightColorRef, backgroundTintRef, pageTurnRef, reducedMotionRef]);
 
   // Load this profile's saved preferences on mount (and whenever the profile
   // changes), falling back to each control's default when nothing is stored.
@@ -120,7 +117,6 @@ export default function useReaderPreferences({ userId, profileId = null, onResta
         if (pref.highlightColor) { setHighlightColor(pref.highlightColor); highlightColorRef.current = pref.highlightColor; }
         if (pref.backgroundTint) { setBackgroundTint(pref.backgroundTint); backgroundTintRef.current = pref.backgroundTint; }
         if (pref.pageTurn) { setPageTurn(pref.pageTurn); pageTurnRef.current = pref.pageTurn; }
-        if (typeof pref.captions === "boolean") { setCaptions(pref.captions); captionsRef.current = pref.captions; }
         if (typeof pref.reducedMotion === "boolean") { setReducedMotionPref(pref.reducedMotion); reducedMotionRef.current = pref.reducedMotion; }
         if (pref.language && !hasLanguagePreference()) { setLanguage(pref.language); languageRef.current = pref.language; setLanguagePreference(pref.language); }
       }
@@ -190,7 +186,6 @@ export default function useReaderPreferences({ userId, profileId = null, onResta
     if (newPrefs.highlightColor !== undefined) { setHighlightColor(newPrefs.highlightColor); highlightColorRef.current = newPrefs.highlightColor; changed.highlightColor = newPrefs.highlightColor; }
     if (newPrefs.backgroundTint !== undefined) { setBackgroundTint(newPrefs.backgroundTint); backgroundTintRef.current = newPrefs.backgroundTint; changed.backgroundTint = newPrefs.backgroundTint; }
     if (newPrefs.pageTurn !== undefined) { setPageTurn(newPrefs.pageTurn); pageTurnRef.current = newPrefs.pageTurn; changed.pageTurn = newPrefs.pageTurn; }
-    if (newPrefs.captions !== undefined) { setCaptions(newPrefs.captions); captionsRef.current = newPrefs.captions; changed.captions = newPrefs.captions; }
     if (newPrefs.reducedMotion !== undefined) { setReducedMotionPref(newPrefs.reducedMotion); reducedMotionRef.current = newPrefs.reducedMotion; changed.reducedMotion = newPrefs.reducedMotion; }
     if (newPrefs.language !== undefined && newPrefs.language !== languageRef.current) {
       setLanguage(newPrefs.language);
@@ -200,7 +195,7 @@ export default function useReaderPreferences({ userId, profileId = null, onResta
     }
     if (Object.keys(changed).length > 0) persistPreference(changed);
     if (changed.voiceName) onRestartRef.current();
-  }, [persistPreference, speedRef, pitchRef, narrationVoiceRef, autoReadRef, typefaceRef, fontSizeRef, textSpacingRef, highlightStyleRef, highlightColorRef, backgroundTintRef, pageTurnRef, captionsRef, reducedMotionRef, languageRef]);
+  }, [persistPreference, speedRef, pitchRef, narrationVoiceRef, autoReadRef, typefaceRef, fontSizeRef, textSpacingRef, highlightStyleRef, highlightColorRef, backgroundTintRef, pageTurnRef, reducedMotionRef, languageRef]);
 
   return {
     speed, speedRef,
@@ -211,7 +206,6 @@ export default function useReaderPreferences({ userId, profileId = null, onResta
     highlightStyle, highlightColor,
     backgroundTint,
     pageTurn, pageTurnRef,
-    captions,
     reducedMotionPref,
     reducedMotionRef,
     language, languageRef,

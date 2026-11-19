@@ -3,7 +3,7 @@ import { normalizeVoice } from "@/lib/voices";
 import { speedForRate, speedRate } from "@/lib/readerSpeeds";
 
 // Reader preferences, one record per account per child profile. A child's
-// settings (typeface, spacing, highlights, tint, page turning, captions) are
+// settings (typeface, spacing, highlights, tint, page turning) are
 // stored against their ReaderProfile id, so they follow that child from device
 // to device instead of sticking to one browser. Guests (no userId) are skipped
 // silently. Voice values are always normalized to the five Base44 voices

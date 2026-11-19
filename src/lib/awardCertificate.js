@@ -293,7 +293,9 @@ function drawWords(doc, { mid, name, bookTitle, giver, dateText, s }) {
   doc.text("Access Labs Apps", mid, LAYOUT.foot, { align: "center" });
 }
 
-export async function downloadAwardPdf({
+// Builds the finished award and hands the file back, so the page can offer a
+// download button once it exists.
+export async function buildAwardPdf({
   template,
   name,
   photoUrl,
@@ -324,5 +326,5 @@ export async function downloadAwardPdf({
   });
   drawWords(doc, { mid, name, bookTitle, giver, dateText, s: style });
 
-  doc.save(fileNameFor(name));
+  return { blob: doc.output("blob"), fileName: fileNameFor(name) };
 }

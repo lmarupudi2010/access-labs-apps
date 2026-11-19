@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, Printer } from "lucide-react";
+import { Download, FileDown, Printer } from "lucide-react";
 import AwardCertificate from "@/components/awards/AwardCertificate";
 import AwardFormFields from "@/components/awards/AwardFormFields";
 import AwardTemplatePicker from "@/components/awards/AwardTemplatePicker";
 import PhotoUploadField from "@/components/awards/PhotoUploadField";
 import { readArtworkFile, readPhotoFile } from "@/lib/awardPhoto";
-import { downloadAwardPdf, formatAwardDate, todayValue } from "@/lib/awardCertificate";
+import { buildAwardPdf, formatAwardDate, todayValue } from "@/lib/awardCertificate";
 
 // A printable award for one coloring book. The photo and any uploaded artwork
 // live in this component's state only: they are never uploaded, saved to an
@@ -21,6 +21,8 @@ export default function ColoringAwardMaker({ book }) {
   const [photo, setPhoto] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // The finished PDF, held in the page until the parent saves it.
+  const [pdf, setPdf] = useState(null);
 
   const needsArt = template === "custom";
   const ready = Boolean(name.trim() && photo && (!needsArt || art));
@@ -72,11 +74,23 @@ export default function ColoringAwardMaker({ book }) {
     }
   };
 
-  const download = async () => {
+  // Editing the award clears the finished file, so what is downloaded is always
+  // the award as it reads on screen.
+  useEffect(() => {
+    setPdf(null);
+  }, [template, name, giver, date, photo, art]);
+
+  useEffect(() => {
+    if (!pdf?.url) return undefined;
+    return () => URL.revokeObjectURL(pdf.url);
+  }, [pdf]);
+
+  const generate = async () => {
     setBusy(true);
     setError("");
     try {
-      await downloadAwardPdf(award);
+      const { blob, fileName } = await buildAwardPdf(award);
+      setPdf({ url: URL.createObjectURL(blob), fileName });
     } catch {
       setError("The award couldn’t be created. Please try again.");
     } finally {
@@ -123,15 +137,25 @@ export default function ColoringAwardMaker({ book }) {
         <div>
           <AwardCertificate {...award} />
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={download}
-              disabled={!ready || busy}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            >
-              <Download className="w-5 h-5" />
-              {busy ? "Preparing…" : "Download award (PDF)"}
-            </button>
+            {pdf ? (
+              <a
+                href={pdf.url}
+                download={pdf.fileName}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <Download className="w-5 h-5" /> Download PDF
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={generate}
+                disabled={!ready || busy}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <FileDown className="w-5 h-5" />
+                {busy ? "Creating your award…" : "Create award PDF"}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => window.print()}
@@ -141,13 +165,21 @@ export default function ColoringAwardMaker({ book }) {
               <Printer className="w-5 h-5" /> Print award
             </button>
           </div>
-          {!ready ? (
+          {pdf ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Your award is ready. Download the PDF to keep it, or print it now.
+            </p>
+          ) : !ready ? (
             <p className="mt-2 text-sm text-muted-foreground">
               {needsArt && !art
                 ? "Add a photo, the child’s name and your image to make the award."
                 : "Add a photo and the child’s name to make the award."}
             </p>
-          ) : null}
+          ) : (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Create the PDF, then save it to your device or print it.
+            </p>
+          )}
         </div>
       </div>
 

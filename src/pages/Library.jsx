@@ -11,6 +11,7 @@ import UpNextRow from "@/components/upnext/UpNextRow";
 import OfflineDownloadsPanel from "@/components/pwa/OfflineDownloadsPanel";
 import SavedBooksSection from "@/components/library/SavedBooksSection";
 import ReadHistorySection from "@/components/library/ReadHistorySection";
+import ReadBooksShelf from "@/components/library/ReadBooksShelf";
 import DownloadHistorySection from "@/components/library/DownloadHistorySection";
 import { listProfiles, pickActiveProfile } from "@/lib/readerProfiles";
 import useFavourites from "@/hooks/useFavourites";
@@ -195,6 +196,15 @@ export default function Library() {
               )}
             </div>
           )}
+        </Section>
+
+        {/* Every book this reader has opened, each with the progress it reached. */}
+        <Section title="Books You've Read">
+          <ReadBooksShelf
+            progress={data.progress}
+            booksById={byId}
+            finishedIds={finishedIds}
+          />
         </Section>
 
         <Section title="Saved Books">

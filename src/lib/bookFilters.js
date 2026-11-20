@@ -10,6 +10,25 @@ import { matchesLevelBands } from "@/lib/readingLevels";
 import { bookInLanguage } from "@/lib/languages";
 import { isColoringBook } from "@/lib/coloringBooks";
 
+// Fiction and non-fiction, read from the category a book already carries: the
+// only factual categories the catalogue uses are Non-Fiction and Guide, so every
+// other title is a story.
+export const GENRES = [
+  { id: "fiction", label: "Fiction" },
+  { id: "non-fiction", label: "Non-fiction" },
+];
+
+export function isNonFiction(book) {
+  const category = String(book?.category || "").toLowerCase();
+  return category === "non-fiction" || category === "nonfiction" || category === "guide";
+}
+
+export function bookInGenre(book, genre) {
+  if (genre === "non-fiction") return isNonFiction(book);
+  if (genre === "fiction") return !isNonFiction(book);
+  return true;
+}
+
 export const THEME_ORDER = [
   "kindness",
   "sharing",
@@ -309,6 +328,7 @@ export function filterBooks(
     lengths = [],
     series = [],
     categories = [],
+    genres = [],
     prices = [],
     skills = [],
     formats = [],
@@ -338,6 +358,7 @@ export function filterBooks(
     if (selectedFormats.length && !selectedFormats.some((s) => s.match(book))) return false;
     if (languages.length && !languages.some((id) => bookInLanguage(book, id))) return false;
     if (categories.length && !categories.includes(String(book.category || ""))) return false;
+    if (genres.length && !genres.some((id) => bookInGenre(book, id))) return false;
     if (prices.length) {
       const bands = prices.map(priceFilterOf).filter(Boolean);
       if (bands.length && !bands.some((band) => band.match(book))) return false;

@@ -26,6 +26,8 @@ export const navGroups = [
       {
         title: "By type",
         links: [
+          { label: "Fiction books", to: "/books?genre=fiction" },
+          { label: "Non-fiction books", to: "/books?genre=non-fiction" },
           { label: "Read-along", to: "/read-along-library" },
           { label: "Picture books", to: "/books?category=Picture%20Book" },
           { label: "Chapter books", to: "/books?category=Chapter%20Book" },
@@ -42,6 +44,12 @@ export const navGroups = [
         ],
       },
     ],
+  },
+  {
+    // The reader's own shelf: what they have opened, how far they got, and what
+    // they own. A plain link, like Pricing.
+    label: "Bookshelf",
+    to: "/library",
   },
   {
     label: "Print",

@@ -993,3 +993,192 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   body.award-printing-ready .award-print-root * { visibility: visible !important; }
   body.award-printing-ready .award-sheet { display: block !important; margin: 0 auto; }
 }
+
+/* ── Complete Health and Fitness Guide (single-page reader) ──────────────
+   A quiet reading surface: Georgia for the book, the site's sans for the
+   controls and headings, a 720px measure, and its own light/dark palette that
+   follows the device. Colours the content file sets are used exactly as
+   written; in dark mode the three semantic greens and the clinical red are
+   lifted to tints that stay readable on the dark page. */
+.guide-shell {
+  --g-bg: #faf8f3;
+  --g-surface: #fffdf8;
+  --g-ink: #1f2a26;
+  --g-muted: #5c6b64;
+  --g-line: #e5e0d4;
+  --g-hl: rgba(21, 87, 63, 0.1);
+  --g-head: #efe9dc;
+  min-height: 100vh;
+  background: var(--g-bg);
+  color: var(--g-ink);
+  font-family: Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  .guide-shell {
+    --g-bg: #101513;
+    --g-surface: #161d1a;
+    --g-ink: #e6ece8;
+    --g-muted: #9db0a7;
+    --g-line: #2a3631;
+    --g-hl: rgba(120, 200, 160, 0.16);
+    --g-head: #1b2622;
+  }
+}
+
+/* The sticky bar: name, controls, and the reading progress under them. */
+.guide-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--g-surface);
+  border-bottom: 1px solid var(--g-line);
+}
+.guide-bar-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.guide-bar-title {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+  font: 700 15px var(--font-body);
+  letter-spacing: -0.01em;
+  color: var(--g-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.guide-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.guide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--g-line);
+  border-radius: 10px;
+  background: var(--g-bg);
+  color: var(--g-ink);
+  font: 700 13px var(--font-body);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.guide-btn:hover { background: var(--g-head); }
+.guide-btn:focus-visible { outline: 3px solid rgba(21, 87, 63, 0.45); outline-offset: 2px; }
+.guide-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.guide-btn-read { background: #15573f; border-color: #15573f; color: #ffffff; }
+.guide-btn-read:hover { background: #0f4430; }
+.guide-select {
+  height: 40px;
+  max-width: 230px;
+  padding: 0 10px;
+  border: 1px solid var(--g-line);
+  border-radius: 10px;
+  background: var(--g-bg);
+  color: var(--g-ink);
+  font: 700 13px var(--font-body);
+}
+.guide-select:focus-visible { outline: 3px solid rgba(21, 87, 63, 0.45); outline-offset: 2px; }
+.guide-select-sm { max-width: 110px; }
+.guide-size { display: flex; align-items: center; gap: 4px; }
+.guide-size-label { font: 700 13px var(--font-body); color: var(--g-muted); }
+.guide-progress-track { height: 3px; background: var(--g-line); }
+.guide-progress-fill { height: 100%; background: #15573f; transition: width 0.12s linear; }
+
+/* The cover: title, subtitle, author, the doctors who read it. */
+.guide-hero { background: var(--g-head); border-bottom: 1px solid var(--g-line); }
+.guide-hero-inner { max-width: 720px; margin: 0 auto; padding: 40px 20px 32px; text-align: center; }
+.guide-hero-title {
+  margin: 0;
+  font: 800 2em/1.2 var(--font-body);
+  letter-spacing: -0.02em;
+  color: #15573f;
+}
+.guide-hero-sub { margin: 12px auto 0; max-width: 34em; font-size: 1.05em; line-height: 1.5; color: var(--g-muted); }
+.guide-hero-author { margin: 18px 0 0; font: 700 0.95em var(--font-body); color: var(--g-ink); }
+.guide-hero-credits { margin: 6px auto 0; max-width: 42em; font: 400 0.8em/1.5 var(--font-body); color: var(--g-muted); }
+
+/* The book itself. */
+.guide-body { max-width: 720px; margin: 0 auto; padding: 28px 20px 72px; }
+.guide-disclaimer {
+  margin: 0 0 28px;
+  padding: 12px 14px;
+  border: 1px solid rgba(179, 38, 30, 0.35);
+  border-radius: 12px;
+  background: rgba(179, 38, 30, 0.07);
+  color: #8f1f19;
+  font: 600 0.85em/1.55 var(--font-body);
+}
+.guide-status { padding: 24px 0; color: var(--g-muted); }
+.guide-heading {
+  font-family: var(--font-body);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: #15573f;
+  scroll-margin-top: 96px;
+}
+.guide-h1 { font-size: 1.6em; margin: 1.8em 0 0.7em; padding-bottom: 0.35em; border-bottom: 2px solid var(--g-line); }
+.guide-h2 { font-size: 1.3em; margin: 1.6em 0 0.5em; color: #2e7d55; }
+.guide-h3 { font-size: 1.1em; margin: 1.4em 0 0.4em; color: #2e7d55; }
+.guide-heading[data-active="1"] { background: var(--g-hl); box-shadow: 0 0 0 6px var(--g-hl); border-radius: 6px; }
+.guide-block {
+  padding: 2px 12px;
+  margin: 0 -12px;
+  border-radius: 10px;
+  transition: background 0.2s ease;
+  scroll-margin-top: 96px;
+}
+.guide-block[data-active="1"] { background: var(--g-hl); }
+.guide-p { margin: 0 0 1.05em; line-height: 1.75; }
+.guide-block:last-child .guide-p { margin-bottom: 0; }
+.guide-bullet { position: relative; padding-left: 2em; }
+.guide-bullet::before {
+  content: "•";
+  position: absolute;
+  left: 0.9em;
+  top: 0;
+  color: #2e7d55;
+  font-weight: 700;
+}
+.guide-fig { margin: 1.6em 0; text-align: center; }
+.guide-img { display: block; max-width: 100%; height: auto; margin: 0 auto 12px; border-radius: 8px; }
+.guide-fig .guide-img:last-child { margin-bottom: 0; }
+.guide-table-wrap { margin: 1.5em 0; overflow-x: auto; }
+.guide-table { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.guide-table td {
+  border: 1px solid var(--g-line);
+  padding: 8px 10px;
+  vertical-align: top;
+  line-height: 1.5;
+}
+.guide-table tr:first-child td { font-weight: 700; background: var(--g-head); }
+
+.guide-foot {
+  border-top: 1px solid var(--g-line);
+  padding: 26px 20px 34px;
+  text-align: center;
+  font: 600 13px var(--font-body);
+  color: var(--g-muted);
+}
+
+/* The content's own colours, lifted in dark mode so they stay readable: the
+   deep green of a part, the green of a sub-heading, the clinical red. */
+@media (prefers-color-scheme: dark) {
+  .guide-hero-title { color: #8fd6b0; }
+  .guide-disclaimer { color: #ffb4ab; background: rgba(179, 38, 30, 0.18); border-color: rgba(255, 180, 171, 0.35); }
+  .guide-heading[style*="#15573F"],
+  .guide-heading[style*="#15573f"] { color: #8fd6b0 !important; }
+  .guide-heading[style*="#2E7D55"],
+  .guide-heading[style*="#2e7d55"] { color: #9fe0bb !important; }
+  .guide-heading[style*="#B3261E"],
+  .guide-heading[style*="#b3261e"],
+  .guide-p[style*="#B3261E"],
+  .guide-p[style*="#b3261e"] { color: #ffb4ab !important; }
+}

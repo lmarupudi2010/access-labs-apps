@@ -43,6 +43,7 @@ const BookDetail = lazy(() => import('./pages/BookDetail'));
 const ReadAlong = lazy(() => import('./pages/ReadAlong'));
 const Progress = lazy(() => import('./pages/Progress'));
 const Library = lazy(() => import('./pages/Library'));
+const MyLibrary = lazy(() => import('./pages/MyLibrary'));
 const ReadAlongCompanion = lazy(() => import('./pages/ReadAlongCompanion'));
 const Onboarding = lazy(() => import('./pages/Onboarding'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -266,6 +267,9 @@ const AuthenticatedApp = () => {
           by two editions, so it asks which language once and remembers. */}
       <Route path="/listen/:slug" element={<ListenShortLink />} />
       <Route path="/read-along-library" element={<ReadAlongLibrary />} />
+      {/* Every book this reader has started, with its progress. Public, because
+          a visitor who has not signed in keeps their progress on this device. */}
+      <Route path="/my-library" element={<MyLibrary />} />
       {/* Learn to Read: the phonics strand for ages 3-7, kept separate from the
           story library. Public so a child can open the path without an account;
           progress is only kept once a child profile is chosen. */}

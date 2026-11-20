@@ -45,11 +45,15 @@ export const navGroups = [
       },
     ],
   },
+  // Fiction and Non-Fiction open the library already narrowed to that half of
+  // the catalogue, then the reader's own shelf.
+  { label: "Fiction", to: "/books?format=fiction" },
+  { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
   {
-    // The reader's own shelf: what they have opened, how far they got, and what
-    // they own. A plain link, like Pricing.
+    // The reader's own shelf: every book they have started, and the page they
+    // left it on. A plain link, like Pricing.
     label: "Bookshelf",
-    to: "/library",
+    to: "/my-library",
   },
   {
     label: "Print",

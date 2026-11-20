@@ -29,6 +29,19 @@ export function bookInGenre(book, genre) {
   return true;
 }
 
+// The library's two tabs. Fiction is every story the catalogue holds — picture
+// books, chapter books, titles filed as Fiction and story collections — while
+// non-fiction is the factual category alone. Coloring books and anthologies sit
+// in neither tab.
+export const FICTION_CATEGORIES = ["Picture Book", "Chapter Book", "Fiction", "Book Collection"];
+
+export function bookInTab(book, tab) {
+  const category = String(book?.category || "");
+  if (tab === "fiction") return FICTION_CATEGORIES.includes(category);
+  if (tab === "non-fiction") return category === "Non-Fiction";
+  return true;
+}
+
 export const THEME_ORDER = [
   "kindness",
   "sharing",
@@ -206,6 +219,7 @@ export const FORMATS = [
 export const CATEGORY_ORDER = [
   "Picture Book",
   "Chapter Book",
+  "Fiction",
   "Coloring Book",
   "Book Collection",
   "Non-Fiction",

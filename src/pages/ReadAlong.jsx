@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, Headphones, Loader2, Lock, WifiOff } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { getProgress } from "@/lib/readerProgress";
+import { readLocalProgress } from "@/lib/localProgress";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
@@ -244,11 +245,18 @@ export default function ReadAlong() {
         // Resume: when no explicit page was requested and this is the
         // page-by-page reader (no immersive HTML), jump to the reader's
         // last-saved page from ReadingProgress before mounting the reader.
-        if (!explicitPageRef.current && !res.data.readerHtml && isAuthenticated) {
-          const p = await getProgress(bookId);
-          if (cancelled) return;
-          if (p && (p.currentPage || p.highestPage)) {
-            setInitialPage(Math.max(1, p.currentPage || p.highestPage || 1));
+        if (!explicitPageRef.current && !res.data.readerHtml) {
+          // Signed in, the reader's own record resumes the book; signed out, the
+          // copy this device kept does, so the reader opens where it was left.
+          if (isAuthenticated) {
+            const p = await getProgress(bookId);
+            if (cancelled) return;
+            if (p && (p.currentPage || p.highestPage)) {
+              setInitialPage(Math.max(1, p.currentPage || p.highestPage || 1));
+            }
+          } else {
+            const local = readLocalProgress().find((row) => row.book_id === bookId);
+            if (local && local.last_page) setInitialPage(Math.max(1, Number(local.last_page) || 1));
           }
         }
         if (cancelled) return;

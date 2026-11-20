@@ -8,6 +8,34 @@
     "bookId": {
       "type": "string"
     },
+    "user_email": {
+      "type": "string",
+      "description": "The signed-in reader's email at the time of the save, so the My Library list reads without an extra lookup. Empty for a reading recorded on this device before signing in."
+    },
+    "book_id": {
+      "type": "string",
+      "description": "The book being read, mirrored from bookId in the plain field names the My Library page reads."
+    },
+    "book_slug": {
+      "type": "string",
+      "description": "The book's page slug at the time of the save, so a link back to the book needs no lookup."
+    },
+    "last_page": {
+      "type": "number",
+      "description": "The page the reader was last on. Mirrors currentPage."
+    },
+    "total_pages": {
+      "type": "number",
+      "description": "How many pages the book had when it was last read."
+    },
+    "percent": {
+      "type": "number",
+      "description": "How far through the book the reader is, 0-100. Mirrors completionPct."
+    },
+    "last_read_at": {
+      "type": "string",
+      "description": "ISO timestamp of the last page turn. Mirrors lastReadAt."
+    },
     "profileId": {
       "type": "string",
       "description": "The ReaderProfile this progress belongs to. Empty (null) for the parent's own reading, and for every record written before profiles existed \u2014 those stay exactly as they are."

@@ -6,6 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { getActiveProfileId } from "@/lib/readerProfiles";
 import { logReadingMinutes } from "@/lib/readingActivity";
 import { getClassroomSession } from "@/lib/classroomSession";
+import { recordLocalProgress } from "@/lib/localProgress";
 
 // Time in the reader, counted between progress saves (a save happens on every
 // page turn). Only time with the reader actually on screen is counted, and a
@@ -79,20 +80,52 @@ export async function getProgress(bookId) {
   }
 }
 
+// The reader's email is written on the progress row so the My Library list can
+// show it without a lookup. It is fetched once per session and then remembered.
+let cachedEmail = null;
+
+export function rememberProgressEmail(email) {
+  if (email) cachedEmail = email;
+}
+
+async function currentEmail() {
+  if (cachedEmail) return cachedEmail;
+  try {
+    const me = await base44.auth.me();
+    cachedEmail = me?.email || null;
+  } catch {
+    cachedEmail = null;
+  }
+  return cachedEmail;
+}
+
 export async function saveProgress({
   bookId,
+  bookSlug,
   userId,
   page,
   highestPage,
   total,
   completed,
 }) {
-  if (!bookId || !userId) return null;
+  if (!bookId) return null;
+  const now = new Date().toISOString();
+  const completionPct = total > 0 ? Math.round((page / total) * 100) : 0;
+  // The same reading is always mirrored on this device, so a visitor who has not
+  // signed in still sees where they got to the next time they open the shelf.
+  recordLocalProgress({
+    book_id: bookId,
+    book_slug: bookSlug || null,
+    last_page: page,
+    total_pages: total || 0,
+    percent: completed ? 100 : completionPct,
+    last_read_at: now,
+  });
+  if (!userId) return null;
   trackMinutes(userId);
   try {
     const existing = await getProgress(bookId);
-    const now = new Date().toISOString();
-    const completionPct = total > 0 ? Math.round((page / total) * 100) : 0;
+    const email = await currentEmail();
     const payload = {
       currentPage: page,
       highestPage: Math.max(existing?.highestPage || 0, highestPage || 0, page),
@@ -100,6 +133,14 @@ export async function saveProgress({
       lastReadAt: now,
       startedAt: existing?.startedAt || now,
       completedAt: completed ? now : existing?.completedAt || null,
+      // The same reading in the plain field names the My Library page reads.
+      book_id: bookId,
+      book_slug: bookSlug || existing?.book_slug || null,
+      last_page: page,
+      total_pages: total || existing?.total_pages || 0,
+      percent: completed ? 100 : completionPct,
+      last_read_at: now,
+      user_email: email || existing?.user_email || null,
     };
     if (existing) {
       const updated = await base44.entities.ReadingProgress.update(

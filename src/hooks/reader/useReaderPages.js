@@ -82,6 +82,7 @@ export default function useReaderPages({ content, book, userId, language, initia
       if (firstBuildRef.current && userId && built.length > 0) {
         saveProgress({
           bookId: book.id,
+          bookSlug: book.slug,
           userId,
           page: start + 1,
           highestPage: start + 1,

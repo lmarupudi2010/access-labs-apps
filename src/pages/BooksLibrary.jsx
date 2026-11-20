@@ -15,8 +15,10 @@ import JustRightRow from "@/components/books/JustRightRow";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import BrowseShortcuts from "@/components/books/BrowseShortcuts";
+import GenreTabs from "@/components/books/GenreTabs";
+import NonFictionStrip from "@/components/books/NonFictionStrip";
 import { useToast } from "@/components/ui/use-toast";
-import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, filterBooks, sortBooks } from "@/lib/bookFilters";
+import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
 import { bookInLanguage, languageCountsOf } from "@/lib/languages";
 import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
@@ -95,6 +97,41 @@ export default function BooksLibrary() {
     query: params.get("q") || "",
     occasion: params.get("occasion") || "",
   };
+
+  // The two tabs are the address itself: format=fiction for the story books,
+  // category=Non-Fiction for the factual ones. Whichever the address holds is
+  // the tab that shows, so a reload or a shared link never loses the view.
+  const tab =
+    params.get("format") === "fiction"
+      ? "fiction"
+      : params.getAll("category").includes("Non-Fiction")
+        ? "non-fiction"
+        : "";
+
+  // Switching tabs replaces the other tab's marker only, so every other filter
+  // the reader chose survives the switch.
+  const setTab = (next) => {
+    const draft = new URLSearchParams(params);
+    const formats = draft.getAll("format").filter((value) => value !== "fiction");
+    const categories = draft.getAll("category").filter((value) => value !== "Non-Fiction");
+    draft.delete("format");
+    draft.delete("category");
+    formats.forEach((value) => draft.append("format", value));
+    categories.forEach((value) => draft.append("category", value));
+    if (next === "fiction") draft.append("format", "fiction");
+    if (next === "non-fiction") draft.append("category", "Non-Fiction");
+    setParams(draft, { replace: true });
+  };
+
+  // Exact, live counts behind each tab, read from the catalogue itself.
+  const tabCounts = useMemo(
+    () => ({
+      fiction: books.filter((book) => bookInTab(book, "fiction")).length,
+      nonFiction: books.filter((book) => bookInTab(book, "non-fiction")).length,
+      ready: !loading,
+    }),
+    [books, loading]
+  );
 
   // How many published titles can be read in each language: a book counts in its
   // own language and in every edition it carries (Spanish edition, Hindi pilot),
@@ -202,12 +239,15 @@ export default function BooksLibrary() {
     () =>
       booksForOccasion(
         sortBooks(
-          filterBooks(standardScoped, state),
+          filterBooks(
+            standardScoped.filter((book) => bookInTab(book, tab)),
+            state
+          ),
           sort
         ),
         state.occasion
       ),
-    [standardScoped, sort, params.toString()]
+    [standardScoped, sort, tab, params.toString()]
   );
 
   const hasActive =
@@ -329,12 +369,20 @@ export default function BooksLibrary() {
           <ColoringBooksButton />
         </div>
 
+        {/* Fiction and Non-Fiction, above the filter panel, each with the exact
+            number of books behind it. */}
+        <div className="mt-6">
+          <GenreTabs tab={tab} counts={tabCounts} onChange={setTab} />
+        </div>
+
         <div className="mt-8 grid lg:grid-cols-[260px_1fr] gap-8">
           <aside className="hidden lg:block">
             <div className="sticky top-24 rounded-2xl border border-border bg-card p-6 soft-shadow">{panel}</div>
           </aside>
 
           <div>
+            {tab === "non-fiction" && <NonFictionStrip books={books} />}
+
             <JustRightRow books={books} />
 
             <div className="relative mb-6">

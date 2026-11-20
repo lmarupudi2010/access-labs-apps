@@ -410,6 +410,7 @@ export default function PageReader({
     if (userId && pagesApi.pagesRef.current.length > 0) {
       saveProgress({
         bookId: book.id,
+        bookSlug: book.slug,
         userId,
         page: pagesApi.pagesRef.current.length,
         highestPage: pagesApi.pagesRef.current.length,
@@ -433,6 +434,28 @@ export default function PageReader({
       });
     }
   }, [narration, pagesApi.pagesRef, book?.id, userId, prefs.languageRef]);
+
+  // Leaving the reader saves the page it is on, so the shelf and the reader's
+  // resume point follow them out. The copy on this device is written at once;
+  // the account's copy goes when the request gets through.
+  useEffect(() => {
+    if (!book?.id) return undefined;
+    const saveOnExit = () => {
+      const total = pagesApi.pagesRef.current.length;
+      if (!total) return;
+      saveProgress({
+        bookId: book.id,
+        bookSlug: book.slug,
+        userId,
+        page: pagesApi.pageIndexRef.current + 1,
+        highestPage: pagesApi.pageIndexRef.current + 1,
+        total,
+        completed: false,
+      }).catch(() => {});
+    };
+    window.addEventListener("pagehide", saveOnExit);
+    return () => window.removeEventListener("pagehide", saveOnExit);
+  }, [book?.id, book?.slug, userId, pagesApi.pagesRef, pagesApi.pageIndexRef]);
 
   const goToPage = useCallback((next, { keepPlaying = false } = {}) => {
     stopAll();
@@ -458,6 +481,7 @@ export default function PageReader({
     if (userId && pagesApi.pagesRef.current.length > 0) {
       saveProgress({
         bookId: book.id,
+        bookSlug: book.slug,
         userId,
         page: clamped + 1,
         highestPage: clamped + 1,

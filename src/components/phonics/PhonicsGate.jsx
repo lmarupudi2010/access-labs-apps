@@ -51,6 +51,13 @@ export default function PhonicsGate({ setting, onUnlocked }) {
             word, then reading a little book made only from sounds they already know. Enter your code and
             the whole path opens free for seven days.
           </p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            Made for children aged 3 to 7 and the grown-ups reading with them.{" "}
+            <Link to="/membership" className="font-semibold text-primary underline underline-offset-2">
+              See what a membership includes
+            </Link>
+            .
+          </p>
 
           <form onSubmit={submit} className="mt-6 text-left">
             <label htmlFor="phonics-code" className="flex items-center gap-2 text-sm font-bold text-foreground">

@@ -229,7 +229,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                         return count ? `All ${count}` : "All read-along stories";
                       })(),
                     },
-                    { to: "/books", label: "Shop paperbacks" },
+                    { to: "/books?format=paperback", label: "Shop paperbacks" },
                   ]}
                 />
                 <div className={RAIL}>

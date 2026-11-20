@@ -32,7 +32,7 @@ import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks, themeTags } from "@/lib/bookFilters";
-import { workSlug } from "@/lib/readSlug";
+import { editionWorkKey } from "@/lib/bookEditions";
 import { applyDocumentLanguage, readSiteLanguage } from "@/lib/siteLanguage";
 import { seriesStoryCount } from "@/lib/seriesCounts";
 import { recordAgeRange } from "@/lib/ageBands";
@@ -206,8 +206,10 @@ export default function BookPage() {
       );
       // Editions of one story share an address up to their language word, so
       // every published version of this work can be offered beside this one.
-      const work = workSlug(found);
-      setEditions(work ? [found, ...(others || [])].filter((b) => workSlug(b) === work) : []);
+      // An edition addressed under its own title names its work in
+      // bookEditions, so it is offered beside the original all the same.
+      const work = editionWorkKey(found);
+      setEditions(work ? [found, ...(others || [])].filter((b) => editionWorkKey(b) === work) : []);
     })();
     return () => {
       cancelled = true;

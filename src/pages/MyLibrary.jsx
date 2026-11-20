@@ -10,6 +10,7 @@ import MyLibraryRow from "@/components/library/MyLibraryRow";
 import { readLocalProgress, syncLocalProgress } from "@/lib/localProgress";
 import { rememberProgressEmail } from "@/lib/readerProgress";
 import { applySeo } from "@/lib/seo";
+import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
 // One reading, in the field names the shelf reads. Rows written before this page
 // existed carry the reader's older names, so both are understood.
@@ -48,6 +49,7 @@ function mergeRows(serverRows, localRows) {
 export default function MyLibrary() {
   const { isAuthenticated, user } = useAuth();
   const { setting, loading: settingLoading } = useSiteSetting();
+  const { t } = useSiteLanguage();
   const [items, setItems] = useState(null);
 
   useEffect(() => {
@@ -94,9 +96,9 @@ export default function MyLibrary() {
   return (
     <PageShell setting={setting}>
       <div className="container-pad mx-auto max-w-3xl py-10">
-        <h1 className="text-4xl font-extrabold text-foreground md:text-5xl">My Library</h1>
+        <h1 className="text-4xl font-extrabold text-foreground md:text-5xl">{t("My Library")}</h1>
         <p className="mt-2 text-muted-foreground">
-          Every book you have started, and the page you left it on.
+          {t("Every book you have started, and the page you left it on.")}
         </p>
 
         {items === null ? (
@@ -108,12 +110,12 @@ export default function MyLibrary() {
         ) : items.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
             <BookOpen className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" strokeWidth={1.5} />
-            <p className="text-muted-foreground">You have not started a book yet.</p>
+            <p className="text-muted-foreground">{t("You have not started a book yet.")}</p>
             <Link
               to="/books"
               className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
             >
-              Browse the library
+              {t("Browse the library")}
             </Link>
           </div>
         ) : (

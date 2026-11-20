@@ -1,5 +1,6 @@
 import React from "react";
 import { BookOpen, BookMarked } from "lucide-react";
+import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
 // The library's two tabs. The selection is the address itself — format=fiction
 // for the story books, category=Non-Fiction for the factual ones — so a reload
@@ -11,6 +12,7 @@ const TABS = [
 ];
 
 export default function GenreTabs({ tab, counts, onChange }) {
+  const { t } = useSiteLanguage();
   return (
     <div role="tablist" aria-label="Fiction or non-fiction" className="flex flex-wrap items-center gap-2">
       {TABS.map(({ id, label, icon: Icon }) => {
@@ -30,7 +32,7 @@ export default function GenreTabs({ tab, counts, onChange }) {
             }`}
           >
             <Icon className="h-4 w-4" />
-            {label}
+            {t(label)}
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                 active ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"

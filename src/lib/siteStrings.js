@@ -99,6 +99,21 @@ const es = {
   "© 2026 Access Labs Apps. Stories by Rao Marupudi.":
     "© 2026 Access Labs Apps. Historias de Rao Marupudi.",
   Language: "Idioma",
+  // The shelves and menu doors added with the Fiction / Non-Fiction tabs.
+  Fiction: "Ficción",
+  "Fiction books": "Libros de ficción",
+  "Non-Fiction": "No ficción",
+  "Non-fiction books": "Libros de no ficción",
+  Bookshelf: "Mi estantería",
+  "My Library": "Mi biblioteca",
+  "Search books": "Buscar libros",
+  Previews: "Vistas previas",
+  FAQ: "Preguntas frecuentes",
+  "Site labels": "Etiquetas del sitio",
+  "Every book you have started, and the page you left it on.":
+    "Cada libro que has empezado y la página donde lo dejaste.",
+  "You have not started a book yet.": "Todavía no has empezado ningún libro.",
+  "Browse the library": "Explorar la biblioteca",
   [LANGUAGE_NOTE]:
     "Los menús, enlaces y botones cambian a este idioma. El texto de las historias y de las páginas sigue en inglés hasta que cada título esté traducido.",
 };
@@ -196,6 +211,21 @@ const hi = {
   "© 2026 Access Labs Apps. Stories by Rao Marupudi.":
     "© 2026 Access Labs Apps. कहानियाँ राव मारुपुडी की।",
   Language: "भाषा",
+  // The shelves and menu doors added with the Fiction / Non-Fiction tabs.
+  Fiction: "कल्पना",
+  "Fiction books": "कल्पना की किताबें",
+  "Non-Fiction": "गैर-कल्पना",
+  "Non-fiction books": "गैर-कल्पना की किताबें",
+  Bookshelf: "किताबों की अलमारी",
+  "My Library": "मेरी लाइब्रेरी",
+  "Search books": "किताबें खोजें",
+  Previews: "झलकियाँ",
+  FAQ: "अक्सर पूछे जाने वाले प्रश्न",
+  "Site labels": "साइट लेबल",
+  "Every book you have started, and the page you left it on.":
+    "आपने जो भी किताब शुरू की है और जिस पन्ने पर छोड़ी है।",
+  "You have not started a book yet.": "आपने अभी कोई किताब शुरू नहीं की है।",
+  "Browse the library": "लाइब्रेरी देखें",
   [LANGUAGE_NOTE]:
     "मेन्यू, लिंक और बटन इस भाषा में बदल जाते हैं। कहानियों का पाठ और पेज की सामग्री तब तक अंग्रेज़ी में रहती है जब तक वह शीर्षक अनुवादित न हो जाए।",
 };
@@ -293,6 +323,21 @@ const te = {
   "© 2026 Access Labs Apps. Stories by Rao Marupudi.":
     "© 2026 Access Labs Apps. కథలు రావు మారుపూడి వి.",
   Language: "భాష",
+  // The shelves and menu doors added with the Fiction / Non-Fiction tabs.
+  Fiction: "కల్పితం",
+  "Fiction books": "కల్పిత పుస్తకాలు",
+  "Non-Fiction": "అకల్పితం",
+  "Non-fiction books": "అకల్పిత పుస్తకాలు",
+  Bookshelf: "పుస్తక అల్మారా",
+  "My Library": "నా లైబ్రరీ",
+  "Search books": "పుస్తకాలను వెతకండి",
+  Previews: "మునుజూపులు",
+  FAQ: "తరచుగా అడిగే ప్రశ్నలు",
+  "Site labels": "సైట్ లేబుళ్లు",
+  "Every book you have started, and the page you left it on.":
+    "మీరు ప్రారంభించిన ప్రతి పుస్తకం, మరియు మీరు ఆపిన పేజీ.",
+  "You have not started a book yet.": "మీరు ఇంకా ఏ పుస్తకాన్ని ప్రారంభించలేదు.",
+  "Browse the library": "లైబ్రరీని చూడండి",
   [LANGUAGE_NOTE]:
     "మెనూలు, లింక్‌లు, బటన్లు ఈ భాషలోకి మారుతాయి. కథల పాఠం మరియు పేజీ కంటెంట్ ఆ శీర్షిక అనువదించబడే వరకు ఇంగ్లీషులోనే ఉంటాయి.",
 };
@@ -390,6 +435,21 @@ const ta = {
   "© 2026 Access Labs Apps. Stories by Rao Marupudi.":
     "© 2026 Access Labs Apps. கதைகள் ராவ் மாருபுடி.",
   Language: "மொழி",
+  // The shelves and menu doors added with the Fiction / Non-Fiction tabs.
+  Fiction: "புனைவு",
+  "Fiction books": "புனைவு புத்தகங்கள்",
+  "Non-Fiction": "புனைவு அல்லாத",
+  "Non-fiction books": "புனைவு அல்லாத புத்தகங்கள்",
+  Bookshelf: "புத்தக அலமாரி",
+  "My Library": "என் நூலகம்",
+  "Search books": "புத்தகங்களைத் தேடுங்கள்",
+  Previews: "முன்னோட்டங்கள்",
+  FAQ: "அடிக்கடி கேட்கப்படும் கேள்விகள்",
+  "Site labels": "தள லேபிள்கள்",
+  "Every book you have started, and the page you left it on.":
+    "நீங்கள் தொடங்கிய ஒவ்வொரு புத்தகமும், நிறுத்திய பக்கமும்.",
+  "You have not started a book yet.": "நீங்கள் இன்னும் எந்தப் புத்தகத்தையும் தொடங்கவில்லை.",
+  "Browse the library": "நூலகத்தைப் பாருங்கள்",
   [LANGUAGE_NOTE]:
     "மெனுக்கள், இணைப்புகள், பொத்தான்கள் இந்த மொழிக்கு மாறும். கதை உரையும் பக்க உள்ளடக்கமும் அந்தத் தலைப்பு மொழிபெயர்க்கப்படும் வரை ஆங்கிலத்திலேயே இருக்கும்.",
 };

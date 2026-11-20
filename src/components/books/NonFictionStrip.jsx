@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
+import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
 // The four non-fiction titles, linked straight from the Non-Fiction tab so a
 // grown-up reader reaches them without scrolling the whole grid. Every cover,
@@ -14,13 +15,14 @@ const FEATURED_SLUGS = [
 ];
 
 export default function NonFictionStrip({ books }) {
+  const { t } = useSiteLanguage();
   const rows = FEATURED_SLUGS.map((slug) => books.find((book) => book.slug === slug)).filter(Boolean);
   if (rows.length === 0) return null;
 
   return (
     <section aria-labelledby="non-fiction-strip" className="mb-6 rounded-2xl border border-border bg-card p-4 soft-shadow">
       <h2 id="non-fiction-strip" className="mb-3 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
-        Non-Fiction
+        {t("Non-Fiction")}
       </h2>
       <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {rows.map((book) => (

@@ -11,6 +11,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import BookTile from "@/components/books/BookTile";
 import JustRightRow from "@/components/books/JustRightRow";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
+import QuickFilters from "@/components/books/QuickFilters";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import BrowseShortcuts from "@/components/books/BrowseShortcuts";
 import { useToast } from "@/components/ui/use-toast";
@@ -235,6 +236,10 @@ export default function BooksLibrary() {
     writeParams(key, current.includes(value) ? current.filter((v) => v !== value) : [...current, value]);
   };
 
+  // The quick dropdowns pick one value at a time, so choosing replaces that
+  // filter's selection rather than adding to it.
+  const onSet = (key, value) => writeParams(key, value ? [value] : []);
+
   const onQuery = (q) => {
     const next = new URLSearchParams(params);
     if (q) next.set("q", q);
@@ -330,6 +335,13 @@ export default function BooksLibrary() {
 
           <div>
             <JustRightRow books={books} />
+
+            <QuickFilters
+              state={state}
+              onSet={onSet}
+              ageBands={ageBands}
+              seriesOptions={seriesOptions}
+            />
 
             <div className="relative mb-6">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />

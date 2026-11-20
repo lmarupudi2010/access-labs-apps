@@ -88,12 +88,23 @@ export default function ReaderTopBar({
   bookNoun = "story",
   // The narration strip (page menu, paces, play, text size) sits under the row.
   children = null,
+  // A long book puts the header in normal flow at the top of the screen, so it
+  // can never sit on top of the page's first lines and never fades away.
+  inline = false,
 }) {
   return (
     <header
-      className={`reader-chrome fixed top-0 inset-x-0 z-30 ${chromeVisible ? "" : "reader-chrome-hidden"}`}
+      className={
+        inline
+          ? "relative z-30 shrink-0 border-b border-[#1C2B2B]/10 bg-[#FBF7EE]/90 backdrop-blur"
+          : `reader-chrome fixed top-0 inset-x-0 z-30 ${chromeVisible ? "" : "reader-chrome-hidden"}`
+      }
     >
-      <div className="mx-auto max-w-5xl flex items-center gap-3 px-4 sm:px-6 py-4">
+      <div
+        className={`mx-auto max-w-5xl flex items-center gap-3 px-4 sm:px-6 ${
+          inline ? "py-2.5" : "py-4"
+        }`}
+      >
         <button
           type="button"
           onClick={onExit}

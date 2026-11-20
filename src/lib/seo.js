@@ -282,12 +282,21 @@ export function bookJsonLd(book, path) {
 export function ageRangeLabel(book) {
   const min = Number(book?.age_min);
   const max = Number(book?.age_max);
-  if (Number.isFinite(min) && min > 0 && Number.isFinite(max) && max >= min) {
-    return min === max ? `${min}` : `${min}\u2013${max}`;
-  }
-  const pair = String(book?.ageRange || "").match(/(\d+)\D{0,4}(\d+)/);
+  const text = String(book?.ageRange || "");
+  const hasMin = Number.isFinite(min) && min > 0;
+  const hasMax = Number.isFinite(max) && max > 0 && max >= min;
+  if (hasMin && hasMax) return min === max ? `${min}` : `${min}\u2013${max}`;
+  // An open-ended age ("Ages 13+") stays open-ended. The digits in "13+" are one
+  // number, never the range 1–3: a range is only read from a real dash between
+  // two separate numbers.
+  const plus = text.match(/(\d+)\s*\+/);
+  if (plus) return `${Number(plus[1])}+`;
+  // A real range written on the record ("Ages 3–5") is still read as a range
+  // when only the youngest age was stored.
+  const pair = text.match(/(\d+)\s*(?:-|\u2013|\u2014|to)\s*(\d+)/i);
   if (pair) return `${Number(pair[1])}\u2013${Number(pair[2])}`;
-  const single = String(book?.ageRange || "").match(/\d+/);
+  if (hasMin) return `${min}+`;
+  const single = text.match(/\d+/);
   return single ? String(Number(single[0])) : "";
 }
 
@@ -295,7 +304,14 @@ export function ageRangeLabel(book) {
 // age on its record gets a title without an age band rather than an invented one.
 export function bookSeoTitle(book) {
   const ages = ageRangeLabel(book);
-  const middle = ages ? `Read-Along Story for Ages ${ages}` : "Read-Along Story";
+  // A non-fiction title is not a read-along story: its page title says what it
+  // is, in the same "{Title} by {author} – {what} for Ages {x} | Site" shape.
+  const nonFiction = String(book?.category || "").trim().toLowerCase() === "non-fiction";
+  const middle = nonFiction
+    ? `Non-Fiction Book${ages ? ` for Ages ${ages}` : ""}`
+    : ages
+      ? `Read-Along Story for Ages ${ages}`
+      : "Read-Along Story";
   // The author comes from the book's own record, so a page title can never
   // credit a story to the other author.
   const by = book?.author ? ` by ${book.author}` : "";

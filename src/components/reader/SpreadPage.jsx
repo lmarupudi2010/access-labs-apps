@@ -30,6 +30,9 @@ function SpreadPage({
   // A tap on a paragraph starts narration from that paragraph (long books).
   onParagraphTap = null,
   longForm = false,
+  // A long book fills the height its reader gives it (the whole screen minus the
+  // header and footer rows) instead of sizing itself to a share of the viewport.
+  fill = false,
 }) {
   const illustration = (page && page.ownIllustrationUrl) || null;
   const hasLeftPage = Boolean(media || illustration);
@@ -96,7 +99,11 @@ function SpreadPage({
 
   return (
     <div
-      className={`spread ${hasLeftPage ? "" : "no-pic"} ${bookGrid} grid max-w-5xl w-full mx-auto h-[58vh] min-[900px]:h-[70vh] min-h-[400px] max-h-[700px] reader-paper reader-paper-grain overflow-hidden`}
+      className={`spread ${hasLeftPage ? "" : "no-pic"} ${bookGrid} grid max-w-5xl w-full mx-auto ${
+        fill
+          ? "h-full min-h-0"
+          : "h-[58vh] min-[900px]:h-[70vh] min-h-[400px] max-h-[700px]"
+      } reader-paper reader-paper-grain overflow-hidden`}
     >
       {hasLeftPage && (
         <div className="relative h-full w-full bg-[#F2EDE2] flex items-center justify-center p-3 min-[900px]:p-6 overflow-hidden">
@@ -143,7 +150,16 @@ function SpreadPage({
           hasLeftPage ? "min-[900px]:border-l min-[900px]:border-[#00000010]" : ""
         }`}
       >
-        <div className="flex-1 overflow-y-auto custom-scrollbar px-6 sm:px-10 md:px-16 pt-6 sm:pt-10 md:pt-14 pb-4">
+        {/* The only scrolling area on a long book's page: it takes the wheel,
+            trackpad, touch swipe and — with focus — PageUp/PageDown and the
+            arrow keys. `touch-action: pan-y` leaves vertical scrolling to the
+            browser so a swipe up or down never turns the page. */}
+        <div
+          className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-6 sm:px-10 md:px-16 pt-6 sm:pt-10 md:pt-14 pb-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A8842F]/40"
+          tabIndex={fill ? 0 : undefined}
+          aria-label={fill ? `Text of page ${pageIndex + 1}` : undefined}
+          style={fill ? { touchAction: "pan-y", overscrollBehavior: "contain" } : undefined}
+        >
           <div className={`${textStyles.className} w-full`} style={textStyles.style}>
             {renderedParagraphs}
             {renderedParagraphs.length === 0 && (

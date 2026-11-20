@@ -33,6 +33,7 @@ import WordGlossaryCard from "@/components/reader/WordGlossaryCard";
 import AudioModeOverlay from "@/components/reader/AudioModeOverlay";
 import OfflineReaderNotice from "@/components/reader/OfflineReaderNotice";
 import ReaderPageTurnButtons from "@/components/reader/ReaderPageTurnButtons";
+import ReaderLongFormFooter from "@/components/reader/ReaderLongFormFooter";
 import IllustrationLightbox from "@/components/reader/IllustrationLightbox";
 import ReaderContentsDrawer from "@/components/reader/ReaderContentsDrawer";
 import { computeWordOffsets } from "@/lib/readerNarration";
@@ -55,6 +56,10 @@ export default function PageReader({
   onExit,
   // A printed QR scan opens straight into Read for Me instead of the chooser.
   autoListen = false,
+  // A strip that belongs to the reader's own layout — a free-week pass notice,
+  // for example. It is laid out in the flow on a long book, so it can never
+  // cover the page.
+  notice = null,
 }) {
   const [mode, setMode] = useState(null); // null = chooser, "readToMe", "readByMyself"
   // The mode this book was last read in, offered again on the chooser.
@@ -271,7 +276,7 @@ export default function PageReader({
     fontSize: prefs.fontSize,
     textSpacing: prefs.textSpacing,
     backgroundTint: prefs.backgroundTint,
-  }, { classroom: selfRead, longForm }), [prefs.typeface, prefs.fontSize, prefs.textSpacing, prefs.backgroundTint, selfRead, longForm]);
+  }, { classroom: selfRead, longForm, language: readLanguage }), [prefs.typeface, prefs.fontSize, prefs.textSpacing, prefs.backgroundTint, selfRead, longForm, readLanguage]);
   // The pages that carry an illustration of their own, so the enlarged view can
   // step from one picture to the next without leaving the book.
   const withArt = useMemo(
@@ -653,9 +658,42 @@ export default function PageReader({
   const pdfMedia = pdfSignedUrl
     ? <ReaderPdfPane canvasRef={pdf.canvasRef} loading={pdf.pdfLoading} error={pdf.pdfError} />
     : null;
+  // The narration controls (replay, stop, auto-read, speed, voice, volume) in one
+  // object, so the floating bar and a long book's footer row show exactly the
+  // same set.
+  const narrationProps = {
+    isPlaying: narration.isPlaying,
+    isPaused: narration.isPaused,
+    onPlayPause: playNarration,
+    autoRead: prefs.autoRead,
+    onReplay: replayPage,
+    onStop: narration.stop,
+    onToggleAuto: prefs.toggleAuto,
+    speed: prefs.speed,
+    onSpeedChange: prefs.changeSpeed,
+    browserVoices: narration.browserVoices,
+    selectedVoiceURI: narration.selectedVoiceURI,
+    onVoiceChange: narration.changeBrowserVoice,
+    narrationLoading: narration.narrationLoading,
+    userId,
+    recordings: recs.recordings,
+    activeRecordingId: recs.activeRecordingId,
+    recordingLoading: recs.recordingLoading,
+    onSelectRecording: recs.selectRecording,
+    onNewRecording: recs.openStudio,
+    hasAudio,
+    muted: narration.muted,
+    volume: narration.volume,
+    onToggleMute: narration.toggleMute,
+    onVolume: narration.changeVolume,
+  };
   return (
     <div
-      className="reader-shell min-h-screen flex flex-col relative"
+      className={`reader-shell relative flex flex-col ${
+        // A long book is one screen high: the page itself never scrolls, and the
+        // text column inside the card is the only scrolling area.
+        longForm ? "h-[100dvh] overflow-hidden" : "min-h-screen"
+      }`}
       style={{ "--rs-hl-rgb": (HIGHLIGHT_COLORS[prefs.highlightColor] || HIGHLIGHT_COLORS.gold).rgb }}
     >
       {/* Thin gold progress line — always visible, even when chrome is hidden. */}
@@ -664,6 +702,15 @@ export default function PageReader({
       </div>
       {/* No connection, downloaded copy: say so rather than looking frozen. */}
       <OfflineReaderNotice bookId={book?.id} />
+
+      {/* A pass notice: a slim line above the page on a long book, and the same
+          notice floating above a picture book's spread. */}
+      {notice && longForm && <div className="shrink-0 px-3 pt-2">{notice}</div>}
+      {notice && !longForm && (
+        <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-20 flex justify-center px-4">
+          <div className="pointer-events-auto max-w-md">{notice}</div>
+        </div>
+      )}
 
       <audio
         ref={audioRef}
@@ -682,6 +729,7 @@ export default function PageReader({
         progressPct={progressPct}
         onExit={onExit}
         chromeVisible={chromeVisible}
+        inline={longForm}
         onOpenContents={longForm ? () => setShowContents(true) : null}
         bookNoun={longForm ? "book" : "story"}
         showSpanish={spanishAvailable}
@@ -717,8 +765,9 @@ export default function PageReader({
         )}
       </ReaderTopBar>
 
-      {/* Edge page-navigation chevrons — fade with the chrome. */}
-      {!completed && !showEndCard && (
+      {/* Edge page-navigation chevrons — fade with the chrome. A long book has
+          its own Back / Next in the footer row, so no chevron sits over the card. */}
+      {!completed && !showEndCard && !longForm && (
         <>
           <button
             type="button"
@@ -743,8 +792,22 @@ export default function PageReader({
       {/* Page content */}
       {/* Canvas: the open book sits centred in the viewport, on a warm wash that
           fades into the page background. */}
-      <main className="flex-1 overflow-y-auto reader-shell">
-        <div className={completed ? "container-pad mx-auto max-w-4xl py-10 pt-24" : "min-h-full w-full flex items-center justify-center px-4 pt-32 pb-64 md:pt-36 md:pb-56"}>
+      <main
+        className={
+          longForm && !completed
+            ? "min-h-0 flex-1 overflow-hidden"
+            : "flex-1 overflow-y-auto reader-shell"
+        }
+      >
+        <div
+          className={
+            completed
+              ? "container-pad mx-auto max-w-4xl py-10 pt-24"
+              : longForm
+                ? "flex h-full w-full items-stretch justify-center px-3 py-2 sm:px-4 sm:py-3"
+                : "min-h-full w-full flex items-center justify-center px-4 pt-32 pb-64 md:pt-36 md:pb-56"
+          }
+        >
           {completed ? (
             <ReaderCompletion
               book={book}
@@ -790,13 +853,15 @@ export default function PageReader({
               onStageClick={onStageClick}
               onTouchStart={prefs.pageTurn === "swipe" ? onTouchStart : undefined}
               onTouchEnd={prefs.pageTurn === "swipe" ? onTouchEnd : undefined}
+              fill={longForm}
             />
           )}
         </div>
       </main>
 
-      {/* Back / Next Page stay on screen in both reading modes. */}
-      {!completed && !showEndCard && !enlarged && (
+      {/* Back / Next Page stay on screen in both reading modes. A long book puts
+          them, with the page position, in a footer row under the page card. */}
+      {!completed && !showEndCard && !enlarged && !longForm && (
         <ReaderPageTurnButtons
           onPrev={handlePrev}
           onNext={handleNext}
@@ -808,8 +873,26 @@ export default function PageReader({
         />
       )}
 
-      {/* Bottom controls */}
-      {!completed && !showEndCard && (
+      {!completed && !showEndCard && longForm && (
+        <ReaderLongFormFooter
+          page={pagesApi.pageIndex + 1}
+          total={totalPages}
+          onPrev={handlePrev}
+          onNext={handleNext}
+          atStart={pagesApi.pageIndex <= 0}
+          atEnd={pagesApi.pageIndex + 1 >= totalPages}
+          onOpenCompanion={() => setShowCompanion(true)}
+          onOpenSettings={() => setShowSettings(true)}
+          onOpenAudioMode={() => setShowAudioMode(true)}
+          showAudioMode={showNarrationControls}
+          showNarration={showNarrationControls}
+          narration={narrationProps}
+        />
+      )}
+
+      {/* Bottom controls — a long book carries these in its footer row instead,
+          so nothing floats over the text. */}
+      {!completed && !showEndCard && !longForm && (
         <ReaderFooterBar
           progressPct={progressPct}
           onOpenSettings={() => setShowSettings(true)}
@@ -817,32 +900,7 @@ export default function PageReader({
           onOpenAudioMode={() => setShowAudioMode(true)}
           showNarrationControls={showNarrationControls}
           chromeVisible={chromeVisible}
-          narration={{
-            isPlaying: narration.isPlaying,
-            isPaused: narration.isPaused,
-            onPlayPause: playNarration,
-            autoRead: prefs.autoRead,
-            onReplay: replayPage,
-            onStop: narration.stop,
-            onToggleAuto: prefs.toggleAuto,
-            speed: prefs.speed,
-            onSpeedChange: prefs.changeSpeed,
-            browserVoices: narration.browserVoices,
-            selectedVoiceURI: narration.selectedVoiceURI,
-            onVoiceChange: narration.changeBrowserVoice,
-            narrationLoading: narration.narrationLoading,
-            userId,
-            recordings: recs.recordings,
-            activeRecordingId: recs.activeRecordingId,
-            recordingLoading: recs.recordingLoading,
-            onSelectRecording: recs.selectRecording,
-            onNewRecording: recs.openStudio,
-            hasAudio,
-            muted: narration.muted,
-            volume: narration.volume,
-            onToggleMute: narration.toggleMute,
-            onVolume: narration.changeVolume,
-          }}
+          narration={narrationProps}
         />
       )}
 

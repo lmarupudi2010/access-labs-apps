@@ -376,29 +376,28 @@ export default function ReadAlong() {
   // A printed QR scan asks the reader to start on audio rather than the chooser.
   const scannedQr =
     new URLSearchParams(window.location.search).get("source") === "qr";
+  // What opened the book, in plain words: a free week, with the way to see what
+  // comes after it. The reader lays this out in its own flow, so it never covers
+  // the page on a long book.
+  const passNotice = passInfo ? (
+    <div className="rounded-xl border border-[#1C2B2B]/10 bg-white/85 px-4 py-1.5 text-center backdrop-blur">
+      <p className="text-[13px] font-semibold text-[#1C2B2B]">
+        Listening free for 7 days{passInfo.code ? ` with ${passInfo.code}` : ""}. No card, no plan.{" "}
+        <Link
+          to="/membership"
+          className="font-semibold text-[#2D6A6A] underline underline-offset-2"
+        >
+          What comes after the week
+        </Link>
+      </p>
+    </div>
+  ) : null;
 
   return (
     <>
       {/* Who is reading. Switching profile re-scopes progress, sessions,
           favourites and badges; reloading is what re-reads that progress. */}
       <ProfileSwitcher onSwitch={() => window.location.reload()} />
-      {/* What opened the book, in plain words: a free week, with the way to see
-          what comes after it. Shown only while the pass is what grants access. */}
-      {passInfo ? (
-        <div className="fixed top-[4.5rem] inset-x-0 z-20 flex justify-center px-4 pointer-events-none">
-          <div className="pointer-events-auto max-w-md rounded-2xl border border-[#1C2B2B]/10 bg-white/85 px-4 py-2 text-center backdrop-blur">
-            <p className="text-[13px] font-semibold text-[#1C2B2B]">
-              Listening free for 7 days{passInfo.code ? ` with ${passInfo.code}` : ""}. No card, no plan.
-            </p>
-            <Link
-              to="/membership"
-              className="mt-0.5 inline-block text-[12px] font-semibold text-[#2D6A6A] underline underline-offset-2"
-            >
-              What comes after the week
-            </Link>
-          </div>
-        </div>
-      ) : null}
       <PageReader
         book={book}
         content={content}
@@ -407,6 +406,7 @@ export default function ReadAlong() {
         pdfSignedUrl={content?.pdfSignedUrl}
         onExit={backToBook}
         autoListen={scannedQr}
+        notice={passNotice}
       />
     </>
   );

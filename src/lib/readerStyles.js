@@ -75,25 +75,55 @@ export const PAGE_TURNS = {
   buttons: { label: "Buttons" },
 };
 
+// A long book is set like a book page rather than with picture-book type. Its
+// four sizes are read through the reader's saved size, so A- / A+ keeps working
+// on a 300-page book. Telugu (and other Indic scripts) sit larger at the same
+// point size, so they are set one step smaller with a tighter line that still
+// keeps a whole page of text in view.
+const LONG_FORM_SIZES = {
+  default: {
+    small: "text-[1.0625rem]",
+    medium: "text-[1.25rem]",
+    large: "text-[1.4375rem]",
+    xlarge: "text-[1.6875rem]",
+  },
+  te: {
+    small: "text-[1.0625rem] md:text-[1.1875rem]",
+    medium: "text-[1.25rem] md:text-[1.375rem]",
+    large: "text-[1.4375rem] md:text-[1.5625rem]",
+    xlarge: "text-[1.625rem] md:text-[1.75rem]",
+  },
+};
+
 // `classroom` is the page a child reads themselves: one big, clear size that
 // never drops below 26px on a phone or 32px on a laptop, the way a book is shown
 // on a classroom screen. Typeface, spacing and tint stay the reader's own.
-export function getReaderTextStyles(prefs = {}, { classroom = false, longForm = false } = {}) {
+export function getReaderTextStyles(
+  prefs = {},
+  { classroom = false, longForm = false, language = "en" } = {}
+) {
   const typeface = TYPEFACES[prefs.typeface] || TYPEFACES.default;
   const sizeKey = typeface.forceXLarge ? "xlarge" : prefs.fontSize || "medium";
   const fontSize = FONT_SIZES[sizeKey] || FONT_SIZES.medium;
   const spacing = TEXT_SPACINGS[prefs.textSpacing] || TEXT_SPACINGS.normal;
   const tint = BACKGROUND_TINTS[prefs.backgroundTint] || BACKGROUND_TINTS.none;
-  // A long book (over 100 pages) is set like a book page: 1.25rem at 1.9 line
-  // height on a 65-character measure, rather than the big picture-book type.
-  // A reader who asked for the extra-large typeface still gets it.
-  const bookSetting = longForm && !typeface.forceXLarge;
-  const className = classroom
-    ? "rs-text text-[26px] md:text-[32px] text-foreground"
-    : bookSetting
-      ? "rs-text text-[1.25rem] text-foreground"
-      : `rs-text ${fontSize.className} text-foreground`;
-  const style = { lineHeight: bookSetting ? 1.9 : spacing.lineHeight };
+  const isTelugu = String(language || "").toLowerCase().startsWith("te");
+  // A long book (over 100 pages) is set like a book page in either reading mode:
+  // 1.25rem at 1.9 line height on a 65-character measure, rather than the big
+  // picture-book type. Telugu is a step smaller at 1.7.
+  const bookSetting = longForm;
+  const longSizes = LONG_FORM_SIZES[isTelugu ? "te" : "default"];
+  // A classroom page keeps its big, clear type — except a long Telugu book,
+  // whose script needs a smaller default (and whose A- / A+ must still work).
+  const className =
+    classroom && !(bookSetting && isTelugu)
+      ? "rs-text text-[26px] md:text-[32px] text-foreground"
+      : bookSetting
+        ? `rs-text ${longSizes[sizeKey] || longSizes.medium} text-foreground`
+        : `rs-text ${fontSize.className} text-foreground`;
+  const style = {
+    lineHeight: bookSetting ? (isTelugu ? 1.7 : 1.9) : spacing.lineHeight,
+  };
   if (tint.color) {
     style.backgroundColor = tint.color;
     style.padding = "1rem";

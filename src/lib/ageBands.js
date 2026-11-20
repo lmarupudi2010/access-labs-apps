@@ -75,8 +75,10 @@ export function parseAgeRangeText(text) {
   const value = String(text || "");
   const pair = value.match(/(\d+)\s*(?:-|–|—|to)\s*(\d+)/i);
   if (pair) return [Number(pair[1]), Number(pair[2])];
+  // "Ages 13+" is open-ended: the top of the range is the last band's edge, so
+  // it reads as "Ages 13+" rather than as the single year 13.
   const plus = value.match(/(\d+)\s*\+/);
-  if (plus) return [Number(plus[1]), 13];
+  if (plus) return [Number(plus[1]), 99];
   const single = value.match(/(\d+)/);
   if (single) return [Number(single[1]), Number(single[1])];
   return null;

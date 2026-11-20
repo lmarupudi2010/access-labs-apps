@@ -23,11 +23,14 @@ export default function ReaderStage({
   onTouchStart,
   onTouchEnd,
   onStageClick,
+  longForm = false,
+  onParagraphTap = null,
+  fill = false,
 }) {
   return (
-    <div className="rs-page-enter w-full">
+    <div className={fill ? "rs-page-enter w-full h-full min-h-0" : "rs-page-enter w-full"}>
       <div
-        className="spread-stage"
+        className={fill ? "spread-stage h-full min-h-0" : "spread-stage"}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         onClick={onStageClick}
@@ -49,6 +52,9 @@ export default function ReaderStage({
             onWordTap={onWordTap}
             notice={notice}
             onIllustrationTap={onIllustrationTap}
+            longForm={longForm}
+            onParagraphTap={onParagraphTap}
+            fill={fill}
           />
         </div>
         {/* Outgoing spread, cross-fading away above the incoming one. */}
@@ -63,6 +69,7 @@ export default function ReaderStage({
               pageIndex={flip.from}
               textStyles={textStyles}
               author={author}
+              fill={fill}
             />
           </div>
         )}

@@ -13,11 +13,11 @@ export default function ComingSoonPanel({ book }) {
   return (
     <section className="mt-6 max-w-3xl rounded-2xl border border-accent/50 bg-accent/10 p-5 sm:p-6">
       <p className="inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-foreground">
-        <Clock className="h-4 w-4" aria-hidden="true" /> Coming soon on Amazon
+        <Clock className="h-4 w-4" aria-hidden="true" /> Coming soon
       </p>
       <p className="mt-2 text-foreground/80">
-        The paperback and Kindle editions are being prepared. This page will carry the Amazon
-        links as soon as they are live.
+        This title is announced but not open yet. The online reader and the buy links appear here
+        as soon as the pages are in place.
       </p>
       {lines.length > 0 && (
         <ul className="mt-4 space-y-1.5 text-sm text-foreground/80">

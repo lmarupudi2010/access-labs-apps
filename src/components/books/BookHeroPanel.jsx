@@ -83,11 +83,11 @@ export default function BookHeroPanel({ book }) {
         ) : book.coming_soon ? (
           <div className="mt-7">
             <span className="inline-flex items-center gap-2 rounded-full bg-accent/20 px-4 py-2.5 text-sm font-bold text-foreground">
-              <Clock className="w-4 h-4" aria-hidden="true" /> Coming soon on Amazon
+              <Clock className="w-4 h-4" aria-hidden="true" /> Coming soon
             </span>
             <p className="mt-3 text-sm text-muted-foreground">
-              The paperback and Kindle editions are on their way. This page will carry the buy
-              links as soon as they are live.
+              This title is announced but not open yet. The online reader and the buy links appear
+              here as soon as the pages are in place.
             </p>
           </div>
         ) : (

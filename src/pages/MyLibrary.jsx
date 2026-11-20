@@ -78,7 +78,9 @@ export default function MyLibrary() {
       if (cancelled) return;
       setItems(
         rows
-          .filter((row) => byId.has(row.book_id))
+          // A title that is not open yet has no reader, so it never sits on the
+          // shelf with a progress bar it cannot move.
+          .filter((row) => byId.has(row.book_id) && byId.get(row.book_id).coming_soon !== true)
           .map((row) => ({ book: byId.get(row.book_id), progress: row }))
       );
     })();

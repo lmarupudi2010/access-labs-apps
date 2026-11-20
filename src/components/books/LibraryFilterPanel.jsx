@@ -53,9 +53,10 @@ export default function LibraryFilterPanel({
   // Only the categories the grid holds, so no option leads to an empty page.
   categories = CATEGORY_ORDER,
 }) {
-  // A language is only called "coming soon" once the shelf has really been
-  // counted and holds none of its titles.
-  const countsKnown = Object.keys(languageCounts || {}).length > 0;
+  // The language list comes from the shelf itself: a language is offered only
+  // while published books are really readable in it, with its live count. No
+  // language is listed from a fixed list or marked "coming soon".
+  const languagesOnShelf = LANGUAGES.filter((lang) => (languageCounts[lang.id] || 0) > 0);
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -80,30 +81,19 @@ export default function LibraryFilterPanel({
         ))}
       </Group>
 
-      {/* Every language is listed, but one the shelf has no titles in yet says so
-          rather than offering a filter that leads to an empty page. */}
-      <Group title="Language">
-        {LANGUAGES.map((lang) => {
-          const count = languageCounts[lang.id] || 0;
-          // English is the language every title is written in, so it is always a
-          // real filter — never "coming soon", even before the shelf has loaded.
-          if (countsKnown && count === 0 && lang.id !== "en") {
-            return (
-              <p key={lang.id} className="text-sm text-muted-foreground/60">
-                {languageLabel(lang.id)} — coming soon
-              </p>
-            );
-          }
-          return (
+      {/* Only the languages the shelf really holds, each with its live count. */}
+      {languagesOnShelf.length > 0 && (
+        <Group title="Language">
+          {languagesOnShelf.map((lang) => (
             <Check
               key={lang.id}
-              label={count ? `${languageLabel(lang.id)} · ${count}` : languageLabel(lang.id)}
+              label={`${languageLabel(lang.id)} · ${languageCounts[lang.id]}`}
               checked={(state.languages || []).includes(lang.id)}
               onChange={() => onToggle("language", lang.id)}
             />
-          );
-        })}
-      </Group>
+          ))}
+        </Group>
+      )}
 
       {/* Teaching standards only appear for a verified teacher's account. */}
       {standardOptions.length > 0 && (

@@ -31,8 +31,8 @@ function Row({ label, children }) {
 // The toggle chips for every book filter, shared by the inline desktop row and
 // the mobile slide-up panel. Every value comes from the data a book already has.
 export default function BookFilterChips({ state, onToggle, seriesOptions = [], languageCounts = {} }) {
-  // Only a language the counted shelf really holds none of is "coming soon".
-  const countsKnown = Object.keys(languageCounts || {}).length > 0;
+  // Only the languages the shelf really holds, each with its live count.
+  const languagesOnShelf = LANGUAGES.filter((lang) => (languageCounts[lang.id] || 0) > 0);
   return (
     <div className="space-y-5">
       <Row label="Age">
@@ -43,31 +43,19 @@ export default function BookFilterChips({ state, onToggle, seriesOptions = [], l
         ))}
       </Row>
 
-      {/* Every language is listed; one with no titles yet says so rather than
-          offering a filter that leads to an empty shelf. */}
-      <Row label="Language">
-        {LANGUAGES.map((lang) => {
-          const count = languageCounts[lang.id] || 0;
-          // Only a language the counted shelf really holds none of is "coming
-          // soon"; English is always a real filter, even before it has loaded.
-          if (countsKnown && count === 0 && lang.id !== "en") {
-            return (
-              <span key={lang.id} className="px-3 py-2 text-sm font-semibold text-muted-foreground/60">
-                {languageLabel(lang.id)} — coming soon
-              </span>
-            );
-          }
-          return (
+      {languagesOnShelf.length > 0 && (
+        <Row label="Language">
+          {languagesOnShelf.map((lang) => (
             <Chip
               key={lang.id}
               active={(state.languages || []).includes(lang.id)}
               onClick={() => onToggle("language", lang.id)}
             >
-              {count ? `${languageLabel(lang.id)} · ${count}` : languageLabel(lang.id)}
+              {`${languageLabel(lang.id)} · ${languageCounts[lang.id]}`}
             </Chip>
-          );
-        })}
-      </Row>
+          ))}
+        </Row>
+      )}
 
       <Row label="Theme">
         {THEME_ORDER.map((t) => (

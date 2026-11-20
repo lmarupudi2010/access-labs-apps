@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Volume2 } from "lucide-react";
+import LessonStage from "@/components/phonics/LessonStage";
+import SoundButton from "@/components/phonics/SoundButton";
 import { speak, stopSpeaking } from "@/lib/phonicsSpeech";
 
 // Find it: hear the sound, then tap the picture whose word begins with it (or
@@ -32,53 +33,54 @@ export default function FindIt({ content }) {
   };
 
   return (
-    <div className="text-center">
-      <p className="text-sm font-semibold text-muted-foreground">
-        {index + 1} of {rounds.length}
-      </p>
+    <LessonStage
+      stepLabel={`${index + 1} of ${rounds.length}`}
+      prompt="Tap the picture you hear"
+      audio={
+        <SoundButton
+          say={round.prompt || round.say}
+          label={round.prompt || "Hear it again"}
+          size="lg"
+        />
+      }
+      practice={
+        <>
+          <div className="grid grid-cols-3 gap-3">
+            {(round.options || []).map((option, optionIndex) => {
+              const state = picked && picked.index === optionIndex ? (picked.correct ? "correct" : "wrong") : "";
+              return (
+                <button
+                  key={`${option.word}-${optionIndex}`}
+                  type="button"
+                  onClick={() => choose(option, optionIndex)}
+                  className={`flex flex-col items-center justify-center gap-1 min-h-[120px] rounded-2xl border-2 p-2 transition-all ${
+                    state === "correct"
+                      ? "border-primary bg-primary/10 scale-[1.02]"
+                      : state === "wrong"
+                        ? "border-destructive/40 bg-destructive/5"
+                        : "border-border bg-card hover:border-primary/40"
+                  }`}
+                >
+                  <span className="text-4xl" aria-hidden="true">
+                    {option.emoji}
+                  </span>
+                  <span className="text-xs font-semibold text-muted-foreground">{option.word}</span>
+                </button>
+              );
+            })}
+          </div>
 
-      <button
-        type="button"
-        onClick={() => speak(round.prompt || round.say, { rate: 0.72 })}
-        className="mt-3 inline-flex items-center gap-2 min-h-[56px] px-6 rounded-2xl bg-accent text-accent-foreground font-bold text-lg"
-      >
-        <Volume2 className="w-6 h-6" /> {round.prompt || "Hear it again"}
-      </button>
-
-      <div className="mt-6 grid grid-cols-3 gap-3">
-        {(round.options || []).map((option, optionIndex) => {
-          const state = picked && picked.index === optionIndex ? (picked.correct ? "correct" : "wrong") : "";
-          return (
-            <button
-              key={`${option.word}-${optionIndex}`}
-              type="button"
-              onClick={() => choose(option, optionIndex)}
-              className={`flex flex-col items-center justify-center gap-1 min-h-[120px] rounded-2xl border-2 p-2 transition-all ${
-                state === "correct"
-                  ? "border-primary bg-primary/10 scale-[1.02]"
-                  : state === "wrong"
-                    ? "border-destructive/40 bg-destructive/5"
-                    : "border-border bg-card hover:border-primary/40"
-              }`}
+          {picked && (
+            <p
+              role="status"
+              aria-live="polite"
+              className={`mt-5 text-lg font-bold ${picked.correct ? "text-primary" : "text-destructive"}`}
             >
-              <span className="text-4xl" aria-hidden="true">
-                {option.emoji}
-              </span>
-              <span className="text-xs font-semibold text-muted-foreground">{option.word}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {picked && (
-        <p
-          role="status"
-          aria-live="polite"
-          className={`mt-5 text-lg font-bold ${picked.correct ? "text-primary" : "text-destructive"}`}
-        >
-          {picked.correct ? "Yes! That one." : "Not that one — listen again."}
-        </p>
-      )}
-    </div>
+              {picked.correct ? "Yes! That one." : "Not that one — listen again."}
+            </p>
+          )}
+        </>
+      }
+    />
   );
 }

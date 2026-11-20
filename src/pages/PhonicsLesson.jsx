@@ -116,7 +116,7 @@ export default function PhonicsLesson() {
     >
       <div className="container-pad mx-auto max-w-3xl py-8">
         <LessonShell
-          unitTitle={`${unit.title} · Unit ${unit.order}`}
+          unitTitle={`Level ${unit.level} · ${unit.title}`}
           title={meta.label}
           subtitle={meta.blurb}
           backTo={`/learn-to-read/${order}`}

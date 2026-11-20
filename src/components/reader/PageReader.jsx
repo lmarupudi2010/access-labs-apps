@@ -327,11 +327,14 @@ export default function PageReader({
   // replaces the old paragraph, which named the problem but left the reader
   // stuck.
   const noVoicePanel = useMemo(() => {
+    // English already has its own notice below, and its voice is on nearly every
+    // device: the panel is for a language this device may well not have.
+    if (readLanguage === "en") return null;
     if (hasStoredNarration || isColoringBook(book)) return null;
     if (narrationBlocked) return "no-voice";
     if (deviceVoiceMissing && narration.audioFailed) return "failed";
     return null;
-  }, [hasStoredNarration, book, narrationBlocked, deviceVoiceMissing, narration.audioFailed]);
+  }, [readLanguage, hasStoredNarration, book, narrationBlocked, deviceVoiceMissing, narration.audioFailed]);
   // One tap out of the dead end: switch to Read by Myself and let the pages turn
   // on their own pace, so the story keeps moving without any voice at all.
   const readByMyselfNow = () => {

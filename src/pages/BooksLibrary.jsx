@@ -17,7 +17,7 @@ import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import BrowseShortcuts from "@/components/books/BrowseShortcuts";
 import { useToast } from "@/components/ui/use-toast";
 import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, filterBooks, sortBooks } from "@/lib/bookFilters";
-import { bookInLanguage, languageCountsOf, languageId } from "@/lib/languages";
+import { bookInLanguage, languageCountsOf } from "@/lib/languages";
 import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
 
@@ -42,18 +42,29 @@ const FILTER_KEYS = Object.keys(BUCKETS);
 // sort control for the grid. Active filters live in the URL so a filtered view
 // can be shared as a link.
 export default function BooksLibrary() {
-  React.useEffect(() => {
-    applySeo({
-      title: "Children's book library & read-along stories",
-      description:
-        "Browse original picture books and chapter books by theme, age, category and price, with read-along narration for ages 3 to 12.",
-      path: "/books",
-    });
-  }, []);
   const { setting, loading: settingLoading } = useSiteSetting();
   const [params, setParams] = useSearchParams();
   const { books, seriesNames, loading, error: indexError, retry: retryIndex } = useLibraryIndex();
   const { counts: catalogCounts, loading: catalogLoading, error: countsError, retry: retryCounts } = useCatalogCounts();
+
+  // The library's own line quotes the range the shelf really holds, read from the
+  // live catalogue. The top band is open-ended, so 13-and-up titles are never
+  // described away.
+  const ageLine = useMemo(() => {
+    const min = catalogCounts?.ageMin;
+    const max = catalogCounts?.ageMax;
+    if (typeof min !== "number" || typeof max !== "number") return "";
+    return `for ages ${min} to ${max >= 13 ? "13+" : max}`;
+  }, [catalogCounts?.ageMin, catalogCounts?.ageMax]);
+
+  useEffect(() => {
+    applySeo({
+      title: "Children's book library & read-along stories",
+      description: `Browse original picture books and chapter books by theme, age, category and price, with read-along narration${ageLine ? ` ${ageLine}` : ""}.`,
+      path: "/books",
+    });
+  }, [ageLine]);
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   // A link can ask for an order ("New this week" opens newest first); anything
   // else falls back to the catalogue's own default.
@@ -79,12 +90,10 @@ export default function BooksLibrary() {
     occasion: params.get("occasion") || "",
   };
 
-  // How many published titles sit in each language, counted from the book's own
-  // `language` field exactly — so a Telugu title is never also counted as English.
-  const languageTotals = useMemo(
-    () => languageCountsOf(books, (book, id) => (languageId(book?.language) || "en") === id),
-    [books]
-  );
+  // How many published titles can be read in each language: a book counts in its
+  // own language and in every edition it carries (Spanish edition, Hindi pilot),
+  // so a language with readable titles is never labelled "coming soon".
+  const languageTotals = useMemo(() => languageCountsOf(books, bookInLanguage), [books]);
 
   // The age bands and price options come from the catalogue itself: a band is
   // offered only while at least five books sit in it, and a price only while a

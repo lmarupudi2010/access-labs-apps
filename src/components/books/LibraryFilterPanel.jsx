@@ -53,6 +53,9 @@ export default function LibraryFilterPanel({
   // Only the categories the grid holds, so no option leads to an empty page.
   categories = CATEGORY_ORDER,
 }) {
+  // A language is only called "coming soon" once the shelf has really been
+  // counted and holds none of its titles.
+  const countsKnown = Object.keys(languageCounts || {}).length > 0;
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -84,7 +87,7 @@ export default function LibraryFilterPanel({
           const count = languageCounts[lang.id] || 0;
           // English is the language every title is written in, so it is always a
           // real filter — never "coming soon", even before the shelf has loaded.
-          if (count === 0 && lang.id !== "en") {
+          if (countsKnown && count === 0 && lang.id !== "en") {
             return (
               <p key={lang.id} className="text-sm text-muted-foreground/60">
                 {languageLabel(lang.id)} — coming soon

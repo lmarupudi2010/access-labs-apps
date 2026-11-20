@@ -155,8 +155,16 @@ export default function HeroBookSlideshow({ books = [], totalBooks = null }) {
         onToggle={() => setPaused((value) => !value)}
         onSelect={select}
       />
-      {/* Featured covers are a sample, not the size of the published catalog. */}
-      {booksLabel(totalBooks) && <p className="mt-1 pl-1 text-sm text-muted-foreground">Featured covers from {booksLabel(totalBooks)}</p>}
+      {/* The caption names the covers really in the strip, so it always matches
+          the "1 / N" count beside it. The catalogue total is only quoted when
+          every published cover is here, and otherwise says how many of them are. */}
+      {list.length > 0 && (
+        <p className="mt-1 pl-1 text-sm text-muted-foreground">
+          {totalBooks && totalBooks !== list.length
+            ? `Featured covers from ${list.length} of ${booksLabel(totalBooks)}`
+            : `Featured covers from ${booksLabel(list.length)}`}
+        </p>
+      )}
     </div>
   );
 }

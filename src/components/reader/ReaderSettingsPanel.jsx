@@ -34,6 +34,10 @@ export default function ReaderSettingsPanel({
 
   const typeface = prefs.typeface || "default";
   const highlightStyle = prefs.highlightStyle || "word";
+  // Telugu narration is recorded on the server in one studio voice, so the five
+  // English/Spanish voices change nothing there: the row names that one voice
+  // instead of offering choices that do nothing.
+  const teluguVoice = String(prefs.language || "").toLowerCase().startsWith("te");
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -59,18 +63,32 @@ export default function ReaderSettingsPanel({
         <div className="p-6 space-y-8">
           {/* Narration */}
           <Section title="Narration" icon={Gauge}>
-            <Field label="Narration voice">
+            <Field
+              label={teluguVoice ? "Telugu narration voice" : "Narration voice"}
+              hint={
+                teluguVoice
+                  ? "Telugu is recorded in one studio voice. The five voices apply to the English and Spanish editions."
+                  : null
+              }
+            >
               <select
-                value={prefs.voiceName || "honey"}
+                value={teluguVoice ? "telugu" : prefs.voiceName || "honey"}
                 onChange={(e) => set("voiceName", e.target.value)}
-                aria-label="Narration voice"
-                className="w-full h-10 rounded-lg bg-white/60 border border-[#E5E3DC] text-[#1C2B2B] px-3 text-sm focus:outline-none focus:border-[#A8842F]/60"
+                disabled={teluguVoice}
+                aria-label={teluguVoice ? "Telugu narration voice" : "Narration voice"}
+                className="w-full h-10 rounded-lg bg-white/60 border border-[#E5E3DC] text-[#1C2B2B] px-3 text-sm focus:outline-none focus:border-[#A8842F]/60 disabled:opacity-60"
               >
-                {VOICES.map((v) => (
-                  <option key={v.key} value={v.key} className="bg-[#FFFBF3]">
-                    {v.label}
+                {teluguVoice ? (
+                  <option value="telugu" className="bg-[#FFFBF3]">
+                    Telugu (studio voice)
                   </option>
-                ))}
+                ) : (
+                  VOICES.map((v) => (
+                    <option key={v.key} value={v.key} className="bg-[#FFFBF3]">
+                      {v.label}
+                    </option>
+                  ))
+                )}
               </select>
             </Field>
             {/* The voice row is always here, in the same place in every

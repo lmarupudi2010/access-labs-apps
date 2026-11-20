@@ -1083,7 +1083,9 @@ export default function PageReader({
           backgroundTint: prefs.backgroundTint,
           pageTurn: prefs.pageTurn,
           reducedMotion: prefs.reducedMotionPref,
-          language: prefs.language,
+          // The edition actually on screen, so the voice row names Telugu when the
+          // Telugu pages are open rather than the reader's saved preference.
+          language: readLanguage,
         }}
         onChange={prefs.applySettings}
       />

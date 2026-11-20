@@ -161,9 +161,17 @@
         "Book Collection"
       ]
     },
+    "catalogNumber": {
+      "type": "string",
+      "description": "The book's permanent catalogue number: a category prefix and a four-digit sequence, e.g. ST-0142. Written once by the catalogNumbers function and never changed, renumbered or reused \u2014 renaming, repricing or recategorising the book leaves it as it is."
+    },
+    "catalogCategory": {
+      "type": "string",
+      "description": "The catalogue category the number belongs to, in plain words: Stories, Coloring, Non-Fiction, Fiction or Digital Prints."
+    },
     "catalog_number": {
       "type": "string",
-      "description": "The book's permanent catalogue number, a category prefix and a four-digit sequence (e.g. ST-0142). Assigned once by the catalogNumbers function and never changed, renumbered or reused: renaming, repricing or recategorising the book leaves it as it is. Empty for an archived duplicate, and for a category that has no catalogue strand (Guide)."
+      "description": "Legacy catalogue number field, kept so older values are not lost. The site reads catalogNumber."
     },
     "catalog_category": {
       "type": "string",
@@ -181,7 +189,7 @@
         "green",
         "pink"
       ],
-      "description": "The catalogue strand the book is numbered in, written with catalog_number: Stories (Picture Book, Chapter Book, Book Collection, Anthology), Coloring, Non-Fiction or Fiction."
+      "description": "Legacy catalogue category field, kept so older values are not lost. The site reads catalogCategory."
     },
     "featured": {
       "type": "boolean",

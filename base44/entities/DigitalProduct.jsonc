@@ -18,9 +18,17 @@
       ],
       "description": "Catalog category for the Shop page: eBook, Printable, or Bundle."
     },
+    "catalogNumber": {
+      "type": "string",
+      "description": "The product's permanent catalogue number: DP and a four-digit sequence, e.g. DP-0014. Every DigitalProduct is numbered in the Digital Prints category. Written once by the catalogNumbers function and never changed, renumbered or reused."
+    },
+    "catalogCategory": {
+      "type": "string",
+      "description": "The catalogue category the number belongs to, in plain words. Always Digital Prints for a DigitalProduct."
+    },
     "catalog_number": {
       "type": "string",
-      "description": "The product's permanent catalogue number, DP and a four-digit sequence (e.g. DP-0014). Every DigitalProduct is numbered in the Digital Prints strand, whatever its own category. Assigned once by the catalogNumbers function and never changed, renumbered or reused."
+      "description": "Legacy catalogue number field, kept so older values are not lost. The site reads catalogNumber."
     },
     "catalog_category": {
       "type": "string",
@@ -38,7 +46,7 @@
         "green",
         "pink"
       ],
-      "description": "The catalogue strand this product is numbered in: always Digital Prints for a DigitalProduct."
+      "description": "Legacy catalogue category field, kept so older values are not lost. The site reads catalogCategory."
     },
     "price": {
       "type": "number",

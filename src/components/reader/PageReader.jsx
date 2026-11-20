@@ -20,6 +20,7 @@ import useReaderPdf from "@/hooks/reader/useReaderPdf";
 import useSelfPace from "@/hooks/useSelfPace";
 import { speedRate } from "@/lib/readerSpeeds";
 import ReaderStartScreen from "@/components/reader/ReaderStartScreen";
+import ReaderNoVoicePanel from "@/components/reader/ReaderNoVoicePanel";
 import ReaderSettingsPanel from "@/components/reader/ReaderSettingsPanel";
 import CompanionPanel from "@/components/reader/CompanionPanel";
 import RecordingStudio from "@/components/reader/RecordingStudio";
@@ -139,17 +140,17 @@ export default function PageReader({
   const readLanguage =
     spanishAvailable && spanish ? "es" : bookLanguage === "en" ? "en" : bookLanguage;
   const readLanguageRef = useSyncedRef(readLanguage);
-  // Languages the narration server has a voice for. A Telugu book (or any other
-  // language it cannot speak) is read ONLY by a voice installed on this device:
-  // the server is never called for it, and with no such voice the reader says so
-  // instead of showing a Pause button that plays nothing.
-  const needsDeviceVoice = readLanguage !== "en" && readLanguage !== "es";
+  // Languages the narration server can voice. Telugu is one of them: the server
+  // falls back to the speech model behind the AI gateway for it, so a phone with
+  // no Telugu voice installed still hears the page. Only a language outside this
+  // set depends on a voice installed on the device itself.
+  const SERVER_SPOKEN_LANGUAGES = ["en", "es", "te"];
+  const needsDeviceVoice = !SERVER_SPOKEN_LANGUAGES.includes(readLanguage);
+  // Whether this device can speak the language itself. Tracked for every
+  // language, because it decides whether the reader must offer a way out when a
+  // page can be voiced by neither the device nor the server.
   const [deviceVoiceMissing, setDeviceVoiceMissing] = useState(false);
   useEffect(() => {
-    if (!needsDeviceVoice) {
-      setDeviceVoiceMissing(false);
-      return undefined;
-    }
     const synth = typeof window !== "undefined" ? window.speechSynthesis : null;
     const findVoice = () =>
       !!(
@@ -180,11 +181,12 @@ export default function PageReader({
   // Narration must not start (and the button must not read "Pause narration")
   // while there is nothing this device can play for the book.
   const narrationBlocked = needsDeviceVoice && deviceVoiceMissing && !hasStoredNarration;
+  const languageLabel = readLanguage === "te" ? "Telugu" : readLanguage.toUpperCase();
   const noDeviceVoiceNotice = narrationBlocked
-    ? `Your device has no ${
-        readLanguage === "te" ? "Telugu" : readLanguage.toUpperCase()
-      } voice installed. Install one in your phone settings, or use Read by Myself to read the pages.`
+    ? `Your device has no ${languageLabel} voice installed. Install one in your phone settings, or use Read by Myself to read the pages.`
     : null;
+  // The "how to add the voice" steps stay folded until they are asked for.
+  const [voiceHelpOpen, setVoiceHelpOpen] = useState(false);
   // A long book (over 100 pages) is set out and navigated like a book: book-page
   // type, a contents drawer, a short pause between pages, paragraph taps.
   const longForm = pagesApi.pages.length > 100;
@@ -255,7 +257,13 @@ export default function PageReader({
   // Every play control goes through here, so a book this device cannot speak
   // never reaches a playing state.
   const playNarration = useCallback(() => {
-    if (narrationBlocked) return;
+    // Nothing this device or the server can play for this page: open the panel
+    // that says so, with its steps and Read by Myself, instead of stopping
+    // silently on a play button that appears to do nothing.
+    if (narrationBlocked) {
+      setVoiceHelpOpen(true);
+      return;
+    }
     togglePlayPause();
   }, [narrationBlocked, togglePlayPause]);
   const replayPage = useCallback(() => {
@@ -313,9 +321,27 @@ export default function PageReader({
   const wordSeek = useCallback(() => {
     if (glossary && timings.handleWordClick(glossary.wi)) markPlaying();
   }, [glossary, timings.handleWordClick, markPlaying]);
+  // A page that nothing can voice right now: the device has no voice for the
+  // book's language and the page has no recorded narration, or (where the server
+  // can speak the language) its narration could not be fetched. The panel below
+  // replaces the old paragraph, which named the problem but left the reader
+  // stuck.
+  const noVoicePanel = useMemo(() => {
+    if (hasStoredNarration || isColoringBook(book)) return null;
+    if (narrationBlocked) return "no-voice";
+    if (deviceVoiceMissing && narration.audioFailed) return "failed";
+    return null;
+  }, [hasStoredNarration, book, narrationBlocked, deviceVoiceMissing, narration.audioFailed]);
+  // One tap out of the dead end: switch to Read by Myself and let the pages turn
+  // on their own pace, so the story keeps moving without any voice at all.
+  const readByMyselfNow = () => {
+    setVoiceHelpOpen(false);
+    handleModeSelect("readByMyself");
+    prefs.enableAutoRead(true);
+  };
   const pageNotice = useMemo(() => (
     <>
-      {narration.audioFailed && (
+      {narration.audioFailed && !noVoicePanel && (
         <p className="mt-4 text-sm text-muted-foreground">
           Audio for this page isn't available right now, but you can still read along.
         </p>
@@ -331,11 +357,18 @@ export default function PageReader({
           here. The Spanish text is shown in full — you can read it yourself.
         </p>
       )}
-      {/* Telugu is never read with an English voice, and never fetched from the
-          narration server: without a Telugu voice on this device the page stays
-          silent and says exactly what to do instead. */}
-      {noDeviceVoiceNotice && (
-        <p className="mt-4 text-sm text-muted-foreground">{noDeviceVoiceNotice}</p>
+      {/* Telugu is read by the recorded narration the server stores on the page,
+          or by the device's own voice. When neither is there, the panel offers
+          Read by Myself and the steps for adding the voice — never a silent
+          play button. */}
+      {noVoicePanel && (
+        <ReaderNoVoicePanel
+          language={readLanguage}
+          reason={noVoicePanel}
+          expanded={voiceHelpOpen}
+          onToggle={() => setVoiceHelpOpen((open) => !open)}
+          onReadByMyself={readByMyselfNow}
+        />
       )}
       {readLanguage === "en" &&
         narration.ttsSupported &&
@@ -347,7 +380,7 @@ export default function PageReader({
           </p>
         )}
     </>
-  ), [narration.audioFailed, narration.ttsSupported, narration.browserVoices.length, hasAudio, readLanguage, narration.missingVoiceFor, noDeviceVoiceNotice]);
+  ), [narration.audioFailed, narration.ttsSupported, narration.browserVoices.length, hasAudio, readLanguage, narration.missingVoiceFor, noVoicePanel, voiceHelpOpen]);
 
   useEffect(() => {
     restartRef.current = restartIfActive;

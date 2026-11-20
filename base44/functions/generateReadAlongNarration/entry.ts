@@ -1,5 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import OpenAI from 'npm:openai';
 import { internalError } from "../../shared/internalError.ts";
+import { uploadPublicAsset } from '../../shared/r2Storage.ts';
 import { checkBookAccess } from '../../shared/entitlements.ts';
 import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
@@ -13,6 +15,28 @@ import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 const ALLOWED_VOICES = new Set(['river', 'honey', 'sunny', 'storm', 'spark']);
 const DEFAULT_VOICE = 'honey';
 const MAX_TEXT_CHARS = 3000;
+
+// The languages the app's own speech service can voice. It has no Telugu voice
+// (it answers `Unsupported language 'te'`), and Telugu is exactly the language
+// the library needs, so any language outside this list is voiced by the speech
+// model behind the AI gateway instead: a recorded mp3 on R2 that is stored on the
+// page itself, so every reader then plays it with no voice on the device.
+const CORE_SPEECH_LANGUAGES = new Set([
+  'ar', 'bg', 'cs', 'da', 'de', 'el', 'en', 'es', 'fi', 'fil', 'fr', 'hi', 'hr',
+  'id', 'it', 'ja', 'ko', 'ms', 'nl', 'pl', 'pt', 'ro', 'ru', 'sk', 'sv', 'ta',
+  'tr', 'uk', 'zh',
+]);
+
+const GATEWAY_VOICE = 'nova';
+const GATEWAY_STYLE = {
+  te: 'Read warmly and unhurried in clear Telugu, the way a parent reads a chapter aloud to a child.',
+  hi: 'Read warmly and unhurried in clear Hindi, the way a parent reads a chapter aloud to a child.',
+  ta: 'Read warmly and unhurried in clear Tamil, the way a parent reads a chapter aloud to a child.',
+};
+
+// 128 kbit/s mp3: 16 bytes per millisecond, used only when the service returns
+// no duration of its own.
+const durationFromBytes = (bytes: number) => Math.round((bytes || 0) / 16);
 
 // Isolate-scoped cache (survives warm invocations, lost on cold start).
 const cache = new Map();
@@ -113,6 +137,40 @@ function parseWordTimings(json) {
       end: (Number(x.endMs) || 0) / 1000,
     }))
     .filter((x) => Number.isFinite(x.start) && Number.isFinite(x.end));
+}
+
+// One page of speech, from whichever service can actually voice the language.
+// Returns the mp3's public url, its length and the provider that made it.
+async function synthesize(base44, { text, voiceName, language, bookId, pageNumber }) {
+  if (CORE_SPEECH_LANGUAGES.has(language)) {
+    const tts = await base44.asServiceRole.integrations.Core.GenerateSpeech({
+      text,
+      voice: voiceName,
+      language_code: language,
+    });
+    return {
+      url: tts.url,
+      durationMs: Math.round((text.length / 15) * 1000),
+      provider: 'generate_speech',
+    };
+  }
+  const { baseURL, token, headers } = base44.asServiceRole.aiGateway.connection();
+  const client = new OpenAI({ baseURL, apiKey: token, defaultHeaders: headers, maxRetries: 0 });
+  const speech = await client.audio.speech.create({
+    model: 'gpt_4o_mini_tts',
+    input: text.slice(0, 4000),
+    voice: GATEWAY_VOICE,
+    language,
+    instructions:
+      GATEWAY_STYLE[language] || `Read warmly and unhurried in clear ${language}, the way a parent reads aloud to a child.`,
+    response_format: 'mp3',
+  });
+  const bytes = new Uint8Array(await speech.arrayBuffer());
+  if (!bytes.length) throw new Error(`no audio returned for language '${language}'`);
+  // The same key the page backfill writes, so one page is never stored twice.
+  const key = `narration/${bookId}/p${String(pageNumber ?? 0).padStart(4, '0')}-${language}.mp3`;
+  const url = await uploadPublicAsset(key, bytes, 'audio/mpeg');
+  return { url, durationMs: durationFromBytes(bytes.length), provider: 'ai_gateway_tts' };
 }
 
 export default async function (req) {
@@ -259,15 +317,19 @@ export default async function (req) {
           durationMs = dbCached.durationMs || Math.round((text.length / 15) * 1000);
           provider = dbCached.provider || 'generate_speech';
         } else {
-          // Cache miss: generate fresh audio via TTS.
-          const tts = await base44.asServiceRole.integrations.Core.GenerateSpeech({
+          // Cache miss: generate fresh audio from whichever service can voice
+          // this language (Telugu comes from the AI gateway, every other
+          // language from the app's own speech service).
+          const spoken = await synthesize(base44, {
             text,
-            voice: voiceName,
-            language_code: spokenLanguage,
+            voiceName,
+            language: spokenLanguage,
+            bookId,
+            pageNumber: pageIndex,
           });
-          audioUrl = tts.url;
-          durationMs = Math.round((text.length / 15) * 1000);
-          provider = 'generate_speech';
+          audioUrl = spoken.url;
+          durationMs = spoken.durationMs;
+          provider = spoken.provider;
 
           // Persist audio to NarrationCache so future readers reuse it.
           try {
@@ -283,6 +345,23 @@ export default async function (req) {
         }
 
         timings = estimateTimings(text, durationMs);
+
+        // A language the app's own speech service cannot voice is kept on the
+        // page itself: this recording is what every later play uses, so a reader
+        // on a device with no voice for the language still hears the page, and
+        // nothing is generated twice. (English and Spanish keep their per-play
+        // voice, so a reader's chosen voice still works there.)
+        if (provider === 'ai_gateway_tts' && bookPage && spokenLanguage === bookLanguage) {
+          try {
+            await base44.asServiceRole.entities.BookPage.update(bookPage.id, {
+              narrationUrl: audioUrl,
+              durationMs,
+              sentenceTimings: JSON.stringify(timings.sentenceTimings),
+              wordTimings: JSON.stringify(timings.wordTimings),
+              timingSource: 'estimated_proportional',
+            });
+          } catch { /* the audio still plays from this response */ }
+        }
 
         // Persist audio + timings to ReadAlongTiming (keyed by book+page+voice)
         // so subsequent plays of this page read from cache without regen.

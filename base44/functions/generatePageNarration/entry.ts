@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import OpenAI from 'npm:openai';
 import { uploadPublicAsset } from '../../shared/r2Storage.ts';
+import { estimateTimings, ESTIMATED_TIMING_SOURCE } from '../../shared/timingEstimator.ts';
 
 // Records the narration audio for a run of a book's pages, once, on the book
 // itself: BookPage.narrationUrl then plays instantly for every reader on every
@@ -91,9 +92,17 @@ export default async function (req) {
             bytes,
             'audio/mpeg'
           );
+          const durationMs = durationFromBytes(bytes.length);
+          // Sentence and word timings are stored with the recording, so the page
+          // carries both halves of its narration: the audio to play and the
+          // pacing the reader follows while it plays.
+          const estimated = estimateTimings(page.pageText, durationMs);
           await base44.asServiceRole.entities.BookPage.update(page.id, {
             narrationUrl: url,
-            durationMs: durationFromBytes(bytes.length),
+            durationMs,
+            sentenceTimings: estimated.sentenceTimings,
+            wordTimings: estimated.wordTimings,
+            timingSource: ESTIMATED_TIMING_SOURCE,
           });
           return { page: page.pageNumber, bytes: bytes.length };
         })
@@ -112,14 +121,16 @@ export default async function (req) {
     if (failed.length) console.error('generatePageNarration: failed pages', failed.slice(0, 5));
 
     const after = await base44.asServiceRole.entities.BookPage.filter({ bookId }, 'pageNumber', 1000);
-    const remaining = (after || []).filter(
+    const left = (after || []).filter(
       (p) =>
         (p.pageNumber || 0) >= fromPage &&
         (p.pageNumber || 0) <= toPage &&
         !p.narrationUrl &&
         plainText(p.pageText).length > 0
-    ).length;
+    );
 
+    // The report a caller loops on: what this run did, what is left, and the next
+    // page that still needs its recording.
     return Response.json({
       bookId,
       language,
@@ -129,7 +140,9 @@ export default async function (req) {
       pages: done.map((d) => d.page),
       bytes: done.reduce((sum, d) => sum + d.bytes, 0),
       failures: failed.slice(0, 5),
-      remaining,
+      total: inRange.filter((p) => plainText(p.pageText).length > 0).length,
+      remaining: left.length,
+      nextPage: left.length ? Math.min(...left.map((p) => p.pageNumber || 0)) : null,
     });
   } catch (error) {
     console.error('generatePageNarration failed', error);

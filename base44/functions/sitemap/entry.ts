@@ -2,8 +2,9 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { internalError } from "../../shared/internalError.ts";
 
 // Public XML sitemap: static pages plus every published book, blog post,
-// series, printable, guide and safety printable. Safety printables get per-language
-// hreflang alternates (xhtml:link) so each language version is indexed.
+// series, printable, guide, safety printable, digital product and app.
+// Safety printables get per-language hreflang alternates (xhtml:link) so each
+// language version is indexed.
 // Served from /functions/sitemap and declared in robots.txt next to the page
 // sitemap at /sitemap.xml. The canonical origin is hard-coded so every <loc> is
 // on the public domain no matter which host reaches the function.
@@ -36,29 +37,47 @@ export default async function (req: Request): Promise<Response> {
     const origin = "https://www.accesslabsapps.com";
     const today = new Date().toISOString().slice(0, 10);
 
-    const [books, printables, guides, series, safetyPrintables, posts] = await Promise.all([
+    const [books, printables, guides, series, safetyPrintables, posts, digital, apps] = await Promise.all([
       base44.asServiceRole.entities.Book.filter({ isPublished: true }, "-updated_date", 500).catch(() => []),
       base44.asServiceRole.entities.Printable.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
       base44.asServiceRole.entities.Guide.filter({ status: "published" }, "-updated_date", 200).catch(() => []),
       base44.asServiceRole.entities.Series.list("order", 100).catch(() => []),
       base44.asServiceRole.entities.SafetyPrintable.filter({ status: "published" }, "-updated_date", 300).catch(() => []),
       base44.asServiceRole.entities.BlogPost.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
+      base44.asServiceRole.entities.DigitalProduct.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
+      base44.asServiceRole.entities.App.filter({ isPublished: true }, null, 100).catch(() => []),
     ]);
 
-    const urls: { loc: string; lastmod: string; priority: string; alternates?: { hreflang: string; href: string }[] }[] = [
-      { loc: "/", lastmod: today, priority: "1.0" },
-      { loc: "/books", lastmod: today, priority: "0.9" },
-      { loc: "/membership", lastmod: today, priority: "0.8" },
+    // The fixed pages carry no <lastmod>: their content does not change day to
+    // day, and a date that moves on every request teaches search engines to
+    // ignore the field. Records below carry the day they really last changed.
+    const urls: { loc: string; lastmod?: string; priority: string; alternates?: { hreflang: string; href: string }[] }[] = [
+      { loc: "/", priority: "1.0" },
+      { loc: "/books", priority: "0.9" },
+      { loc: "/shop", priority: "0.9" },
+      { loc: "/membership", priority: "0.8" },
       // Every address is the lower-case one the site redirects to.
-      { loc: "/free-printables", lastmod: today, priority: "0.8" },
-      { loc: "/safety-printables", lastmod: today, priority: "0.9" },
-      { loc: "/guides", lastmod: today, priority: "0.8" },
-      { loc: "/safety", lastmod: today, priority: "0.8" },
-      { loc: "/emergency-contacts", lastmod: today, priority: "0.8" },
-      { loc: "/about", lastmod: today, priority: "0.5" },
-      { loc: "/contact", lastmod: today, priority: "0.5" },
-      { loc: "/blogs", lastmod: today, priority: "0.4" },
-      { loc: "/series", lastmod: today, priority: "0.7" },
+      { loc: "/free-printables", priority: "0.8" },
+      { loc: "/safety-printables", priority: "0.9" },
+      { loc: "/guides", priority: "0.8" },
+      { loc: "/safety", priority: "0.8" },
+      { loc: "/emergency-contacts", priority: "0.8" },
+      { loc: "/nutrition", priority: "0.7" },
+      { loc: "/learn-to-read", priority: "0.8" },
+      { loc: "/read-along-library", priority: "0.7" },
+      { loc: "/catalog/digital", priority: "0.8" },
+      { loc: "/apps", priority: "0.8" },
+      { loc: "/schools", priority: "0.7" },
+      { loc: "/about", priority: "0.5" },
+      { loc: "/author/namu-marupudi", priority: "0.5" },
+      { loc: "/author/rao-marupudi", priority: "0.5" },
+      { loc: "/contact", priority: "0.5" },
+      { loc: "/blogs", priority: "0.4" },
+      { loc: "/series", priority: "0.7" },
+      { loc: "/privacy", priority: "0.2" },
+      { loc: "/accessibility", priority: "0.2" },
+      { loc: "/terms", priority: "0.2" },
+      { loc: "/refund", priority: "0.2" },
     ];
 
     for (const book of books || []) {
@@ -105,10 +124,43 @@ export default async function (req: Request): Promise<Response> {
     }
     for (const item of series || []) {
       if (!item.slug) continue;
+      // A series page with no published book yet is a coming-soon shell, so it
+      // is left out until it has something to read.
+      const hasBooks = (books || []).some(
+        (b) =>
+          b.series === item.id ||
+          b.series === item.slug ||
+          (Array.isArray(item.books) && item.books.includes(b.id))
+      );
+      if (!hasBooks) continue;
       urls.push({
         loc: `/series/${item.slug}`,
         lastmod: String(item.updated_date || today).slice(0, 10),
         priority: "0.7",
+      });
+    }
+    // Digital products: every published sheet, bundle and collection has its own
+    // page. A product still being built shows a placeholder, so it waits.
+    for (const item of digital || []) {
+      if (!item.id || item.status === "build_pending") continue;
+      urls.push({
+        loc: `/catalog/digital/${item.id}`,
+        lastmod: String(item.updated_date || today).slice(0, 10),
+        priority: "0.6",
+      });
+    }
+    // Apps: each one's named address (/apps/{name-slug}), the same slug the app
+    // page resolves and redirects to.
+    for (const item of apps || []) {
+      const slug = String(item.name || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      if (!slug) continue;
+      urls.push({
+        loc: `/apps/${slug}`,
+        lastmod: String(item.updated_date || today).slice(0, 10),
+        priority: "0.6",
       });
     }
     // Safety printables: one entry per published sheet, with hreflang alternates
@@ -133,11 +185,15 @@ export default async function (req: Request): Promise<Response> {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${urls
   .map((entry) => {
+    // The sitemap schema fixes the order inside <url>: loc first, then lastmod
+    // and priority, and the hreflang links last. Any other order is rejected by
+    // strict validators, so the alternates follow the loc.
+    const lastmod = entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : "";
+    const head = `  <url>\n    <loc>${escapeXml(origin + entry.loc)}</loc>${lastmod}<priority>${entry.priority}</priority>`;
     const alts = (entry.alternates || [])
-      .map((a) => `    <xhtml:link rel="alternate" hreflang="${escapeXml(a.hreflang)}" href="${escapeXml(a.href)}"/>`)
-      .join("\n");
-    const block = alts ? `${alts}\n  ` : "  ";
-    return `  <url>\n${block}<loc>${escapeXml(origin + entry.loc)}</loc><lastmod>${entry.lastmod}</lastmod><priority>${entry.priority}</priority></url>`;
+      .map((a) => `\n    <xhtml:link rel="alternate" hreflang="${escapeXml(a.hreflang)}" href="${escapeXml(a.href)}"/>`)
+      .join("");
+    return `${head}${alts}</url>`;
   })
   .join("\n")}
 </urlset>`;

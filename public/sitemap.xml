@@ -72,6 +72,23 @@
     <lastmod>2026-11-19</lastmod>
     <priority>0.7</priority>
   </url>
+  <!-- The family safety corner's second public page. -->
+  <url>
+    <loc>https://www.accesslabsapps.com/emergency-contacts</loc>
+    <lastmod>2026-11-20</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <!-- The phonics strand and the read-along library are public, so they are listed. -->
+  <url>
+    <loc>https://www.accesslabsapps.com/learn-to-read</loc>
+    <lastmod>2026-11-20</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.accesslabsapps.com/read-along-library</loc>
+    <lastmod>2026-11-20</lastmod>
+    <priority>0.7</priority>
+  </url>
   <url>
     <loc>https://www.accesslabsapps.com/nutrition</loc>
     <lastmod>2026-11-19</lastmod>

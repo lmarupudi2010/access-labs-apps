@@ -131,6 +131,9 @@ export async function fetchCatalogCounts() {
     priceOptions: counts.priceOptions || [],
     categories: counts.categories || {},
     stories: whole(counts.stories),
+    // The two genre categories, each its own live total.
+    fiction: whole(counts.fiction),
+    nonFiction: whole(counts.nonFiction),
     illustratedPages: whole(counts.illustratedPages),
     printables: whole(counts.printables),
     safetySheets: whole(counts.safetySheets),

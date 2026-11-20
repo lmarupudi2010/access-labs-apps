@@ -37,6 +37,10 @@ export async function readCatalogCounts(base44) {
   const stories = canonical.filter((book) => !STORY_EXCLUDED.includes(book.category)).length;
   const collections = canonical.filter((book) => book.category === "Book Collection").length;
   const coloringBooks = canonical.filter((book) => book.category === "Coloring Book").length;
+  // The two genre categories, counted on their own so the home strip can show the
+  // whole taxonomy: stories, fiction, non-fiction, collections, coloring books.
+  const fiction = canonical.filter((book) => book.category === "Fiction").length;
+  const nonFiction = canonical.filter((book) => book.category === "Non-Fiction").length;
   const freeBooks = canonical.filter((book) => book.isFree === true).length;
   const aliases = new Map();
   for (const record of seriesRecords) {
@@ -63,5 +67,5 @@ export async function readCatalogCounts(base44) {
     ...(freeBooks > 0 ? [{ id: "free", label: "Free" }] : []),
     ...[...prices].sort((a, b) => a - b).map((price) => ({ id: `price-${price.toFixed(2)}`, label: `$${price.toFixed(2)}` })),
   ];
-  return { counts: { books, publishedBooks: books, stories, collections, coloringBooks, freeBooks, digitalProducts, series: seriesOptions.length, seriesOptions, priceOptions, categories }, metadata };
+  return { counts: { books, publishedBooks: books, stories, fiction, nonFiction, collections, coloringBooks, freeBooks, digitalProducts, series: seriesOptions.length, seriesOptions, priceOptions, categories }, metadata };
 }

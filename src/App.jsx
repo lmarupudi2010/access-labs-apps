@@ -19,6 +19,7 @@ const AppsCatalog = lazy(() => import('./pages/catalog/AppsCatalog'));
 // below). The page file stays on disk, unpublished.
 const BooksLibrary = lazy(() => import('./pages/BooksLibrary'));
 const BookPage = lazy(() => import('./pages/BookPage'));
+const BookCollection = lazy(() => import('./pages/BookCollection'));
 const EsBookPage = lazy(() => import('./pages/EsBookPage'));
 const SeriesPage = lazy(() => import('./pages/SeriesPage'));
 const SeriesList = lazy(() => import('./pages/SeriesList'));
@@ -221,6 +222,10 @@ const AuthenticatedApp = () => {
       <Route path="/catalog/books/:id" element={<BookIdRedirect />} />
       <Route path="/books" element={<BooksLibrary />} />
       <Route path="/books/:slug" element={<BookPage />} />
+      {/* One clean, indexable address per category of the library
+          (/collections/picture-books, /collections/ages-3-5 …), listed in the
+          sitemap. */}
+      <Route path="/collections/:slug" element={<BookCollection />} />
       {/* Spanish pilot view of the same book, alongside the English page.
           The English address above is unchanged. */}
       <Route path="/es/:slug" element={<EsBookPage />} />

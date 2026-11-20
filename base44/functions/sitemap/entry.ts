@@ -65,6 +65,7 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/free-printables", priority: "0.8" },
       { loc: "/safety-printables", priority: "0.9" },
       { loc: "/guides", priority: "0.8" },
+      { loc: "/health-guide", priority: "0.7" },
       { loc: "/safety", priority: "0.8" },
       { loc: "/emergency-contacts", priority: "0.8" },
       { loc: "/nutrition", priority: "0.7" },
@@ -102,6 +103,35 @@ export default async function (req: Request): Promise<Response> {
       urls.push({ loc: en, lastmod, priority: "0.9", alternates });
       if (book.hasSpanishEdition) {
         urls.push({ loc: `/es/${book.slug}`, lastmod, priority: "0.8", alternates });
+      }
+    }
+    // The library's category pages (/collections/{slug}), listed only when the
+    // catalogue really holds a title in them, so no address in the sitemap leads
+    // to an empty shelf. Mirrors src/lib/bookCollections.js.
+    const shelf = books || [];
+    const isFactual = (b: any) =>
+      ["non-fiction", "nonfiction", "guide"].includes(String(b?.category || "").toLowerCase());
+    const inAgeBand = (b: any, low: number, high: number) => {
+      const min = Number(b?.age_min);
+      const max = Number(b?.age_max);
+      return Number.isFinite(min) && Number.isFinite(max) && min <= high && max >= low;
+    };
+    const collections: { slug: string; has: (b: any) => boolean }[] = [
+      { slug: "fiction", has: (b) => !isFactual(b) },
+      { slug: "non-fiction", has: isFactual },
+      { slug: "ages-3-5", has: (b) => inAgeBand(b, 3, 5) },
+      { slug: "ages-6-8", has: (b) => inAgeBand(b, 6, 8) },
+      { slug: "ages-9-12", has: (b) => inAgeBand(b, 9, 12) },
+      { slug: "ages-13-plus", has: (b) => inAgeBand(b, 13, 99) },
+      { slug: "picture-books", has: (b) => b?.category === "Picture Book" },
+      { slug: "chapter-books", has: (b) => b?.category === "Chapter Book" },
+      { slug: "coloring-books", has: (b) => b?.category === "Coloring Book" },
+      { slug: "story-collections", has: (b) => b?.category === "Book Collection" },
+      { slug: "anthologies", has: (b) => b?.category === "Anthology" },
+    ];
+    for (const entry of collections) {
+      if (shelf.some(entry.has)) {
+        urls.push({ loc: `/collections/${entry.slug}`, priority: "0.7" });
       }
     }
     // A printable's address is its named one (/printables/{slug}); a sheet that

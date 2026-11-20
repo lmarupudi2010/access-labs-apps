@@ -18,6 +18,28 @@
       ],
       "description": "Catalog category for the Shop page: eBook, Printable, or Bundle."
     },
+    "catalog_number": {
+      "type": "string",
+      "description": "The product's permanent catalogue number, DP and a four-digit sequence (e.g. DP-0014). Every DigitalProduct is numbered in the Digital Prints strand, whatever its own category. Assigned once by the catalogNumbers function and never changed, renumbered or reused."
+    },
+    "catalog_category": {
+      "type": "string",
+      "enum": [
+        "Stories",
+        "Coloring",
+        "Non-Fiction",
+        "Fiction",
+        "Digital Prints"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "purple",
+        "green",
+        "pink"
+      ],
+      "description": "The catalogue strand this product is numbered in: always Digital Prints for a DigitalProduct."
+    },
     "price": {
       "type": "number",
       "default": 0,

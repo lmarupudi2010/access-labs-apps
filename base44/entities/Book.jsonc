@@ -153,12 +153,35 @@
       "enum": [
         "Picture Book",
         "Chapter Book",
+        "Fiction",
         "Non-Fiction",
         "Guide",
         "Anthology",
         "Coloring Book",
         "Book Collection"
       ]
+    },
+    "catalog_number": {
+      "type": "string",
+      "description": "The book's permanent catalogue number, a category prefix and a four-digit sequence (e.g. ST-0142). Assigned once by the catalogNumbers function and never changed, renumbered or reused: renaming, repricing or recategorising the book leaves it as it is. Empty for an archived duplicate, and for a category that has no catalogue strand (Guide)."
+    },
+    "catalog_category": {
+      "type": "string",
+      "enum": [
+        "Stories",
+        "Coloring",
+        "Non-Fiction",
+        "Fiction",
+        "Digital Prints"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "purple",
+        "green",
+        "pink"
+      ],
+      "description": "The catalogue strand the book is numbered in, written with catalog_number: Stories (Picture Book, Chapter Book, Book Collection, Anthology), Coloring, Non-Fiction or Fiction."
     },
     "featured": {
       "type": "boolean",

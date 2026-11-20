@@ -92,21 +92,43 @@ function SpreadPage({
 
   // Two columns from 900px up (illustration left, text right). Below that the
   // spread stacks in reading order — illustration, then text, then the page
-  // controls underneath — so the picture is seen first on a phone.
-  const bookGrid = hasLeftPage
-    ? "grid-cols-1 grid-rows-[38%_62%] min-[900px]:grid-cols-2 min-[900px]:grid-rows-1"
-    : "grid-cols-1 grid-rows-1";
+  // controls underneath — so the picture is seen first on a phone. A long book
+  // is one continuous page: no fixed share of the height, and no second scroll.
+  const bookGrid = fill
+    ? hasLeftPage
+      ? "grid-cols-1 min-[900px]:grid-cols-2"
+      : "grid-cols-1"
+    : hasLeftPage
+      ? "grid-cols-1 grid-rows-[38%_62%] min-[900px]:grid-cols-2 min-[900px]:grid-rows-1"
+      : "grid-cols-1 grid-rows-1";
+
+  // The page's words: one block, used by both layouts.
+  const pageBody = (
+    <div className={`${textStyles.className} w-full`} style={textStyles.style}>
+      {renderedParagraphs}
+      {renderedParagraphs.length === 0 && (
+        <div className="flex items-center justify-center py-10 text-[#5C6B6A]/40">
+          <BookOpen className="w-6 h-6" strokeWidth={1.5} />
+        </div>
+      )}
+      {notice}
+    </div>
+  );
 
   return (
     <div
       className={`spread ${hasLeftPage ? "" : "no-pic"} ${bookGrid} grid max-w-5xl w-full mx-auto ${
         fill
-          ? "h-full min-h-0"
+          ? "min-h-full"
           : "h-[58vh] min-[900px]:h-[70vh] min-h-[400px] max-h-[700px]"
       } reader-paper reader-paper-grain overflow-hidden`}
     >
       {hasLeftPage && (
-        <div className="relative h-full w-full bg-[#F2EDE2] flex items-center justify-center p-3 min-[900px]:p-6 overflow-hidden">
+        <div
+          className={`relative w-full bg-[#F2EDE2] flex items-center justify-center p-3 min-[900px]:p-6 ${
+            fill ? "self-start" : "h-full overflow-hidden"
+          }`}
+        >
           {media ||
             (illustration && onIllustrationTap ? (
               // The picture itself opens enlarged, so a child can look closely.
@@ -119,7 +141,9 @@ function SpreadPage({
                 <Image
                   src={illustration}
                   alt={illustrationAlt}
-                  className="w-full h-full object-contain object-center rounded-lg"
+                  className={`w-full object-contain object-center rounded-lg ${
+                    fill ? "h-[34vh] min-[900px]:h-[62vh]" : "h-full"
+                  }`}
                   fittingType="fit"
                   quality={95}
                 />
@@ -131,7 +155,9 @@ function SpreadPage({
               <Image
                 src={illustration}
                 alt={illustrationAlt}
-                className="w-full h-full object-contain object-center rounded-lg"
+                className={`w-full object-contain object-center rounded-lg ${
+                  fill ? "h-[34vh] min-[900px]:h-[62vh]" : "h-full"
+                }`}
                 fittingType="fit"
                 quality={95}
               />
@@ -143,34 +169,25 @@ function SpreadPage({
           )}
         </div>
       )}
-      {/* Story paper. Only this column scrolls when the page's text is long, so
-          the illustration never resizes to make room for it. */}
+      {/* Story paper. A picture book keeps its own scroll area here, so the
+          illustration never resizes to make room for a long page of text. A long
+          book does not: picture and text are one page, moved by the reader's
+          single scroll area, so there is only ever one scrollbar. */}
       <div
-        className={`rs-paper txt relative h-full flex flex-col ${
-          hasLeftPage ? "min-[900px]:border-l min-[900px]:border-[#00000010]" : ""
-        }`}
+        className={`rs-paper txt relative flex flex-col ${
+          fill ? "" : "h-full"
+        } ${hasLeftPage ? "min-[900px]:border-l min-[900px]:border-[#00000010]" : ""}`}
       >
-        {/* The only scrolling area on a long book's page: it takes the wheel,
-            trackpad, touch swipe and — with focus — PageUp/PageDown and the
-            arrow keys. `touch-action: pan-y` leaves vertical scrolling to the
-            browser so a swipe up or down never turns the page. */}
-        <div
-          className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-6 sm:px-10 md:px-16 pt-6 sm:pt-10 md:pt-14 pb-8 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#A8842F]/40"
-          tabIndex={fill ? 0 : undefined}
-          aria-label={fill ? `Text of page ${pageIndex + 1}` : undefined}
-          style={fill ? { touchAction: "pan-y", overscrollBehavior: "contain" } : undefined}
-        >
-          <div className={`${textStyles.className} w-full`} style={textStyles.style}>
-            {renderedParagraphs}
-            {renderedParagraphs.length === 0 && (
-              <div className="flex items-center justify-center py-10 text-[#5C6B6A]/40">
-                <BookOpen className="w-6 h-6" strokeWidth={1.5} />
-              </div>
-            )}
-            {notice}
+        {fill ? (
+          <div className="px-6 sm:px-10 md:px-16 pt-6 sm:pt-10 md:pt-14">{pageBody}</div>
+        ) : (
+          <div
+            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-6 sm:px-10 md:px-16 pt-6 sm:pt-10 md:pt-14 pb-8"
+          >
+            {pageBody}
           </div>
-        </div>
-        <div className="shrink-0 px-10 md:px-16 pb-5 pt-1 flex items-center justify-between">
+        )}
+        <div className="mt-auto shrink-0 px-10 md:px-16 pb-5 pt-1 flex items-center justify-between">
           <span className="reader-meta text-[#5C6B6A]">
             {!hasLeftPage && author ? author : ""}
           </span>

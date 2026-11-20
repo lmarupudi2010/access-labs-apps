@@ -28,9 +28,9 @@ export default function ReaderStage({
   fill = false,
 }) {
   return (
-    <div className={fill ? "rs-page-enter w-full h-full min-h-0" : "rs-page-enter w-full"}>
+    <div className={fill ? "rs-page-enter w-full min-h-full" : "rs-page-enter w-full"}>
       <div
-        className={fill ? "spread-stage h-full min-h-0" : "spread-stage"}
+        className={fill ? "spread-stage min-h-full" : "spread-stage"}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         onClick={onStageClick}

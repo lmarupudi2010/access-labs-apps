@@ -96,6 +96,9 @@ export default function PageReader({
   const audioRef = useRef(null);
   const narrationAudioUrlRef = useRef(null);
   const flipTimerRef = useRef(null);
+  // The one scroll area a long book has: the whole page (picture and text)
+  // moves inside it, so a new page always starts at its top.
+  const scrollRef = useRef(null);
   const touchStartRef = useRef(null);
   const navRef = useRef({ next: () => {}, prev: () => {}, play: () => {} });
   // Auto-hide chrome: the top bar, controls and edge chevrons fade out after
@@ -364,6 +367,11 @@ export default function PageReader({
   useEffect(() => () => {
     if (flipTimerRef.current) clearTimeout(flipTimerRef.current);
   }, []);
+
+  // One page, one scroll: turning the page puts the reader back at its top.
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [pagesApi.pageIndex]);
 
   // After the last page, ask the server for this book's approved check. Nothing
   // approved means nothing to show, and the completion screen follows as before.
@@ -690,8 +698,8 @@ export default function PageReader({
   return (
     <div
       className={`reader-shell relative flex flex-col ${
-        // A long book is one screen high: the page itself never scrolls, and the
-        // text column inside the card is the only scrolling area.
+        // A long book is one screen high: the header and the footer hold still,
+        // and the page between them is the single scrolling area.
         longForm ? "h-[100dvh] overflow-hidden" : "min-h-screen"
       }`}
       style={{ "--rs-hl-rgb": (HIGHLIGHT_COLORS[prefs.highlightColor] || HIGHLIGHT_COLORS.gold).rgb }}
@@ -793,9 +801,10 @@ export default function PageReader({
       {/* Canvas: the open book sits centred in the viewport, on a warm wash that
           fades into the page background. */}
       <main
+        ref={longForm ? scrollRef : undefined}
         className={
           longForm && !completed
-            ? "min-h-0 flex-1 overflow-hidden"
+            ? "min-h-0 flex-1 overflow-y-auto overscroll-contain"
             : "flex-1 overflow-y-auto reader-shell"
         }
       >
@@ -804,7 +813,7 @@ export default function PageReader({
             completed
               ? "container-pad mx-auto max-w-4xl py-10 pt-24"
               : longForm
-                ? "flex h-full w-full items-stretch justify-center px-3 py-2 sm:px-4 sm:py-3"
+                ? "flex min-h-full w-full items-stretch justify-center px-3 py-2 sm:px-4 sm:py-3"
                 : "min-h-full w-full flex items-center justify-center px-4 pt-32 pb-64 md:pt-36 md:pb-56"
           }
         >

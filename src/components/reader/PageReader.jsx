@@ -178,13 +178,9 @@ export default function PageReader({
   // needed from the phone. Only a book with nothing stored depends on a voice
   // installed here, and only then does the reader say so.
   const hasStoredNarration = pagesApi.pages.some((p) => p.audioUrl || p.narrationUrl);
-  // Narration must not start (and the button must not read "Pause narration")
-  // while there is nothing this device can play for the book.
-  const narrationBlocked = needsDeviceVoice && deviceVoiceMissing && !hasStoredNarration;
-  const languageLabel = readLanguage === "te" ? "Telugu" : readLanguage.toUpperCase();
-  const noDeviceVoiceNotice = narrationBlocked
-    ? `Your device has no ${languageLabel} voice installed. Install one in your phone settings, or use Read by Myself to read the pages.`
-    : null;
+  // Nothing blocks the play button. A press always tries the page's own
+  // recording, then this device's voice, then narration generated on the server,
+  // and the no-voice panel appears only after all three have failed.
   // The "how to add the voice" steps stay folded until they are asked for.
   const [voiceHelpOpen, setVoiceHelpOpen] = useState(false);
   // A long book (over 100 pages) is set out and navigated like a book: book-page
@@ -254,22 +250,10 @@ export default function PageReader({
   } = narration;
   const { resetHighlights } = timings;
 
-  // Every play control goes through here, so a book this device cannot speak
-  // never reaches a playing state.
-  const playNarration = useCallback(() => {
-    // Nothing this device or the server can play for this page: open the panel
-    // that says so, with its steps and Read by Myself, instead of stopping
-    // silently on a play button that appears to do nothing.
-    if (narrationBlocked) {
-      setVoiceHelpOpen(true);
-      return;
-    }
-    togglePlayPause();
-  }, [narrationBlocked, togglePlayPause]);
-  const replayPage = useCallback(() => {
-    if (narrationBlocked) return;
-    playCurrentPage();
-  }, [narrationBlocked, playCurrentPage]);
+  // Every play control goes through here, and every press runs the whole fallback
+  // chain, so the button never simply does nothing.
+  const playNarration = useCallback(() => togglePlayPause(), [togglePlayPause]);
+  const replayPage = useCallback(() => playCurrentPage(), [playCurrentPage]);
   // A- / A+ step the text through the four saved sizes.
   const stepFontSize = (dir) => {
     const steps = ["small", "medium", "large", "xlarge"];
@@ -309,13 +293,13 @@ export default function PageReader({
   // In a long book a tap on a paragraph starts the narration from that paragraph
   // instead of from the top of the page.
   const onParagraphTap = useCallback((wi) => {
-    if (mode !== "readToMe" || narrationBlocked) return;
+    if (mode !== "readToMe") return;
     showChrome();
     const current = pagesApi.pagesRef.current[pagesApi.pageIndexRef.current];
     const { offsets } = computeWordOffsets(current);
     const entry = offsets[wi];
     playFrom(entry ? entry.start : 0);
-  }, [mode, narrationBlocked, showChrome, pagesApi.pagesRef, pagesApi.pageIndexRef, playFrom]);
+  }, [mode, showChrome, pagesApi.pagesRef, pagesApi.pageIndexRef, playFrom]);
   // The card's "Read from here" keeps the old tap-to-jump behaviour, and is only
   // offered on pages that carry real word timings for the audio playing.
   const wordSeek = useCallback(() => {
@@ -331,10 +315,9 @@ export default function PageReader({
     // device: the panel is for a language this device may well not have.
     if (readLanguage === "en") return null;
     if (hasStoredNarration || isColoringBook(book)) return null;
-    if (narrationBlocked) return "no-voice";
     if (deviceVoiceMissing && narration.audioFailed) return "failed";
     return null;
-  }, [readLanguage, hasStoredNarration, book, narrationBlocked, deviceVoiceMissing, narration.audioFailed]);
+  }, [readLanguage, hasStoredNarration, book, deviceVoiceMissing, narration.audioFailed]);
   // One tap out of the dead end: switch to Read by Myself and let the pages turn
   // on their own pace, so the story keeps moving without any voice at all.
   const readByMyselfNow = () => {
@@ -671,7 +654,7 @@ export default function PageReader({
       prefs.enableAutoRead(true);
       // Choosing Read for Me starts the narration on the page in view, so the
       // mode does what its button promises. Read by Myself never starts it.
-      if (!isColoringBook(book) && !narration.isPlaying && !narrationBlocked) {
+      if (!isColoringBook(book) && !narration.isPlaying) {
         try {
           const started = playCurrentPage();
           if (started && typeof started.catch === "function") started.catch(() => {});
@@ -738,7 +721,6 @@ export default function PageReader({
         onModeSelect={handleModeSelect}
         savedMode={savedMode}
         hasTiming={timings.timingsReady}
-        readToMeNotice={noDeviceVoiceNotice}
       />
     );
   }
@@ -855,7 +837,7 @@ export default function PageReader({
             isPlaying={narration.isPlaying || narration.isPaused}
             onPlayPause={playNarration}
             loading={narration.narrationLoading}
-            disabled={narrationBlocked || silent}
+            disabled={silent}
             fontSize={prefs.fontSize}
             onFontStep={stepFontSize}
           />

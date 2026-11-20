@@ -607,23 +607,11 @@ export default function useReaderNarration({
     // the book's voice, identical on every device. Only a page without one is
     // read by the device's own voice.
     const ownAudio = page.narrationUrl || page.audioUrl || null;
-    // A book in a language the narration server cannot speak has no server
-    // audio to fall back on: a page without its own recording is read by this
-    // device's own voice. A page that carries one plays it, as on any book.
-    if (!recSrc && !ownAudio && preferDeviceVoice) {
-      if (canSpeakLocally(languageRef.current)) {
-        engineRef.current = "speech";
-        speakPage(page);
-        return;
-      }
-      setIsPlaying(false);
-      setIsPaused(false);
-      setIsSpeaking(false);
-      setAudioFailed(true);
-      playingRef.current = false;
-      stoppedRef.current = true;
-      return;
-    }
+    // Even a language the narration server is not expected to speak falls
+    // through to it: the server now voices some of them itself, so a page with
+    // no recording and no device voice still gets narration instead of a play
+    // button that does nothing. A device that can speak the page itself is
+    // caught by the branch below and never asks the server.
     if (!recSrc && !ownAudio && canSpeakLocally(languageRef.current)) {
       engineRef.current = "speech";
       speakPage(page);

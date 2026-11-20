@@ -89,6 +89,33 @@ export default function BookFormats({ book }) {
     };
   }, [book.id]);
 
+  // A title that is announced but not yet on sale lists the editions it will
+  // have and links to none of them: there is nothing to buy yet.
+  if (book.coming_soon) {
+    const paperDetail = [
+      String(book.trimSize || "").trim(),
+      Number(book.pageCount) > 0 ? `${book.pageCount} pages` : "",
+    ]
+      .filter(Boolean)
+      .join(", ");
+    return (
+      <section aria-labelledby="formats-heading">
+        <h2 id="formats-heading" className="font-display text-2xl font-extrabold text-foreground">
+          Choose your format
+        </h2>
+        <p className="mt-1 text-muted-foreground">Both editions are being prepared.</p>
+        <ul className="mt-4 rounded-2xl border border-border bg-card px-4 py-1 soft-shadow sm:px-6">
+          <Row
+            icon={BookMarked}
+            name="Paperback"
+            detail={`${paperDetail ? `${paperDetail}. ` : ""}Coming soon on Amazon.`}
+          />
+          <Row icon={Tablet} name="Kindle" detail="Kindle eBook edition. Coming soon on Amazon." />
+        </ul>
+      </section>
+    );
+  }
+
   return (
     <section aria-labelledby="formats-heading">
       <h2 id="formats-heading" className="font-display text-2xl font-extrabold text-foreground">

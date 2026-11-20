@@ -153,8 +153,11 @@
       "enum": [
         "Picture Book",
         "Chapter Book",
+        "Non-Fiction",
         "Guide",
-        "Anthology"
+        "Anthology",
+        "Coloring Book",
+        "Book Collection"
       ]
     },
     "featured": {
@@ -176,6 +179,20 @@
         "published"
       ],
       "default": "published"
+    },
+    "coming_soon": {
+      "type": "boolean",
+      "default": false,
+      "description": "True while a title is announced but not yet on sale anywhere. The book page then shows a 'Coming soon on Amazon' label and no price, buy button or reader, until an Amazon link is added and this is switched off."
+    },
+    "public_qr": {
+      "type": "boolean",
+      "default": false,
+      "description": "True shows a scannable QR code for this title's public page on the book page, with a 'Download QR' button that saves it as a PNG (for printing inside the book)."
+    },
+    "tracker_pack_url": {
+      "type": "string",
+      "description": "Public URL of this title's free printable tracker pack PDF. The download card on the book page stays hidden while this is empty."
     },
     "storyText": {
       "type": "string",

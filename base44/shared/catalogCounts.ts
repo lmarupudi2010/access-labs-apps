@@ -3,7 +3,9 @@ import { withoutArchivedDuplicates } from "./archivedDuplicates.ts";
 // Authoritative catalog definitions. Counts query current records, never reader
 // pages, featured covers, saved Series.books lists or advertised bundle sizes.
 export const PUBLISHED_BOOKS = { isPublished: true };
-const STORY_EXCLUDED = ["Book Collection", "Coloring Book"];
+// Non-fiction and guides are books, but they are not read-along stories, so no
+// story total, shelf or read-along count includes them.
+const STORY_EXCLUDED = ["Book Collection", "Coloring Book", "Non-Fiction", "Guide"];
 export const STORY_BOOKS = { ...PUBLISHED_BOOKS, category: { $nin: STORY_EXCLUDED } };
 
 async function readPages(entity, query, fields) {

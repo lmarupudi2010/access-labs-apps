@@ -3,6 +3,7 @@ import { applySeo } from "@/lib/seo";
 import { useHomeData } from "@/hooks/useHomeData";
 import SiteHeader from "@/components/home/SiteHeader";
 import Hero from "@/components/home/Hero";
+import TrainYourBrainBand from "@/components/home/TrainYourBrainBand";
 import HearTheDifference from "@/components/home/HearTheDifference";
 import PillarsBundle from "@/components/home/PillarsBundle";
 import HomeAppsBand from "@/components/home/HomeAppsBand";
@@ -53,6 +54,9 @@ export default function Home() {
           rating={rating}
           books={books}
         />
+        {/* The printed Train Your Brain carries a QR code to this site, so its
+            page has one clear door on the home page. */}
+        <TrainYourBrainBand />
         <HearTheDifference />
         <PillarsBundle />
         {/* The three paid family apps sit below the pillars, in their own

@@ -10,6 +10,9 @@ import ColoringAwardMaker from "@/components/awards/ColoringAwardMaker";
 import BookInfoTabs from "@/components/books/BookInfoTabs";
 import BookTeacherStandards from "@/components/books/BookTeacherStandards";
 import BookProductDetails from "@/components/books/BookProductDetails";
+import ComingSoonPanel from "@/components/books/ComingSoonPanel";
+import BookQrCard from "@/components/books/BookQrCard";
+import TrackerPackCard from "@/components/books/TrackerPackCard";
 import BookRail from "@/components/books/BookRail";
 import MoreInSeries from "@/components/books/MoreInSeries";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
@@ -202,6 +205,8 @@ export default function BookPage() {
   const tags = book ? themeTags(book) : [];
   const description = book ? book.long_description || book.description || "" : "";
   const coloring = book ? isColoringBook(book) : false;
+  // Announced but not yet on sale: no price, no buy button, no reader.
+  const comingSoon = book ? book.coming_soon === true : false;
   const seriesPath = seriesRow ? `/series/${seriesRow.slug || seriesRow.id}` : null;
 
   return (
@@ -266,7 +271,7 @@ export default function BookPage() {
               ) : (
                 <span />
               )}
-              {!coloring && (
+              {!coloring && !comingSoon && (
                 <div className="flex flex-wrap items-center gap-4">
                   <BookPriceBlock book={book} compact />
                   <ReadAlongAccess book={book} pending={checkoutPending} />
@@ -274,24 +279,43 @@ export default function BookPage() {
               )}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <GiftBookButton book={book} />
-            </div>
+            {comingSoon ? (
+              <ComingSoonPanel book={book} />
+            ) : (
+              <>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <GiftBookButton book={book} />
+                </div>
 
-            {/* Entitled families can keep this story on the device to read offline. */}
-            <OfflineBookButton book={book} />
+                {/* Entitled families can keep this story on the device to read offline. */}
+                <OfflineBookButton book={book} />
 
-            <AmazonPaperbackLine book={book} className="mt-4 max-w-xl" />
+                <AmazonPaperbackLine book={book} className="mt-4 max-w-xl" />
+              </>
+            )}
+
+            {/* The QR code printed inside the book, and the free tracker pack
+                (hidden until its PDF is on the record). */}
+            {(book.public_qr || String(book.tracker_pack_url || "").trim()) && (
+              <div className="mt-6 flex max-w-3xl flex-col gap-4 sm:flex-row sm:items-stretch">
+                {book.public_qr && <BookQrCard book={book} />}
+                <TrackerPackCard book={book} />
+              </div>
+            )}
 
             <BookProductDetails book={book} />
 
-            <div className="mt-6">
-              <ClassroomModeLink bookId={book.id} />
-            </div>
+            {!comingSoon && (
+              <div className="mt-6">
+                <ClassroomModeLink bookId={book.id} />
+              </div>
+            )}
 
             {hasText(description) && (
               <section className="mt-12 max-w-3xl">
-                <h2 className="text-2xl font-extrabold text-foreground mb-4">About this story</h2>
+                <h2 className="text-2xl font-extrabold text-foreground mb-4">
+                  {comingSoon ? "About this book" : "About this story"}
+                </h2>
                 <p className="text-foreground/80 leading-relaxed text-lg whitespace-pre-line">{description}</p>
               </section>
             )}

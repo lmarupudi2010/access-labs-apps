@@ -304,6 +304,9 @@ export default function SafetyPrintableFill() {
                   </div>
                 </div>
               </div>
+              <p className="sg-hint">
+                Three pages: your sheet, its cut-out cards, and how to use it.
+              </p>
             </div>
 
             <div className="sg-actions">
@@ -343,7 +346,7 @@ export default function SafetyPrintableFill() {
               </div>
               <div className="sg-buttons">
                 <button type="button" className="sg-action download" onClick={download}>
-                  <Download className="w-4 h-4" /> Download PDF
+                  <Download className="w-4 h-4" /> Download 3-page PDF
                 </button>
                 <button type="button" className="sg-action clear" onClick={clearForm}>
                   <Eraser className="w-4 h-4" /> Clear form

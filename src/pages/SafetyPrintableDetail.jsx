@@ -7,6 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import SafetyDownloadButton from "@/components/safety/SafetyDownloadButton";
+import SafetyPdfButton from "@/components/safety/SafetyPdfButton";
 import RateInvite from "@/components/reviews/RateInvite";
 import SafetyRelatedBooks from "@/components/safety/SafetyRelatedBooks";
 import ReviewSection from "@/components/reviews/ReviewSection";
@@ -326,6 +327,10 @@ export default function SafetyPrintableDetail() {
                   <Pencil className="w-4 h-4" /> Fill it in and print now
                 </Link>
               ) : null}
+
+              {/* Three pages, built in the browser: the sheet, its cut-out cards
+                  and how to use it, with the visitor's country numbers in place. */}
+              {fillForm ? <SafetyPdfButton form={fillForm} paper={paper} mode={mode} /> : null}
 
               {record.answer_key_pdf ? (
                 <a

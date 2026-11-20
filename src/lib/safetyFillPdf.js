@@ -1,12 +1,18 @@
 // Browser-only sheet builder for the Family Safety Printables fill-in tools.
 //
-// Everything is drawn locally with jsPDF from the values in component state —
-// there is no upload, no fetch and no server round trip anywhere in this file
-// or the page that uses it. Design rules: 12 mm margins, body text at least
-// 14 pt, page headings at least 24 pt, an icon beside every instruction, card
-// layouts at 85 x 54 mm with crop marks, ink-saver versions drawn in outlines
-// only, and a footer on every page.
+// Every download is one watermarked, three-page PDF built here on the device:
+//   page 1  the sheet itself, with the visitor's details on it
+//   page 2  the same details as cut-out cards (crop marks included)
+//   page 3  how to use the sheet, plus the print tips
+// Nothing is uploaded and nothing is fetched: there is no server round trip
+// anywhere in this file, and the values never leave the browser tab.
+//
+// Design rules: 12 mm margins, body text at least 14 pt, page headings at least
+// 24 pt, an icon beside every instruction, 85 x 54 mm cards with crop marks,
+// ink-saver versions drawn in outlines only, a light diagonal watermark and a
+// footer on every page.
 import { jsPDF } from "jspdf";
+import { PRINT_TIPS } from "@/lib/safetyPrintables";
 
 const PT_PER_MM = 2.83465;
 const MARGIN = 12 * PT_PER_MM;
@@ -17,13 +23,18 @@ const FOOTER_SIZE = 12;
 const LABEL_W = 168;
 const CARD_W = 85 * PT_PER_MM;
 const CARD_H = 54 * PT_PER_MM;
+const CARD_GAP = 14 * PT_PER_MM;
 const FOOTER_SITE = "accesslabsapps.com";
+const WATERMARK = "accesslabsapps.com  ·  Access Labs Apps";
 
 const TEAL = [45, 106, 106];
 const CORAL = [168, 69, 52];
 const AMBER = [233, 162, 59];
 const INK = [28, 43, 42];
+const MUTED = [110, 120, 120];
 const RULE = [205, 205, 205];
+const WATERMARK_INK = [227, 232, 231];
+const WATERMARK_MONO = [232, 232, 232];
 
 const tint = (rgb, mono) => (mono ? [0, 0, 0] : rgb);
 
@@ -73,48 +84,68 @@ function drawIcon(doc, kind, x, y, size, rgb, mono) {
   }
 }
 
+const GUIDE_STEPS = [
+  'Print at 100% scale, not "fit to page", so the cards come out the size they were drawn.',
+  "Fill in page 1 by hand, or type the details in on accesslabsapps.com and print the finished sheet.",
+  "Cut out the cards on page 2 along the crop marks. Keep one in a wallet, one in a school bag and one on the fridge.",
+  "Read the numbers together every few months, and whenever someone changes their phone.",
+];
+
 export function buildSafetyPdf({ form, values = {}, country, paper = "a4", mode = "colour" }) {
   const mono = mode === "bw";
   const doc = new jsPDF({ unit: "pt", format: paper === "letter" ? "letter" : "a4" });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const right = pageW - MARGIN;
-  const bottom = pageH - MARGIN - 20;
+  const bottom = pageH - MARGIN - 22;
   const textInk = mono ? [0, 0, 0] : INK;
+  const mutedInk = tint(MUTED, mono);
 
-  const wrap = (text, width) => doc.splitTextToSize(String(text || ""), width);
-
-  const write = (lines, x, y, size, style, rgb, align) => {
+  const font = (size, style, rgb) => {
     doc.setFont("helvetica", style);
     doc.setFontSize(size);
     doc.setTextColor(rgb[0], rgb[1], rgb[2]);
-    if (align) doc.text(lines, x, y, { align });
-    else doc.text(lines, x, y);
+  };
+
+  const write = (text, x, y, size, style, rgb, align) => {
+    font(size, style, rgb);
+    if (align) doc.text(text, x, y, { align });
+    else doc.text(text, x, y);
+  };
+
+  // One line of text, shortened with "..." instead of spilling past its column.
+  const clip = (text, width, size, style) => {
+    font(size, style, textInk);
+    const source = String(text || "").trim();
+    if (!source || doc.getTextWidth(source) <= width) return source;
+    let cut = source;
+    while (cut.length > 1 && doc.getTextWidth(`${cut}...`) > width) cut = cut.slice(0, -1);
+    return `${cut}...`;
+  };
+
+  const wrap = (text, width, size = BODY, style = "normal") => {
+    font(size, style, textInk);
+    return doc.splitTextToSize(String(text || ""), width);
+  };
+
+  // A light diagonal mark behind everything on the page, so a shared copy still
+  // says where it came from.
+  const watermark = () => {
+    font(30, "bold", mono ? WATERMARK_MONO : WATERMARK_INK);
+    doc.text(WATERMARK, pageW / 2, pageH / 2, { align: "center", angle: 34 });
   };
 
   const heading = (text, y, size = HEADING, rgb = TEAL) => {
-    const lines = wrap(text, right - MARGIN);
+    const lines = wrap(text, right - MARGIN, size, "bold");
     write(lines, MARGIN, y, size, "bold", tint(rgb, mono));
     return y + lines.length * size * 1.18;
   };
 
-  const instruction = (text, y, kind) => {
-    const lines = wrap(text, right - MARGIN - 26);
-    drawIcon(doc, kind, MARGIN, y - BODY * 0.95, 17, AMBER, mono);
-    write(lines, MARGIN + 26, y, BODY, "normal", textInk);
-    return y + Math.max(1, lines.length) * BODY * 1.3 + 6;
-  };
-
-  const row = (label, value, y) => {
-    write(label, MARGIN, y, BODY, "bold", textInk);
-    const shown = String(value || "").trim() || " ";
-    const lines = wrap(shown, right - MARGIN - LABEL_W);
-    write(lines, MARGIN + LABEL_W, y, BODY, "normal", textInk);
-    const height = Math.max(1, lines.length) * BODY * 1.25;
-    doc.setDrawColor(RULE[0], RULE[1], RULE[2]);
-    doc.setLineWidth(0.7);
-    doc.line(MARGIN, y + height + 1, right, y + height + 1);
-    return y + height + 14;
+  const instruction = (text, y, kind, size = BODY) => {
+    const lines = wrap(text, right - MARGIN - 26, size);
+    drawIcon(doc, kind, MARGIN, y - size * 0.95, 17, AMBER, mono);
+    write(lines, MARGIN + 26, y, size, "normal", textInk);
+    return y + Math.max(1, lines.length) * size * 1.32 + 4;
   };
 
   const emergencyBlock = (y) => {
@@ -130,41 +161,59 @@ export function buildSafetyPdf({ form, values = {}, country, paper = "a4", mode 
     cursor += BODY * 1.4;
     for (const number of numbers) {
       drawIcon(doc, "phone", MARGIN + 12, cursor - BODY * 0.95, 17, CORAL, mono);
-      write(number.label, MARGIN + 40, cursor, BODY, "normal", textInk);
+      write(clip(number.label, right - MARGIN - 120, BODY, "normal"), MARGIN + 40, cursor, BODY, "normal", textInk);
       const value = (values[number.key] || number.value || "").trim();
-      write(value, right - 16, cursor, BODY + 4, "bold", tint(CORAL, mono));
+      write(clip(value, 96, BODY + 4, "bold"), right - 16, cursor, BODY + 4, "bold", tint(CORAL, mono), "right");
       cursor += BODY * 1.5;
     }
     return y + boxH + 12;
   };
 
-  // ── Full-page sheets ──────────────────────────────────────────────────────
-  const buildSheet = () => {
+  // ── Page 1: the sheet, sized so every field stays on this one page ─────────
+  const buildSheetPage = () => {
+    watermark();
     let y = MARGIN + HEADING;
     y = heading(form.title, y);
-    y = instruction(form.blurb, y + 4, form.sections[0]?.icon || "check") + 4;
+    y = instruction(form.blurb, y + 6, form.sections?.[0]?.icon || "check");
+    if (form.countryNumbers) y = emergencyBlock(y + 8);
 
-    if (form.countryNumbers) y = emergencyBlock(y + 6);
+    const sections = (form.sections || []).filter((section) => (section.fields || []).length);
+    const headCount = sections.length;
+    const rowCount = sections.reduce((total, section) => total + section.fields.length, 0);
+    const space = bottom - y - 16;
+    const stepFor = (withHeads) =>
+      Math.min(24, (space - (withHeads ? headCount * 30 : 0)) / Math.max(1, rowCount));
+    let showHeads = true;
+    let step = stepFor(true);
+    if (step < 16) {
+      showHeads = false;
+      step = Math.max(14, stepFor(false));
+    }
 
-    for (const section of form.sections) {
-      const needed = 80 + section.fields.length * (BODY * 2.6);
-      if (y + needed > bottom) {
-        doc.addPage();
-        y = MARGIN + BODY;
+    const drawRow = (label, value, atY) => {
+      write(clip(label, LABEL_W - 10, BODY, "bold"), MARGIN, atY, BODY, "bold", textInk);
+      const shown = clip(value, right - MARGIN - LABEL_W, BODY, "normal");
+      if (shown) write(shown, MARGIN + LABEL_W, atY, BODY, "normal", textInk);
+      doc.setDrawColor(RULE[0], RULE[1], RULE[2]);
+      doc.setLineWidth(0.7);
+      doc.line(MARGIN, atY + 4, right, atY + 4);
+    };
+
+    let cursor = y + 6;
+    for (const section of sections) {
+      if (showHeads) {
+        cursor += BODY + 8;
+        write(clip(section.title, right - MARGIN, 18, "bold"), MARGIN, cursor, 18, "bold", tint(TEAL, mono));
+        cursor += 6;
       }
-      y = heading(section.title, y + 10, 20, TEAL);
-      for (const f of section.fields) {
-        if (y + BODY * 2.6 > bottom) {
-          doc.addPage();
-          y = MARGIN + BODY;
-        }
-        y = row(f.label, values[f.key], y + 6);
+      for (const field of section.fields) {
+        cursor += step;
+        drawRow(field.label, values[field.key], cursor);
       }
-      y += 6;
     }
   };
 
-  // ── 85 x 54 mm cards with crop marks ──────────────────────────────────────
+  // ── Page 2: the same details as cut-out cards ──────────────────────────────
   const cropMarks = (x, y) => {
     const arm = 8;
     doc.setDrawColor(0, 0, 0);
@@ -182,59 +231,127 @@ export function buildSafetyPdf({ form, values = {}, country, paper = "a4", mode 
     for (const [cx, cy, dx, dy] of corners) doc.line(cx, cy, cx + dx, cy + dy);
   };
 
-  const buildCards = () => {
-    const fields = (form.cardFields || [])
-      .map((key) => (form.sections || []).flatMap((s) => s.fields || []).find((f) => f.key === key))
-      .filter(Boolean);
-    const perPage = 2;
-    const gap = 14 * PT_PER_MM;
+  const cardFields = () => {
+    const all = (form.sections || []).flatMap((section) => section.fields || []);
+    if (form.cardFields?.length) {
+      return form.cardFields.map((key) => all.find((field) => field.key === key)).filter(Boolean);
+    }
+    return all.slice(0, 6);
+  };
 
-    for (let page = 0; page < perPage; page += 1) {
-      if (page > 0) doc.addPage();
-      const x = MARGIN;
-      const y = MARGIN + page * (CARD_H + gap);
-      doc.setDrawColor(...tint(TEAL, mono));
+  const drawCard = (x, y, fields) => {
+    if (mono) {
+      doc.setDrawColor(0, 0, 0);
       doc.setLineWidth(1.1);
       doc.roundedRect(x, y, CARD_W, CARD_H, 10, 10, "S");
-      cropMarks(x, y);
+    } else {
+      // White paper inside the card keeps the watermark off the writing area.
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(...tint(TEAL, mono));
+      doc.setLineWidth(1.1);
+      doc.roundedRect(x, y, CARD_W, CARD_H, 10, 10, "FD");
+    }
+    cropMarks(x, y);
 
-      drawIcon(doc, "heart", x + 12, y + 10, 18, CORAL, mono);
-      write(form.cardTitle || form.title, x + 38, y + 24, CARD_TITLE, "bold", tint(TEAL, mono));
+    drawIcon(doc, "heart", x + 12, y + 10, 18, CORAL, mono);
+    write(
+      clip(form.cardTitle || form.title, CARD_W - 60, CARD_TITLE, "bold"),
+      x + 38,
+      y + 24,
+      CARD_TITLE,
+      "bold",
+      tint(TEAL, mono)
+    );
 
-      let cy = y + 44;
-      const limit = y + CARD_H - 8;
-      for (const f of fields) {
-        const value = String(values[f.key] || "").trim();
-        if (!value) continue;
-        if (cy > limit) break;
-        if (form.cardCompact) {
-          // Compact card: one line per entry, the number flush right, so more
-          // people and the emergency number all fit on a 54 mm card.
-          write(f.label, x + 12, cy, BODY - 3, "normal", tint([110, 120, 120], mono));
-          write(value, x + CARD_W - 12, cy, BODY - 2, "bold", textInk, "right");
-          cy += BODY * 1.5;
-          continue;
-        }
-        write(f.label, x + 12, cy, BODY - 2, "normal", tint([110, 120, 120], mono));
-        const lines = wrap(value, CARD_W - 24);
-        write(lines, x + 12, cy + BODY, BODY, "bold", textInk);
-        cy += BODY + Math.max(1, lines.length) * BODY * 1.2 + 3;
+    const labelW = CARD_W * 0.42;
+    const start = y + 42;
+    const limit = y + CARD_H - 12;
+    const step = Math.max(12, Math.min(22, (limit - start) / Math.max(1, fields.length)));
+    let cursor = start;
+    for (const field of fields) {
+      write(clip(field.label, labelW, 10, "normal"), x + 12, cursor, 10, "normal", mutedInk);
+      const value = String(values[field.key] || "").trim();
+      if (value) {
+        write(clip(value, CARD_W - 24 - labelW - 8, 11, "bold"), x + 12 + labelW, cursor, 11, "bold", textInk);
       }
-
-      if (form.countryNumbers) {
-        const numbers = (country?.numbers || []).filter((n) => (values[n.key] || n.value || "").trim());
-        if (numbers.length && cy <= limit) {
-          const line = numbers
-            .map((n) => `${n.label} ${(values[n.key] || n.value).trim()}`)
-            .join("   ·   ");
-          write(wrap(line, CARD_W - 24), x + 12, limit - 2, BODY - 2, "bold", tint(CORAL, mono));
-        }
-      }
+      doc.setDrawColor(RULE[0], RULE[1], RULE[2]);
+      doc.setLineWidth(0.6);
+      doc.line(x + 12, cursor + 4, x + CARD_W - 12, cursor + 4);
+      cursor += step;
     }
   };
 
-  if (form.layout === "cards") buildCards();
-  else buildSheet();
+  const buildCardsPage = () => {
+    doc.addPage();
+    watermark();
+    let y = MARGIN + HEADING;
+    y = heading("Cut-out cards", y, 22);
+    y = instruction(
+      "Print on thicker paper if you can, cut along the crop marks, and keep one copy in a wallet, one in a school bag and one on the fridge.",
+      y + 4,
+      "heart"
+    );
+
+    const fields = cardFields();
+    const columns = 2;
+    const rows = 2;
+    const gridW = columns * CARD_W + (columns - 1) * CARD_GAP;
+    const startX = MARGIN + Math.max(0, (right - MARGIN - gridW) / 2);
+    const startY = Math.max(y + 20, MARGIN + 150);
+    for (let index = 0; index < columns * rows; index += 1) {
+      const column = index % columns;
+      const rowIndex = Math.floor(index / columns);
+      drawCard(
+        startX + column * (CARD_W + CARD_GAP),
+        startY + rowIndex * (CARD_H + CARD_GAP),
+        fields
+      );
+    }
+  };
+
+  // ── Page 3: how to use the sheet ──────────────────────────────────────────
+  const buildGuidePage = () => {
+    doc.addPage();
+    watermark();
+    let y = MARGIN + HEADING;
+    y = heading("How to use this sheet", y, 24);
+
+    GUIDE_STEPS.forEach((step, index) => {
+      doc.setFillColor(...tint(TEAL, mono));
+      doc.setDrawColor(...tint(TEAL, mono));
+      doc.setLineWidth(1);
+      doc.circle(MARGIN + 9, y - 5, 9, mono ? "S" : "F");
+      write(String(index + 1), MARGIN + 9, y - 1, 11, "bold", mono ? [0, 0, 0] : [255, 255, 255], "center");
+      const lines = wrap(step, right - MARGIN - 30);
+      write(lines, MARGIN + 28, y, BODY, "normal", textInk);
+      y += Math.max(1, lines.length) * BODY * 1.35 + 10;
+    });
+
+    if (form.countryNumbers) y = emergencyBlock(y + 10);
+
+    y = heading("Print tips", y + 6, 18, TEAL);
+    for (const tip of PRINT_TIPS) {
+      const lines = wrap(tip, right - MARGIN - 18, BODY - 1);
+      doc.setFillColor(...tint(AMBER, mono));
+      doc.circle(MARGIN + 4, y - 4, 2.4, "F");
+      write(lines, MARGIN + 16, y, BODY - 1, "normal", textInk);
+      y += Math.max(1, lines.length) * (BODY - 1) * 1.35 + 6;
+    }
+
+    y += 10;
+    write(
+      wrap("More free safety sheets for your family: accesslabsapps.com/safety-printables", right - MARGIN, BODY, "bold"),
+      MARGIN,
+      y,
+      BODY,
+      "bold",
+      tint(TEAL, mono)
+    );
+  };
+
+  buildSheetPage();
+  buildCardsPage();
+  buildGuidePage();
 
   // Footer on every page, exactly in the requested shape.
   const pages = doc.getNumberOfPages();
@@ -254,5 +371,5 @@ export function buildSafetyPdf({ form, values = {}, country, paper = "a4", mode 
 export function safetyPdfFileName(form, paper, mode) {
   const paperName = paper === "letter" ? "us-letter" : "a4";
   const modeName = mode === "bw" ? "ink-saver" : "colour";
-  return `${form.id}-${paperName}-${modeName}.pdf`;
+  return `${form.id}-${paperName}-${modeName}-3-pages.pdf`;
 }

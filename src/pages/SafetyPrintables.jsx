@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileText, Pencil, ShieldCheck } from "lucide-react";
+import SafetyPdfButton from "@/components/safety/SafetyPdfButton";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -209,17 +210,30 @@ export default function SafetyPrintables() {
             device — your information never leaves it. Emergency numbers for your chosen country are
             filled in for you to check.
           </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Every download is three pages: the sheet, its cut-out cards, and how to use it.
+          </p>
           <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {SAFETY_FILL_FORMS.filter((form) => !form.draft).map((form) => (
-              <Link
+              <div
                 key={form.id}
-                to={`/safety-printables/fill/${form.id}`}
-                className="rounded-2xl bg-card border border-border p-5 hover:-translate-y-0.5 hover:border-primary/30 transition-all"
+                className="rounded-2xl bg-card border border-border p-5 hover:border-primary/30 transition-colors"
               >
                 <Pencil className="w-4 h-4 text-coral" />
-                <h3 className="mt-3 font-bold text-foreground leading-tight">{form.title}</h3>
+                <h3 className="mt-3 font-bold text-foreground leading-tight">
+                  <Link to={`/safety-printables/fill/${form.id}`} className="hover:text-primary">
+                    {form.title}
+                  </Link>
+                </h3>
                 <p className="mt-1.5 text-xs text-muted-foreground">{form.ages}</p>
-              </Link>
+                <div className="mt-3">
+                  <SafetyPdfButton
+                    form={form}
+                    label="Download PDF"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-coral hover:text-coral/80 disabled:opacity-60 transition-colors"
+                  />
+                </div>
+              </div>
             ))}
           </div>
         </section>

@@ -122,6 +122,7 @@ import LearnToRead from './pages/LearnToRead';
 import PhonicsUnitPage from './pages/PhonicsUnitPage';
 import PhonicsLesson from './pages/PhonicsLesson';
 import ReadShortLink from './pages/ReadShortLink';
+import ListenShortLink from './pages/ListenShortLink';
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 import OfflineSyncManager from '@/components/pwa/OfflineSyncManager';
 import OrganizationSchema from '@/components/seo/OrganizationSchema';
@@ -242,6 +243,10 @@ const AuthenticatedApp = () => {
           /club address leads straight there. */}
       <Route path="/club" element={<Navigate to="/membership" replace />} />
       <Route path="/read/:slug" element={<ReadShortLink />} />
+      {/* The address printed on the book interiors: a public door that resolves
+          the same book and hands off to the /read QR flow. One address is shared
+          by two editions, so it asks which language once and remembers. */}
+      <Route path="/listen/:slug" element={<ListenShortLink />} />
       <Route path="/read-along-library" element={<ReadAlongLibrary />} />
       {/* Learn to Read: the phonics strand for ages 3-7, kept separate from the
           story library. Public so a child can open the path without an account;

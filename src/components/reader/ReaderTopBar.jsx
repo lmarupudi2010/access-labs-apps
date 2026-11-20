@@ -1,5 +1,6 @@
 import React from "react";
-import { List, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Languages, List, X } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import AuthorLink from "@/components/shared/AuthorLink";
 import { READER_MODES } from "@/lib/readerMode";
@@ -83,6 +84,9 @@ export default function ReaderTopBar({
   onLanguageChange,
   mode = null,
   onModeChange,
+  // A book whose one printed code opens two editions offers the other edition
+  // here: { to, label, onClick }.
+  languageSwitch = null,
   // Long books carry a contents drawer; a picture book does not.
   onOpenContents = null,
   bookNoun = "story",
@@ -130,6 +134,18 @@ export default function ReaderTopBar({
           <div className="shrink-0">
             <ModeSwitch mode={mode} onChange={onModeChange} />
           </div>
+        )}
+        {languageSwitch && (
+          <Link
+            to={languageSwitch.to}
+            onClick={languageSwitch.onClick}
+            aria-label={languageSwitch.label}
+            title={`Switch language — ${languageSwitch.label}`}
+            className="reader-ghost inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 shrink-0 reader-meta text-[#2D6A6A] hover:text-[#1C2B2B]"
+          >
+            <Languages className="w-4 h-4" strokeWidth={1.5} />
+            <span className="hidden sm:inline">{languageSwitch.label}</span>
+          </Link>
         )}
         {showSpanish && onLanguageChange && (
           <div className="shrink-0 hidden md:block">

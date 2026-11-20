@@ -22,6 +22,13 @@ import {
 import ColoringBookPreview from "@/components/books/ColoringBookPreview";
 import { isColoringBook } from "@/lib/coloringBooks";
 import ProfileSwitcher from "@/components/profiles/ProfileSwitcher";
+import { workSlug } from "@/lib/readSlug";
+import {
+  LISTEN_EDITIONS,
+  LISTEN_WORK,
+  listenReaderPath,
+  saveListenEdition,
+} from "@/lib/listenEdition";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -393,6 +400,20 @@ export default function ReadAlong() {
     </div>
   ) : null;
 
+  // The one printed code opens both editions of this book, so the reader header
+  // offers the other one — and remembers the switch for the next scan.
+  const otherEdition = String(book?.language || "en").toLowerCase().startsWith("te")
+    ? "en"
+    : "te";
+  const listenSwitch =
+    book && workSlug(book) === LISTEN_WORK
+      ? {
+          to: listenReaderPath(otherEdition),
+          label: LISTEN_EDITIONS[otherEdition].label,
+          onClick: () => saveListenEdition(otherEdition),
+        }
+      : null;
+
   return (
     <>
       {/* Who is reading. Switching profile re-scopes progress, sessions,
@@ -407,6 +428,7 @@ export default function ReadAlong() {
         onExit={backToBook}
         autoListen={scannedQr}
         notice={passNotice}
+        languageSwitch={listenSwitch}
       />
     </>
   );

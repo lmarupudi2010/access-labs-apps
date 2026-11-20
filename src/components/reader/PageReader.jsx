@@ -60,6 +60,8 @@ export default function PageReader({
   // for example. It is laid out in the flow on a long book, so it can never
   // cover the page.
   notice = null,
+  // A way to the other edition of this book, offered in the header.
+  languageSwitch = null,
 }) {
   const [mode, setMode] = useState(null); // null = chooser, "readToMe", "readByMyself"
   // The mode this book was last read in, offered again on the chooser.
@@ -744,6 +746,7 @@ export default function PageReader({
         language={readLanguage}
         mode={mode}
         onModeChange={handleModeSelect}
+        languageSwitch={languageSwitch}
         onLanguageChange={(code) => {
           // The page list is rebuilt in the new language at the same page index,
           // so the reader keeps their place; narration stops and any stale

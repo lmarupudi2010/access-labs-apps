@@ -10,11 +10,12 @@ import { hasText } from "@/lib/homeUtils";
 // title's page, so a click always opens the book on screen — the covers behind
 // it are never clickable, so a click can't land on a title you can't see.
 //
-// The picture is the book's own coverImageUrl, read from the record. `priority`
-// marks the first cover only: it loads eagerly, every other slide waits.
+// The picture is the cover the scheduled refresh placed on the book
+// (heroImageUrl), falling back to the book's own coverImageUrl. `priority` marks
+// the first cover only: it loads eagerly, every other slide waits.
 export default function HeroBookSlide({ book, href, active, previous, priority = false, onReady }) {
   const [failed, setFailed] = useState(false);
-  const cover = resolveImage(book);
+  const cover = book.heroImageUrl || resolveImage(book);
   const alt = `Cover of ${book.title}${hasText(book.author) ? ` by ${book.author}` : ""}`;
 
   const frame = `absolute inset-0 bg-card transition-opacity duration-300 motion-reduce:transition-none ${

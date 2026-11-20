@@ -60,6 +60,17 @@ async function loadHeroBooks() {
   return slides;
 }
 
+// The cover the hero shows for a book: the artwork the scheduled Drive refresh
+// copied into SiteSetting.heroBookImages when there is one, otherwise the cover
+// on the book's own record. So a corrected cover reaches the hero on the next
+// page view without the catalogue record having to be edited by hand.
+function withHeroCovers(books, heroImages) {
+  const byBook = new Map(
+    (Array.isArray(heroImages) ? heroImages : []).map((item) => [item.bookId, item.imageUrl])
+  );
+  return books.map((book) => ({ ...book, heroImageUrl: byBook.get(book.id) || "" }));
+}
+
 // Only what the home page still shows: the admin's own copy, the story-book
 // covers the hero scrolls, and the numbers the hero and the books link quote.
 export function useHomeData() {
@@ -89,7 +100,7 @@ export function useHomeData() {
         freeList.find((b) => b.readAlongEnabled !== false) || freeList[0] || null;
       setState({
         setting,
-        books: heroBooks,
+        books: withHeroCovers(heroBooks, setting?.heroBookImages),
         freeBook,
 
       });

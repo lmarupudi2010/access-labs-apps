@@ -24,8 +24,12 @@ const STAGE =
 
 const SWIPE_THRESHOLD = 40;
 
+// The artwork the hero shows: the cover the scheduled Drive refresh placed on
+// the book (heroImageUrl), else the cover on the book's own record.
+const coverOf = (book) => (book && book.heroImageUrl) || resolveImage(book);
+
 export default function HeroBookSlideshow({ books = [] }) {
-  const list = useMemo(() => books.filter((book) => hasText(resolveImage(book))), [books]);
+  const list = useMemo(() => books.filter((book) => hasText(coverOf(book))), [books]);
   const reducedMotion = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
   // Rotation stops while the pointer or focus is on the card, so the cover a

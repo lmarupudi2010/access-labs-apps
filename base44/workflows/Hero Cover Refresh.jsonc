@@ -1,27 +1,28 @@
 {
-  "description": "Every night, copies the latest cover artwork for each published book out of its Google Drive folder into the home page hero, so new or corrected covers appear automatically without anyone touching the site.",
+  "name": "Hero Cover Refresh",
   "trigger": {
     "condition": null,
     "config": {
       "trigger_type": "scheduled",
       "events": [],
-      "schedule_mode": "recurring",
-      "cron_expression": "0 3 * * *",
+      "schedule_mode": "interval",
+      "cron_expression": null,
       "one_time_date": null,
       "timezone": "America/Chicago",
-      "interval_value": null,
-      "interval_unit": null,
-      "interval_anchor": null,
+      "interval_value": 72,
+      "interval_unit": "hours",
+      "interval_anchor": "2026-11-21T09:00:00Z",
       "ends_type": "never",
       "ends_on_date": null,
       "ends_after_count": null
     }
   },
+  "description": "Every 72 hours, copies the current cover artwork for each published book out of its Google Drive folder into the home page hero, featured stories first, so the hero always shows the current featured book and its current cover art.",
   "definition": {
     "document": {
       "dsl": "1.0.0",
       "name": "hero_cover_refresh",
-      "version": "1.0",
+      "version": "1.1",
       "namespace": "base44"
     },
     "do": [
@@ -31,17 +32,32 @@
           "with": {
             "function_name": "refreshHeroCovers",
             "args": {
-              "limit": 120
+              "limit": 60
+            }
+          },
+          "then": "refresh_more_covers",
+          "x-base44": {
+            "title": "Refresh featured covers from Drive",
+            "description": "Copies the newest cover art for the featured stories"
+          }
+        }
+      },
+      {
+        "refresh_more_covers": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "refreshHeroCovers",
+            "args": {
+              "limit": 60
             }
           },
           "then": "end",
           "x-base44": {
-            "title": "Refresh hero covers from Drive",
-            "description": "Reads each book's Drive folder and copies its cover art"
+            "title": "Refresh the next covers",
+            "description": "Continues with the books that had no cover yet"
           }
         }
       }
     ]
-  },
-  "name": "Hero Cover Refresh"
+  }
 }

@@ -60,7 +60,11 @@ export default async function (req: Request): Promise<Response> {
       { isPublished: true },
       { sort: 'title', limit: 400 }
     );
-    const books = bookPage.items || [];
+    // The hero scrolls the featured stories, so those are refreshed first: a
+    // cover that changed on a featured title is the one a visitor sees.
+    const books = [...(bookPage.items || [])].sort(
+      (a, b) => Number(b.featured === true) - Number(a.featured === true)
+    );
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };

@@ -1,17 +1,18 @@
 import React from "react";
-import { BOOK_PRICES } from "@/lib/bookPricing";
+import useSingleBookPrice from "@/hooks/useSingleBookPrice";
 
 function money(n) {
   return `$${Number(n).toFixed(2)}`;
 }
 
 // Buy one title at a time versus the read-along plan. Every figure comes from
-// the catalogue's own standard prices and the plan record — nothing is typed in
-// as a marketing number.
+// the book records and the plan record — nothing is typed in as a marketing
+// number. The single-book price is the lowest one the catalogue actually sells
+// a published book at, so it moves with the books themselves.
 export default function PlanComparison({ plan }) {
   const monthly = plan?.monthly;
   const yearly = plan?.yearly;
-  const digital = money(BOOK_PRICES.digital.usd);
+  const digital = money(useSingleBookPrice());
   // The free week is opened by the READFREE7 code, not by a card on file, so the
   // row says exactly that rather than quoting a plan's trial length.
   const trial = "7 days free with READFREE7 (no card)";
@@ -24,7 +25,7 @@ export default function PlanComparison({ plan }) {
       : "";
 
   const rows = [
-    ["Cost", `${digital} for one eBook with its read-along. Paperbacks are sold on Amazon.`, planCost],
+    ["Cost", `From ${digital} for one eBook with its read-along. Paperbacks are sold on Amazon.`, planCost],
     ["Read-alongs", "You pay for each title you want.", "Every read-along in the library while you're a member"],
     ["Free books", "Free", "Free for everyone, member or not"],
     ["New books", "Buy each one as it publishes", "Included as they publish"],

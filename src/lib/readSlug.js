@@ -58,7 +58,9 @@ export function stripEditionSuffix(value) {
 // The story's own address, whichever edition is being read, so two editions of
 // one work are recognised as the same story.
 export function workSlug(book) {
-  return stripEditionSuffix(unicodeSlug(book?.slug || book?.title || ""));
+  // A book record, or an address that was already scanned.
+  const raw = typeof book === "string" ? book : book?.slug || book?.title || "";
+  return stripEditionSuffix(unicodeSlug(raw));
 }
 
 // Public origin the printed QR codes point at.

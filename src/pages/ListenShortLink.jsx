@@ -7,6 +7,7 @@ import { resolveReadBook } from "@/lib/readBookResolve";
 import { editionLanguage, workSlug } from "@/lib/readSlug";
 import {
   LISTEN_EDITIONS,
+  LISTEN_WORK,
   PRINTED_LISTEN_SLUG,
   listenReaderPath,
   readListenEdition,
@@ -27,8 +28,11 @@ export default function ListenShortLink() {
   const navigate = useNavigate();
   const [state, setState] = useState({ status: "loading" });
 
+  // The printed address is shorter than either book's own slug, so both the
+  // printed form and the story's full address lead to the same question.
   const work = workSlug(slug);
-  const shared = work === PRINTED_LISTEN_SLUG;
+  const shared =
+    work === PRINTED_LISTEN_SLUG || work === LISTEN_WORK || LISTEN_WORK.endsWith(`-${work}`);
   const edition = editionLanguage(slug);
 
   useEffect(() => {

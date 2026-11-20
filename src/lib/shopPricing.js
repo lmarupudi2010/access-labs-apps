@@ -7,8 +7,8 @@
 // saving claim at all.
 
 export const SINGLE_PRICE_USD = {
-  story: 6.99, // a single story, eBook + read-along (the standard single price)
-  ebook: 6.99, // the four Growing Good Kids eBooks sell at the standard $6.99
+  story: 10, // a single story, eBook + read-along (the book record's own price)
+  ebook: 10, // the four Growing Good Kids eBooks sell at the same single-book price
   pack: 3.99, // one printable activity pack
   coloringPack: 4.99, // one ten-page printable coloring pack
 };

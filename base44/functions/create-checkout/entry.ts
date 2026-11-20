@@ -144,8 +144,8 @@ Deno.serve(async (req: Request) => {
       // deliverable, so a free, unpublished or read-along-disabled book is not sold here.
       const bookId = String(body.bookId);
       const book = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
-      // Charged at the digital price the book's card displays — its own
-      // price_digital_usd, or the standard $6.99 when the record has none.
+      // Charged at the price the book's card displays — the book record's own
+      // `price`, which every surface on the site quotes.
       const configured = bookDigitalPriceUsd(book);
       if (!book || !book.isPublished || book.isFree || book.readAlongEnabled === false) {
         console.error("create-checkout: book is not sellable", { bookId });

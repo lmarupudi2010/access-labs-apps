@@ -31,7 +31,6 @@ export default function Hero({
   publishedBookCount = 0,
   coloringBookCount = 0,
   digitalBookCount = 0,
-  libraryBookCount = 0,
   freeBook = null,
   rating = null,
   books = [],
@@ -61,7 +60,7 @@ export default function Hero({
           {/* Top-left of the page: what the library actually holds, above the
               read-along promise it leads with. */}
           <LibraryCountStrip
-            storyCount={libraryBookCount}
+            storyCount={publishedBookCount}
             coloringCount={coloringBookCount}
             digitalCount={digitalBookCount}
           />

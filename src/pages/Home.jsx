@@ -30,7 +30,7 @@ export default function Home() {
       path: "/",
     });
   }, []);
-  const { setting, books, publishedBookCount, coloringBookCount, digitalBookCount, libraryBookCount, freeBook, rating, loading } = useHomeData();
+  const { setting, books, publishedBookCount, coloringBookCount, digitalBookCount, freeBook, rating, loading } = useHomeData();
 
   const heroBookIds = React.useMemo(() => (books || []).map((book) => book.id), [books]);
 
@@ -51,7 +51,6 @@ export default function Home() {
           publishedBookCount={publishedBookCount}
           coloringBookCount={coloringBookCount}
           digitalBookCount={digitalBookCount}
-          libraryBookCount={libraryBookCount}
           freeBook={freeBook}
           rating={rating}
           books={books}

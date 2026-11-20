@@ -8,11 +8,13 @@ function money(n) {
 // Buy one title at a time versus the read-along plan. Every figure comes from
 // the catalogue's own standard prices and the plan record — nothing is typed in
 // as a marketing number.
-export default function PlanComparison({ plan, trialDays }) {
+export default function PlanComparison({ plan }) {
   const monthly = plan?.monthly;
   const yearly = plan?.yearly;
   const digital = money(BOOK_PRICES.digital.usd);
-  const trial = trialDays > 0 ? `${trialDays}-day free trial` : "No free trial";
+  // The free week is opened by the READFREE7 code, not by a card on file, so the
+  // row says exactly that rather than quoting a plan's trial length.
+  const trial = "7 days free with READFREE7 (no card)";
   const planName = plan?.name || "Reader";
 
   const planCost = monthly
@@ -26,7 +28,7 @@ export default function PlanComparison({ plan, trialDays }) {
     ["Read-alongs", "You pay for each title you want.", "Every read-along in the library while you're a member"],
     ["Free books", "Free", "Free for everyone, member or not"],
     ["New books", "Buy each one as it publishes", "Included as they publish"],
-    ["Free trial", "None", trial],
+    ["Free trial", "—", trial],
     [
       "Cancel",
       "Not applicable",

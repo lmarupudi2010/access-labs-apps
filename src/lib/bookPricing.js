@@ -1,18 +1,15 @@
-// Book pricing. Each book's own record can carry its own prices for the two formats:
-//   - Digital (read-along):  price_digital_usd / price_digital_inr
-//   - Paperback (Amazon):    price_paper_usd   / price_paper_inr
-// An empty field falls back to the standard price below, so a book nobody has priced
-// by hand reads exactly as it always has:
-//   - Digital (read-along):  $6.99  /  ₹149
-//   - Paperback (Amazon):    $9.99  /  ₹399
-// A visitor sees exactly one currency — rupees in India, dollars everywhere else —
-// chosen from the same country of their choice the safety printables use.
-// A book is free when it is marked isFree (or its legacy price is 0); free titles
-// show "Free" instead of these prices. The legacy single `price` (INR) field stays
-// in place for the existing checkout path.
+// Book pricing. The book's own record is the only source of a single-book price:
+//   - Digital (read-along):  price  (the price every card, the library filter and
+//                                    the checkout read), price_digital_inr in India
+//   - Paperback (Amazon):    price_paper_usd / price_paper_inr
+// The figures below are used only when a record carries no price of its own, and
+// for the standard paperback line. A visitor sees exactly one currency — rupees in
+// India, dollars everywhere else — chosen from the same country of their choice the
+// safety printables use. A book is free when it is marked isFree; free titles show
+// "Free" instead of a price.
 
 export const BOOK_PRICES = {
-  digital: { usd: 6.99, inr: 149 },
+  digital: { usd: 10, inr: 149 },
   paper: { usd: 9.99, inr: 399 },
 };
 
@@ -31,7 +28,9 @@ export function isBookFree(book) {
 
 export function digitalPrice(book) {
   return {
-    usd: priceOr(book?.price_digital_usd, BOOK_PRICES.digital.usd),
+    // The book's own `price` is the single price every surface quotes, so the
+    // card, the library filter and the checkout can never disagree.
+    usd: priceOr(book?.price, BOOK_PRICES.digital.usd),
     inr: priceOr(book?.price_digital_inr, BOOK_PRICES.digital.inr),
   };
 }
@@ -56,7 +55,7 @@ export function formatMoney(amounts, currency = "USD") {
   return currency === "INR" ? formatInr(amounts.inr) : formatUsd(amounts.usd);
 }
 
-// "$6.99" — the digital (read-along) price in the visitor's currency.
+// "$10.00" — the digital (read-along) price in the visitor's currency.
 export function formatDigitalPrice(book, currency = "USD") {
   if (isBookFree(book)) return "Free";
   return formatMoney(digitalPrice(book), currency);

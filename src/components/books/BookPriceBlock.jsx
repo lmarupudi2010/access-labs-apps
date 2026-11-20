@@ -6,8 +6,7 @@ import { useStoreBuild } from "@/components/store/StoreModeProvider";
 import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 
 // Shows a book's formats in the one currency the visitor uses (₹ in India, $
-// everywhere else). The digital figure comes from the book's own record, falling
-// back to the standard $6.99.
+// everywhere else). The digital figure is the book's own recorded price.
 //
 // The paperback is sold and shipped by Amazon, so it is printed only for a book
 // that really has an Amazon listing: the line names the store the button opens

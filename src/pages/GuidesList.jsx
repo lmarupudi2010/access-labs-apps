@@ -43,7 +43,7 @@ export default function GuidesList() {
     applySeo({
       title: "Parent & Teacher Guides",
       description:
-        "Short, practical guides for reading tricky themes with your child — from online safety and stranger awareness to big feelings.",
+        "Short, practical guides for parents and teachers: reading aloud, online safety, and talking about stranger awareness without fear.",
       path: "/guides",
     });
   }, []);

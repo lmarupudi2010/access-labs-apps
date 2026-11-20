@@ -15,7 +15,7 @@ export default function DigitalCatalog() {
     applySeo({
       title: "Digital downloads: eBooks, bundles & packs",
       description:
-        "Download-in-an-instant eBooks, bundles and printable activity packs for ages 3 to 10, with read-along editions included.",
+        "Download-in-an-instant eBooks, book collections, bundles and printable activity packs for ages 3 to 13, with read-along editions included.",
       path: "/catalog/digital",
     });
   }, []);

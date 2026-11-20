@@ -69,8 +69,12 @@ export default function PrintableDetail() {
         setStatus("found");
         recordView("Printable", p.id, p.themes);
         applySeo({
-          title: p.title,
-          description: p.description,
+          // The kind of sheet the page really is, so the title says what a
+          // searcher gets rather than repeating the bare name.
+          title: `${p.title} \u2014 free ${(p.category || "printable").toLowerCase()}`,
+          description:
+            p.description ||
+            `A free ${(p.category || "printable").toLowerCase()} from Access Labs Apps, ready to print at home.`,
           image: resolveImage(p),
           path: `/printables/${p.slug || p.id}`,
           type: "article",

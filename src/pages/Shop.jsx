@@ -31,7 +31,7 @@ export default function Shop() {
     applySeo({
       title: "Shop: eBooks, read-along editions & printables",
       description:
-        "Instant downloads for ages 3 to 12: eBooks, read-along editions and printable activity packs, plus a read-along membership.",
+        "Instant downloads for families: eBooks, read-along editions, book collections and printable activity packs, plus a read-along membership.",
       path: "/shop",
     });
   }, []);

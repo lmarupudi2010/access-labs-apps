@@ -57,13 +57,17 @@ export default function BooksLibrary() {
     return `for ages ${min} to ${max >= 13 ? "13+" : max}`;
   }, [catalogCounts?.ageMin, catalogCounts?.ageMax]);
 
+  // The count in the description is the shelf's own total, so a search result
+  // never advertises a number the library no longer holds.
+  const bookCount = catalogCounts?.books;
+
   useEffect(() => {
     applySeo({
       title: "Children's book library & read-along stories",
-      description: `Browse original picture books and chapter books by theme, age, category and price, with read-along narration${ageLine ? ` ${ageLine}` : ""}.`,
+      description: `Browse ${bookCount ? `${bookCount} ` : ""}original picture books and chapter books by theme, age, reading level and price, with read-along narration${ageLine ? ` ${ageLine}` : ""}.`,
       path: "/books",
     });
-  }, [ageLine]);
+  }, [ageLine, bookCount]);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   // A link can ask for an order ("New this week" opens newest first); anything

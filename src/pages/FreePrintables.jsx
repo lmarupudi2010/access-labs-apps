@@ -72,9 +72,9 @@ export default function FreePrintables() {
     <PageShell
       setting={setting}
       seo={{
-        title: "Free Printables",
+        title: "Free printables for kids: coloring pages & activity sheets",
         description:
-          "Every free printable PDF in one place: colouring pages, activity sheets, checklists and planners. Download any sheet straight away, no email needed.",
+          "Every free printable PDF: coloring pages, activity sheets, activity packs, checklists and planners. Download any sheet straight away, no email needed.",
         path: "/free-printables",
       }}
     >

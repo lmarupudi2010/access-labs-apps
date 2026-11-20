@@ -14,7 +14,7 @@ import { withPublishedCounts } from "@/lib/seriesCounts";
 const SEO = {
   title: "Book series",
   description:
-    "Every children's book series we publish, in reading order — picture books and chapter stories for ages 3 to 12.",
+    "Every children's book series we publish, in reading order — picture books and chapter stories for young readers, with read-along narration.",
   path: "/series",
 };
 

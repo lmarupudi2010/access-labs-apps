@@ -300,18 +300,31 @@ export function ageRangeLabel(book) {
   return single ? String(Number(single[0])) : "";
 }
 
-// "{Title} – Read-Along Story for Ages {x–y} | Access Labs Apps". A book with no
+// What a page title calls each kind of book, read from the record's own
+// category. A coloring book, a collection of separate stories or a non-fiction
+// title is never described as a read-along story.
+const BOOK_DESCRIPTION_NOUN = {
+  "non-fiction": "non-fiction book",
+  "coloring book": "coloring book",
+  "book collection": "book collection",
+  "chapter book": "chapter story",
+  anthology: "story collection",
+};
+
+const BOOK_TITLE_KIND = {
+  "non-fiction": "Non-Fiction Book",
+  "coloring book": "Coloring Book",
+  "book collection": "Book Collection",
+  "chapter book": "Chapter Book",
+  anthology: "Story Collection",
+};
+
+// "{Title} by {author} – {kind} for Ages {x–y} | Access Labs Apps". A book with no
 // age on its record gets a title without an age band rather than an invented one.
 export function bookSeoTitle(book) {
   const ages = ageRangeLabel(book);
-  // A non-fiction title is not a read-along story: its page title says what it
-  // is, in the same "{Title} by {author} – {what} for Ages {x} | Site" shape.
-  const nonFiction = String(book?.category || "").trim().toLowerCase() === "non-fiction";
-  const middle = nonFiction
-    ? `Non-Fiction Book${ages ? ` for Ages ${ages}` : ""}`
-    : ages
-      ? `Read-Along Story for Ages ${ages}`
-      : "Read-Along Story";
+  const kind = BOOK_TITLE_KIND[String(book?.category || "").trim().toLowerCase()] || "Read-Along Picture Book";
+  const middle = `${kind}${ages ? ` for Ages ${ages}` : ""}`;
   // The author comes from the book's own record, so a page title can never
   // credit a story to the other author.
   const by = book?.author ? ` by ${book.author}` : "";
@@ -376,22 +389,37 @@ function closeSentence(text) {
 // topped up only with facts the record holds (pages, author, themes). Nothing is
 // invented: a title with no age on its record gets no age band rather than a
 // guessed one, and no review, award or promise is ever added.
+// What each kind of book is called in a search description. A coloring book or
+// a collection of separate stories carries no narration of its own, so the
+// narration claim is only made for the books that are actually read aloud.
+const BOOK_DESC_NOUN = {
+  "non-fiction": "non-fiction book",
+  "coloring book": "coloring book",
+  "book collection": "book collection",
+  "chapter book": "chapter book",
+  anthology: "story collection",
+};
+
 export function bookSeoDescription(book) {
-  const title = tidyText(book?.title) || "This story";
+  const title = tidyText(book?.title) || "This book";
   const ages = ageRangeLabel(book);
-  const lead = `${title} \u2014 a read-along story${ages ? ` for ages ${ages}` : ""}.`;
+  const key = String(book?.category || "").trim().toLowerCase();
+  const noun = BOOK_DESCRIPTION_NOUN[key] || "read-along picture book";
+  const narrated = book?.readAlongEnabled !== false && key !== "book collection" && key !== "coloring book";
+  const lead = `${title} \u2014 a ${noun}${ages ? ` for ages ${ages}` : ""}.`;
   const rawBlurb = tidyText(book?.description || book?.short_description);
   const blurb = rawBlurb && rawBlurb.toLowerCase() !== title.toLowerCase() ? rawBlurb : "";
 
-  // Facts that are true of every read-along title, then the record's own.
+  // Facts the record holds. Narration and word highlighting are named only for a
+  // title that is really read aloud.
   const facts = [];
-  if (book?.pageCount) facts.push(`${book.pageCount} pages with narration and word highlighting.`);
+  if (book?.pageCount) facts.push(`${book.pageCount} pages${narrated ? " with narration and word highlighting" : ""}.`);
   if (book?.author) facts.push(`Written by ${book.author}.`);
   if (book?.themes) facts.push(`Themes: ${tidyText(book.themes)}.`);
-  facts.push("Narration and word highlighting let a child follow every word.");
+  if (narrated) facts.push("Narration and word highlighting let a child follow every word.");
   // A short last resort, so a title with few facts behind it still reaches the
   // 120-character floor instead of a stub.
-  facts.push("Read along with narration.");
+  facts.push(narrated ? "Read along with narration." : "Part of the Access Labs Apps library.");
 
   let text = lead;
   if (blurb) {

@@ -55,8 +55,8 @@ export default function DigitalProductDetail() {
         setActiveImage(found.imageUrl || gallery[0] || null);
         setStatus("found");
         applySeo({
-          title: found.title,
-          description: found.description,
+          title: `${found.title} \u2014 ${found.category || "digital download"}`,
+          description: found.description || `${found.title}, a ${(found.category || "digital download").toLowerCase()} from Access Labs Apps.`,
           image: found.imageUrl,
           path: `/catalog/digital/${found.id}`,
           jsonLd: productJsonLd(found),

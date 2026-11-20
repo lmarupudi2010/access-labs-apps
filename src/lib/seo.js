@@ -285,6 +285,10 @@ export function ageRangeLabel(book) {
   const text = String(book?.ageRange || "");
   const hasMin = Number.isFinite(min) && min > 0;
   const hasMax = Number.isFinite(max) && max > 0 && max >= min;
+  // A 13+ title is open-ended. The catalogue stores "no upper limit" as 99, so a
+  // band starting at 13 with no real cap (or that 99 sentinel) reads "13+", never
+  // a range that pretends to end at 99.
+  if (hasMin && min >= 13 && (!hasMax || max >= 99)) return `${min}+`;
   if (hasMin && hasMax) return min === max ? `${min}` : `${min}\u2013${max}`;
   // An open-ended age ("Ages 13+") stays open-ended. The digits in "13+" are one
   // number, never the range 1–3: a range is only read from a real dash between
@@ -304,18 +308,25 @@ export function ageRangeLabel(book) {
 // category. A coloring book, a collection of separate stories or a non-fiction
 // title is never described as a read-along story.
 const BOOK_DESCRIPTION_NOUN = {
+  fiction: "fiction novel",
   "non-fiction": "non-fiction book",
   "coloring book": "coloring book",
   "book collection": "book collection",
   "chapter book": "chapter story",
+  "picture book": "read-along picture book",
   anthology: "story collection",
 };
 
+// The format words a page title uses, read from the record's own category. A
+// fiction novel is never called a picture book, and a picture book is named as
+// one; the last entry is the fallback for a record with no category.
 const BOOK_TITLE_KIND = {
+  fiction: "Fiction Novel",
   "non-fiction": "Non-Fiction Book",
   "coloring book": "Coloring Book",
   "book collection": "Book Collection",
   "chapter book": "Chapter Book",
+  "picture book": "Picture Book",
   anthology: "Story Collection",
 };
 
@@ -323,7 +334,7 @@ const BOOK_TITLE_KIND = {
 // age on its record gets a title without an age band rather than an invented one.
 export function bookSeoTitle(book) {
   const ages = ageRangeLabel(book);
-  const kind = BOOK_TITLE_KIND[String(book?.category || "").trim().toLowerCase()] || "Read-Along Picture Book";
+  const kind = BOOK_TITLE_KIND[String(book?.category || "").trim().toLowerCase()] || "Picture Book";
   const middle = `${kind}${ages ? ` for Ages ${ages}` : ""}`;
   // The author comes from the book's own record, so a page title can never
   // credit a story to the other author.
@@ -392,18 +403,12 @@ function closeSentence(text) {
 // What each kind of book is called in a search description. A coloring book or
 // a collection of separate stories carries no narration of its own, so the
 // narration claim is only made for the books that are actually read aloud.
-const BOOK_DESC_NOUN = {
-  "non-fiction": "non-fiction book",
-  "coloring book": "coloring book",
-  "book collection": "book collection",
-  "chapter book": "chapter book",
-  anthology: "story collection",
-};
-
 export function bookSeoDescription(book) {
   const title = tidyText(book?.title) || "This book";
   const ages = ageRangeLabel(book);
   const key = String(book?.category || "").trim().toLowerCase();
+  // The same category wording the page title uses, so a search result and a share
+  // card never describe a novel as a picture book.
   const noun = BOOK_DESCRIPTION_NOUN[key] || "read-along picture book";
   const narrated = book?.readAlongEnabled !== false && key !== "book collection" && key !== "coloring book";
   const lead = `${title} \u2014 a ${noun}${ages ? ` for ages ${ages}` : ""}.`;

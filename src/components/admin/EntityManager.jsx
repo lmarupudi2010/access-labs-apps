@@ -14,6 +14,10 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import EntityForm from "@/components/admin/EntityForm";
 
+// The app never deletes a Book or a BookPage record: a title is archived by
+// unpublishing it, and a page is hidden, so both stay recoverable forever.
+const NEVER_DELETE = new Set(["Book", "BookPage"]);
+
 export default function EntityManager({ entityName, title, columns, fields, defaultValues, sortBy }) {
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
@@ -22,6 +26,10 @@ export default function EntityManager({ entityName, title, columns, fields, defa
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  // Book and BookPage are never deleted in this app — a title or a page is
+  // archived (unpublished) instead, so its admin list offers no delete action at
+  // all. Nothing in this screen can remove one.
+  const canDelete = !NEVER_DELETE.has(entityName);
   const singular = title.replace(/s$/i, "");
 
   const fetchRows = async () => {
@@ -81,6 +89,11 @@ export default function EntityManager({ entityName, title, columns, fields, defa
 
   const doDelete = async () => {
     if (!deleteTarget) return;
+    if (!canDelete) {
+      setDeleteTarget(null);
+      toast({ title: "Not deleted", description: `${singular} records are archived, never deleted.` });
+      return;
+    }
     try {
       await base44.entities[entityName].delete(deleteTarget.id);
       toast({ title: "Deleted", description: `${singular} removed.` });
@@ -133,7 +146,7 @@ export default function EntityManager({ entityName, title, columns, fields, defa
                   <tr key={row.id} className="border-t border-border hover:bg-muted/30">
                     {columns.map((c) => (
                       <td key={c.key} className="px-4 py-3 align-middle">
-                        {renderCell(c, row, toggle, () => openEdit(row), () => setDeleteTarget(row))}
+                        {renderCell(c, row, toggle, () => openEdit(row), canDelete ? () => setDeleteTarget(row) : null)}
                       </td>
                     ))}
                   </tr>
@@ -191,9 +204,11 @@ function renderCell(c, row, toggle, onEdit, onDelete) {
         <button onClick={onEdit} className="p-2 rounded-lg hover:bg-muted text-foreground/70 hover:text-primary">
           <Pencil className="w-4 h-4" />
         </button>
-        <button onClick={onDelete} className="p-2 rounded-lg hover:bg-muted text-foreground/70 hover:text-destructive">
-          <Trash2 className="w-4 h-4" />
-        </button>
+        {onDelete && (
+          <button onClick={onDelete} className="p-2 rounded-lg hover:bg-muted text-foreground/70 hover:text-destructive">
+            <Trash2 className="w-4 h-4" />
+          </button>
+        )}
       </div>
     );
   }

@@ -13,6 +13,7 @@ import { hasText } from "@/lib/homeUtils";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { resolveImage } from "@/lib/recordImage";
 import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
+import NotFoundMeta from "@/components/seo/NotFoundMeta";
 
 const CATEGORY_TONE = {
   Health: "bg-primary/10 text-primary",
@@ -98,6 +99,10 @@ export default function BlogPost() {
 
         {status === "notfound" || !post ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+            <NotFoundMeta
+              title="Post not found"
+              description="This post is no longer on the site. Read the latest notes for parents and teachers instead."
+            />
             <h1 className="text-2xl font-extrabold text-foreground">Post not found</h1>
             <Link to="/blogs" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
               <ArrowLeft className="w-4 h-4" /> Back to blog

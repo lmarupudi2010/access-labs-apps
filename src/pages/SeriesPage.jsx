@@ -13,6 +13,7 @@ import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks } from "@/lib/bookFilters";
 import { booksInSeries, seriesStoryCount } from "@/lib/seriesCounts";
 import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
+import NotFoundMeta from "@/components/seo/NotFoundMeta";
 
 // Public series page at /series/{slug}: series intro plus its books in reading
 // order (series_number, falling back to sortOrder).
@@ -131,6 +132,10 @@ export default function SeriesPage() {
 
         {status === "notfound" || !series ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+            <NotFoundMeta
+              title="Series not found"
+              description="This series is no longer on the site. Browse every children's book series we publish instead."
+            />
             <h1 className="text-2xl font-extrabold text-foreground">Series not found</h1>
             <Link to="/books" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
               <ArrowLeft className="w-4 h-4" /> Back to the library

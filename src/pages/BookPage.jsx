@@ -39,6 +39,7 @@ import {
   breadcrumbJsonLd,
   setHreflang,
 } from "@/lib/seo";
+import NotFoundMeta from "@/components/seo/NotFoundMeta";
 
 // The age band a book advertises, as two numbers, read through the one shared
 // age helper so every page agrees. Null when the record carries no age at all.
@@ -192,6 +193,10 @@ export default function BookPage() {
 
         {status === "notfound" || !book ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
+            <NotFoundMeta
+              title="Book not found"
+              description="This title is no longer on the site. Browse the children's book library for a story to read next."
+            />
             <h1 className="text-2xl font-extrabold text-foreground">Book not found</h1>
             <Link to="/books" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
               <ArrowLeft className="w-4 h-4" /> Back to the library

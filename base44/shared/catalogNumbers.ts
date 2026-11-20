@@ -1,21 +1,21 @@
 // One catalogue numbering rule for the whole site.
 //
 // Every catalog item carries a permanent number: a category prefix and a
-// four-digit sequence (ST-0142). Each strand has its own running sequence and
+// four-digit sequence (ST-0142). Each category has its own running sequence and
 // numbers are assigned once — renaming, repricing or recategorising a record
 // never changes one, and nothing here renumbers a record that already has a
 // number.
 //
-// The strands, in their fixed order:
+// The categories, in their fixed order:
 //   ST  Stories        Book: Picture Book, Chapter Book, Book Collection, Anthology
 //   CL  Coloring       Book: Coloring Book
 //   NF  Non-Fiction    Book: Non-Fiction
 //   FI  Fiction        Book: Fiction
 //   DP  Digital Prints every DigitalProduct, whatever its own category
 //
-// Inside a strand, numbers follow sortOrder, with the title A to Z as the
+// Inside a category, numbers follow sortOrder, with the title A to Z as the
 // tiebreak. A record whose slug ends in "-archived-duplicate" gets no number,
-// and neither does a Book category that belongs to no strand (Guide).
+// and neither does a Book category that belongs to no category (Guide).
 
 export const ARCHIVED_DUPLICATE_SUFFIX = "-archived-duplicate";
 
@@ -51,7 +51,7 @@ export function isArchivedDuplicateRecord(record: any): boolean {
     .endsWith(ARCHIVED_DUPLICATE_SUFFIX);
 }
 
-// The strand a record is numbered in, or null when its category belongs to none.
+// The category a record is numbered in, or null when its category belongs to none.
 export function strandFor(entityName: string, record: any): CatalogStrand | null {
   if (entityName === "DigitalProduct") return "Digital Prints";
   if (entityName === "Book") {
@@ -95,18 +95,18 @@ export function compareForNumbering(a: any, b: any): number {
   return String(a?.title || "").localeCompare(String(b?.title || ""), "en", { sensitivity: "base" });
 }
 
-export type CatalogUpdate = { id: string; catalog_number: string; catalog_category: CatalogStrand };
+export type CatalogUpdate = { id: string; catalogNumber: string; catalogCategory: CatalogStrand };
 
 export type CatalogPlan = {
   updates: CatalogUpdate[];
-  counts: { category: CatalogStrand; prefix: string; numbered: number; assigned: number }[];
+  counts: { category: CatalogStrand; prefix: string; written: number }[];
   skippedArchived: number;
   unclassified: number;
 };
 
 // Work out every number still missing on this set of records. A record that
 // already has a number keeps it; only empty ones are filled, and they take the
-// next free number of their strand.
+// next free number of their category.
 export function planAssignments(entityName: string, records: any[]): CatalogPlan {
   const highest: Record<string, number> = {};
   const numberedByPrefix: Record<string, number> = {};
@@ -117,15 +117,15 @@ export function planAssignments(entityName: string, records: any[]): CatalogPlan
 
   for (const record of Array.isArray(records) ? records : []) {
     if (!record?.id) continue;
-    const number = String(record.catalog_number || "").trim();
+    const number = String(record.catalogNumber || "").trim();
     if (number) {
       const prefix = prefixOf(number);
       highest[prefix] = Math.max(highest[prefix] || 0, sequenceOf(number));
       numberedByPrefix[prefix] = (numberedByPrefix[prefix] || 0) + 1;
-      // A number without its strand label is completed here, never replaced.
+      // A number without its category label is completed here, never replaced.
       const strand = strandForPrefix(prefix);
-      if (strand && !String(record.catalog_category || "").trim()) {
-        updates.push({ id: record.id, catalog_number: number, catalog_category: strand });
+      if (strand && !String(record.catalogCategory || "").trim()) {
+        updates.push({ id: record.id, catalogNumber: number, catalogCategory: strand });
       }
       continue;
     }
@@ -144,8 +144,7 @@ export function planAssignments(entityName: string, records: any[]): CatalogPlan
   const counts = CATALOG_STRANDS.map(({ category, prefix }) => ({
     category,
     prefix,
-    numbered: numberedByPrefix[prefix] || 0,
-    assigned: 0,
+    written: numberedByPrefix[prefix] || 0,
   }));
 
   for (const { category, prefix } of CATALOG_STRANDS) {
@@ -156,14 +155,11 @@ export function planAssignments(entityName: string, records: any[]): CatalogPlan
       sequence += 1;
       updates.push({
         id: record.id,
-        catalog_number: formatCatalogNumber(category, sequence),
-        catalog_category: category,
+        catalogNumber: formatCatalogNumber(category, sequence),
+        catalogCategory: category,
       });
       const row = counts.find((entry) => entry.category === category);
-      if (row) {
-        row.assigned += 1;
-        row.numbered += 1;
-      }
+      if (row) row.written += 1;
     }
   }
 

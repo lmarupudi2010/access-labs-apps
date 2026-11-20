@@ -60,6 +60,11 @@ export default function BookTile({ book }) {
             {book.title}
           </h3>
         </Link>
+        {hasText(book.catalogNumber) && (
+          <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            {book.catalogNumber}
+          </p>
+        )}
         {hasText(book.author) && (
           <p className="text-sm text-muted-foreground mt-1">
             by <AuthorLink name={book.author} />

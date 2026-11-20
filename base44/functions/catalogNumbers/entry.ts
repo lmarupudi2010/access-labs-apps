@@ -1,29 +1,29 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.63";
 import { internalError } from "../../shared/internalError.ts";
 import { isPlatformAuthorized } from "../../shared/functionAuth.ts";
-import { planAssignments, strandFor } from "../../shared/catalogNumbers.ts";
+import { CATALOG_STRANDS, planAssignments, prefixOf, strandFor } from "../../shared/catalogNumbers.ts";
 
 // Catalogue numbering for Book and DigitalProduct.
 //
 //   { action: "migrate" }      fills every number that is missing and reports
-//                              the count per strand. Safe to re-run: a record
-//                              that already has a number is never touched.
-//   { action: "fillMissing" }  the same fill, but it returns early when nothing
-//                              is missing, so the admin list can top up numbers
-//                              for records added by an import.
+//                              how many records now carry each prefix. Safe to
+//                              re-run: a record that already has a number is
+//                              never touched, so running it again picks up where
+//                              the platform's write limit stopped it.
 //   { action: "assign", entity, id }
 //                              numbers one record that has none, and returns its
-//                              number (empty when its category has no strand).
+//                              number (empty when its category has no prefix).
 //
 // Admin only: numbers are permanent catalogue data.
 
 const ENTITIES = ["Book", "DigitalProduct"];
 const PAGE_SIZE = 500;
-const WRITE_CHUNK = 400;
+// Writes go six at a time, the widest the platform allows in one worker.
+const WRITE_BATCH = 6;
 
 // Only the fields the rule reads, so a record whose other columns are stored
 // loosely still loads.
-const FIELDS = ["id", "title", "slug", "category", "sortOrder", "sort_order", "catalog_number", "catalog_category"];
+const FIELDS = ["id", "title", "slug", "category", "sortOrder", "sort_order", "catalogNumber", "catalogCategory"];
 
 async function readAll(entity: any): Promise<any[]> {
   const rows: any[] = [];
@@ -40,14 +40,48 @@ async function readAll(entity: any): Promise<any[]> {
   return rows;
 }
 
-async function countMissing(base44: any): Promise<number> {
-  let total = 0;
-  for (const name of ENTITIES) {
-    const missing = await base44.asServiceRole.entities[name].count({ catalog_number: { $exists: false } });
-    const blank = await base44.asServiceRole.entities[name].count({ catalog_number: "" });
-    total += (Number(missing) || 0) + (Number(blank) || 0);
+// updateMany writes the two fields without re-validating the whole record, so a
+// record whose other columns are stored loosely can still be numbered. The
+// platform caps how many writes one caller may make per minute, so a run stops
+// cleanly when it reaches that cap and the next run carries on.
+async function writeUpdates(Entity: any, updates: any[], state: { stopped: boolean }): Promise<number> {
+  let written = 0;
+  for (let index = 0; index < updates.length; index += WRITE_BATCH) {
+    if (state.stopped) break;
+    const batch = updates.slice(index, index + WRITE_BATCH);
+    const results = await Promise.allSettled(
+      batch.map((update) =>
+        Entity.updateMany(
+          { id: update.id },
+          { $set: { catalogNumber: update.catalogNumber, catalogCategory: update.catalogCategory } }
+        )
+      )
+    );
+    results.forEach((result, position) => {
+      if (result.status === "fulfilled") {
+        written += 1;
+        return;
+      }
+      const message = String(result.reason?.message || "");
+      if (message.includes("Rate limit")) {
+        state.stopped = true;
+        return;
+      }
+      console.error(`[catalogNumbers] could not number ${batch[position].id}: ${message}`);
+    });
   }
-  return total;
+  return written;
+}
+
+// What each prefix actually holds now, read back after the writes.
+function tally(records: any[]): Record<string, number> {
+  const totals: Record<string, number> = {};
+  for (const record of records) {
+    const prefix = prefixOf(record?.catalogNumber || "");
+    if (!prefix) continue;
+    totals[prefix] = (totals[prefix] || 0) + 1;
+  }
+  return totals;
 }
 
 export default async function (req: Request): Promise<Response> {
@@ -72,64 +106,66 @@ export default async function (req: Request): Promise<Response> {
       const record = await Entity.get(id).catch((error: any) => (error?.status === 404 ? null : Promise.reject(error)));
       if (!record) return Response.json({ error: "Not found" }, { status: 404 });
 
-      const existing = String(record.catalog_number || "").trim();
+      const existing = String(record.catalogNumber || "").trim();
       if (existing) {
-        return Response.json({ catalog_number: existing, catalog_category: record.catalog_category || null });
+        return Response.json({ catalogNumber: existing, catalogCategory: record.catalogCategory || null });
       }
       if (!strandFor(entityName, record)) {
-        return Response.json({ catalog_number: null, catalog_category: null });
+        return Response.json({ catalogNumber: null, catalogCategory: null });
       }
 
       const plan = planAssignments(entityName, await readAll(Entity));
       const mine = plan.updates.find((update) => update.id === id);
-      if (!mine) return Response.json({ catalog_number: null, catalog_category: null });
+      if (!mine) return Response.json({ catalogNumber: null, catalogCategory: null });
 
-      await Entity.update(id, {
-        catalog_number: mine.catalog_number,
-        catalog_category: mine.catalog_category,
-      });
-      return Response.json({
-        catalog_number: mine.catalog_number,
-        catalog_category: mine.catalog_category,
-      });
+      await writeUpdates(Entity, [mine], { stopped: false });
+      return Response.json({ catalogNumber: mine.catalogNumber, catalogCategory: mine.catalogCategory });
     }
 
-    if (action === "fillMissing") {
-      const missing = await countMissing(base44);
-      if (missing === 0) {
-        return Response.json({ ok: true, assigned: 0, counts: [] });
-      }
-    }
-
-    const counts: any[] = [];
-    let assigned = 0;
+    const state = { stopped: false };
+    const plans: any[] = [];
+    let remaining = 0;
     let skippedArchived = 0;
     let unclassified = 0;
 
     for (const entityName of ENTITIES) {
       const Entity = base44.asServiceRole.entities[entityName];
-      const records = await readAll(Entity);
-      const plan = planAssignments(entityName, records);
+      const plan = planAssignments(entityName, await readAll(Entity));
       skippedArchived += plan.skippedArchived;
       unclassified += plan.unclassified;
-      assigned += plan.updates.length;
+      remaining += plan.updates.length;
+      plans.push({ entityName, Entity, plan });
+    }
 
-      for (let index = 0; index < plan.updates.length; index += WRITE_CHUNK) {
-        await Entity.bulkUpdate(plan.updates.slice(index, index + WRITE_CHUNK));
-      }
+    let written = 0;
+    for (const { entityName, Entity, plan } of plans) {
+      const wrote = await writeUpdates(Entity, plan.updates, state);
+      written += wrote;
+      console.log(`[catalogNumbers] ${entityName}: ${wrote} of ${plan.updates.length} number(s) written`);
+    }
 
-      for (const row of plan.counts) {
-        if (row.numbered === 0 && row.assigned === 0) continue;
-        counts.push({ entity: entityName, ...row });
-        console.log(`[catalogNumbers] ${entityName} ${row.category} (${row.prefix}): ${row.numbered} numbered, ${row.assigned} assigned now`);
+    // Read the records back, so the counts are what the catalogue holds now
+    // rather than what this one run planned to write.
+    const totals: Record<string, number> = {};
+    for (const entityName of ENTITIES) {
+      const found = tally(await readAll(base44.asServiceRole.entities[entityName]));
+      for (const [prefix, count] of Object.entries(found)) {
+        totals[prefix] = (totals[prefix] || 0) + count;
       }
     }
 
+    const counts = CATALOG_STRANDS.map(({ category, prefix }) => ({
+      prefix,
+      category,
+      numbered: totals[prefix] || 0,
+    }));
+
+    const left = remaining - written;
     console.log(
-      `[catalogNumbers] done: ${assigned} number(s) written, ${skippedArchived} archived duplicate(s) skipped, ${unclassified} record(s) with no catalogue strand`
+      `[catalogNumbers] done: ${written} written this run, ${left} still to number, ${skippedArchived} archived duplicate(s) skipped, ${unclassified} record(s) with no catalogue category`
     );
 
-    return Response.json({ ok: true, assigned, counts, skippedArchived, unclassified });
+    return Response.json({ ok: true, written, remaining: left, counts, skippedArchived, unclassified });
   } catch (error) {
     console.error("catalogNumbers failed", error);
     return internalError(error, "catalogNumbers");

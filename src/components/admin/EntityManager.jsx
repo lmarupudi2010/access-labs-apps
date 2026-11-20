@@ -18,7 +18,7 @@ import EntityForm from "@/components/admin/EntityForm";
 // unpublishing it, and a page is hidden, so both stay recoverable forever.
 const NEVER_DELETE = new Set(["Book", "BookPage"]);
 
-export default function EntityManager({ entityName, title, columns, fields, defaultValues, sortBy }) {
+export default function EntityManager({ entityName, title, columns, fields, defaultValues, sortBy, afterCreate }) {
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -65,8 +65,11 @@ export default function EntityManager({ entityName, title, columns, fields, defa
         await base44.entities[entityName].update(editing.id, values);
         toast({ title: "Saved", description: `${singular} updated.` });
       } else {
-        await base44.entities[entityName].create(values);
+        const created = await base44.entities[entityName].create(values);
         toast({ title: "Created", description: `${singular} added.` });
+        // A catalogue number is given once, when the record first exists. A
+        // failure here never hides the record that was just created.
+        if (afterCreate && created?.id) await afterCreate(created).catch(() => {});
       }
       setOpen(false);
       setEditing(null);

@@ -34,6 +34,16 @@ export default function BookHeroPanel({ book }) {
         <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight text-balance">
           {book.title}
         </h1>
+        {hasText(book.catalogNumber) && (
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            {hasText(book.catalogCategory) && (
+              <span className="px-2 py-0.5 rounded-full bg-muted font-semibold text-foreground/70">
+                {book.catalogCategory}
+              </span>
+            )}
+            <span className="font-semibold tracking-wide">{book.catalogNumber}</span>
+          </p>
+        )}
         {hasText(book.author) && (
           <p className="mt-2 text-muted-foreground">
             by <AuthorLink name={book.author} />

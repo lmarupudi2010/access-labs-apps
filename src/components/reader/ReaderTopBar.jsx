@@ -129,6 +129,9 @@ export default function ReaderTopBar({
               <AuthorLink name={book.author} className="hover:text-[#1C2B2B]" />
             </p>
           )}
+          {hasText(book?.catalogNumber) && (
+            <p className="reader-meta text-[10px] text-[#5C6B6A] mt-0.5">{book.catalogNumber}</p>
+          )}
         </div>
         {onModeChange && (
           <div className="shrink-0">

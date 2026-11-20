@@ -1,9 +1,11 @@
 import React from "react";
 import EntityManager from "@/components/admin/EntityManager";
+import { base44 } from "@/api/base44Client";
 
 const columns = [
   { key: "coverImageUrl", label: "Cover", type: "image" },
   { key: "title", label: "Title" },
+  { key: "catalogNumber", label: "Catalog No." },
   // The credit the website shows, beside the cover image: if a cover still
   // prints another name, it is visible right here while replacing it.
   { key: "author", label: "Author" },
@@ -71,7 +73,11 @@ export default function AdminBooks() {
         title="Books"
         columns={columns}
         fields={fields}
-        sortBy="sortOrder"
+        sortBy="catalogNumber"
+        // A new book takes the next free number in its category, once.
+        afterCreate={async (book) => {
+          await base44.functions.invoke("catalogNumbers", { action: "assign", entity: "Book", id: book.id });
+        }}
         defaultValues={{
           author: "Rao Marupudi",
           category: "Picture Book",

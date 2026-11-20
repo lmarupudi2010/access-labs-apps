@@ -270,7 +270,8 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                           printable.download_count > 0 ? (
                             <>
                               <Download className="w-3 h-3" aria-hidden="true" />
-                              {printable.download_count} downloads
+                              {printable.download_count}{" "}
+                              {Number(printable.download_count) === 1 ? "download" : "downloads"}
                             </>
                           ) : (
                             printable.category || null

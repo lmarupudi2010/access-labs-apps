@@ -72,6 +72,7 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/author/namu-marupudi", priority: "0.5" },
       { loc: "/author/rao-marupudi", priority: "0.5" },
       { loc: "/contact", priority: "0.5" },
+      { loc: "/faq", priority: "0.5" },
       { loc: "/blogs", priority: "0.4" },
       { loc: "/series", priority: "0.7" },
       { loc: "/privacy", priority: "0.2" },

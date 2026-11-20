@@ -50,6 +50,8 @@ export default function LibraryFilterPanel({
   // and a price option must be a price a book is really sold at.
   ageBands = AGE_BANDS,
   priceFilters = PRICE_FILTERS,
+  // Only the categories the grid holds, so no option leads to an empty page.
+  categories = CATEGORY_ORDER,
 }) {
   return (
     <div className="space-y-8">
@@ -66,7 +68,9 @@ export default function LibraryFilterPanel({
         {ageBands.map((b) => (
           <Check
             key={b.id}
-            label={b.label}
+            // The top band is the one a parent looks for by name, so it says who
+            // it is for.
+            label={b.id === "13+" ? "13+ (teens and adults)" : b.label}
             checked={state.ages.includes(b.id)}
             onChange={() => onToggle("age", b.id)}
           />
@@ -124,7 +128,7 @@ export default function LibraryFilterPanel({
       </Group>
 
       <Group title="Category">
-        {CATEGORY_ORDER.map((c) => (
+        {categories.map((c) => (
           <Check
             key={c}
             label={categoryLabel(c)}

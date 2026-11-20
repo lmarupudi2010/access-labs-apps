@@ -11,12 +11,11 @@ import PageLoader from "@/components/layout/PageLoader";
 import BookTile from "@/components/books/BookTile";
 import JustRightRow from "@/components/books/JustRightRow";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
-import QuickFilters from "@/components/books/QuickFilters";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import BrowseShortcuts from "@/components/books/BrowseShortcuts";
 import { useToast } from "@/components/ui/use-toast";
-import { BOOK_SORTS, ageBandsFor, filterBooks, priceOptions, sortBooks } from "@/lib/bookFilters";
-import { bookInLanguage, languageCountsOf } from "@/lib/languages";
+import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, filterBooks, priceOptions, sortBooks } from "@/lib/bookFilters";
+import { bookInLanguage, languageCountsOf, languageId } from "@/lib/languages";
 import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
 
@@ -83,7 +82,11 @@ export default function BooksLibrary() {
         base44.entities.Series.list("order", 50).catch(() => []),
       ]);
       if (cancelled) return;
-      setBooks(rows || []);
+      // The series volume sets (category "Book Collection") are not single
+      // stories: each opens on its series page. Leaving them out keeps the grid
+      // and its count the same set of read-along stories the rest of the site
+      // quotes.
+      setBooks((rows || []).filter((b) => String(b.category || "") !== "Book Collection"));
       setSeriesNames(series || []);
       setLoadFailed(!rows);
       setLoading(false);
@@ -109,8 +112,12 @@ export default function BooksLibrary() {
     occasion: params.get("occasion") || "",
   };
 
-  // How many published titles sit in each language, so the filter can say.
-  const languageTotals = useMemo(() => languageCountsOf(books, bookInLanguage), [books]);
+  // How many published titles sit in each language, counted from the book's own
+  // `language` field exactly — so a Telugu title is never also counted as English.
+  const languageTotals = useMemo(
+    () => languageCountsOf(books, (book, id) => (languageId(book?.language) || "en") === id),
+    [books]
+  );
 
   // The age bands and price options come from the catalogue itself: a band is
   // offered only while at least five books sit in it, and a price only while a
@@ -119,36 +126,51 @@ export default function BooksLibrary() {
   const ageBands = useMemo(() => ageBandsFor(books), [books]);
   const priceFilters = useMemo(() => priceOptions(books), [books]);
 
-  const seriesOptions = useMemo(
-    () =>
-      seriesNames
-        .filter((s) => s.slug || s.name)
-        .map((s) => ({ value: s.slug || s.name, label: s.name })),
-    [seriesNames]
-  );
-
-  // A book records its series by that series' id, while the filter keeps the
-  // readable slug in the URL — so a selected series is resolved before matching.
-  const seriesIdOf = useMemo(() => {
-    const map = {};
-    seriesNames.forEach((s) => {
-      if (!s.id) return;
-      if (s.slug) map[s.slug] = s.id;
-      if (s.name) map[s.name] = s.id;
-    });
-    return map;
-  }, [seriesNames]);
-
-  // Books carry their series by id; the readable name is attached here so the
-  // search box can match a series title as well as its books.
+  // A book names its series either by a Series record (its id, slug or name) or
+  // by the series' own name written on the record, so both are turned into the
+  // one key the filter offers.
   const booksWithSeries = useMemo(() => {
-    if (!seriesNames.length) return books;
-    const nameOf = {};
+    const known = {};
     seriesNames.forEach((s) => {
-      if (s.id) nameOf[s.id] = s.name || "";
+      const key = String(s.slug || s.name || "").trim();
+      if (!key) return;
+      [s.id, s.slug, s.name]
+        .filter(Boolean)
+        .forEach((raw) => {
+          known[String(raw)] = { key, label: s.name || key };
+        });
     });
-    return books.map((book) => ({ ...book, seriesName: nameOf[book.series] || "" }));
+    return books.map((book) => {
+      const raw = String(book.series || "").trim();
+      const match = known[raw];
+      return {
+        ...book,
+        seriesName: match ? match.label : raw,
+        seriesKey: match ? match.key : raw,
+      };
+    });
   }, [books, seriesNames]);
+
+  // Every series that has a published book — the Series records that hold books
+  // and the series a book names directly (Little Leaders, Maybe Box, Ninepin
+  // Lane …), so no series is missing from the filter.
+  const seriesOptions = useMemo(() => {
+    const byKey = new Map();
+    booksWithSeries.forEach((book) => {
+      if (!book.seriesKey) return;
+      if (!byKey.has(book.seriesKey)) byKey.set(book.seriesKey, book.seriesName || book.seriesKey);
+    });
+    return [...byKey.entries()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [booksWithSeries]);
+
+  // Only the categories the grid actually holds, so no filter leads to an empty
+  // page.
+  const categoryOptions = useMemo(() => {
+    const present = new Set(books.map((b) => String(b.category || "")));
+    return CATEGORY_ORDER.filter((c) => present.has(c));
+  }, [books]);
 
   // A verified teacher can narrow the library by a standard a book has been
   // approved for. The links are read once and turned into a code → book ids map.
@@ -207,15 +229,12 @@ export default function BooksLibrary() {
     () =>
       booksForOccasion(
         sortBooks(
-          filterBooks(standardScoped, {
-            ...state,
-            series: state.series.map((v) => seriesIdOf[v] || v),
-          }),
+          filterBooks(standardScoped, state),
           sort
         ),
         state.occasion
       ),
-    [standardScoped, seriesIdOf, sort, params.toString()]
+    [standardScoped, sort, params.toString()]
   );
 
   const hasActive =
@@ -284,6 +303,7 @@ export default function BooksLibrary() {
       languageCounts={languageTotals}
       ageBands={ageBands}
       priceFilters={priceFilters}
+      categories={categoryOptions}
     />
   );
 
@@ -335,13 +355,6 @@ export default function BooksLibrary() {
 
           <div>
             <JustRightRow books={books} />
-
-            <QuickFilters
-              state={state}
-              onSet={onSet}
-              ageBands={ageBands}
-              seriesOptions={seriesOptions}
-            />
 
             <div className="relative mb-6">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />

@@ -68,12 +68,11 @@ export default function BookWhatsInside({ book, onPreview }) {
           value={ages}
           missing={<ToConfirm>add the recommended age range</ToConfirm>}
         />
-        <Fact
-          icon={Clock}
-          label="Read-aloud time"
-          value={minutes > 0 ? `~${minutes} min` : ""}
-          missing={<ToConfirm>add the read-aloud time</ToConfirm>}
-        />
+        {/* A read-aloud time the record does not hold is left out rather than
+            printed as a dash. */}
+        {minutes > 0 && (
+          <Fact icon={Clock} label="Read-aloud time" value={`~${minutes} min`} />
+        )}
         <Fact
           icon={Sparkles}
           label="Values taught"

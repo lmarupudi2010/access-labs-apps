@@ -7,14 +7,11 @@ import { seriesCountLabel } from "@/lib/catalogCounts";
 
 // One series card — shared by the home strip and the all-series page. It opens
 // the series' own page, where its books sit in reading order.
-export default function SeriesCard({ series, publishedCount, storyCount }) {
+export default function SeriesCard({ series, publishedCount }) {
   const to = `/series/${series.slug || series.id}`;
-  // The series' own story total, not just the titles published so far, so the
-  // card quotes the same number the series page does.
-  const countLabel =
-    Number.isFinite(storyCount) && storyCount > publishedCount
-      ? `${storyCount} stories`
-      : seriesCountLabel(publishedCount);
+  // The books this series has published — the same live figure the series page
+  // and the library count, never a volume plan.
+  const countLabel = seriesCountLabel(publishedCount);
 
   return (
     <Link

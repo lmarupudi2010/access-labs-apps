@@ -91,7 +91,9 @@ export function ageBandCounts(books) {
 // MIN_BAND_ITEMS books.
 export function ageBandsFor(books) {
   const counts = ageBandCounts(books);
-  return AGE_BANDS.filter((band) => counts[band.id] >= MIN_BAND_ITEMS);
+  // The top band is always offered: a library that holds even one title for
+  // teens and adults must let a parent reach it.
+  return AGE_BANDS.filter((band) => band.id === "13+" || counts[band.id] >= MIN_BAND_ITEMS);
 }
 
 // Skills are read from the data each book already carries: its reading level,
@@ -346,9 +348,10 @@ export function filterBooks(
       if (!selectedLengths.some((band) => band.match(minutes))) return false;
     }
     if (series.length) {
-      const slug = book.series || "";
-      const name = book.seriesName || "";
-      if (!series.includes(slug) && !series.includes(name)) return false;
+      // A book answers the series it belongs to however the record names it:
+      // its own value, the readable name, or the key the filter offers.
+      const candidates = [book.series || "", book.seriesName || "", book.seriesKey || ""];
+      if (!candidates.some((value) => value && series.includes(value))) return false;
     }
     if (q) {
       const haystack = [

@@ -49,6 +49,7 @@ const columns = [
     title: "About & legal",
     links: [
       { label: "About & Trust", to: "/about" },
+      { label: "FAQ", to: "/faq" },
       { label: "Contact", to: "/contact" },
       { label: "Accessibility", to: "/accessibility" },
       { label: "Privacy Policy", to: "/privacy" },

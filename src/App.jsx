@@ -57,6 +57,7 @@ import About from './pages/About';
 import Author from './pages/Author';
 import AuthorRao from './pages/AuthorRao';
 import Contact from './pages/Contact';
+import Faq from './pages/Faq';
 import SearchResults from './pages/SearchResults';
 // The Browse page is now a section of /books; /Browse redirects there below.
 import Privacy from './pages/Privacy';
@@ -277,6 +278,8 @@ const AuthenticatedApp = () => {
       <Route path="/Author/Rao-Marupudi" element={<Navigate to="/author/rao-marupudi" replace />} />
       <Route path="/Author/Namu-Marupudi" element={<Navigate to="/author/namu-marupudi" replace />} />
       <Route path="/contact" element={<Contact />} />
+      {/* The questions families ask, in one place, with FAQPage structured data. */}
+      <Route path="/faq" element={<Faq />} />
       <Route path="/search" element={<SearchResults />} />
       <Route path="/Browse" element={<Navigate to="/books" replace />} />
       <Route path="/privacy" element={<Privacy />} />

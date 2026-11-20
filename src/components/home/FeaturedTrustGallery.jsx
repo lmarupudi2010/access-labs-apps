@@ -8,6 +8,7 @@ import ParentTestimonials from "@/components/reviews/ParentTestimonials";
 import { hasText } from "@/lib/homeUtils";
 import { ageText } from "@/lib/ageBands";
 import { storiesReadAlongLabel } from "@/lib/catalogCounts";
+import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
 
 const BOOK_LIMIT = 6;
 const PRINTABLE_LIMIT = 3;
@@ -146,7 +147,11 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
           base44.entities.Book.filter({ id: { $in: ids }, isPublished: true }, { limit: 40 }),
           null
         );
-        const byId = new Map(rows(bookPage).map((book) => [book.id, book]));
+        const byId = new Map(
+          rows(bookPage)
+            .filter((book) => !isArchivedDuplicate(book))
+            .map((book) => [book.id, book])
+        );
         books = ranked
           .map((r) =>
             byId.has(r.id)
@@ -162,7 +167,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
         const taken = new Set(books.map((entry) => entry.book.id));
         for (const book of rows(publishedPage)) {
           if (books.length >= BOOK_LIMIT) break;
-          if (excluded.has(book.id) || taken.has(book.id)) continue;
+          if (isArchivedDuplicate(book) || excluded.has(book.id) || taken.has(book.id)) continue;
           books.push({ book, average: 0, count: 0 });
         }
       }

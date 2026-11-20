@@ -5,15 +5,19 @@ const CARD_FIELDS = ["id", "title", "slug", "author", "category", "price", "isFr
 
 // Filter and count on the server, and request only one visible page of cards.
 // The lightweight metadata index preserves the existing combined-filter rules.
-export default function useLibraryPage({ ids, sort, active, enabled, booksTotal }) {
-  const query = active ? { isPublished: true, id: { $in: ids } } : { isPublished: true };
+export default function useLibraryPage({ ids, sort, active, enabled, booksTotal, excludeIds = [] }) {
+  // An archived copy is published but never listed, so the grid's own query
+  // leaves those ids out — the same records the index set aside by slug.
+  const query = active
+    ? { isPublished: true, id: { $in: ids } }
+    : { isPublished: true, ...(excludeIds.length ? { id: { $nin: excludeIds } } : {}) };
   const key = active ? ids : "all";
   const count = useQuery({
     queryKey: ["libraryCount", key], enabled: enabled && active,
     queryFn: () => base44.entities.Book.count(query), staleTime: 0,
   });
   const pages = useInfiniteQuery({
-    queryKey: ["libraryPage", key, sort], enabled,
+    queryKey: ["libraryPage", key, sort, excludeIds.length], enabled,
     initialPageParam: null,
     queryFn: ({ pageParam }) => base44.entities.Book.filter(query, {
       sort: sort === "az" ? "title" : sort === "price-asc" ? "price" : "-created_date",

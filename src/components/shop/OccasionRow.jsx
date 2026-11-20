@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Cake, Backpack, Moon, Baby } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { MIN_OCCASION_BOOKS, OCCASIONS, occasionPath } from "@/lib/occasions";
+import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 
 const ICONS = { birthday: Cake, "first-day-of-school": Backpack, bedtime: Moon, "new-sibling": Baby };
 
@@ -14,7 +15,8 @@ export default function OccasionRow() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const books = (await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => [])) || [];
+      const rows = (await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => [])) || [];
+      const books = withoutArchivedDuplicates(rows);
       const tally = {};
       books.forEach((book) => (book.occasions || []).forEach((key) => {
         tally[key] = (tally[key] || 0) + 1;

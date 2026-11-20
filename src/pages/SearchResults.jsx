@@ -13,6 +13,7 @@ import { hasText } from "@/lib/homeUtils";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { appSlug } from "@/lib/addressSlugs";
 import { filterByTerm } from "@/lib/searchCatalog";
+import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import { FORMATS, filterBooks, readAlongPath } from "@/lib/bookFilters";
 import SearchBookFilters from "@/components/search/SearchBookFilters";
 
@@ -100,7 +101,9 @@ export default function SearchResults() {
       (seriesRows || []).forEach((s) => {
         if (s.id) seriesNames[s.id] = s.name || "";
       });
-      const booksWithSeries = (books || []).map((b) => ({
+      // The archived copies are published but never listed, so a search finds
+      // each title once, at its canonical record.
+      const booksWithSeries = withoutArchivedDuplicates(books).map((b) => ({
         ...b,
         seriesName: seriesNames[b.series] || "",
       }));

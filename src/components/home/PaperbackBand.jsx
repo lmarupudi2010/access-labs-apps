@@ -4,6 +4,7 @@ import { ArrowRight, BookOpen, ShoppingBag } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { resolveImage } from "@/lib/recordImage";
+import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 
 // "Shop our paperbacks" band: print editions live on Amazon, linked from each
 // book page. Shows a few real covers beside the call to action.
@@ -14,7 +15,9 @@ export default function PaperbackBand() {
     let cancelled = false;
     (async () => {
       const rows = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 6).catch(() => []);
-      if (!cancelled) setCovers((rows || []).filter((b) => resolveImage(b)).slice(0, 3));
+      if (!cancelled) {
+        setCovers(withoutArchivedDuplicates(rows).filter((b) => resolveImage(b)).slice(0, 3));
+      }
     })();
     return () => {
       cancelled = true;

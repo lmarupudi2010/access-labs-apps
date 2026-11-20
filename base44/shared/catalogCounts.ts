@@ -1,7 +1,10 @@
+import { withoutArchivedDuplicates } from "./archivedDuplicates.ts";
+
 // Authoritative catalog definitions. Counts query current records, never reader
 // pages, featured covers, saved Series.books lists or advertised bundle sizes.
 export const PUBLISHED_BOOKS = { isPublished: true };
-export const STORY_BOOKS = { ...PUBLISHED_BOOKS, category: { $nin: ["Book Collection", "Coloring Book"] } };
+const STORY_EXCLUDED = ["Book Collection", "Coloring Book"];
+export const STORY_BOOKS = { ...PUBLISHED_BOOKS, category: { $nin: STORY_EXCLUDED } };
 
 async function readPages(entity, query, fields) {
   const records = [];
@@ -17,20 +20,22 @@ async function readPages(entity, query, fields) {
 export async function readCatalogCounts(base44) {
   const Book = base44.entities.Book;
   const Product = base44.entities.DigitalProduct;
-  const [books, stories, collections, coloringBooks, freeBooks, digitalProducts] = await Promise.all([
-    Book.count(PUBLISHED_BOOKS),
-    Book.count(STORY_BOOKS),
-    Book.count({ ...PUBLISHED_BOOKS, category: "Book Collection" }),
-    Book.count({ ...PUBLISHED_BOOKS, category: "Coloring Book" }),
-    Book.count({ ...PUBLISHED_BOOKS, isFree: true }),
-    Product.count({ isPublished: true, isFree: false, category: { $nin: ["Bundle", "Book Collection"] } }),
-  ]);
+  const digitalProducts = await Product.count({ isPublished: true, isFree: false, category: { $nin: ["Bundle", "Book Collection"] } });
   // Book has field-level access rules, so aggregate/distinct is unavailable.
-  // Paginate only public metadata to build the two catalog facets instead.
+  // Paginate only public metadata to build the totals and the two catalog
+  // facets instead.
   const [metadata, seriesRecords] = await Promise.all([
-    readPages(Book, PUBLISHED_BOOKS, ["id", "category", "series", "price", "isFree", "age_min", "age_max"]),
+    readPages(Book, PUBLISHED_BOOKS, ["id", "slug", "category", "series", "price", "isFree", "age_min", "age_max"]),
     readPages(base44.entities.Series, {}, ["id", "name", "slug"]),
   ]);
+  // An archived copy is published but is not a book of its own, so no total and
+  // no facet counts it — the canonical record is the one counted.
+  const canonical = withoutArchivedDuplicates(metadata);
+  const books = canonical.length;
+  const stories = canonical.filter((book) => !STORY_EXCLUDED.includes(book.category)).length;
+  const collections = canonical.filter((book) => book.category === "Book Collection").length;
+  const coloringBooks = canonical.filter((book) => book.category === "Coloring Book").length;
+  const freeBooks = canonical.filter((book) => book.isFree === true).length;
   const aliases = new Map();
   for (const record of seriesRecords) {
     const value = String(record.slug || record.name || record.id).trim();
@@ -40,7 +45,7 @@ export async function readCatalogCounts(base44) {
   const groupedSeries = new Map();
   const prices = new Set();
   const categories = {};
-  for (const book of metadata) {
+  for (const book of canonical) {
     categories[book.category || "Other"] = (categories[book.category || "Other"] || 0) + 1;
     const raw = String(book.series || "").trim();
     if (raw) {

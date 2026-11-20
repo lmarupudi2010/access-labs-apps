@@ -44,7 +44,7 @@ const FILTER_KEYS = Object.keys(BUCKETS);
 export default function BooksLibrary() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const [params, setParams] = useSearchParams();
-  const { books, seriesNames, loading, error: indexError, retry: retryIndex } = useLibraryIndex();
+  const { books, archivedIds, seriesNames, loading, error: indexError, retry: retryIndex } = useLibraryIndex();
   const { counts: catalogCounts, loading: catalogLoading, error: countsError, retry: retryCounts } = useCatalogCounts();
 
   // The library's own line quotes the range the shelf really holds, read from the
@@ -212,6 +212,7 @@ export default function BooksLibrary() {
   const page = useLibraryPage({
     ids: filtered.map((book) => book.id), sort, active: hasActive,
     enabled: !loading && !indexError, booksTotal: catalogCounts?.books,
+    excludeIds: archivedIds,
   });
   const gridLoading = loading || catalogLoading || page.loading;
   const loadFailed = Boolean(indexError || countsError || page.error);

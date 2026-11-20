@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { internalError } from "../../shared/internalError.ts";
+import { withoutArchivedDuplicates } from "../../shared/archivedDuplicates.ts";
 
 // Public XML sitemap: static pages plus every published book, blog post,
 // series, printable, guide, safety printable, digital product and app.
@@ -37,7 +38,7 @@ export default async function (req: Request): Promise<Response> {
     const origin = "https://www.accesslabsapps.com";
     const today = new Date().toISOString().slice(0, 10);
 
-    const [books, printables, guides, series, safetyPrintables, posts, digital, apps] = await Promise.all([
+    const [publishedBooks, printables, guides, series, safetyPrintables, posts, digital, apps] = await Promise.all([
       base44.asServiceRole.entities.Book.filter({ isPublished: true }, "-updated_date", 500).catch(() => []),
       base44.asServiceRole.entities.Printable.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
       base44.asServiceRole.entities.Guide.filter({ status: "published" }, "-updated_date", 200).catch(() => []),
@@ -47,6 +48,10 @@ export default async function (req: Request): Promise<Response> {
       base44.asServiceRole.entities.DigitalProduct.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
       base44.asServiceRole.entities.App.filter({ isPublished: true }, null, 100).catch(() => []),
     ]);
+
+    // An archived copy is published but is not a page of its own — it redirects
+    // to the book it duplicates — so it is never listed here.
+    const books = withoutArchivedDuplicates(publishedBooks);
 
     // The fixed pages carry no <lastmod>: their content does not change day to
     // day, and a date that moves on every request teaches search engines to

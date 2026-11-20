@@ -14,6 +14,7 @@ import OccasionRow from "@/components/shop/OccasionRow";
 import ToConfirmNote from "@/components/shared/ToConfirmNote";
 import { groupShop } from "@/lib/shopGroups";
 import { CACHE_KEYS, loadOnce, withRetry } from "@/lib/visitCache";
+import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import LoadError from "@/components/shared/LoadError";
 
 import { hasText } from "@/lib/homeUtils";
@@ -103,7 +104,7 @@ export default function Shop() {
           items.push(...(page.items || []));
           cursor = page.next_cursor || null;
         } while (cursor && !cancelled);
-        if (!cancelled) setBooks(items);
+        if (!cancelled) setBooks(withoutArchivedDuplicates(items));
       } catch {
         // the shelves then simply show the coloring packs
       }

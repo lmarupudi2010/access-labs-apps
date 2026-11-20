@@ -6,6 +6,7 @@ import BookCard from "@/components/shared/BookCard";
 import BookFilterChips from "@/components/books/BookFilterChips";
 import { filterBooks } from "@/lib/bookFilters";
 import { bookInLanguage, languageCountsOf } from "@/lib/languages";
+import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 
 const KEYS = {
   age: "ages",
@@ -60,7 +61,7 @@ export default function BookFinder({
       // catalogue's count and can never be a truncated slice of it.
       const rows = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
       if (cancelled) return;
-      setBooks(rows || []);
+      setBooks(withoutArchivedDuplicates(rows));
       setLoaded(true);
     })();
     return () => {

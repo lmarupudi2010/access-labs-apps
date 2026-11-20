@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import BookCard from "@/components/shared/BookCard";
 import { ageMatches } from "@/lib/ageMatch";
 import { bandLabel } from "@/lib/ageBands";
+import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 
 // Age-aware "Recommended for You" shelf. Reads the signed-in user's
 // UserProfile.ageGroup and surfaces published books whose ageRange overlaps.
@@ -42,7 +43,7 @@ export default function RecommendedByAge() {
       setAgeGroup(ag);
       const books = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 100).catch(() => []);
       if (cancelled) return;
-      const matched = (books || [])
+      const matched = withoutArchivedDuplicates(books)
         .filter((b) => b.isPublished !== false && ageMatches(b.ageRange, ag))
         .slice(0, 8);
       setRecs(matched);

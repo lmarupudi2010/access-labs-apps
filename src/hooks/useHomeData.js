@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
+import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
 
 // Below this many featured stories the hero tops up, so it never runs with no
 // slides or a single one.
@@ -34,6 +35,8 @@ async function loadHeroBooks() {
       { sort: "-updated_date", limit: HERO_PAGE, ...(cursor ? { cursor } : {}) }
     );
     (result?.items || []).forEach((book) => {
+      // An archived copy is published but never a slide.
+      if (isArchivedDuplicate(book)) return;
       if (hasCover(book) && isHeroStory(book)) slides.push(book);
     });
     if (!result?.has_more || !result?.next_cursor) break;
@@ -50,7 +53,7 @@ async function loadHeroBooks() {
   const seen = new Set(slides.map((book) => book.id));
   for (const book of recent?.items || []) {
     if (slides.length >= HERO_MIN_SLIDES) break;
-    if (seen.has(book.id) || !hasCover(book) || !isHeroStory(book)) continue;
+    if (seen.has(book.id) || isArchivedDuplicate(book) || !hasCover(book) || !isHeroStory(book)) continue;
     seen.add(book.id);
     slides.push(book);
   }

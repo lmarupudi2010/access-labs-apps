@@ -34,6 +34,7 @@ import { applyDocumentLanguage, readSiteLanguage } from "@/lib/siteLanguage";
 import { seriesStoryCount } from "@/lib/seriesCounts";
 import { recordAgeRange } from "@/lib/ageBands";
 import { isColoringBook } from "@/lib/coloringBooks";
+import { canonicalSlug, isArchivedDuplicate, withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import {
   applySeo,
   bookJsonLd,
@@ -100,6 +101,12 @@ export default function BookPage() {
         setStatus("notfound");
         return;
       }
+      // An archived copy stays published but is never the book's own address: a
+      // link to it leads to the record it duplicates, so nothing dead-ends.
+      if (isArchivedDuplicate(found)) {
+        setRedirectTo(`/books/${canonicalSlug(found.slug)}`);
+        return;
+      }
       setBook(found);
       setStatus("found");
       if (found.slug && found.slug !== slug) setRedirectTo(`/books/${found.slug}`);
@@ -155,9 +162,11 @@ export default function BookPage() {
       // English book leaves the visitor's chosen interface language alone.
       if (bookLanguageCode !== "en") applyDocumentLanguage(bookLanguageCode);
 
-      const all = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
+      const published = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
       if (cancelled) return;
-      const others = (all || []).filter((b) => b.id !== found.id);
+      // Archived copies never reach a shelf, a series order or a related row.
+      const all = withoutArchivedDuplicates(published);
+      const others = all.filter((b) => b.id !== found.id);
       // The whole series in reading order, this title included, so the page can
       // tell which book comes next.
       const order = series ? sortSeriesBooks(all.filter((b) => b.series === found.series)) : [];

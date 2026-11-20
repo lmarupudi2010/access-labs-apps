@@ -14,13 +14,19 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
 
   return (
     <nav className="flex flex-col gap-4">
-      {groups.map((group) => (
+      {groups.map((group) => {
+        // A plain link (Pricing) is a single row. Printing a section heading
+        // above it would repeat the same word twice in the list.
+        const isPlainLink = group.to && !group.links && !group.columns;
+        return (
         <div key={group.label}>
-          <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            {group.label}
-          </p>
+          {!isPlainLink && (
+            <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              {group.label}
+            </p>
+          )}
 
-          {group.to && !group.links && !group.columns && (
+          {isPlainLink && (
             <Link to={group.to} onClick={onNavigate} className={row}>
               {group.label}
             </Link>
@@ -65,7 +71,8 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
             </div>
           )}
         </div>
-      ))}
+        );
+      })}
 
       {/* Shop and checkout live behind the cart icon on the header; the panel
           repeats the shop door so the menu still reaches it. */}
@@ -75,7 +82,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
         </p>
         <div className="flex flex-col">
           <Link to="/shop" onClick={onNavigate} className={row}>
-            {t("Shop & checkout")}
+            {t("Shop and checkout")}
           </Link>
         </div>
       </div>
@@ -91,7 +98,7 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
         ) : (
           <div className="flex flex-col gap-2">
             <Link to="/login" onClick={onNavigate} className={`${row} justify-center`}>
-              {t("Sign In")}
+              {t("Sign in")}
             </Link>
             <Link
               to="/register"

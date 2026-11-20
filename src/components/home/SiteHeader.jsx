@@ -69,7 +69,7 @@ export default function SiteHeader() {
               <Link
                 key={group.label}
                 to={group.to}
-                className="inline-flex items-center min-h-[44px] px-1 rounded-lg text-[12px] lg:text-sm font-medium text-foreground/70 hover:text-primary transition-colors"
+                className="inline-flex items-center min-h-[44px] px-1 rounded-lg text-[13px] lg:text-sm font-medium text-foreground/70 hover:text-primary transition-colors"
               >
                 {group.label}
               </Link>
@@ -140,7 +140,7 @@ export default function SiteHeader() {
               type="button"
               onClick={() => setPinOpen(true)}
               aria-label={t("Parent Zone")}
-              className="hidden lg:flex w-10 h-10 rounded-xl bg-muted items-center justify-center text-foreground hover:bg-muted/70 transition-colors"
+              className="hidden md:flex w-10 h-10 rounded-xl bg-muted items-center justify-center text-foreground hover:bg-muted/70 transition-colors"
             >
               <Lock className="w-5 h-5" />
             </button>

@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ClassroomStage from "@/components/classroom/ClassroomStage";
 import TeacherMaterialsPanel from "@/components/classroom/TeacherMaterialsPanel";
+import useSelfPace from "@/hooks/useSelfPace";
 
 // Projector-friendly read-along at /classroom/{bookId}: no site navigation, one
 // page at a time, arrow keys and large buttons. Access is the reader's own
@@ -15,6 +16,9 @@ export default function ClassroomMode() {
   const [index, setIndex] = useState(0);
   const [state, setState] = useState("loading");
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // Read by Myself pacing: on by default on the projector, so a class reading
+  // aloud moves on by itself.
+  const [pacing, setPacing] = useState(true);
   const stageRef = useRef(null);
 
   useEffect(() => {
@@ -55,6 +59,15 @@ export default function ClassroomMode() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [pages.length]);
+
+  // The same pacing rule the reader uses in Read by Myself: the page stays up
+  // for exactly as long as its own narration runs, then the next one comes up,
+  // so the text a class reads stays in step with the recorded reading pace.
+  useSelfPace({
+    page: pages[index],
+    active: pacing && index < pages.length - 1,
+    onTurn: () => setIndex((i) => Math.min(i + 1, Math.max(pages.length - 1, 0))),
+  });
 
   useEffect(() => {
     const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -126,6 +139,8 @@ export default function ClassroomMode() {
           onNext={() => setIndex((i) => Math.min(i + 1, pages.length - 1))}
           isFullscreen={isFullscreen}
           onToggleFullscreen={toggleFullscreen}
+          pacing={pacing}
+          onTogglePacing={() => setPacing((on) => !on)}
         />
       </div>
 

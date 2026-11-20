@@ -17,6 +17,8 @@ import useReaderHighlighting from "@/hooks/reader/useReaderHighlighting";
 import useReaderNarration from "@/hooks/reader/useReaderNarration";
 import useReaderRecordings from "@/hooks/reader/useReaderRecordings";
 import useReaderPdf from "@/hooks/reader/useReaderPdf";
+import useSelfPace from "@/hooks/useSelfPace";
+import { speedRate } from "@/lib/readerSpeeds";
 import ReaderStartScreen from "@/components/reader/ReaderStartScreen";
 import ReaderSettingsPanel from "@/components/reader/ReaderSettingsPanel";
 import CompanionPanel from "@/components/reader/CompanionPanel";
@@ -477,6 +479,30 @@ export default function PageReader({
     }
     goToPage(next, { keepPlaying: auto || playingRef.current });
   }, [completeBook, goToPage, pagesApi.pagesRef, pagesApi.pageIndexRef, playingRef]);
+
+  // Read by Myself pacing: with Auto page turn on, a page turns itself when its
+  // own narration would have finished, so the text stays in step with the
+  // recorded reading pace. It waits while a panel, the lightbox or the end card
+  // is open, so nothing turns behind what the reader is looking at.
+  const selfPacePage = pagesApi.pages[pagesApi.pageIndex] || null;
+  const selfPaceActive =
+    mode === "readByMyself" &&
+    prefs.autoRead &&
+    !completed &&
+    !showSettings &&
+    !showCompanion &&
+    !showAudioMode &&
+    !showQuiz &&
+    !showEndCard &&
+    !enlarged &&
+    !glossary &&
+    !recs.showStudio;
+  useSelfPace({
+    page: selfPacePage,
+    active: selfPaceActive,
+    rate: speedRate(prefs.speed),
+    onTurn: () => advancePage(true),
+  });
 
   const handleNext = () => {
     if (pagesApi.pageIndex + 1 >= pagesApi.pages.length) {

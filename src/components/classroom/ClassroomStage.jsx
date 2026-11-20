@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play } from "lucide-react";
 import { Image } from "@/components/ui/image";
 
 // The projector stage: illustration and story side by side, body text never
@@ -20,6 +20,8 @@ export default function ClassroomStage({
   onNext,
   isFullscreen,
   onToggleFullscreen,
+  pacing = true,
+  onTogglePacing,
 }) {
   const atStart = pageNumber <= 1;
   const atEnd = pageNumber >= pageCount;
@@ -32,6 +34,22 @@ export default function ClassroomStage({
           <span className="text-sm font-bold text-muted-foreground">
             Page {pageNumber} of {pageCount}
           </span>
+          {onTogglePacing && (
+            <button
+              type="button"
+              onClick={onTogglePacing}
+              aria-pressed={pacing}
+              title={
+                pacing
+                  ? "Read by Myself pacing is on: the page turns when its narration would finish."
+                  : "Read by Myself pacing is off: turn the pages yourself."
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-bold text-foreground hover:bg-muted"
+            >
+              {pacing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              Auto turn {pacing ? "on" : "off"}
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggleFullscreen}

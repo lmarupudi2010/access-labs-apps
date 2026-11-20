@@ -177,7 +177,7 @@ export default function ReaderSettingsPanel({
             </Field>
             <Toggle
               label="Auto-turn after narration"
-              description="The next page opens when the narration finishes"
+              description="The next page opens when the narration finishes — and, in Read by Myself, when it would have finished"
               checked={!!prefs.autoNext}
               onChange={(v) => set("autoNext", v)}
             />

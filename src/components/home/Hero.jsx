@@ -101,7 +101,7 @@ export default function Hero({
           )}
 
           {/* One featured title at a time, changing every six seconds. */}
-          <HeroBookSlideshow books={books} totalBooks={counts?.books} />
+          <HeroBookSlideshow books={books} />
         </div>
       </div>
     </section>

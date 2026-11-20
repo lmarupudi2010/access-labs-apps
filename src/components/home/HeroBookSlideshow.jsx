@@ -24,7 +24,7 @@ const STAGE =
 
 const SWIPE_THRESHOLD = 40;
 
-export default function HeroBookSlideshow({ books = [], totalBooks = null }) {
+export default function HeroBookSlideshow({ books = [] }) {
   const list = useMemo(() => books.filter((book) => hasText(resolveImage(book))), [books]);
   const reducedMotion = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
@@ -155,14 +155,12 @@ export default function HeroBookSlideshow({ books = [], totalBooks = null }) {
         onToggle={() => setPaused((value) => !value)}
         onSelect={select}
       />
-      {/* The caption names the covers really in the strip, so it always matches
-          the "1 / N" count beside it. The catalogue total is only quoted when
-          every published cover is here, and otherwise says how many of them are. */}
+      {/* The caption counts the covers really in the strip — the same list the
+          "1 / N" counter and the dots are built from — so it always matches what
+          the carousel is showing. No fixed number is written anywhere. */}
       {list.length > 0 && (
         <p className="mt-1 pl-1 text-sm text-muted-foreground">
-          {totalBooks && totalBooks !== list.length
-            ? `Featured covers from ${list.length} of ${booksLabel(totalBooks)}`
-            : `Featured covers from ${booksLabel(list.length)}`}
+          Featured covers from {booksLabel(list.length)}
         </p>
       )}
     </div>

@@ -198,7 +198,7 @@ export default function LibraryFilterPanel({
           {seriesOptions.map((s) => (
             <Check
               key={s.value}
-              label={s.label}
+              label={`${s.label} · ${s.count}`}
               checked={state.series.includes(s.value)}
               onChange={() => onToggle("series", s.value)}
             />

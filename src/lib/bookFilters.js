@@ -189,6 +189,7 @@ export const CATEGORY_ORDER = [
   "Chapter Book",
   "Coloring Book",
   "Book Collection",
+  "Non-Fiction",
   "Anthology",
   "Guide",
 ];
@@ -215,17 +216,17 @@ const LEGACY_PRICE_FILTERS = [
   },
 ];
 
-export const PRICE_FILTERS = BASE_PRICE_FILTERS;
+export const PRICE_FILTERS = [BASE_PRICE_FILTERS[0]];
 
 // One option per price a book is actually sold at today, built from the
-// catalogue itself: Free, then $6.99, $9.99 … in order, then Collections. A new
+// catalogue itself: Free, then the distinct recorded Book.price values. A new
 // price appears by itself the day a book carries it, so no option can lead to an
 // empty grid and no price in the catalogue can be missing.
 export function priceOptions(books) {
   const prices = new Set();
   for (const book of books || []) {
     if (isBookFree(book)) continue;
-    const usd = Number(digitalPrice(book).usd) || 0;
+    const usd = Number(book.price) || 0;
     if (usd > 0) prices.add(usd.toFixed(2));
   }
   return [
@@ -233,11 +234,10 @@ export function priceOptions(books) {
     ...Array.from(prices)
       .sort((a, b) => Number(a) - Number(b))
       .map((price) => ({ id: `price-${price}`, label: `$${price}` })),
-    BASE_PRICE_FILTERS[1],
   ];
 }
 
-// The filter behind one price id: a catalogue price ("price-6.99"), one of the
+// The filter behind one price id: a recorded price ("price-10.00"), one of the
 // fixed options, or an older band carried by a shared link.
 export function priceFilterOf(id) {
   const known = [...BASE_PRICE_FILTERS, ...LEGACY_PRICE_FILTERS].find((band) => band.id === id);

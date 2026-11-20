@@ -21,8 +21,8 @@ function priceOr(value, fallback) {
 }
 
 export function isBookFree(book) {
-  // Only a book explicitly marked free is free. The legacy `price` field no longer
-  // makes a title free, so every other book reads as paid.
+  // Free status is explicit, independent of category or a recorded amount.
+  // The three free titles remain free everywhere even when paid prices change.
   return book?.isFree === true;
 }
 

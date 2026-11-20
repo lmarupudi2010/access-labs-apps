@@ -24,6 +24,7 @@ import AllAccessPanel from "@/components/dashboard/AllAccessPanel";
 import { getBadgeStats, computeReadingStreak } from "@/lib/badges";
 import { Image } from "@/components/ui/image";
 import BookCover from "@/components/shared/BookCover";
+import { fetchCatalogCounts } from "@/lib/catalogCounts";
 
 export default function ParentDashboard() {
   const { setting, loading } = useSiteSetting();
@@ -34,11 +35,12 @@ export default function ParentDashboard() {
     let cancelled = false;
     (async () => {
       try {
-        const [stats, progress, sessions, books] = await Promise.all([
+        const [stats, progress, sessions, books, counts] = await Promise.all([
           getBadgeStats(),
           base44.entities.ReadingProgress.filter({}),
           base44.entities.ReadingSession.filter({}),
           base44.entities.Book.list("-created_date", 100),
+          fetchCatalogCounts(),
         ]);
         if (cancelled) return;
         const publishedBooks = (books || []).filter((b) => b.isPublished);
@@ -66,7 +68,7 @@ export default function ParentDashboard() {
           upcoming,
           bookMap,
           finishedCount: stats.totalCount,
-          totalBooks: publishedBooks.length,
+          totalBooks: counts.books,
         });
       } catch {
         /* ignore */

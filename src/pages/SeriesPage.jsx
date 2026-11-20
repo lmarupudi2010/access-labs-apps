@@ -161,7 +161,7 @@ export default function SeriesPage() {
                     published title the page says "Coming soon" and nothing else. */}
                 {books.length > 0 && (
                   <p className="mt-4 text-sm font-semibold text-muted-foreground">
-                    {books.length} {books.length === 1 ? "story" : "stories"} in this series
+                    {books.length} {books.length === 1 ? "book" : "books"} in this series
                   </p>
                 )}
                 {volumeStories > books.length && (

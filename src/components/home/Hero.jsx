@@ -28,9 +28,7 @@ function renderHeadline(headline, highlight) {
 // actually opens something a parent can read without paying.
 export default function Hero({
   setting,
-  publishedBookCount = 0,
-  coloringBookCount = 0,
-  digitalBookCount = 0,
+  counts = null,
   freeBook = null,
   rating = null,
   books = [],
@@ -42,12 +40,8 @@ export default function Hero({
   // library when the catalogue holds no free book.
   const startTo = freeBook ? `/books/${freeBook.slug || freeBook.id}` : "/books";
 
-  // The subhead's number is the shared stories definition — the published books
-  // that have read-along pages — read from the catalogue and never typed. It is
-  // shown with a "+" so the sentence stays true as new titles publish. While it
-  // is still loading, or when nothing is published, the sentence simply carries
-  // no number rather than a false zero.
-  const storyCount = showCount(publishedBookCount);
+  // The same category-defined story total the shelf link and stat strip use.
+  const storyCount = showCount(counts?.stories);
   const subText = `${
     storyCount ? `${storyCount} original illustrated stories ` : "Original illustrated stories "
   }your child can read along with, plus printable activities and family safety guides.`;
@@ -59,11 +53,7 @@ export default function Hero({
         <div className="animate-fade-up">
           {/* Top-left of the page: what the library actually holds, above the
               read-along promise it leads with. */}
-          <LibraryCountStrip
-            storyCount={publishedBookCount}
-            coloringCount={coloringBookCount}
-            digitalCount={digitalBookCount}
-          />
+          <LibraryCountStrip counts={counts} />
           {hasText(s.heroEyebrow) && (
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-semibold mb-6">
               <Sparkles className="w-4 h-4" />
@@ -111,7 +101,7 @@ export default function Hero({
           )}
 
           {/* One featured title at a time, changing every six seconds. */}
-          <HeroBookSlideshow books={books} />
+          <HeroBookSlideshow books={books} totalBooks={counts?.books} />
         </div>
       </div>
     </section>

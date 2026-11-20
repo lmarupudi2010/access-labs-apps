@@ -30,7 +30,7 @@ export default function Home() {
       path: "/",
     });
   }, []);
-  const { setting, books, publishedBookCount, coloringBookCount, digitalBookCount, freeBook, rating, loading } = useHomeData();
+  const { setting, books, counts, freeBook, rating, loading } = useHomeData();
 
   const heroBookIds = React.useMemo(() => (books || []).map((book) => book.id), [books]);
 
@@ -48,9 +48,7 @@ export default function Home() {
       <main>
         <Hero
           setting={setting}
-          publishedBookCount={publishedBookCount}
-          coloringBookCount={coloringBookCount}
-          digitalBookCount={digitalBookCount}
+          counts={counts}
           freeBook={freeBook}
           rating={rating}
           books={books}
@@ -60,7 +58,7 @@ export default function Home() {
         {/* The three paid family apps sit below the pillars, in their own
             section — never in the hero. */}
         <HomeAppsBand setting={setting} />
-        <FeaturedTrustGallery excludeBookIds={heroBookIds} publishedBookCount={publishedBookCount} />
+        <FeaturedTrustGallery excludeBookIds={heroBookIds} publishedBookCount={counts?.stories} />
         <ReadingGallery />
         <MembershipSummary />
         <SeriesStrip />

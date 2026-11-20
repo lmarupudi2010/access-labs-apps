@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { fetchCatalogCounts } from "@/lib/catalogCounts";
+import useCatalogCounts from "@/hooks/useCatalogCounts";
 
 // Below this many featured stories the hero tops up, so it never runs with no
 // slides or a single one.
@@ -64,28 +64,21 @@ export function useHomeData() {
     setting: null,
     books: [],
     freeBook: null,
-    publishedBookCount: 0,
-    coloringBookCount: 0,
-    digitalBookCount: 0,
-    printablesCount: 0,
-    safetyCount: 0,
-    ageMin: null,
-    ageMax: null,
-    rating: { average: 0, count: 0 },
+
   });
   const [loading, setLoading] = useState(true);
+  const { counts, loading: countsLoading } = useCatalogCounts();
 
   useEffect(() => {
     let cancelled = false;
     const safe = (p, fallback) => p.catch(() => fallback);
     (async () => {
-      const [setting, freeBooks, heroBooks, counts] = await Promise.all([
+      const [setting, freeBooks, heroBooks] = await Promise.all([
         safe(base44.entities.SiteSetting.list().then((settings) => settings[0] || null), null),
         // The free-reading button still opens the catalogue's own free title.
         safe(base44.entities.Book.filter({ isFree: true, isPublished: true }, "sortOrder", 10), []),
         // The hero's own query — see loadHeroBooks above.
         safe(loadHeroBooks(), []),
-        fetchCatalogCounts(),
       ]);
       if (cancelled) return;
       const freeList = Array.isArray(freeBooks) ? freeBooks : [];
@@ -95,14 +88,7 @@ export function useHomeData() {
         setting,
         books: heroBooks,
         freeBook,
-        publishedBookCount: counts.stories,
-        coloringBookCount: counts.coloringBooks,
-        digitalBookCount: counts.digitalBooks,
-        printablesCount: counts.printables,
-        safetyCount: counts.safetySheets,
-        ageMin: counts.ageMin,
-        ageMax: counts.ageMax,
-        rating: counts.rating,
+
       });
       setLoading(false);
     })();
@@ -111,5 +97,5 @@ export function useHomeData() {
     };
   }, []);
 
-  return { ...state, loading };
+  return { ...state, counts, rating: counts?.rating, loading: loading || countsLoading };
 }

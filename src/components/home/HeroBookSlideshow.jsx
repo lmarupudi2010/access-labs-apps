@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { resolveImage } from "@/lib/recordImage";
 import { hasText } from "@/lib/homeUtils";
+import { booksLabel } from "@/lib/catalogCounts";
 import { ageText } from "@/lib/ageBands";
 import useHeroBookSlideshow from "@/hooks/useHeroBookSlideshow";
 import usePrefersReducedMotion from "@/hooks/usePrefersReducedMotion";
@@ -23,7 +24,7 @@ const STAGE =
 
 const SWIPE_THRESHOLD = 40;
 
-export default function HeroBookSlideshow({ books = [] }) {
+export default function HeroBookSlideshow({ books = [], totalBooks = null }) {
   const list = useMemo(() => books.filter((book) => hasText(resolveImage(book))), [books]);
   const reducedMotion = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
@@ -154,9 +155,8 @@ export default function HeroBookSlideshow({ books = [] }) {
         onToggle={() => setPaused((value) => !value)}
         onSelect={select}
       />
-      {/* The count comes from the slides themselves, so it stays true as titles
-          are featured or unfeatured. */}
-      <p className="mt-1 pl-1 text-sm text-muted-foreground">Showing all {list.length} new covers</p>
+      {/* Featured covers are a sample, not the size of the published catalog. */}
+      {booksLabel(totalBooks) && <p className="mt-1 pl-1 text-sm text-muted-foreground">Featured covers from {booksLabel(totalBooks)}</p>}
     </div>
   );
 }

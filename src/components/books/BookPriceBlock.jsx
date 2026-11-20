@@ -1,5 +1,5 @@
 import React from "react";
-import { isBookFree, digitalPrice, formatMoney, amazonListing } from "@/lib/bookPricing";
+import { isBookFree, formatDigitalPrice, amazonListing } from "@/lib/bookPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import useAmazonStore from "@/hooks/useAmazonStore";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
@@ -29,7 +29,7 @@ export default function BookPriceBlock({ book, compact = false }) {
     return <StoreBuildPriceNote />;
   }
 
-  const digital = formatMoney(digitalPrice(book), currency);
+  const digital = formatDigitalPrice(book, currency);
   const paper = listing.url
     ? listing.price
       ? `Paperback on ${listing.store.label} — ${listing.price}`

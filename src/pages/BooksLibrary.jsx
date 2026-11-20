@@ -4,7 +4,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { ChevronRight, Link2, Search, SlidersHorizontal, X, BookOpen } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
-import { withRetry } from "@/lib/visitCache";
+import useCatalogCounts from "@/hooks/useCatalogCounts";
+import useLibraryIndex from "@/hooks/useLibraryIndex";
+import useLibraryPage from "@/hooks/useLibraryPage";
 import LoadError from "@/components/shared/LoadError";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
@@ -14,12 +16,10 @@ import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import BrowseShortcuts from "@/components/books/BrowseShortcuts";
 import { useToast } from "@/components/ui/use-toast";
-import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, filterBooks, priceOptions, sortBooks } from "@/lib/bookFilters";
+import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, filterBooks, sortBooks } from "@/lib/bookFilters";
 import { bookInLanguage, languageCountsOf, languageId } from "@/lib/languages";
 import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
-
-const PAGE_SIZE = 24;
 
 // Every filter key in the URL and the state bucket it fills.
 const BUCKETS = {
@@ -52,13 +52,8 @@ export default function BooksLibrary() {
   }, []);
   const { setting, loading: settingLoading } = useSiteSetting();
   const [params, setParams] = useSearchParams();
-  const [books, setBooks] = useState([]);
-  const [seriesNames, setSeriesNames] = useState([]);
-  const [loading, setLoading] = useState(true);
-  // A request that failed is not an empty library: it says so and offers a retry.
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [visible, setVisible] = useState(PAGE_SIZE);
+  const { books, seriesNames, loading, error: indexError, retry: retryIndex } = useLibraryIndex();
+  const { counts: catalogCounts, loading: catalogLoading, error: countsError, retry: retryCounts } = useCatalogCounts();
   const [drawerOpen, setDrawerOpen] = useState(false);
   // A link can ask for an order ("New this week" opens newest first); anything
   // else falls back to the catalogue's own default.
@@ -67,34 +62,6 @@ export default function BooksLibrary() {
     return BOOK_SORTS.some((s) => s.id === wanted) ? wanted : "newest";
   });
   const { toast } = useToast();
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setLoadFailed(false);
-    (async () => {
-      // The book list is retried with a growing wait before the page admits it
-      // could not load; the series names only label the filter, so they fail soft.
-      const [rows, series] = await Promise.all([
-        withRetry(() => base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500)).catch(
-          () => null
-        ),
-        base44.entities.Series.list("order", 50).catch(() => []),
-      ]);
-      if (cancelled) return;
-      // The series volume sets (category "Book Collection") are not single
-      // stories: each opens on its series page. Leaving them out keeps the grid
-      // and its count the same set of read-along stories the rest of the site
-      // quotes.
-      setBooks((rows || []).filter((b) => String(b.category || "") !== "Book Collection"));
-      setSeriesNames(series || []);
-      setLoadFailed(!rows);
-      setLoading(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const state = {
     ages: params.getAll("age"),
@@ -124,7 +91,7 @@ export default function BooksLibrary() {
   // book is really sold at it. A filter can therefore never lead to an empty
   // grid, and no price in the catalogue is left out.
   const ageBands = useMemo(() => ageBandsFor(books), [books]);
-  const priceFilters = useMemo(() => priceOptions(books), [books]);
+  const priceFilters = catalogCounts?.priceOptions || [];
 
   // A book names its series either by a Series record (its id, slug or name) or
   // by the series' own name written on the record, so both are turned into the
@@ -154,16 +121,7 @@ export default function BooksLibrary() {
   // Every series that has a published book — the Series records that hold books
   // and the series a book names directly (Little Leaders, Maybe Box, Ninepin
   // Lane …), so no series is missing from the filter.
-  const seriesOptions = useMemo(() => {
-    const byKey = new Map();
-    booksWithSeries.forEach((book) => {
-      if (!book.seriesKey) return;
-      if (!byKey.has(book.seriesKey)) byKey.set(book.seriesKey, book.seriesName || book.seriesKey);
-    });
-    return [...byKey.entries()]
-      .map(([value, label]) => ({ value, label }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  }, [booksWithSeries]);
+  const seriesOptions = catalogCounts?.seriesOptions || [];
 
   // Only the categories the grid actually holds, so no filter leads to an empty
   // page.
@@ -242,12 +200,19 @@ export default function BooksLibrary() {
     state.query.trim() !== "" ||
     state.occasion !== "";
 
+  const page = useLibraryPage({
+    ids: filtered.map((book) => book.id), sort, active: hasActive,
+    enabled: !loading && !indexError, booksTotal: catalogCounts?.books,
+  });
+  const gridLoading = loading || catalogLoading || page.loading;
+  const loadFailed = Boolean(indexError || countsError || page.error);
+
   const writeParams = (key, values) => {
     const next = new URLSearchParams(params);
     next.delete(key);
     values.forEach((v) => next.append(key, v));
     setParams(next, { replace: true });
-    setVisible(PAGE_SIZE);
+
   };
 
   const onToggle = (key, value) => {
@@ -264,7 +229,7 @@ export default function BooksLibrary() {
     if (q) next.set("q", q);
     else next.delete("q");
     setParams(next, { replace: true });
-    setVisible(PAGE_SIZE);
+
   };
 
   const clearAll = () => {
@@ -273,7 +238,7 @@ export default function BooksLibrary() {
     next.delete("q");
     next.delete("occasion");
     setParams(next, { replace: true });
-    setVisible(PAGE_SIZE);
+
   };
 
   // The filtered view lives entirely in the address, so sharing it is copying it.
@@ -291,7 +256,7 @@ export default function BooksLibrary() {
 
   if (settingLoading) return <PageLoader />;
 
-  const shown = filtered.slice(0, visible);
+  const shown = page.books;
   const panel = (
     <LibraryFilterPanel
       state={state}
@@ -324,11 +289,11 @@ export default function BooksLibrary() {
           parents.
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {loading
-            ? "Loading…"
+          {gridLoading
+             ? "Loading…"
             : loadFailed
               ? "This didn't load. Try again."
-              : `${filtered.length} ${filtered.length === 1 ? "book" : "books"}`}
+              : `${page.total} ${page.total === 1 ? "book" : "books"}`}
         </p>
         {state.occasion && (
           <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
@@ -402,7 +367,7 @@ export default function BooksLibrary() {
                   value={sort}
                   onChange={(e) => {
                     setSort(e.target.value);
-                    setVisible(PAGE_SIZE);
+                
                   }}
                   className="px-4 py-2.5 rounded-xl border border-border bg-card text-sm font-medium text-foreground outline-none focus:border-primary cursor-pointer"
                 >
@@ -415,14 +380,14 @@ export default function BooksLibrary() {
               </div>
             </div>
 
-            {loading ? (
+            {gridLoading ? (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div key={i} className="h-80 rounded-2xl bg-muted animate-pulse" />
                 ))}
               </div>
             ) : loadFailed ? (
-              <LoadError noun="library" onRetry={() => setReloadKey((k) => k + 1)} />
+              <LoadError noun="library" onRetry={() => { retryIndex(); retryCounts(); page.retry(); }} />
             ) : shown.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
                 <BookOpen className="w-8 h-8 text-muted-foreground/50 mx-auto mb-3" strokeWidth={1.5} />
@@ -448,13 +413,14 @@ export default function BooksLibrary() {
                     <BookTile key={book.id} book={book} />
                   ))}
                 </div>
-                {visible < filtered.length && (
+                {page.hasMore && (
                   <div className="mt-10 text-center">
                     <button
-                      onClick={() => setVisible((v) => v + PAGE_SIZE)}
-                      className="px-6 py-3 rounded-xl bg-card border border-border font-semibold hover:border-primary transition-colors"
+                      onClick={() => page.loadMore()}
+                      disabled={page.loadingMore}
+                      className="px-6 py-3 rounded-xl bg-card border border-border font-semibold hover:border-primary transition-colors disabled:opacity-60"
                     >
-                      Load more books
+                      {page.loadingMore ? "Loading…" : "Load more books"}
                     </button>
                   </div>
                 )}
@@ -491,7 +457,7 @@ export default function BooksLibrary() {
                 onClick={() => setDrawerOpen(false)}
                 className="w-full px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold"
               >
-                Show {filtered.length} {filtered.length === 1 ? "book" : "books"}
+                {gridLoading ? "Loading…" : `Show ${page.total ?? 0} ${page.total === 1 ? "book" : "books"}`}
               </button>
             </div>
           </div>

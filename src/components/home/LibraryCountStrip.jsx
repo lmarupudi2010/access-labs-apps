@@ -1,25 +1,24 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, BookMarked, Palette } from "lucide-react";
+import { BookOpen, Headphones, Layers, Palette } from "lucide-react";
 import { showCount } from "@/lib/catalogCounts";
 
-// A compact, honest count of what the library holds — story books, coloring
-// books and digital editions. Every figure comes from the shared catalogue
-// counts, so nothing here is typed, estimated or rounded; a count that has not
-// loaded yet shows nothing rather than a false zero.
-export default function LibraryCountStrip({ storyCount = null, coloringCount = null, digitalCount = null }) {
+// One live total for each distinct catalog concept; no slide counts or products.
+export default function LibraryCountStrip({ counts = null }) {
   const items = [
-    { to: "/books", label: "Story books", value: showCount(storyCount), Icon: BookOpen },
-    { to: "/books?category=Coloring%20Book", label: "Coloring books", value: showCount(coloringCount), Icon: Palette },
-    { to: "/catalog/digital", label: "Digital books", value: showCount(digitalCount), Icon: BookMarked },
+    { to: "/books", label: "books", value: showCount(counts?.books), Icon: BookOpen },
+    { to: "/books", label: "stories", value: showCount(counts?.stories), Icon: Headphones },
+    { to: "/books?category=Book%20Collection", label: "collections", value: showCount(counts?.collections), Icon: Layers },
+    { to: "/books?category=Coloring%20Book", label: "coloring books", value: showCount(counts?.coloringBooks), Icon: Palette },
   ].filter((item) => item.value);
 
   if (items.length === 0) return null;
 
   return (
     <ul className="mb-5 flex flex-wrap items-center gap-2">
-      {items.map(({ to, label, value, Icon }) => (
-        <li key={label}>
+      {items.map(({ to, label, value, Icon }, index) => (
+        <li key={label} className="inline-flex items-center gap-2">
+          {index > 0 && <span aria-hidden="true" className="text-muted-foreground">·</span>}
           <Link
             to={to}
             className="inline-flex items-center gap-2 rounded-full bg-card border border-border px-3.5 py-1.5 text-sm text-foreground soft-shadow hover:border-primary/40 transition-colors"

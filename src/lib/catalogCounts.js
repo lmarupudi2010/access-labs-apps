@@ -8,12 +8,16 @@ import { booksInSeries } from "@/lib/seriesCounts";
 // Each count has exactly one formatter exported here, and every page renders
 // that formatter — never a number, a concatenation or a cached copy of its own:
 //
-//   stories          published Book records that have read-along pages
-//   illustratedPages the story pages of those same published books
+//   books            all published Book records
+//   stories          published books excluding Book Collection and Coloring Book
+//   collections      published Book Collection records
+//   freeBooks        published Book records with isFree true
+//   series           distinct series referenced by published books
+//   illustratedPages the page records of published books
 //   printables       published printable DigitalProducts — single sheets and
 //                    single packs; bundles are excluded
 //   safetySheets     published SafetyPrintable records
-//   digitalProducts  published DigitalProducts with isFree false (paid items)
+//   digitalProducts  published paid DigitalProducts, excluding bundles and collections
 //   publishedBooks   every published Book record, read-along or not
 //   seriesCount()    published Book records whose series is that series
 //
@@ -38,8 +42,9 @@ export const COUNT_LABELS = {
 };
 
 function whole(value) {
+  if (value == null || value === "") return null;
   const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? Math.trunc(n) : null;
+  return Number.isSafeInteger(n) && n >= 0 ? n : null;
 }
 
 const grouped = (n) => n.toLocaleString("en-US");
@@ -85,6 +90,11 @@ export function digitalProductsLabel(value) {
   return n === null ? "" : `${plural(n, "digital product", "digital products")} ${DIGITAL_PRODUCTS_NOTE}`;
 }
 
+export function booksLabel(value) {
+  const n = whole(value);
+  return n === null ? "" : plural(n, "book", "books");
+}
+
 export function publishedBooksLabel(value) {
   const n = whole(value);
   return n === null ? "" : `${grouped(n)} published ${n === 1 ? "book" : "books"}`;
@@ -106,13 +116,20 @@ export function seriesCount(series, publishedBooks) {
 // stays null, so its page shows nothing rather than zero.
 export async function fetchCatalogCounts() {
   const [response, reviews] = await Promise.all([
-    base44.functions.invoke("getCatalogCounts").catch(() => null),
+    base44.functions.invoke("getCatalogCounts"),
     base44.entities.Review.filter({ status: "approved" }, null, 200).catch(() => []),
   ]);
   const counts = (response && response.data) || {};
   const { average, count } = reviewSummary(reviews);
 
   return {
+    books: whole(counts.books),
+    collections: whole(counts.collections),
+    freeBooks: whole(counts.freeBooks),
+    series: whole(counts.series),
+    seriesOptions: counts.seriesOptions || [],
+    priceOptions: counts.priceOptions || [],
+    categories: counts.categories || {},
     stories: whole(counts.stories),
     illustratedPages: whole(counts.illustratedPages),
     printables: whole(counts.printables),

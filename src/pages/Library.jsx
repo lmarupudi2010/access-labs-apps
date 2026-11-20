@@ -14,6 +14,7 @@ import ReadHistorySection from "@/components/library/ReadHistorySection";
 import ReadBooksShelf from "@/components/library/ReadBooksShelf";
 import DownloadHistorySection from "@/components/library/DownloadHistorySection";
 import { listProfiles, pickActiveProfile } from "@/lib/readerProfiles";
+import { mergeProgress } from "@/lib/readerProgress";
 import useFavourites from "@/hooks/useFavourites";
 
 // Signed-in reader's library: Continue Reading, My Books (purchases),
@@ -82,12 +83,15 @@ export default function Library() {
 
   const byId = {};
   for (const b of data.books) byId[b.id] = b;
+  // One row per book holding the furthest reading of it, so every book the
+  // reader has opened shows the percentage they really reached.
+  const progress = mergeProgress(data.progress);
   const progByBook = {};
-  for (const p of data.progress) progByBook[p.bookId] = p;
+  for (const p of progress) progByBook[p.bookId] = p;
   const ownedIds = new Set(data.entitlements.filter(e => e.accessType === "purchase").map(e => e.bookId));
   const finishedIds = new Set(data.finished.map(f => f.bookId));
   const completedIds = new Set(
-    data.progress.filter(p => p.completedAt).map(p => p.bookId)
+    progress.filter(p => p.completedAt).map(p => p.bookId)
   );
   const now = new Date();
   const hasActiveSub = data.subs.some(
@@ -201,7 +205,7 @@ export default function Library() {
         {/* Every book this reader has opened, each with the progress it reached. */}
         <Section title="Books You've Read">
           <ReadBooksShelf
-            progress={data.progress}
+            progress={progress}
             booksById={byId}
             finishedIds={finishedIds}
           />
@@ -213,7 +217,7 @@ export default function Library() {
 
         <Section title="Read History">
           <ReadHistorySection
-            progress={data.progress}
+            progress={progress}
             booksById={byId}
             finishedIds={finishedIds}
           />

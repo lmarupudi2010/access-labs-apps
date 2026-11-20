@@ -36,12 +36,44 @@ function trackMinutes(userId) {
 // carry no profileId, a child profile's carry its id, so the two histories never
 // mix. getProgress/saveProgress resolve the active profile themselves, which
 // keeps every caller unchanged.
+// Two page turns can save at the same moment, which leaves a book with more than
+// one record. The furthest reading always wins: finished first, then the higher
+// percentage, then the later page, then the most recent read. Everything that
+// shows or resumes progress works from this one rule, so a reader never sees a
+// book they are half way through sitting at 0%.
+function furthest(current, candidate) {
+  if (!current) return candidate;
+  if (!candidate) return current;
+  const doneCurrent = current.completedAt ? 1 : 0;
+  const doneCandidate = candidate.completedAt ? 1 : 0;
+  if (doneCurrent !== doneCandidate) return doneCurrent > doneCandidate ? current : candidate;
+  const pctCurrent = current.completionPct || 0;
+  const pctCandidate = candidate.completionPct || 0;
+  if (pctCurrent !== pctCandidate) return pctCurrent > pctCandidate ? current : candidate;
+  const pageCurrent = current.highestPage || current.currentPage || 0;
+  const pageCandidate = candidate.highestPage || candidate.currentPage || 0;
+  if (pageCurrent !== pageCandidate) return pageCurrent > pageCandidate ? current : candidate;
+  return new Date(candidate.lastReadAt || 0) > new Date(current.lastReadAt || 0) ? candidate : current;
+}
+
+// One row per book, holding the furthest reading of it.
+export function mergeProgress(rows) {
+  const byBook = new Map();
+  for (const row of rows || []) {
+    if (!row || !row.bookId) continue;
+    byBook.set(row.bookId, furthest(byBook.get(row.bookId), row));
+  }
+  return [...byBook.values()];
+}
+
 export async function getProgress(bookId) {
   try {
     const items = await base44.entities.ReadingProgress.filter({ bookId });
     const list = items || [];
     const activeId = getActiveProfileId() || null;
-    return list.find((r) => (r.profileId || null) === activeId) || null;
+    // Only this reader's own reading (the parent's, or the active child's).
+    const mine = list.filter((r) => (r.profileId || null) === activeId);
+    return mine.reduce((best, row) => furthest(best, row), null);
   } catch {
     return null;
   }

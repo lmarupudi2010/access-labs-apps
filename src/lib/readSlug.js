@@ -14,6 +14,53 @@ export function readSlug(value) {
     .replace(/^-+|-+$/g, "");
 }
 
+// The same rule, but keeping the script's own letters. A code printed for a
+// Telugu, Hindi or Tamil edition can carry that edition's own title, which the
+// frozen rule above strips to nothing; this form is only ever used to match a
+// scanned address to a book, never to build one.
+export function unicodeSlug(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/['\u2019]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+// A language word at the end of an address names the edition, not the story:
+// "life-of-positive-thinking-and-growth-telugu" is the Telugu edition of
+// "life-of-positive-thinking-and-growth". Both directions are matched on this.
+const EDITION_LANGUAGES = {
+  english: "en",
+  telugu: "te",
+  hindi: "hi",
+  tamil: "ta",
+  spanish: "es",
+};
+
+// "te" for an address that ends in a language word, otherwise "".
+export function editionLanguage(value) {
+  const words = String(value || "").toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  // "…-telugu-edition" and "…-telugu-version" name the same edition.
+  while (words.length && ["edition", "version", "book"].includes(words[words.length - 1])) {
+    words.pop();
+  }
+  return EDITION_LANGUAGES[words[words.length - 1] || ""] || "";
+}
+
+// The address without its trailing language word.
+export function stripEditionSuffix(value) {
+  return String(value || "").replace(
+    /-(english|telugu|hindi|tamil|spanish)(-edition|-version)?$/i,
+    ""
+  );
+}
+
+// The story's own address, whichever edition is being read, so two editions of
+// one work are recognised as the same story.
+export function workSlug(book) {
+  return stripEditionSuffix(unicodeSlug(book?.slug || book?.title || ""));
+}
+
 // Public origin the printed QR codes point at.
 export const READ_SHORT_ORIGIN = "https://accesslabsapps.com";
 

@@ -20,6 +20,7 @@ import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
+import BookEditionSwitch from "@/components/books/BookEditionSwitch";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
 import BookReviews from "@/components/books/BookReviews";
@@ -28,6 +29,8 @@ import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks, themeTags } from "@/lib/bookFilters";
+import { workSlug } from "@/lib/readSlug";
+import { applyDocumentLanguage, readSiteLanguage } from "@/lib/siteLanguage";
 import { seriesStoryCount } from "@/lib/seriesCounts";
 import { recordAgeRange } from "@/lib/ageBands";
 import { isColoringBook } from "@/lib/coloringBooks";
@@ -80,6 +83,8 @@ export default function BookPage() {
   const [seriesOrder, setSeriesOrder] = useState([]);
   const [storyCount, setStoryCount] = useState(null);
   const [related, setRelated] = useState([]);
+  // The other published editions of this same story (English, Telugu, …).
+  const [editions, setEditions] = useState([]);
   const { pending: checkoutPending } = useCheckoutReturn();
 
   useEffect(() => {
@@ -128,18 +133,27 @@ export default function BookPage() {
         type: "book",
         jsonLd: [bookJsonLd(found), breadcrumbJsonLd(trail)],
       });
-      // A book with a Spanish edition announces both versions plus x-default;
-      // every other book clears them so no stale alternate lingers in the head.
+      // A book's own address is canonical for its edition. A Telugu edition
+      // announces itself as Telugu (never as an English or Spanish alternate);
+      // a book with a Spanish view announces both versions plus x-default.
       const enPath = `/books/${found.slug || found.id}`;
-      setHreflang(
-        found.hasSpanishEdition
-          ? [
-              { hreflang: "en", href: enPath },
-              { hreflang: "es", href: `/es/${found.slug || found.id}` },
-              { hreflang: "x-default", href: enPath },
-            ]
-          : []
-      );
+      const bookLanguageCode = String(found.language || "en").slice(0, 2).toLowerCase();
+      const alternates = [];
+      if (bookLanguageCode !== "en") {
+        alternates.push({ hreflang: bookLanguageCode, href: enPath });
+      }
+      if (found.hasSpanishEdition) {
+        alternates.push({ hreflang: "en", href: enPath });
+        alternates.push({ hreflang: "es", href: `/es/${found.slug || found.id}` });
+      }
+      if (alternates.length > 0) {
+        alternates.push({ hreflang: "x-default", href: enPath });
+      }
+      setHreflang(alternates);
+      // A Telugu page is read aloud in Telugu, so the document says so for
+      // screen readers; the site's own language is put back on the way out. An
+      // English book leaves the visitor's chosen interface language alone.
+      if (bookLanguageCode !== "en") applyDocumentLanguage(bookLanguageCode);
 
       const all = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
       if (cancelled) return;
@@ -161,10 +175,15 @@ export default function BookPage() {
         setStoryCount(seriesStoryCount(series, collections, order.length));
       }
       setRelated(relatedBooks(found, others));
+      // Editions of one story share an address up to their language word, so
+      // every published version of this work can be offered beside this one.
+      const work = workSlug(found);
+      setEditions(work ? [found, ...(others || [])].filter((b) => workSlug(b) === work) : []);
     })();
     return () => {
       cancelled = true;
       setHreflang([]);
+      applyDocumentLanguage(readSiteLanguage());
     };
   }, [slug]);
 
@@ -221,6 +240,11 @@ export default function BookPage() {
                 <SpanishEditionBadge book={book} isAdmin={user?.role === "admin"} />
               </div>
             )}
+
+            {/* The other language versions of this same story. */}
+            <div className="mt-6">
+              <BookEditionSwitch book={book} editions={editions} />
+            </div>
 
             <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               {seriesRow && seriesPath ? (

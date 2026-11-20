@@ -5,7 +5,14 @@ import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
-import { readSlug } from "@/lib/readSlug";
+import {
+  editionLanguage,
+  readSlug,
+  stripEditionSuffix,
+  unicodeSlug,
+  workSlug,
+} from "@/lib/readSlug";
+import { languageId } from "@/lib/languages";
 import { applyPromoCode, promoAutoApplied, promoCodeFrom, readPromoPass } from "@/lib/promoPass";
 import { isColoringBook } from "@/lib/coloringBooks";
 
@@ -30,25 +37,60 @@ export default function ReadShortLink() {
     (async () => {
       setStatus("loading");
       const wanted = readSlug(slug);
-      if (!wanted) {
+      const wantedUnicode = unicodeSlug(slug);
+      if (!wanted && !wantedUnicode) {
         setStatus("notfound");
         return;
       }
+      // A printed code can name an edition three ways: the stored address
+      // ("...-telugu"), the edition's own title in its own script
+      // ("సానుకూల-ఆలోచన-...") or a language tag (?lang=te). All three open that
+      // edition of the story.
+      const params = new URLSearchParams(window.location.search);
+      const wantedLanguage =
+        languageId(params.get("lang") || params.get("edition") || "") || editionLanguage(slug);
+
       // Fast path: the stored slug is computed with this same rule. Only a
       // published record can be opened from a printed link.
-      const stored = await base44.entities.Book.filter(
-        { slug: wanted, isPublished: true },
-        null,
-        2
-      ).catch(() => []);
-      let found = (stored || [])[0] || null;
-      // Safety net for a stored slug that ever drifts from the printed rule.
-      if (!found || readSlug(found.slug) !== wanted) {
-        const all = await base44.entities.Book.list("-created_date", 500).catch(() => []);
-        found =
-          (all || []).find(
-            (b) => b.isPublished !== false && readSlug(b.title) === wanted
+      const stored = wanted
+        ? await base44.entities.Book.filter(
+            { slug: wanted, isPublished: true },
+            null,
+            2
+          ).catch(() => [])
+        : [];
+      let found = (stored || []).find((b) => readSlug(b.slug) === wanted) || null;
+
+      // Safety nets: the stored address or the title in its own script, then
+      // the same story without its trailing language word.
+      if (!found) {
+        const all = await base44.entities.Book
+          .filter({ isPublished: true }, null, 500)
+          .catch(() => []);
+        const books = Array.isArray(all) ? all : all.items || [];
+        const matches = (value) =>
+          books.find(
+            (b) =>
+              (unicodeSlug(b.slug) && unicodeSlug(b.slug) === value) ||
+              unicodeSlug(b.title) === value
           ) || null;
+        found = matches(wantedUnicode);
+        if (!found) {
+          const base = stripEditionSuffix(wantedUnicode || wanted);
+          if (base && base !== wantedUnicode) found = matches(base);
+        }
+      }
+
+      // A language tag settles which edition of one story is opened.
+      if (found && wantedLanguage && (found.language || "en") !== wantedLanguage) {
+        const base = workSlug(found);
+        const siblings = await base44.entities.Book.filter(
+          { language: wantedLanguage, isPublished: true },
+          null,
+          100
+        ).catch(() => []);
+        const sibling = (siblings || []).find((b) => workSlug(b) === base) || null;
+        if (sibling) found = sibling;
       }
       if (cancelled) return;
       if (!found) {
@@ -87,7 +129,16 @@ export default function ReadShortLink() {
   }, [slug, setting]);
 
   if (status === "redirect" && (bookId || resolvedRef.current)) {
-    return <Navigate to={`/read-along/${bookId || resolvedRef.current}?source=qr`} replace />;
+    // Anything the code carried (?page=…) survives the hand-off, so a scan can
+    // open the reader at a particular page.
+    const nextParams = new URLSearchParams(window.location.search);
+    nextParams.set("source", "qr");
+    return (
+      <Navigate
+        to={`/read-along/${bookId || resolvedRef.current}?${nextParams.toString()}`}
+        replace
+      />
+    );
   }
   if (settingLoading || status === "loading") return <PageLoader />;
 

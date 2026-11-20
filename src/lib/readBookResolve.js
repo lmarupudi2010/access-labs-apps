@@ -33,23 +33,40 @@ export async function resolveReadBook(slug, search = "") {
   let found = (stored || []).find((b) => readSlug(b.slug) === wanted) || null;
 
   // Safety nets: the stored address or the title in its own script, then the
-  // same story without its trailing language word.
+  // same story without its trailing language word, then an address that is
+  // shorter than the stored one — page 12 of both interiors prints the short
+  // form ("…/positive-thinking-and-growth" and "…/positive-thinking-and-growth-
+  // telugu"), which drops the first words of the title.
   if (!found) {
     const all = await base44.entities.Book.filter({ isPublished: true }, null, 500).catch(
       () => []
     );
     const books = Array.isArray(all) ? all : all.items || [];
-    const matches = (value) =>
-      books.find(
-        (b) =>
-          (unicodeSlug(b.slug) && unicodeSlug(b.slug) === value) ||
-          unicodeSlug(b.title) === value
-      ) || null;
-    found = matches(wantedUnicode);
-    if (!found) {
-      const base = stripEditionSuffix(wantedUnicode || wanted);
-      if (base && base !== wantedUnicode) found = matches(base);
-    }
+    const exact = (value) =>
+      (value &&
+        books.find(
+          (b) =>
+            (unicodeSlug(b.slug) && unicodeSlug(b.slug) === value) ||
+            unicodeSlug(b.title) === value
+        )) ||
+      null;
+    // The story a shorter address names: one whose own address ends with it, in
+    // the language the address asked for (English when it names none).
+    const tail = (value) => {
+      if (!value) return null;
+      const hits = books.filter((b) => {
+        const work = workSlug(b);
+        return work === value || work.endsWith(`-${value}`);
+      });
+      return (
+        hits.find((b) => (b.language || "en") === (wantedLanguage || "en")) ||
+        hits.find((b) => (b.language || "en") === "en") ||
+        hits[0] ||
+        null
+      );
+    };
+    const base = stripEditionSuffix(wantedUnicode || wanted);
+    found = exact(wantedUnicode) || exact(base) || tail(base) || tail(wantedUnicode);
   }
 
   // A language tag settles which edition of one story is opened.

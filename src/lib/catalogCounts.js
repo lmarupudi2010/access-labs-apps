@@ -139,6 +139,8 @@ export async function fetchCatalogCounts() {
     digitalBooks: whole(counts.digitalBooks),
     publishedBooks: whole(counts.publishedBooks),
     freePrintables: whole(counts.freePrintables),
+    // The sheets the free printables page lists, so the home strip quotes that page.
+    printablesLibrary: whole(counts.printablesLibrary),
     menus: whole(counts.menus),
     // The ages the published stories cover — null when the catalogue is empty.
     ageMin: typeof counts.ageMin === "number" ? counts.ageMin : null,

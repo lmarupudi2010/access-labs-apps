@@ -8,12 +8,14 @@ export default async function (req: Request): Promise<Response> {
     const base44 = createClientFromRequest(req);
     const { counts, metadata } = await readCatalogCounts(base44);
     const Product = base44.entities.DigitalProduct;
-    const [printables, freePrintables, digitalBooks, safetySheets, menus, pageGroups] = await Promise.all([
+    const [printables, freePrintables, digitalBooks, safetySheets, menus, printablesLibrary, pageGroups] = await Promise.all([
       Product.count({ isPublished: true, category: "Printable" }),
       Product.count({ isPublished: true, category: "Printable", isFree: true }),
       Product.count({ isPublished: true, category: { $in: ["eBook", "Book Collection"] } }),
       base44.entities.SafetyPrintable.count({ status: "published" }),
       base44.entities.WeeklyMenu.count({ isPublished: true }),
+      // What the free printables page itself lists: a published sheet with a file.
+      base44.entities.Printable.filter({ isPublished: true }, { limit: 500, fields: ["id", "downloadUrl"] }),
       // Protected page content stays private; only its aggregate total is returned.
       base44.asServiceRole.entities.BookPage.aggregate({ query: { bookId: { $in: metadata.map((book) => book.id) } }, groupBy: "bookId" }),
     ]);
@@ -24,6 +26,7 @@ export default async function (req: Request): Promise<Response> {
       ...counts,
       illustratedPages: pageGroups.rows.reduce((total, row) => total + row.count, 0),
       printables, freePrintables, digitalBooks, safetySheets, menus,
+      printablesLibrary: printablesLibrary.items.filter((row) => String(row.downloadUrl || "").trim()).length,
       ageMin: ranges.length ? Math.min(...ranges.map((book) => book.age_min)) : null,
       ageMax: ranges.length ? Math.min(13, Math.max(...ranges.map((book) => book.age_max))) : null,
     }, { headers: { "Cache-Control": "no-store" } });

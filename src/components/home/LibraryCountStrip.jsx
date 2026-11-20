@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Headphones, Layers, Palette } from "lucide-react";
+import { BookOpen, Headphones, Layers, Palette, Printer } from "lucide-react";
 import { showCount } from "@/lib/catalogCounts";
 
 // One live total for each distinct catalog concept; no slide counts or products.
@@ -10,6 +10,7 @@ export default function LibraryCountStrip({ counts = null }) {
     { to: "/books", label: "stories", value: showCount(counts?.stories), Icon: Headphones },
     { to: "/books?category=Book%20Collection", label: "collections", value: showCount(counts?.collections), Icon: Layers },
     { to: "/books?category=Coloring%20Book", label: "coloring books", value: showCount(counts?.coloringBooks), Icon: Palette },
+    { to: "/free-printables", label: "printables", value: showCount(counts?.printablesLibrary), Icon: Printer },
   ].filter((item) => item.value);
 
   if (items.length === 0) return null;

@@ -164,7 +164,7 @@ export default function HeroBookSlideshow({ books = [] }) {
           the carousel is showing. No fixed number is written anywhere. */}
       {list.length > 0 && (
         <p className="mt-1 pl-1 text-sm text-muted-foreground">
-          Featured covers from {booksLabel(list.length)}
+          Covers from {booksLabel(list.length)}
         </p>
       )}
     </div>

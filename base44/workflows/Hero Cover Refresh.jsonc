@@ -9,7 +9,7 @@
       "cron_expression": null,
       "one_time_date": null,
       "timezone": "America/Chicago",
-      "interval_value": 72,
+      "interval_value": 24,
       "interval_unit": "hours",
       "interval_anchor": "2026-11-21T09:00:00Z",
       "ends_type": "never",
@@ -17,7 +17,7 @@
       "ends_after_count": null
     }
   },
-  "description": "Every 72 hours, copies the current cover artwork for each published book out of its Google Drive folder into the home page hero, featured stories first, so the hero always shows the current featured book and its current cover art.",
+  "description": "Every 24 hours, re-reads the cover artwork for the published books whose hero cover is oldest, copying it out of the book's Google Drive folder into the home page hero, so a corrected or newly uploaded cover reaches the hero within a few days without anyone editing a record.",
   "definition": {
     "document": {
       "dsl": "1.0.0",
@@ -32,13 +32,14 @@
           "with": {
             "function_name": "refreshHeroCovers",
             "args": {
-              "limit": 60
+              "limit": 60,
+              "force": true
             }
           },
           "then": "refresh_more_covers",
           "x-base44": {
-            "title": "Refresh featured covers from Drive",
-            "description": "Copies the newest cover art for the featured stories"
+            "title": "Refresh the stalest covers from Drive",
+            "description": "Re-reads the cover art for the books whose hero cover is oldest"
           }
         }
       },
@@ -48,13 +49,14 @@
           "with": {
             "function_name": "refreshHeroCovers",
             "args": {
-              "limit": 60
+              "limit": 60,
+              "force": true
             }
           },
           "then": "end",
           "x-base44": {
             "title": "Refresh the next covers",
-            "description": "Continues with the books that had no cover yet"
+            "description": "Continues with the next oldest covers on the shelf"
           }
         }
       }

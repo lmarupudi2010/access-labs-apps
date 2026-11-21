@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-const AUTO_ADVANCE_MS = 6000;
+const AUTO_ADVANCE_MS = 4000;
 
 // Keep the displayed cover until the requested cover has actually loaded.
 export default function useHeroBookSlideshow(books, paused) {
@@ -30,7 +30,7 @@ export default function useHeroBookSlideshow(books, paused) {
     setRequested(null);
   }, [requested, loaded, books, currentIndex]);
 
-  // One cover every six seconds. `paused` carries the manual pause, a pointer or
+  // One cover every four seconds. `paused` carries the manual pause, a pointer or
   // focus on the card, and the visitor's reduced-motion preference — in any of
   // those cases nothing advances on its own.
   useEffect(() => {

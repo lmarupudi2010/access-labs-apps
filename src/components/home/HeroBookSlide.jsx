@@ -18,7 +18,7 @@ export default function HeroBookSlide({ book, href, active, previous, priority =
   const cover = book.heroImageUrl || resolveImage(book);
   const alt = `Cover of ${book.title}${hasText(book.author) ? ` by ${book.author}` : ""}`;
 
-  const frame = `absolute inset-0 bg-card transition-opacity duration-300 motion-reduce:transition-none ${
+  const frame = `cover-frame absolute inset-0 transition-opacity duration-300 motion-reduce:transition-none ${
     active ? "z-10 opacity-100" : previous ? "z-0 opacity-100" : "z-0 opacity-0"
   }`;
 

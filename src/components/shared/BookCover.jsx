@@ -5,9 +5,14 @@ import { resolveImage } from "@/lib/recordImage";
 
 // One book cover, drawn the same way everywhere. Pass the whole record (`record`)
 // and the cover is resolved whatever the entity calls the field; `src` stays
-// supported for callers that already hold a URL. The frame decides the shape and
-// the whole cover is fitted inside it, so cover art is never cropped, stretched
-// or squashed. A book with no cover gets a placeholder carrying its title.
+// supported for callers that already hold a URL. Every cover is mounted on the
+// same parchment frame (see .cover-frame), so the whole collection is framed
+// alike, and the cover is fitted inside it, so artwork is never cropped,
+// stretched or squashed. A book with no cover gets a placeholder carrying its
+// title.
+//
+// The author in the cover's label is read from the book record every time it is
+// drawn, so a cover never names an author the record no longer credits.
 export default function BookCover({
   record,
   src,
@@ -30,7 +35,7 @@ export default function BookCover({
       : "Book cover";
 
   return (
-    <div className={`relative w-full h-full flex items-center justify-center overflow-hidden ${className}`}>
+    <div className={`cover-frame relative w-full h-full overflow-hidden ${className}`}>
       <RecordImage
         src={resolved}
         alt={coverAlt}

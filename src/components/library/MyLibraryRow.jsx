@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import BookCover from "@/components/shared/BookCover";
 
 // One started book on the My Library shelf: cover, title, author, age range, how
 // far the reader got, and the way back into the reader at that page.
@@ -22,9 +22,7 @@ export default function MyLibraryRow({ book, progress }) {
           className="h-28 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-muted"
           aria-label={book.title}
         >
-          {book.coverImageUrl ? (
-            <Image src={book.coverImageUrl} alt={`${book.title} cover`} fittingType="fill" className="h-full w-full" />
-          ) : null}
+          <BookCover record={book} title={book.title} />
         </Link>
 
         <div className="min-w-0 flex-1">

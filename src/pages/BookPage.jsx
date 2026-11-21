@@ -23,6 +23,7 @@ import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
+import ThoughtForTheDay from "@/components/books/ThoughtForTheDay";
 import BookLanguageToggle from "@/components/books/BookLanguageToggle";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
@@ -263,7 +264,14 @@ export default function BookPage() {
           </div>
         ) : (
           <>
-            <BookHeroPanel book={book} editions={editions} />
+            {/* One book carries a "Thought for the day" under its description: the
+                English edition of Life of Positive Thinking and Growth. The card
+                itself decides, so no other title shows it. */}
+            <BookHeroPanel
+              book={book}
+              editions={editions}
+              afterDescription={<ThoughtForTheDay book={book} />}
+            />
 
             {/* A coloring book carries an award maker right under its Download
                 PDF and Print buttons. Driven by the category, so every coloring

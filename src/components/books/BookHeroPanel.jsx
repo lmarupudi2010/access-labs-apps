@@ -14,7 +14,7 @@ import BookEditionSwitch from "@/components/books/BookEditionSwitch";
 // Book page hero: cover, title, badges, themes, the Read for Me button into the
 // existing /read-along/{id} reader, and the Amazon paperback link (hidden while
 // amazon_url is empty).
-export default function BookHeroPanel({ book, editions = [] }) {
+export default function BookHeroPanel({ book, editions = [], afterDescription = null }) {
   const tags = themeTags(book);
   const minutes = readingMinutes(book);
   // Coloring books are printables: no read-along, no narration, just the file.
@@ -76,6 +76,11 @@ export default function BookHeroPanel({ book, editions = [] }) {
         {hasText(book.short_description) && (
           <p className="mt-5 text-lg text-foreground/80 leading-relaxed">{book.short_description}</p>
         )}
+
+        {/* A page may add one quiet block of its own directly under the
+            description, above the Read for Me controls. Only the page that passes
+            it renders anything here. */}
+        {afterDescription}
 
         {tags.length > 0 && (
           <div className="mt-5 flex flex-wrap gap-2">

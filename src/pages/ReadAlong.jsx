@@ -23,13 +23,8 @@ import {
 import ColoringBookPreview from "@/components/books/ColoringBookPreview";
 import { isColoringBook } from "@/lib/coloringBooks";
 import ProfileSwitcher from "@/components/profiles/ProfileSwitcher";
-import { workSlug } from "@/lib/readSlug";
-import {
-  LISTEN_EDITIONS,
-  LISTEN_WORK,
-  listenReaderPath,
-  saveListenEdition,
-} from "@/lib/listenEdition";
+import { saveListenEdition } from "@/lib/listenEdition";
+import { siblingEdition } from "@/lib/editionPairs";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -37,6 +32,12 @@ import {
 // getBookReaderContent -> HtmlReader (per-story HTML) or PageReader (fallback).
 export default function ReadAlong() {
   const { bookId } = useParams();
+  // The edition on screen. Switching language swaps the book in place, so the
+  // reader stays on the same address while the text changes.
+  const [activeId, setActiveId] = useState(bookId);
+  useEffect(() => {
+    setActiveId(bookId);
+  }, [bookId]);
   const { setting, loading: settingLoading } = useSiteSetting();
   const { isAuthenticated, user } = useAuth();
   const [book, setBook] = useState(null);
@@ -83,10 +84,10 @@ export default function ReadAlong() {
       if (typeof navigator !== "undefined" && !navigator.onLine) {
         try {
           const { getOfflineContent } = await import("@/lib/offlineLibrary");
-          const offlineContent = await getOfflineContent(bookId);
+          const offlineContent = await getOfflineContent(activeId);
           if (cancelled) return;
           if (offlineContent) {
-            setBook(offlineContent.book || { id: bookId, title: "Offline book" });
+            setBook(offlineContent.book || { id: activeId, title: "Offline book" });
             setContent(offlineContent);
             setStatus("ready");
             return;
@@ -100,7 +101,7 @@ export default function ReadAlong() {
       // Online path: verify access server-side.
       try {
         const res = await base44.functions.invoke("verifyBookAccess", {
-          bookId,
+          bookId: activeId,
           // Empty unless this browser holds a free-week pass.
           guestPassToken: promoPassToken(),
         });
@@ -130,10 +131,10 @@ export default function ReadAlong() {
         // A saved copy opens anyway; without one, say the book needs internet.
         try {
           const { getOfflineContent } = await import("@/lib/offlineLibrary");
-          const offlineContent = await getOfflineContent(bookId);
+          const offlineContent = await getOfflineContent(activeId);
           if (cancelled) return;
           if (offlineContent) {
-            setBook(offlineContent.book || { id: bookId, title: "Offline book" });
+            setBook(offlineContent.book || { id: activeId, title: "Offline book" });
             setContent(offlineContent);
             setStatus("ready");
             return;
@@ -145,7 +146,7 @@ export default function ReadAlong() {
     return () => {
       cancelled = true;
     };
-  }, [bookId, checkNonce]);
+  }, [activeId, checkNonce]);
 
   // A visitor who typed a valid code before signing up gets it applied the
   // moment they come back signed in, so nobody has to enter it twice.
@@ -217,7 +218,7 @@ export default function ReadAlong() {
       const attempt = async () => {
         try {
           const r = await base44.functions.invoke("getBookReaderContent", {
-            bookId,
+            bookId: activeId,
             guestPassToken: promoPassToken(),
           });
           return { data: r.data, status: r.status };
@@ -249,13 +250,13 @@ export default function ReadAlong() {
           // Signed in, the reader's own record resumes the book; signed out, the
           // copy this device kept does, so the reader opens where it was left.
           if (isAuthenticated) {
-            const p = await getProgress(bookId);
+            const p = await getProgress(activeId);
             if (cancelled) return;
             if (p && (p.currentPage || p.highestPage)) {
               setInitialPage(Math.max(1, p.currentPage || p.highestPage || 1));
             }
           } else {
-            const local = readLocalProgress().find((row) => row.book_id === bookId);
+            const local = readLocalProgress().find((row) => row.book_id === activeId);
             if (local && local.last_page) setInitialPage(Math.max(1, Number(local.last_page) || 1));
           }
         }
@@ -270,7 +271,31 @@ export default function ReadAlong() {
     return () => {
       cancelled = true;
     };
-  }, [status, bookId, isAuthenticated]);
+  }, [status, activeId, isAuthenticated]);
+
+  // The same work in the other language, looked up from the book's own record,
+  // so the switch appears only when the catalogue really holds both editions.
+  const [sibling, setSibling] = useState(null);
+  useEffect(() => {
+    setSibling(null);
+    const target = siblingEdition(book);
+    if (!target) return undefined;
+    let cancelled = false;
+    base44.entities.Book.filter({ slug: target.slug }, { limit: 1 })
+      .then((page) => {
+        const rows = Array.isArray(page) ? page : page?.items || [];
+        if (cancelled || !rows[0]) return;
+        setSibling({
+          id: rows[0].id,
+          switchLanguage: target.language,
+          switchLabel: target.label,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [book]);
 
   // The reader is a public page, so it carries its own title and description.
   useEffect(() => {
@@ -408,19 +433,16 @@ export default function ReadAlong() {
     </div>
   ) : null;
 
-  // The one printed code opens both editions of this book, so the reader header
-  // offers the other one — and remembers the switch for the next scan.
-  const otherEdition = String(book?.language || "en").toLowerCase().startsWith("te")
-    ? "en"
-    : "te";
-  const listenSwitch =
-    book && workSlug(book) === LISTEN_WORK
-      ? {
-          to: listenReaderPath(otherEdition),
-          label: LISTEN_EDITIONS[otherEdition].label,
-          onClick: () => saveListenEdition(otherEdition),
-        }
-      : null;
+  // The other language of the same work, when the catalogue holds one: the
+  // header offers it as a switch that swaps the text in place.
+  const switchEdition = () => {
+    if (!sibling) return;
+    saveListenEdition(sibling.switchLanguage);
+    setActiveId(sibling.id);
+  };
+  const editionSwitch = sibling
+    ? { label: sibling.switchLabel, onClick: switchEdition }
+    : null;
 
   return (
     <>
@@ -428,6 +450,7 @@ export default function ReadAlong() {
           favourites and badges; reloading is what re-reads that progress. */}
       <ProfileSwitcher onSwitch={() => window.location.reload()} />
       <PageReader
+        key={book?.id}
         book={book}
         content={content}
         userId={user?.id}
@@ -436,7 +459,7 @@ export default function ReadAlong() {
         onExit={backToBook}
         autoListen={scannedQr}
         notice={passNotice}
-        languageSwitch={listenSwitch}
+        languageSwitch={editionSwitch}
       />
     </>
   );

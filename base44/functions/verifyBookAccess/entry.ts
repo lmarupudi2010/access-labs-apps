@@ -39,6 +39,9 @@ export default async function(req) {
         ? {
             id: result.book.id,
             title: result.book.title,
+            // The book's own address, so the reader can find the same work in
+            // its other language.
+            slug: result.book.slug || "",
             isFree: !!result.book.isFree,
             price: result.book.price,
             subscriptionEligible: result.book.subscriptionEligible !== false,

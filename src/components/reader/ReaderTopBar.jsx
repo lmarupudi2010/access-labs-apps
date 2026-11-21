@@ -138,18 +138,30 @@ export default function ReaderTopBar({
             <ModeSwitch mode={mode} onChange={onModeChange} />
           </div>
         )}
-        {languageSwitch && (
-          <Link
-            to={languageSwitch.to}
-            onClick={languageSwitch.onClick}
-            aria-label={languageSwitch.label}
-            title={`Switch language — ${languageSwitch.label}`}
-            className="reader-ghost inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 shrink-0 reader-meta text-[#2D6A6A] hover:text-[#1C2B2B]"
-          >
-            <Languages className="w-4 h-4" strokeWidth={1.5} />
-            <span className="hidden sm:inline">{languageSwitch.label}</span>
-          </Link>
-        )}
+        {languageSwitch &&
+          (languageSwitch.to ? (
+            <Link
+              to={languageSwitch.to}
+              onClick={languageSwitch.onClick}
+              aria-label={languageSwitch.label}
+              title={`Switch language — ${languageSwitch.label}`}
+              className="reader-ghost inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 shrink-0 reader-meta text-[#2D6A6A] hover:text-[#1C2B2B]"
+            >
+              <Languages className="w-4 h-4" strokeWidth={1.5} />
+              <span className="hidden sm:inline">{languageSwitch.label}</span>
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={languageSwitch.onClick}
+              aria-label={languageSwitch.label}
+              title={`Switch language — ${languageSwitch.label}`}
+              className="reader-ghost inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 shrink-0 reader-meta text-[#2D6A6A] hover:text-[#1C2B2B]"
+            >
+              <Languages className="w-4 h-4" strokeWidth={1.5} />
+              <span className="hidden sm:inline">{languageSwitch.label}</span>
+            </button>
+          ))}
         {showSpanish && onLanguageChange && (
           <div className="shrink-0 hidden md:block">
             <LanguageSwitch language={language} onChange={onLanguageChange} />

@@ -1,12 +1,25 @@
 import React from "react";
 import GuideControls from "@/components/healthguide/GuideControls";
+import GuideLanguageSwitch from "@/components/healthguide/GuideLanguageSwitch";
 
-// The sticky bar: the book's name, its controls, and the reading progress.
-export default function GuideHeaderBar({ sections, onJump, onRead, narration, onSize, progress }) {
+// The sticky bar: the book's name, the language switch, its controls, and the
+// reading progress.
+export default function GuideHeaderBar({
+  sections,
+  onJump,
+  onRead,
+  narration,
+  onSize,
+  progress,
+  lang,
+  onLang,
+  showLanguage,
+}) {
   return (
     <header className="guide-bar">
       <div className="guide-bar-inner">
         <p className="guide-bar-title">Complete Health and Fitness Guide</p>
+        {showLanguage && <GuideLanguageSwitch lang={lang} onChange={onLang} />}
         <GuideControls
           sections={sections}
           onJump={onJump}

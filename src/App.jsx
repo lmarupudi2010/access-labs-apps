@@ -25,7 +25,6 @@ const SeriesPage = lazy(() => import('./pages/SeriesPage'));
 const SeriesList = lazy(() => import('./pages/SeriesList'));
 const GuidesList = lazy(() => import('./pages/GuidesList'));
 const HealthGuide = lazy(() => import('./pages/HealthGuide'));
-const HealthGuideTeluguVol2 = lazy(() => import('./pages/HealthGuideTeluguVol2'));
 const GuidePage = lazy(() => import('./pages/GuidePage'));
 const SafetyCorner = lazy(() => import('./pages/SafetyCorner'));
 const EmergencyContacts = lazy(() => import('./pages/EmergencyContacts'));
@@ -255,7 +254,6 @@ const AuthenticatedApp = () => {
       {/* The Complete Health and Fitness Guide, read in full on one page: scroll
           it yourself, or have the browser read it aloud. Public, no account. */}
       <Route path="/health-guide" element={<HealthGuide />} />
-      <Route path="/health-guide/telugu-2" element={<HealthGuideTeluguVol2 />} />
       {/* Print-ready lesson plan for one book, for teachers on the classroom tier. */}
       <Route path="/lesson-plan/:bookId" element={<LessonPlan />} />
       <Route path="/safety" element={<SafetyCorner />} />

@@ -1088,6 +1088,15 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .guide-select-sm { max-width: 110px; }
 .guide-size { display: flex; align-items: center; gap: 4px; }
 .guide-size-label { font: 700 13px var(--font-body); color: var(--g-muted); }
+/* English / Telugu switch in the sticky bar. */
+.guide-lang { display: flex; align-items: center; gap: 4px; }
+.guide-lang-btn { min-height: 36px; padding: 0 10px; }
+.guide-lang-on { background: #15573f; border-color: #15573f; color: #ffffff; }
+.guide-lang-on:hover { background: #0f4430; }
+/* Telugu reads in a Telugu face rather than the book's Latin serif. */
+.guide-shell[data-lang="te"] { font-family: "Noto Sans Telugu", Georgia, serif; }
+.guide-shell[data-lang="te"] .guide-hero-title,
+.guide-shell[data-lang="te"] .guide-heading { font-family: "Noto Sans Telugu", var(--font-body); }
 .guide-progress-track { height: 3px; background: var(--g-line); }
 .guide-progress-fill { height: 100%; background: #15573f; transition: width 0.12s linear; }
 

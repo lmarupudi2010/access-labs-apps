@@ -8,6 +8,7 @@ const PAIRS = [
   { en: "tide-fire-and-glass", te: "agni-gajula-alalu" },
   { en: "train-your-brain", te: "train-your-brain-telugu" },
   { en: "life-of-positive-thinking-and-growth", te: "life-of-positive-thinking-and-growth-telugu" },
+  { en: "complete-guide-for-health-and-fitness", te: "complete-health-and-fitness-guide-telugu" },
 ];
 
 // The other edition of this book: its slug, its language and the label the

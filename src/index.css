@@ -1112,6 +1112,21 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .guide-hero-sub { margin: 12px auto 0; max-width: 34em; font-size: 1.05em; line-height: 1.5; color: var(--g-muted); }
 .guide-hero-author { margin: 18px 0 0; font: 700 0.95em var(--font-body); color: var(--g-ink); }
 .guide-hero-credits { margin: 6px auto 0; max-width: 42em; font: 400 0.8em/1.5 var(--font-body); color: var(--g-muted); }
+/* The edition's covers. The Telugu edition is published in two parts, so both
+   of its covers sit side by side with the part each one belongs to. */
+.guide-covers { display: flex; justify-content: center; align-items: flex-start; gap: 18px; margin-bottom: 26px; flex-wrap: wrap; }
+.guide-cover { margin: 0; width: 116px; }
+.guide-cover-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgba(21, 87, 63, 0.18);
+  box-shadow: 0 14px 26px -14px rgba(20, 40, 34, 0.5);
+  background: var(--g-surface);
+}
+.guide-cover-label { margin-top: 8px; font: 700 11px/1.4 var(--font-body); color: var(--g-muted); text-align: center; }
 
 /* The book itself. */
 .guide-body { max-width: 720px; margin: 0 auto; padding: 28px 20px 72px; }

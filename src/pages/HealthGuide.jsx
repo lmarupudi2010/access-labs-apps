@@ -34,6 +34,12 @@ export default function HealthGuide() {
     () => (allBlocks || []).some((block) => block.lang === "te"),
     [allBlocks]
   );
+  // The switch is offered only once the file holds both languages, so it can
+  // never lead a reader to an empty page.
+  const hasEnglish = useMemo(
+    () => (allBlocks || []).some((block) => (block.lang || "en") === "en"),
+    [allBlocks]
+  );
   const narration = useGuideNarration(blocks, lang === "te" ? "te-IN" : "en-US");
 
   useEffect(() => {
@@ -148,7 +154,7 @@ export default function HealthGuide() {
         progress={progress}
         lang={lang}
         onLang={changeLanguage}
-        showLanguage={hasTelugu}
+        showLanguage={hasTelugu && hasEnglish}
       />
 
       <GuideHero language={lang} />

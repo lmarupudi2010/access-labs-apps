@@ -1,19 +1,31 @@
-// Chapter openings for a long book's contents drawer.
+// Section openings for a long book's contents menu.
 //
-// An extracted PDF page carries no structure, so a heading is recognised by a
-// short line that opens one: "Chapter 12: ...", "PART THREE: ...",
-// "Appendix B: ...", or front/back matter such as "Introduction". Two things are
-// deliberately not chapter starts: a contents page, which lists many headings in
-// a row, and a chapter's own summary page ("Chapter 4 Takeaways").
-const MAX_HEADING_LENGTH = 120;
+// An extracted PDF page carries no structure, so a section is recognised only
+// from the FIRST paragraph of a page, and only when that paragraph has the exact
+// shape of a heading: "Chapter 12: ...", "అధ్యాయం 12: ...", "Part Three",
+// "భాగం 2", "Appendix B", "అనుబంధం B", or a front/back-matter line that is
+// nothing but its own name ("Introduction", "పరిచయం"). A paragraph further down
+// a page can never open a section, and a sentence that merely begins with
+// "Chapter" or "అధ్యాయం" (for example "అధ్యాయం 2కు ముందు …" or
+// "అధ్యాయం 4లో …") is not a heading.
 
-const PART = /^part\s+([A-Za-z]+|\d+)\b/i;
-const CHAPTER = /^chapter\s+(\d+)\b/i;
-const TELUGU_CHAPTER = /^అధ్యాయం\s*(\d+)/;
-const APPENDIX = /^appendix\s+[A-Z0-9]+\b/i;
-const FRONT_MATTER = /^(introduction|foreword|preface|prologue|epilogue|conclusion|afterword|appendix)\b/i;
-const TELUGU_FRONT_MATTER = /^(పరిచయం|ముందుమాట|ముగింపు|ఉపసంహారం)/;
-const SUMMARY_END = /takeaways?\s*$/i;
+const TELUGU_CHAPTER = /^అధ్యాయం\s*\d+\s*:/;
+const CHAPTER = /^Chapter\s*\d+\s*:/;
+const TELUGU_PART = /^భాగం\s*\d+/;
+const PART = /^Part\s+[A-Za-z]+/;
+const APPENDIX = /^(?:అనుబంధం\s*[A-Z](?:\s|$)|Appendix\s+[A-Z](?:\s|$))/;
+
+// Front and back matter that is written as a single line and nothing else.
+const EXACT_MARKERS = new Set([
+  "ముగింపు",
+  "ఉపోద్ఘాతం",
+  "పరిచయం",
+  "పుస్తక పరిచయం",
+  "Afterword",
+  "Introduction",
+  "Preface",
+]);
+
 const SMALL_WORDS = new Set(["and", "or", "of", "the", "to", "for", "in", "a", "an", "at", "on", "with"]);
 
 // "PART FIVE: OPTIMIZATION AND LONGEVITY" reads badly in a contents list.
@@ -23,38 +35,20 @@ function titleish(text) {
   );
 }
 
-function isHeadingLine(text) {
+// The label a page's opening paragraph gives, or null when it is not a heading.
+function headingLabel(text) {
   const line = String(text || "").trim();
-  if (!line || line.length > MAX_HEADING_LENGTH) return false;
-  return (
-    PART.test(line) ||
-    CHAPTER.test(line) ||
-    TELUGU_CHAPTER.test(line) ||
-    APPENDIX.test(line) ||
-    FRONT_MATTER.test(line) ||
-    TELUGU_FRONT_MATTER.test(line)
-  );
-}
-
-function headingLabel(paragraphs, i) {
-  const text = String(paragraphs[i]?.text || "").trim();
-  if (!isHeadingLine(text)) return null;
-  // A heading that introduces a table ("Appendix | Contents | Page Count") is a
-  // directory entry, not the start of a chapter.
-  if (String(paragraphs[i + 1]?.text || "").includes(" | ")) return null;
-  if (SUMMARY_END.test(text)) return null;
-  if (PART.test(text)) return titleish(text);
-  if (CHAPTER.test(text) || APPENDIX.test(text) || TELUGU_CHAPTER.test(text)) return text;
-  const telugu = text.match(TELUGU_FRONT_MATTER);
-  if (telugu) return telugu[0];
-  const front = text.match(FRONT_MATTER);
-  if (front) return front[1].charAt(0).toUpperCase() + front[1].slice(1).toLowerCase();
+  if (!line) return null;
+  if (EXACT_MARKERS.has(line)) return line;
+  if (TELUGU_CHAPTER.test(line) || CHAPTER.test(line)) return line;
+  if (PART.test(line) || TELUGU_PART.test(line)) return titleish(line);
+  if (APPENDIX.test(line)) return line;
   return null;
 }
 
-// The same heading can appear twice: a part teased at the end of the previous
-// chapter, and the page the part really opens on. The plain heading (no
-// parenthetical) that sits highest on its page wins.
+// The same heading can appear on two pages: a part teased at the end of the
+// previous chapter, and the page the part really opens on. The plain heading
+// (no parenthetical) that sits highest on its page wins.
 function better(a, b) {
   const aParen = a.label.includes("(");
   const bParen = b.label.includes("(");
@@ -68,15 +62,13 @@ export function chapterOpenings(pages) {
   (pages || []).forEach((page, index) => {
     const paragraphs = page?.paragraphs || [];
     // A contents page lists many headings in a row, so nothing starts on it.
-    if (paragraphs.filter((p) => isHeadingLine(p.text)).length >= 3) return;
-    paragraphs.forEach((_, i) => {
-      const label = headingLabel(paragraphs, i);
-      if (!label) return;
-      const entry = { index, pageNumber: page.pageNumber || index + 1, label, at: i };
-      const key = label.toLowerCase().replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim();
-      const prev = found.get(key);
-      if (!prev || better(entry, prev)) found.set(key, entry);
-    });
+    if (paragraphs.filter((p) => headingLabel(p.text)).length >= 3) return;
+    const label = headingLabel(paragraphs[0]?.text);
+    if (!label) return;
+    const entry = { index, pageNumber: page.pageNumber || index + 1, label, at: 0 };
+    const key = label.toLowerCase().replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim();
+    const prev = found.get(key);
+    if (!prev || better(entry, prev)) found.set(key, entry);
   });
   return [...found.values()]
     .sort((a, b) => a.index - b.index)

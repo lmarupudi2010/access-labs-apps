@@ -23,7 +23,6 @@ import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
-import BookEditionSwitch from "@/components/books/BookEditionSwitch";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
 import BookReviews from "@/components/books/BookReviews";
@@ -259,7 +258,7 @@ export default function BookPage() {
           </div>
         ) : (
           <>
-            <BookHeroPanel book={book} />
+            <BookHeroPanel book={book} editions={editions} />
 
             {/* A coloring book carries an award maker right under its Download
                 PDF and Print buttons. Driven by the category, so every coloring
@@ -276,11 +275,6 @@ export default function BookPage() {
                 <SpanishEditionBadge book={book} isAdmin={user?.role === "admin"} />
               </div>
             )}
-
-            {/* The other language versions of this same story. */}
-            <div className="mt-6">
-              <BookEditionSwitch book={book} editions={editions} />
-            </div>
 
             <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               {seriesRow && seriesPath ? (

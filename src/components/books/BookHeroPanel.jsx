@@ -9,11 +9,12 @@ import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { categoryLabel } from "@/lib/categoryLabels";
 import AuthorLink from "@/components/shared/AuthorLink";
+import BookEditionSwitch from "@/components/books/BookEditionSwitch";
 
 // Book page hero: cover, title, badges, themes, the Read for Me button into the
 // existing /read-along/{id} reader, and the Amazon paperback link (hidden while
 // amazon_url is empty).
-export default function BookHeroPanel({ book }) {
+export default function BookHeroPanel({ book, editions = [] }) {
   const tags = themeTags(book);
   const minutes = readingMinutes(book);
   // Coloring books are printables: no read-along, no narration, just the file.
@@ -62,6 +63,15 @@ export default function BookHeroPanel({ book }) {
             </span>
           )}
         </div>
+
+        {/* Every title with more than one language version offers the other
+            editions right under its title, so a family finds the English or
+            Telugu version without hunting down the page. */}
+        {editions.length > 1 && (
+          <div className="mt-5">
+            <BookEditionSwitch book={book} editions={editions} />
+          </div>
+        )}
 
         {hasText(book.short_description) && (
           <p className="mt-5 text-lg text-foreground/80 leading-relaxed">{book.short_description}</p>

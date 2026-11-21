@@ -71,7 +71,7 @@ export default async function (req: Request): Promise<Response> {
       records.push({
         title,
         slug: String(row.slug || "").trim().slice(0, 70) || slugify(title),
-        author: String(row.author || "").trim().slice(0, 120) || "Namu Marupudi",
+        author: String(row.author || "").trim().slice(0, 120) || "Rao Marupudi",
         description: String(row.description || "").trim().slice(0, 2000),
         short_description: String(row.short_description || "").trim().slice(0, 200),
         long_description: String(row.long_description || "").trim().slice(0, 6000),

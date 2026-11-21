@@ -23,6 +23,7 @@ import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
+import BookLanguageToggle from "@/components/books/BookLanguageToggle";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
 import BookReviews from "@/components/books/BookReviews";
@@ -233,6 +234,10 @@ export default function BookPage() {
   return (
     <PageShell setting={setting}>
       <article className="container-pad mx-auto max-w-pad py-10">
+        {/* English / తెలుగు, pinned to the top of the page for the four titles
+            the catalogue holds in both languages. */}
+        <BookLanguageToggle book={book} />
+
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6 flex-wrap">
           <Link to="/" className="hover:text-primary">
             Home

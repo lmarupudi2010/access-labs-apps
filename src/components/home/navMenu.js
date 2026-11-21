@@ -45,10 +45,8 @@ export const navGroups = [
       },
     ],
   },
-  // Fiction and Non-Fiction open the library already narrowed to that half of
-  // the catalogue, then the reader's own shelf.
-  { label: "Fiction", to: "/books?format=fiction" },
-  { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
+  // Fiction and Non-Fiction are not separate doors of their own: the Read panel
+  // already opens each half of the catalogue under "By type".
   {
     // The reader's own shelf: every book they have started, and the page they
     // left it on. A plain link, like Pricing.

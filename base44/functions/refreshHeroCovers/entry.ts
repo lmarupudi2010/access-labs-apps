@@ -58,13 +58,21 @@ export default async function (req: Request): Promise<Response> {
 
     const bookPage = await base44.asServiceRole.entities.Book.filter(
       { isPublished: true },
-      { sort: 'title', limit: 400 }
+      { sort: 'title', limit: 500 }
     );
     // The hero scrolls the featured stories, so those are refreshed first: a
     // cover that changed on a featured title is the one a visitor sees.
-    const books = [...(bookPage.items || [])].sort(
-      (a, b) => Number(b.featured === true) - Number(a.featured === true)
-    );
+    const featuredFirst = (a, b) => Number(b.featured === true) - Number(a.featured === true);
+    // A forced run re-reads every book's cover art, so it takes the stalest
+    // entries first: repeated calls then move through the shelf instead of
+    // redoing the same first books.
+    const staleness = (book) => {
+      const stamp = Date.parse(byBook.get(book.id)?.refreshedAt || '');
+      return Number.isFinite(stamp) ? stamp : 0;
+    };
+    const books = force
+      ? [...(bookPage.items || [])].sort((a, b) => staleness(a) - staleness(b) || featuredFirst(a, b))
+      : [...(bookPage.items || [])].sort(featuredFirst);
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };

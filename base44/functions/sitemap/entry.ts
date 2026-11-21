@@ -3,7 +3,8 @@ import { internalError } from "../../shared/internalError.ts";
 import { withoutArchivedDuplicates } from "../../shared/archivedDuplicates.ts";
 
 // Public XML sitemap: static pages plus every published book, blog post,
-// series, printable, guide, safety printable, digital product and app.
+// series, printable, guide, safety printable, digital product, app and Learn to
+// Read unit.
 // Safety printables get per-language hreflang alternates (xhtml:link) so each
 // language version is indexed.
 // Served from /functions/sitemap and declared in robots.txt next to the page
@@ -38,8 +39,11 @@ export default async function (req: Request): Promise<Response> {
     const origin = "https://www.accesslabsapps.com";
     const today = new Date().toISOString().slice(0, 10);
 
-    const [publishedBooks, printables, guides, series, safetyPrintables, posts, digital, apps] = await Promise.all([
-      base44.asServiceRole.entities.Book.filter({ isPublished: true }, "-updated_date", 500).catch(() => []),
+    const [publishedBooks, printables, guides, series, safetyPrintables, posts, digital, apps, phonicsUnits] = await Promise.all([
+      // The catalogue already holds more than 400 titles, so the book query reads
+      // far past that: a title that falls off the end would drop out of search
+      // without anyone noticing.
+      base44.asServiceRole.entities.Book.filter({ isPublished: true }, "-updated_date", 2000).catch(() => []),
       base44.asServiceRole.entities.Printable.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
       base44.asServiceRole.entities.Guide.filter({ status: "published" }, "-updated_date", 200).catch(() => []),
       base44.asServiceRole.entities.Series.list("order", 100).catch(() => []),
@@ -47,6 +51,7 @@ export default async function (req: Request): Promise<Response> {
       base44.asServiceRole.entities.BlogPost.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
       base44.asServiceRole.entities.DigitalProduct.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
       base44.asServiceRole.entities.App.filter({ isPublished: true }, null, 100).catch(() => []),
+      base44.asServiceRole.entities.PhonicsUnit.list("order", 100).catch(() => []),
     ]);
 
     // An archived copy is published but is not a page of its own — it redirects
@@ -214,6 +219,19 @@ export default async function (req: Request): Promise<Response> {
           { hreflang: langCode, href: `${origin}${loc}` },
           { hreflang: "x-default", href: `${origin}${loc}` },
         ],
+      });
+    }
+    // Learn to Read: one address per published unit, which is the strand's own
+    // teaching page. A lesson page is an interactive exercise rather than a
+    // document, so it is not listed on its own.
+    for (const unit of phonicsUnits || []) {
+      const order = Number(unit.order);
+      if (!Number.isFinite(order) || order < 1) continue;
+      if (unit.isPublished === false) continue;
+      urls.push({
+        loc: `/learn-to-read/${order}`,
+        lastmod: String(unit.updated_date || today).slice(0, 10),
+        priority: "0.6",
       });
     }
 

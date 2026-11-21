@@ -18,29 +18,37 @@ function readSize() {
 // one content file of ordered blocks, rendered as it is written; the reader
 // either scrolls it (Read by Myself) or has it read aloud (Read for Me), and the
 // same page carries both.
-export default function HealthGuide({ edition }) {
-  const file = edition?.file || "complete-health-fitness-guide.json";
-  const [blocks, setBlocks] = useState(null);
-  const [missing, setMissing] = useState(false);
+export default function HealthGuide() {
+  // One content file holds the whole book; every block says which language it
+  // is written in, and the reader shows one language at a time.
+  const [allBlocks, setAllBlocks] = useState(null);
+  const [lang, setLang] = useState("en");
   const [size, setSize] = useState(readSize);
   const [progress, setProgress] = useState(0);
   const blockRefs = useRef([]);
-  const narration = useGuideNarration(blocks, edition?.speechLang);
+  const blocks = useMemo(
+    () => (allBlocks || []).filter((block) => (block.lang || "en") === lang),
+    [allBlocks, lang]
+  );
+  const hasTelugu = useMemo(
+    () => (allBlocks || []).some((block) => block.lang === "te"),
+    [allBlocks]
+  );
+  const narration = useGuideNarration(blocks, lang === "te" ? "te-IN" : "en-US");
 
   useEffect(() => {
     applySeo({
-      title: edition?.seoTitle || "Complete Health and Fitness Guide — read online",
+      title: "Complete Health and Fitness Guide — read online",
       description:
-        edition?.seoDescription ||
         "Science-based nutrition, movement and holistic wellness for lasting transformation, by Rao Marupudi, with clinical guidance from Sam R. Marupudi, MD and colleagues.",
-      path: edition?.path || "/health-guide",
+      path: "/health-guide",
     });
-  }, [edition]);
+  }, []);
 
   // The book itself: one ordered list of blocks, served as a static file.
   useEffect(() => {
     let cancelled = false;
-    fetch(`${import.meta.env.BASE_URL}${file}`)
+    fetch(`${import.meta.env.BASE_URL}complete-health-fitness-guide.json`)
       .then((response) => {
         if (!response.ok) throw new Error("missing");
         return response.json();
@@ -48,18 +56,16 @@ export default function HealthGuide({ edition }) {
       .then((data) => {
         if (cancelled) return;
         const list = Array.isArray(data) ? data : Array.isArray(data?.blocks) ? data.blocks : [];
-        setBlocks(list);
-        setMissing(list.length === 0);
+        setAllBlocks(list);
       })
       .catch(() => {
         if (cancelled) return;
-        setBlocks([]);
-        setMissing(true);
+        setAllBlocks([]);
       });
     return () => {
       cancelled = true;
     };
-  }, [file]);
+  }, []);
 
   // How far through the book the reader has scrolled.
   useEffect(() => {
@@ -117,8 +123,18 @@ export default function HealthGuide({ edition }) {
     setSize((current) => Math.min(MAX_SIZE, Math.max(MIN_SIZE, current + delta)));
   }, []);
 
+  // Switching language stops the voice, so a Telugu page is never read with the
+  // English text still going.
+  const changeLanguage = useCallback(
+    (next) => {
+      narration.stop();
+      setLang(next);
+    },
+    [narration]
+  );
+
   return (
-    <div className="guide-shell">
+    <div className="guide-shell" data-lang={lang}>
       <GuideHeaderBar
         sections={sections}
         onJump={jumpTo}
@@ -126,24 +142,27 @@ export default function HealthGuide({ edition }) {
         narration={narration}
         onSize={changeSize}
         progress={progress}
+        lang={lang}
+        onLang={changeLanguage}
+        showLanguage={hasTelugu}
       />
 
-      <GuideHero edition={edition} />
+      <GuideHero language={lang} />
 
       <main className="guide-body" style={{ fontSize: `${size}px` }}>
         <p className="guide-disclaimer" role="note">
-          {edition
+          {lang === "te"
             ? "ఈ పుస్తకం విద్యా సమాచారం మాత్రమే, వృత్తిపరమైన వైద్య సంరక్షణకు ప్రత్యామ్నాయం కాదు. వైద్య అత్యవసర పరిస్థితిలో 108/112కి కాల్ చేయండి."
             : "This book is educational and is not a substitute for professional medical care. In a medical emergency, call 911."}
         </p>
 
-        {blocks === null && <p className="guide-status">Opening the book…</p>}
+        {allBlocks === null && <p className="guide-status">Opening the book…</p>}
 
-        {missing && (
+        {allBlocks !== null && blocks.length === 0 && (
           <p className="guide-status">
-            The book&rsquo;s content file has not been added yet. Once
-            <strong> Complete_Health_Fitness_Guide_Reader-Content.json </strong>
-            is in place, every chapter appears here.
+            {lang === "te"
+              ? "తెలుగు పాఠ్యం ఇంకా చేర్చలేదు. కంటెంట్ ఫైల్‌లో చేర్చిన వెంటనే ప్రతి అధ్యాయం ఇక్కడ కనిపిస్తుంది."
+              : "No chapters are in the guide for this language yet. They appear here as soon as the content file holds them."}
           </p>
         )}
 

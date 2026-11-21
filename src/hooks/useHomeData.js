@@ -53,24 +53,10 @@ async function readStoryCovers(query) {
   return books;
 }
 
-// The hero's slides, read from the Book records themselves at load time: every
-// published story with artwork — the featured titles first, then the rest of the
-// shelf, newest first — so the carousel turns through the whole catalogue rather
-// than the featured few. Nothing is cached or listed, so a replaced cover or a
-// newly published title shows on the next page view without a redeploy.
+// Read only the published featured selection at load time. Never fill the
+// carousel with unfeatured books, even when the featured selection is empty.
 async function loadHeroBooks() {
-  const [featured, published] = await Promise.all([
-    readStoryCovers({ isPublished: true, featured: true }),
-    readStoryCovers({ isPublished: true }),
-  ]);
-  const seen = new Set();
-  const slides = [];
-  for (const book of [...featured, ...published]) {
-    if (seen.has(book.id)) continue;
-    seen.add(book.id);
-    slides.push(book);
-  }
-  return slides;
+  return readStoryCovers({ isPublished: true, featured: true });
 }
 
 // The cover the hero shows for a book: the artwork the scheduled Drive refresh

@@ -49,27 +49,26 @@ export default function SiteHeader() {
         scrolled ? "glass border-b border-border/70 shadow-sm" : "bg-background"
       }`}
     >
-      <div className="container-pad mx-auto max-w-pad flex items-center justify-between gap-3 h-16 md:h-20">
+      <div className="container-pad mx-auto max-w-pad flex items-center justify-between gap-3 h-16 md:h-auto md:min-h-20 md:flex-wrap md:py-3 md:gap-y-1">
         <Link to="/" className="flex items-center gap-2.5 shrink-0">
           <span className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" strokeWidth={2} />
           </span>
-          {/* The wordmark returns as soon as there is room for it, so the
-              tablet menu keeps its full five doors. */}
+          {/* The wordmark returns as soon as there is room for it. */}
           <span className="hidden lg:inline font-extrabold tracking-tight text-foreground text-lg">
             Access Labs <span className="text-primary">Apps</span>
           </span>
         </Link>
 
-        {/* Full menu from 768px up; below that the hamburger and the bottom bar
-            take over. Pricing is a plain link, not a menu. */}
-        <nav className="hidden md:flex items-center gap-1 lg:gap-4">
+        {/* Give the full menu its own row so every top-level link stays visible.
+            Below 768px, the same links appear in the mobile menu. */}
+        <nav className="hidden md:flex md:order-last md:w-full flex-wrap items-center justify-center gap-1 lg:gap-4">
           {groups.map((group) =>
             group.to && !group.links && !group.columns ? (
               <Link
                 key={group.label}
                 to={group.to}
-                className="inline-flex items-center min-h-[44px] px-1 rounded-lg text-[13px] lg:text-sm font-medium text-foreground/70 hover:text-primary transition-colors"
+                className="inline-flex items-center min-h-[44px] px-1 rounded-lg text-[13px] lg:text-sm font-medium whitespace-nowrap text-foreground/70 hover:text-primary transition-colors"
               >
                 {group.label}
               </Link>

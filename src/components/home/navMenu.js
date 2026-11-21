@@ -1,5 +1,5 @@
-// Grouped navigation config for the site header. Five doors, in this order:
-// Read, Print, Family Safety, For Teachers, then Pricing as a plain link.
+// Grouped navigation config for the shared desktop and mobile menu:
+// Read, Fiction, Non-Fiction, Bookshelf, Print, Family Safety, For Teachers, Pricing.
 // Shop and checkout sit behind the header's cart icon, never in the menu, and
 // About, Contact and Accessibility live in the footer only. The advisor pages
 // are not linked anywhere: they stay on disk but are unpublished.
@@ -29,6 +29,8 @@ export const navGroups = [
           { label: "Read-along", to: "/read-along-library" },
           { label: "Picture books", to: "/books?category=Picture%20Book" },
           { label: "Chapter books", to: "/books?category=Chapter%20Book" },
+          { label: "Fiction", to: "/books?category=Fiction" },
+          { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
           { label: "Coloring books", to: "/books?format=printable" },
           { label: "Series", to: "/series" },
         ],
@@ -43,8 +45,8 @@ export const navGroups = [
       },
     ],
   },
-  // Fiction and Non-Fiction are not doors of their own and no longer sit in the
-  // Read panel either: the catalogue's own filters cover them.
+  { label: "Fiction", to: "/books?category=Fiction" },
+  { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
   {
     // The reader's own shelf: every book they have started, and the page they
     // left it on. A plain link, like Pricing.

@@ -1,5 +1,5 @@
 // Grouped navigation config for the shared desktop and mobile menu:
-// Read, Fiction, Non-Fiction, Bookshelf, Print, Family Safety, For Teachers, Pricing.
+// Home, Read, Fiction, Non-Fiction, Bookshelf, Print, Family Safety, For Teachers, Pricing.
 // Shop and checkout sit behind the header's cart icon, never in the menu, and
 // About, Contact and Accessibility live in the footer only. The advisor pages
 // are not linked anywhere: they stay on disk but are unpublished.
@@ -8,6 +8,9 @@
 // heading) or a flat `links` list (a small dropdown). A group with `to` and no
 // children is a plain link, not a menu.
 export const navGroups = [
+  // The way back to the front page, in the menu itself rather than only through
+  // the wordmark. A plain link, first in the row.
+  { label: "Home", to: "/" },
   {
     label: "Read",
     // A search door at the top of the Read panel: one click, and the search page

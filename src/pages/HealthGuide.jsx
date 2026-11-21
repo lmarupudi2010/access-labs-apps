@@ -18,27 +18,29 @@ function readSize() {
 // one content file of ordered blocks, rendered as it is written; the reader
 // either scrolls it (Read by Myself) or has it read aloud (Read for Me), and the
 // same page carries both.
-export default function HealthGuide() {
+export default function HealthGuide({ edition }) {
+  const file = edition?.file || "complete-health-fitness-guide.json";
   const [blocks, setBlocks] = useState(null);
   const [missing, setMissing] = useState(false);
   const [size, setSize] = useState(readSize);
   const [progress, setProgress] = useState(0);
   const blockRefs = useRef([]);
-  const narration = useGuideNarration(blocks);
+  const narration = useGuideNarration(blocks, edition?.speechLang);
 
   useEffect(() => {
     applySeo({
-      title: "Complete Health and Fitness Guide — read online",
+      title: edition?.seoTitle || "Complete Health and Fitness Guide — read online",
       description:
+        edition?.seoDescription ||
         "Science-based nutrition, movement and holistic wellness for lasting transformation, by Rao Marupudi, with clinical guidance from Sam R. Marupudi, MD and colleagues.",
-      path: "/health-guide",
+      path: edition?.path || "/health-guide",
     });
-  }, []);
+  }, [edition]);
 
   // The book itself: one ordered list of blocks, served as a static file.
   useEffect(() => {
     let cancelled = false;
-    fetch(`${import.meta.env.BASE_URL}complete-health-fitness-guide.json`)
+    fetch(`${import.meta.env.BASE_URL}${file}`)
       .then((response) => {
         if (!response.ok) throw new Error("missing");
         return response.json();
@@ -57,7 +59,7 @@ export default function HealthGuide() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [file]);
 
   // How far through the book the reader has scrolled.
   useEffect(() => {
@@ -126,12 +128,13 @@ export default function HealthGuide() {
         progress={progress}
       />
 
-      <GuideHero />
+      <GuideHero edition={edition} />
 
       <main className="guide-body" style={{ fontSize: `${size}px` }}>
         <p className="guide-disclaimer" role="note">
-          This book is educational and is not a substitute for professional medical care. In a medical
-          emergency, call 911.
+          {edition
+            ? "ఈ పుస్తకం విద్యా సమాచారం మాత్రమే, వృత్తిపరమైన వైద్య సంరక్షణకు ప్రత్యామ్నాయం కాదు. వైద్య అత్యవసర పరిస్థితిలో 108/112కి కాల్ చేయండి."
+            : "This book is educational and is not a substitute for professional medical care. In a medical emergency, call 911."}
         </p>
 
         {blocks === null && <p className="guide-status">Opening the book…</p>}

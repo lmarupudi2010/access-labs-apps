@@ -8,7 +8,7 @@ function textOf(block) {
   return String(block.x || "").replace(/\s+/g, " ").trim();
 }
 
-export default function useGuideNarration(blocks) {
+export default function useGuideNarration(blocks, lang = "en-US") {
   const [activeIndex, setActiveIndex] = useState(-1);
   const [playing, setPlaying] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -17,6 +17,8 @@ export default function useGuideNarration(blocks) {
   const blocksRef = useRef(blocks);
   blocksRef.current = blocks;
   const rateRef = useRef(1);
+  const langRef = useRef(lang);
+  langRef.current = lang;
   // Every start or stop bumps this, so a late callback from a cancelled
   // utterance can never restart the reading.
   const runRef = useRef(0);
@@ -39,7 +41,7 @@ export default function useGuideNarration(blocks) {
 
     const utterance = new SpeechSynthesisUtterance(textOf(list[index]));
     utterance.rate = rateRef.current;
-    utterance.lang = "en-US";
+    utterance.lang = langRef.current;
     const next = () => {
       if (run !== runRef.current) return;
       indexRef.current = index;

@@ -31,6 +31,10 @@ module.exports = {
         body: ['"Nunito"', "ui-sans-serif", "system-ui", "sans-serif"],
         display: ['"Baloo 2"', "ui-rounded", "system-ui", "sans-serif"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
+        // Editorial serif pair used by the book landing page: Fraunces for the
+        // display line, Source Serif 4 for reading copy.
+        book: ['"Fraunces"', "Georgia", "serif"],
+        serif: ['"Source Serif 4"', "Georgia", "serif"],
       },
       maxWidth: { pad: "1200px" },
       keyframes: {

@@ -49,6 +49,8 @@ const ReadAlongCompanion = lazy(() => import('./pages/ReadAlongCompanion'));
 const Onboarding = lazy(() => import('./pages/Onboarding'));
 const Settings = lazy(() => import('./pages/Settings'));
 const AppDetail = lazy(() => import('./pages/AppDetail'));
+// A dedicated landing page for one title, in the book's own editorial style.
+const TideFireGlass = lazy(() => import('./pages/TideFireGlass'));
 
 const Schools = lazy(() => import('./pages/Schools'));
 const TeacherDashboard = lazy(() => import('./pages/TeacherDashboard'));
@@ -202,6 +204,7 @@ const AuthenticatedApp = () => {
       <Route path="/catalog/apps/:slug" element={<AppDetail />} />
       <Route path="/apps" element={<AppsCatalog />} />
       <Route path="/apps/:slug" element={<AppDetail />} />
+      <Route path="/tide-fire-and-glass" element={<TideFireGlass />} />
       {/* One schools page only: /schools. The old /ForSchools address keeps
           working and leads there, so no bookmark or inbound link breaks. */}
       <Route path="/ForSchools" element={<Navigate to="/schools" replace />} />

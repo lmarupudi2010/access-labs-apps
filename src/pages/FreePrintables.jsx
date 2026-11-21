@@ -11,8 +11,9 @@ import FreePrintablesFilters from "@/components/printables/FreePrintablesFilters
 import { matchesAgeBand } from "@/lib/printableFilters";
 import { hasText } from "@/lib/homeUtils";
 
-// Every free printable PDF in one clean grid: thumbnail, title and a direct
-// download. Filtered by the sheet's own category and the site's age bands.
+// Every free printable PDF in one clean gallery: each sheet on its own parchment
+// card, opening its full-size page. Filtered by the sheet's own category and the
+// site's age bands.
 export default function FreePrintables() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const [items, setItems] = useState([]);

@@ -120,6 +120,39 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   } catch {
     /* ignore — treat as no entitlement */
   }
+  // (c2) A code that grants every book. The entitlements a code writes at
+  // redemption are a snapshot of the catalogue at that moment, so a title
+  // published afterwards — or a second edition of a story — would stay locked
+  // for a reader who redeemed before it appeared. An active code grant
+  // therefore opens any published, read-along book for as long as it runs.
+  try {
+    const grants = await base44.entities.BookEntitlement.filter({
+      userId: user.id,
+      status: "active",
+    });
+    const nowMs = Date.now();
+    const liveCodeIds = Array.from(
+      new Set(
+        (grants || [])
+          .filter((e) => !e.accessExpiration || new Date(e.accessExpiration).getTime() >= nowMs)
+          .map((e) => String(e.purchaseId || ""))
+          .filter((p) => p.startsWith("code:"))
+          .map((p) => p.slice(5))
+          .filter(Boolean)
+      )
+    );
+    if (liveCodeIds.length > 0) {
+      // The code itself is admin-only data, read here with the service role.
+      const codesDb = base44.asServiceRole || base44;
+      const codes = await codesDb.entities.AccessCode.filter({ id: { $in: liveCodeIds } }, null, 20);
+      const opensEveryBook = (codes || []).some((c) => (c.grants || "all_books") === "all_books");
+      if (opensEveryBook) {
+        return { hasAccess: true, accessType: "purchase", reason: "code_all_books", book };
+      }
+    }
+  } catch {
+    /* ignore — treat as no all-books code grant */
+  }
   // (f) A paid Base44 Payments purchase of this book — the app's own checkout stores it as
   // productId "book:<id>" and the payments webhook marks it paid. Read with the service role
   // because a purchase made before the buyer signed in is invisible through their own

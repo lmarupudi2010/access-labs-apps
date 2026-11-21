@@ -1,0 +1,209 @@
+import { isBookFree } from "@/lib/bookPricing";
+import { sizedImageUrl } from "@/lib/coverUrl";
+import {
+  ageRangeLabel,
+  bookSeoDescription,
+  bookSeoTitle,
+  breadcrumbJsonLd,
+  canonicalUrl,
+  faqJsonLd,
+} from "@/lib/seo";
+
+// Everything a book's <head> carries: the title, the blurb, the canonical, the
+// share card and the schema.org nodes. Every value is read from the Book record,
+// and a field the record does not hold is left out rather than filled in — no
+// cover, no og:image; no price, no Product; no ISBN, no isbn property.
+//
+// The tags are set by selector, so opening one book after another replaces the
+// previous book's values instead of stacking a second set beside them, and a
+// value that disappears is removed rather than left over from the last book.
+
+const SITE_NAME = "Access Labs Apps";
+const DESCRIPTION_LIMIT = 155;
+// The same script id applySeo uses: a book page owns the page-level schema, so
+// the node left behind by the previous page is always the one that is replaced.
+const JSONLD_ID = "page-jsonld";
+
+// The category page a book's own category is browsed under. A category with no
+// page of its own (a guide) is left out of the trail rather than pointed at the
+// library twice.
+const CATEGORY_PAGES = {
+  "Picture Book": "picture-books",
+  "Chapter Book": "chapter-books",
+  Fiction: "fiction",
+  "Non-Fiction": "non-fiction",
+  "Coloring Book": "coloring-books",
+  "Book Collection": "story-collections",
+  Anthology: "anthologies",
+};
+
+function tidy(text) {
+  return String(text || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// The book's own blurb, at most 155 characters and always cut on a word boundary.
+// A record with no blurb falls back to the description built from its own fields.
+export function bookBlurb(book, limit = DESCRIPTION_LIMIT) {
+  const raw = tidy(book?.long_description || book?.description || book?.short_description);
+  if (!raw) return bookSeoDescription(book);
+  if (raw.length <= limit) return raw;
+  const cut = raw.slice(0, limit);
+  const space = cut.lastIndexOf(" ");
+  return (space > 60 ? cut.slice(0, space) : cut).replace(/[,;:\u2013-]+$/, "").trim();
+}
+
+// The book's own cover, on the public media address so a scraper can fetch it.
+function coverOf(book) {
+  const cover = String(book?.coverImageUrl || "").trim();
+  return cover ? sizedImageUrl(cover) : "";
+}
+
+function pageCountOf(book) {
+  const pages = Number(book?.pageCount);
+  return Number.isFinite(pages) && pages > 0 ? pages : undefined;
+}
+
+function dropEmpty(node) {
+  return Object.fromEntries(Object.entries(node).filter(([, value]) => value !== undefined));
+}
+
+function setMeta(selector, attrs, content) {
+  const existing = document.head.querySelector(selector);
+  if (!content) {
+    if (existing) existing.remove();
+    return;
+  }
+  const el = existing || document.head.appendChild(document.createElement("meta"));
+  Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+  el.setAttribute("content", content);
+}
+
+function setCanonical(url) {
+  let el = document.head.querySelector('link[rel="canonical"]');
+  if (!el) {
+    el = document.createElement("link");
+    el.setAttribute("rel", "canonical");
+    document.head.appendChild(el);
+  }
+  el.setAttribute("href", url);
+}
+
+// schema.org Book: the title, its author, format, language, cover, page count,
+// the age band it is written for and its ISBN — the last only when the record
+// really carries one.
+export function bookSchema(book, url) {
+  const ages = ageRangeLabel(book).replace(/\u2013/g, "-");
+  return dropEmpty({
+    "@context": "https://schema.org",
+    "@type": "Book",
+    name: book?.title || undefined,
+    author: book?.author ? { "@type": "Person", name: book.author } : undefined,
+    bookFormat: "EBook",
+    inLanguage: book?.language || undefined,
+    image: coverOf(book) || undefined,
+    numberOfPages: pageCountOf(book),
+    audience: ages ? { "@type": "PeopleAudience", typicalAgeRange: ages } : undefined,
+    isbn: String(book?.isbn || "").trim() || undefined,
+    description: tidy(book?.long_description || book?.description) || undefined,
+    url,
+  });
+}
+
+// schema.org Product with the one Offer this page can honour: the price stored
+// on the book's own record. A free title, one with no price of its own, or one
+// that is announced but not yet on sale publishes no Product at all, so the
+// markup never claims something the page cannot sell.
+export function bookProductSchema(book, url) {
+  if (isBookFree(book) || book?.coming_soon === true) return null;
+  const price = Number(book?.price);
+  if (!(price > 0)) return null;
+  return dropEmpty({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: book?.title || undefined,
+    image: coverOf(book) || undefined,
+    description: tidy(book?.long_description || book?.description) || undefined,
+    offers: {
+      "@type": "Offer",
+      price: price.toFixed(2),
+      priceCurrency: "USD",
+      availability: "https://schema.org/InStock",
+      url,
+    },
+  });
+}
+
+// Home > Library > {Category} > {Title}, in the trail the page shows.
+export function bookBreadcrumbSchema(book, path) {
+  const items = [
+    { name: "Home", path: "/" },
+    { name: "Library", path: "/books" },
+  ];
+  const collection = CATEGORY_PAGES[String(book?.category || "").trim()];
+  if (collection) items.push({ name: book.category, path: `/collections/${collection}` });
+  items.push({ name: book?.title || "Book", path: path || "/books" });
+  return breadcrumbJsonLd(items);
+}
+
+// Writes the book's head tags and schema, and returns a cleanup that takes the
+// schema back off the document when the page closes.
+export function applyBookHead(book, { path, faq } = {}) {
+  if (typeof document === "undefined" || !book) return () => {};
+
+  const bookPath = path || `/books/${book.slug || book.id}`;
+  const url = canonicalUrl(bookPath);
+  const title = bookSeoTitle(book);
+  const description = bookBlurb(book);
+  const cover = coverOf(book);
+
+  document.title = title;
+  setMeta('meta[name="description"]', { name: "description" }, description);
+  setCanonical(url);
+
+  setMeta('meta[property="og:type"]', { property: "og:type" }, "book");
+  setMeta('meta[property="og:title"]', { property: "og:title" }, title);
+  setMeta('meta[property="og:description"]', { property: "og:description" }, description);
+  setMeta('meta[property="og:url"]', { property: "og:url" }, url);
+  setMeta('meta[property="og:site_name"]', { property: "og:site_name" }, SITE_NAME);
+  // A book with no cover on its record shares without an image, never with the
+  // previous book's cover left behind in the head.
+  setMeta('meta[property="og:image"]', { property: "og:image" }, cover);
+
+  setMeta('meta[name="twitter:card"]', { name: "twitter:card" }, "summary_large_image");
+  setMeta('meta[name="twitter:title"]', { name: "twitter:title" }, title);
+  setMeta('meta[name="twitter:description"]', { name: "twitter:description" }, description);
+  setMeta('meta[name="twitter:image"]', { name: "twitter:image" }, cover);
+
+  const blocks = [
+    bookSchema(book, url),
+    bookProductSchema(book, url),
+    bookBreadcrumbSchema(book, bookPath),
+    // Only a page that really shows questions and answers carries FAQPage.
+    faq && faq.length ? faqJsonLd(faq) : null,
+  ].filter(Boolean);
+
+  const previous = document.getElementById(JSONLD_ID);
+  if (previous) previous.remove();
+  if (blocks.length > 0) {
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.id = JSONLD_ID;
+    script.textContent = JSON.stringify(
+      blocks.length === 1
+        ? blocks[0]
+        : {
+            "@context": "https://schema.org",
+            "@graph": blocks.map(({ "@context": _context, ...node }) => node),
+          }
+    );
+    document.head.appendChild(script);
+  }
+
+  return () => {
+    const script = document.getElementById(JSONLD_ID);
+    if (script) script.remove();
+  };
+}

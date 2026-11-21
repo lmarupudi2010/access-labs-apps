@@ -7,7 +7,7 @@ import { readLocalProgress } from "@/lib/localProgress";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
-import { applySeo } from "@/lib/seo";
+import { applyBookHead } from "@/lib/bookSeo";
 import PageLoader from "@/components/layout/PageLoader";
 import PageReader from "@/components/reader/PageReader";
 import useClubMembership from "@/hooks/useClubMembership";
@@ -297,14 +297,15 @@ export default function ReadAlong() {
     };
   }, [book]);
 
-  // The reader is a public page, so it carries its own title and description.
+  // The reader carries the book's own head — its title, blurb, share card and
+  // schema — and points its canonical at the book's page, which is the address
+  // that holds the same title for everyone. Re-applied when the edition changes.
   useEffect(() => {
-    applySeo({
-      title: "Read-along narration",
-      description:
-        "Listen and follow along: every page read aloud, with the words highlighted as you go.",
+    if (!book) return undefined;
+    return applyBookHead(book, {
+      path: book.slug ? `/books/${book.slug}` : `/books/${book.id}`,
     });
-  }, []);
+  }, [book]);
 
   // A long book is a book, never a story: the wording follows the length of the
   // title the reader is opening.

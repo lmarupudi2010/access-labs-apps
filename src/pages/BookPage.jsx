@@ -41,14 +41,8 @@ import { recordAgeRange } from "@/lib/ageBands";
 import { authorProfile } from "@/lib/authors";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { canonicalSlug, isArchivedDuplicate, withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
-import {
-  applySeo,
-  bookJsonLd,
-  bookSeoDescription,
-  bookSeoTitle,
-  breadcrumbJsonLd,
-  setHreflang,
-} from "@/lib/seo";
+import { setHreflang } from "@/lib/seo";
+import BookHead from "@/components/seo/BookHead";
 import NotFoundMeta from "@/components/seo/NotFoundMeta";
 
 // The age band a book advertises, as two numbers, read through the one shared
@@ -134,21 +128,6 @@ export default function BookPage() {
       if (cancelled) return;
       setSeriesRow(series);
 
-      const trail = [{ name: "Home", path: "/" }, { name: "Books", path: "/books" }];
-      if (series) trail.push({ name: series.name, path: `/series/${series.slug || series.id}` });
-      trail.push({ name: found.title, path: `/books/${found.slug || found.id}` });
-
-      applySeo({
-        title: bookSeoTitle(found),
-        fullTitle: true,
-        description: bookSeoDescription(found),
-        // The book's own cover, never the site logo, so a shared link shows the
-        // title it points at.
-        image: String(found.coverImageUrl || "").trim() || undefined,
-        path: `/books/${found.slug || found.id}`,
-        type: "book",
-        jsonLd: [bookJsonLd(found), breadcrumbJsonLd(trail)],
-      });
       // A book's own address is canonical for its edition. A Telugu edition
       // announces itself as Telugu (never as an English or Spanish alternate);
       // a book with a Spanish view announces both versions plus x-default.
@@ -235,6 +214,9 @@ export default function BookPage() {
 
   return (
     <PageShell setting={setting}>
+      {/* The book's own title, description, canonical, share card and schema —
+          rewritten whenever another book opens, so nothing is left behind. */}
+      <BookHead book={book} />
       <article className="container-pad mx-auto max-w-pad py-10">
         {/* English / తెలుగు, pinned to the top of the page for the four titles
             the catalogue holds in both languages. */}

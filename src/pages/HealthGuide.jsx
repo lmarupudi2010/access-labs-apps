@@ -57,6 +57,10 @@ export default function HealthGuide() {
         if (cancelled) return;
         const list = Array.isArray(data) ? data : Array.isArray(data?.blocks) ? data.blocks : [];
         setAllBlocks(list);
+        // Open in Telugu when the file holds Telugu but no English yet, so the
+        // guide never opens on an empty page.
+        const hasEnglish = list.some((block) => (block.lang || "en") === "en");
+        if (!hasEnglish && list.some((block) => block.lang === "te")) setLang("te");
       })
       .catch(() => {
         if (cancelled) return;

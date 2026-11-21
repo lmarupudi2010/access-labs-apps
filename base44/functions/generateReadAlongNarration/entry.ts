@@ -1,9 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
-import OpenAI from 'npm:openai';
 import { internalError } from "../../shared/internalError.ts";
-import { uploadPublicAsset } from '../../shared/r2Storage.ts';
 import { checkBookAccess } from '../../shared/entitlements.ts';
 import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
+import { stripHtml, estimateTimings, toMsTimings, synthesize } from '../../shared/narrationSpeech.ts';
 
 // Full audio contract for the Read-Along Companion's narration.
 // Requires a signed-in caller (TTS is a paid integration), rate-limited per
@@ -16,27 +15,9 @@ const ALLOWED_VOICES = new Set(['river', 'honey', 'sunny', 'storm', 'spark']);
 const DEFAULT_VOICE = 'honey';
 const MAX_TEXT_CHARS = 3000;
 
-// The languages the app's own speech service can voice. It has no Telugu voice
-// (it answers `Unsupported language 'te'`), and Telugu is exactly the language
-// the library needs, so any language outside this list is voiced by the speech
-// model behind the AI gateway instead: a recorded mp3 on R2 that is stored on the
-// page itself, so every reader then plays it with no voice on the device.
-const CORE_SPEECH_LANGUAGES = new Set([
-  'ar', 'bg', 'cs', 'da', 'de', 'el', 'en', 'es', 'fi', 'fil', 'fr', 'hi', 'hr',
-  'id', 'it', 'ja', 'ko', 'ms', 'nl', 'pl', 'pt', 'ro', 'ru', 'sk', 'sv', 'ta',
-  'tr', 'uk', 'zh',
-]);
-
-const GATEWAY_VOICE = 'nova';
-const GATEWAY_STYLE = {
-  te: 'Read warmly and unhurried in clear Telugu, the way a parent reads a chapter aloud to a child.',
-  hi: 'Read warmly and unhurried in clear Hindi, the way a parent reads a chapter aloud to a child.',
-  ta: 'Read warmly and unhurried in clear Tamil, the way a parent reads a chapter aloud to a child.',
-};
-
-// 128 kbit/s mp3: 16 bytes per millisecond, used only when the service returns
-// no duration of its own.
-const durationFromBytes = (bytes: number) => Math.round((bytes || 0) / 16);
+// Speech for a page (which service voices which language, and how) lives in
+// shared/narrationSpeech.ts, so the on-demand path and the book backfill record
+// exactly the same audio.
 
 // Isolate-scoped cache (survives warm invocations, lost on cold start).
 const cache = new Map();
@@ -48,22 +29,8 @@ const CACHE_MAX = 200;
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000;
 const RATE_LIMIT_MAX = 30;
 
-// Derive plain narration text from a BookPage's rich (HTML) pageText.
-function stripHtml(html) {
-  if (!html) return '';
-  return html
-    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+// stripHtml, the sentence splitter, the timing estimator and synthesize all
+// come from shared/narrationSpeech.ts.
 
 function normalizeWs(s) {
   return (s || '').replace(/\s+/g, ' ').trim();
@@ -76,50 +43,7 @@ async function sha256Hex(str) {
     .join('');
 }
 
-// Split text into sentences (mirrors the client-side splitSentences).
-function splitSentences(text) {
-  if (!text) return [];
-  const parts = text.match(/[^.!?…]+[.!?…]+(?:["'”’)\s]+|$)|[^.!?…]+$/g) || [];
-  return parts.map((s) => s.trim()).filter(Boolean);
-}
 
-// Estimate sentence + word timings from text length, distributed by
-// character count. GenerateSpeech does not return real timestamps.
-function estimateTimings(text, durationMs) {
-  const sentences = splitSentences(text);
-  if (sentences.length === 0) return { sentenceTimings: [], wordTimings: [] };
-  const durationSec = Math.max(0.1, durationMs / 1000);
-  const totalChars = sentences.reduce((a, s) => a + Math.max(1, s.length), 0) || 1;
-  const sentenceTimings = [];
-  const wordTimings = [];
-  let acc = 0;
-  for (const sentence of sentences) {
-    const start = (acc / totalChars) * durationSec;
-    acc += Math.max(1, sentence.length);
-    const end = (acc / totalChars) * durationSec;
-    sentenceTimings.push({ text: sentence, start, end });
-    const words = sentence.split(/\s+/).filter(Boolean);
-    const sentChars = words.reduce((a, w) => a + Math.max(1, w.length), 0) || 1;
-    let wAcc = 0;
-    for (const word of words) {
-      const wStart = start + (wAcc / sentChars) * (end - start);
-      wAcc += Math.max(1, word.length);
-      const wEnd = start + (wAcc / sentChars) * (end - start);
-      wordTimings.push({ word, start: wStart, end: wEnd });
-    }
-  }
-  return { sentenceTimings, wordTimings };
-}
-
-// Convert second-based word timings to the ms-based {word, startMs, endMs}
-// shape stored in the ReadAlongTiming entity.
-function toMsTimings(wordTimings) {
-  return (wordTimings || []).map((w) => ({
-    word: String(w.word || ''),
-    startMs: Math.round((Number(w.start) || 0) * 1000),
-    endMs: Math.round((Number(w.end) || 0) * 1000),
-  }));
-}
 
 // Parse the stored ms-based timing_data back into second-based word timings.
 function parseWordTimings(json) {
@@ -139,39 +63,7 @@ function parseWordTimings(json) {
     .filter((x) => Number.isFinite(x.start) && Number.isFinite(x.end));
 }
 
-// One page of speech, from whichever service can actually voice the language.
-// Returns the mp3's public url, its length and the provider that made it.
-async function synthesize(base44, { text, voiceName, language, bookId, pageNumber }) {
-  if (CORE_SPEECH_LANGUAGES.has(language)) {
-    const tts = await base44.asServiceRole.integrations.Core.GenerateSpeech({
-      text,
-      voice: voiceName,
-      language_code: language,
-    });
-    return {
-      url: tts.url,
-      durationMs: Math.round((text.length / 15) * 1000),
-      provider: 'generate_speech',
-    };
-  }
-  const { baseURL, token, headers } = base44.asServiceRole.aiGateway.connection();
-  const client = new OpenAI({ baseURL, apiKey: token, defaultHeaders: headers, maxRetries: 0 });
-  const speech = await client.audio.speech.create({
-    model: 'gpt_4o_mini_tts',
-    input: text.slice(0, 4000),
-    voice: GATEWAY_VOICE,
-    language,
-    instructions:
-      GATEWAY_STYLE[language] || `Read warmly and unhurried in clear ${language}, the way a parent reads aloud to a child.`,
-    response_format: 'mp3',
-  });
-  const bytes = new Uint8Array(await speech.arrayBuffer());
-  if (!bytes.length) throw new Error(`no audio returned for language '${language}'`);
-  // The same key the page backfill writes, so one page is never stored twice.
-  const key = `narration/${bookId}/p${String(pageNumber ?? 0).padStart(4, '0')}-${language}.mp3`;
-  const url = await uploadPublicAsset(key, bytes, 'audio/mpeg');
-  return { url, durationMs: durationFromBytes(bytes.length), provider: 'ai_gateway_tts' };
-}
+
 
 export default async function (req) {
   try {
@@ -351,7 +243,14 @@ export default async function (req) {
         // on a device with no voice for the language still hears the page, and
         // nothing is generated twice. (English and Spanish keep their per-play
         // voice, so a reader's chosen voice still works there.)
-        if (provider === 'ai_gateway_tts' && bookPage && spokenLanguage === bookLanguage) {
+        // Only the book's default voice is kept on the page itself: a reader's
+        // own choice of voice must never replace the recording everyone shares.
+        if (
+          provider === 'ai_gateway_tts' &&
+          voiceName === DEFAULT_VOICE &&
+          bookPage &&
+          spokenLanguage === bookLanguage
+        ) {
           try {
             await base44.asServiceRole.entities.BookPage.update(bookPage.id, {
               narrationUrl: audioUrl,

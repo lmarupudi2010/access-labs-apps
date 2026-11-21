@@ -11,6 +11,7 @@ import {
 } from "@/lib/browserSpeech";
 import { sentenceGapMs, speedRate } from "@/lib/readerSpeeds";
 import { promoPassToken } from "@/lib/promoPass";
+import { DEFAULT_VOICE } from "@/lib/voices";
 
 // The reader's narration engine for one page at a time: the device's own voice
 // speaks the page by default (free, and the voice's word boundaries drive the
@@ -529,9 +530,11 @@ export default function useReaderNarration({
   useEffect(() => {
     const next = pagesRef.current[pageIndex + 1];
     if (!next) return;
+    // The page's own recording is the book's default voice; a reader who chose
+    // another voice warms that voice instead.
     const ingested =
       (recordingTracksRef.current && recordingTracksRef.current[next.pageNumber]) ||
-      next.narrationUrl ||
+      (narrationVoiceRef.current === DEFAULT_VOICE ? next.narrationUrl : null) ||
       next.audioUrl ||
       null;
     if (ingested) {
@@ -597,7 +600,14 @@ export default function useReaderNarration({
     // round-trip and no waiting spinner.
     const narrationKey = `${page.pageNumber}|${narrationVoiceRef.current}|${languageRef.current}`;
     const warmedUrl = warmedAudioRef.current.get(narrationKey) || null;
-    const ingestedSrc = page.narrationUrl || page.audioUrl || warmedUrl || null;
+    // The page's own recording was made in the book's default voice. A reader
+    // who has chosen another voice asks the server for that voice instead, so
+    // the voice picker changes how the page sounds, not just its label.
+    const ownAudio =
+      (narrationVoiceRef.current === DEFAULT_VOICE ? page.narrationUrl : null) ||
+      page.audioUrl ||
+      null;
+    const ingestedSrc = ownAudio || warmedUrl || null;
     const audioSrc = recSrc || ingestedSrc;
     // Device narration leads: the reader's own voice speaks the page and reports
     // each word as it is spoken, so there is nothing to fetch and no server
@@ -606,7 +616,6 @@ export default function useReaderNarration({
     // A page that carries the book's own narration plays that recording: it is
     // the book's voice, identical on every device. Only a page without one is
     // read by the device's own voice.
-    const ownAudio = page.narrationUrl || page.audioUrl || null;
     // Even a language the narration server is not expected to speak falls
     // through to it: the server now voices some of them itself, so a page with
     // no recording and no device voice still gets narration instead of a play

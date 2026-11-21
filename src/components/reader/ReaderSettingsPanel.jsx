@@ -67,28 +67,21 @@ export default function ReaderSettingsPanel({
               label={teluguVoice ? "Telugu narration voice" : "Narration voice"}
               hint={
                 teluguVoice
-                  ? "Telugu is recorded in one studio voice. The five voices apply to the English and Spanish editions."
+                  ? "Each voice reads Telugu too. A page you have not played in the chosen voice yet is recorded the first time it plays."
                   : null
               }
             >
               <select
-                value={teluguVoice ? "telugu" : prefs.voiceName || "honey"}
+                value={prefs.voiceName || "honey"}
                 onChange={(e) => set("voiceName", e.target.value)}
-                disabled={teluguVoice}
                 aria-label={teluguVoice ? "Telugu narration voice" : "Narration voice"}
                 className="w-full h-10 rounded-lg bg-white/60 border border-[#E5E3DC] text-[#1C2B2B] px-3 text-sm focus:outline-none focus:border-[#A8842F]/60 disabled:opacity-60"
               >
-                {teluguVoice ? (
-                  <option value="telugu" className="bg-[#FFFBF3]">
-                    Telugu (studio voice)
+                {VOICES.map((v) => (
+                  <option key={v.key} value={v.key} className="bg-[#FFFBF3]">
+                    {v.label}
                   </option>
-                ) : (
-                  VOICES.map((v) => (
-                    <option key={v.key} value={v.key} className="bg-[#FFFBF3]">
-                      {v.label}
-                    </option>
-                  ))
-                )}
+                ))}
               </select>
             </Field>
             {/* The voice row is always here, in the same place in every

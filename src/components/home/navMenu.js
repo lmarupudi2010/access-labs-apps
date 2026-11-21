@@ -26,8 +26,6 @@ export const navGroups = [
       {
         title: "By type",
         links: [
-          { label: "Fiction books", to: "/books?genre=fiction" },
-          { label: "Non-fiction books", to: "/books?genre=non-fiction" },
           { label: "Read-along", to: "/read-along-library" },
           { label: "Picture books", to: "/books?category=Picture%20Book" },
           { label: "Chapter books", to: "/books?category=Chapter%20Book" },
@@ -45,8 +43,8 @@ export const navGroups = [
       },
     ],
   },
-  // Fiction and Non-Fiction are not separate doors of their own: the Read panel
-  // already opens each half of the catalogue under "By type".
+  // Fiction and Non-Fiction are not doors of their own and no longer sit in the
+  // Read panel either: the catalogue's own filters cover them.
   {
     // The reader's own shelf: every book they have started, and the page they
     // left it on. A plain link, like Pricing.

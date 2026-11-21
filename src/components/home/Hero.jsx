@@ -5,6 +5,7 @@ import { hasText } from "@/lib/homeUtils";
 import { showCount } from "@/lib/catalogCounts";
 import HeroBookSlideshow from "@/components/home/HeroBookSlideshow";
 import LibraryCountStrip from "@/components/home/LibraryCountStrip";
+import useAuthorCredit from "@/hooks/useAuthorCredit";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
 const DEFAULT_HIGHLIGHT = "Read-along stories";
@@ -35,6 +36,8 @@ export default function Hero({
 }) {
   const s = setting || {};
   const hasRealRating = !!rating && rating.count > 0;
+  // The credit names the authors the published catalogue actually credits.
+  const authorCredit = useAuthorCredit();
 
   // "Start reading free" opens one free read-along title, and falls back to the
   // library when the catalogue holds no free book.
@@ -84,7 +87,8 @@ export default function Hero({
           </div>
 
           <p className="mt-5 text-sm text-muted-foreground">
-            Original stories by Rao Marupudi and Namu Marupudi · No ads in our stories · Read on any device
+            {authorCredit ? `Original stories by ${authorCredit}` : "Original stories"} · No ads in our
+            stories · Read on any device
           </p>
         </div>
 

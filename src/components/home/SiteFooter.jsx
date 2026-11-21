@@ -8,6 +8,7 @@ import DataPromise from "@/components/shared/DataPromise";
 import { businessLine, missingBusinessDetails } from "@/lib/businessLine";
 import { useAuth } from "@/lib/AuthContext";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
+import useAuthorCredit from "@/hooks/useAuthorCredit";
 
 // Every main page is listed here, plus the legal pages, Contact and
 // Accessibility. Nothing in this footer points at a page that is not published.
@@ -65,6 +66,12 @@ export default function SiteFooter({ setting }) {
   const { t } = useSiteLanguage();
   const isAdmin = user?.role === "admin";
   const missing = missingBusinessDetails(s);
+  // The credit names the authors the published catalogue actually credits. The
+  // sentence itself stays translated; only the name in it is replaced.
+  const authorCredit = useAuthorCredit();
+  const copyright = authorCredit
+    ? t("© 2026 Access Labs Apps. Stories by Rao Marupudi.").replace("Rao Marupudi", authorCredit)
+    : t("© 2026 Access Labs Apps.");
 
   return (
     <footer className="bg-foreground text-background">
@@ -140,7 +147,7 @@ export default function SiteFooter({ setting }) {
               It stays hidden from visitors until then.
             </p>
           )}
-          <p>{t("© 2026 Access Labs Apps. Stories by Rao Marupudi.")}</p>
+          <p>{copyright}</p>
         </div>
       </div>
     </footer>

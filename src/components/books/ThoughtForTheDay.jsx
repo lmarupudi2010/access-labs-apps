@@ -1,11 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { useAffirmations } from "@/hooks/useAffirmations";
 
-// The one book this card belongs to: the English edition of Life of Positive
-// Thinking and Growth. Its Telugu edition is a separate book record with its own
-// slug, so the card never appears there.
-export const AFFIRMATION_BOOK_SLUG = "life-of-positive-thinking-and-growth";
 const BOOK_TITLE = "Life of Positive Thinking and Growth";
 const READER_PATH = "/read-along/6aff70e9658c203e9267b62a";
 
@@ -22,30 +18,9 @@ function dayOfYear(date) {
 // a small server call (page text is never read in the browser); nothing here
 // writes them, and an empty list shows nothing at all.
 export default function ThoughtForTheDay({ book }) {
-  const [affirmations, setAffirmations] = useState(null);
   const [today, setToday] = useState(() => new Date());
-
-  const slug = String(book?.slug || "");
-  const language = String(book?.language || "en").toLowerCase();
-  const enabled = slug === AFFIRMATION_BOOK_SLUG && language.startsWith("en");
-
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    base44.functions
-      .invoke("thoughtForTheDay", {})
-      .then((res) => {
-        if (cancelled) return;
-        const list = res?.data?.affirmations;
-        setAffirmations(Array.isArray(list) ? list : []);
-      })
-      .catch(() => {
-        if (!cancelled) setAffirmations([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled]);
+  // The same list the gallery shows, so the page asks the server only once.
+  const { enabled, affirmations } = useAffirmations(book);
 
   // Keep the card on the right day if the page is left open past midnight.
   useEffect(() => {

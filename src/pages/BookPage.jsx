@@ -24,6 +24,7 @@ import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
 import ThoughtForTheDay from "@/components/books/ThoughtForTheDay";
+import AffirmationGallery from "@/components/books/AffirmationGallery";
 import BookLanguageToggle from "@/components/books/BookLanguageToggle";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
@@ -348,6 +349,10 @@ export default function BookPage() {
                 <p className="text-foreground/80 leading-relaxed text-lg whitespace-pre-line">{description}</p>
               </section>
             )}
+
+            {/* The book's own affirmations as a wall of parchment cards, under
+                the description. Only the one book carries them. */}
+            <AffirmationGallery book={book} />
 
             <BookInfoTabs book={book} />
 

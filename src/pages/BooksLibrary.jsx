@@ -13,12 +13,15 @@ import PageLoader from "@/components/layout/PageLoader";
 import BookTile from "@/components/books/BookTile";
 import JustRightRow from "@/components/books/JustRightRow";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
+import ReadingLevelFilter from "@/components/books/ReadingLevelFilter";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import BrowseShortcuts from "@/components/books/BrowseShortcuts";
 import GenreTabs from "@/components/books/GenreTabs";
 import NonFictionStrip from "@/components/books/NonFictionStrip";
 import { useToast } from "@/components/ui/use-toast";
 import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
+import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
+import { isColoringBook } from "@/lib/coloringBooks";
 import { bookInLanguage, languageCountsOf } from "@/lib/languages";
 import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
@@ -144,6 +147,23 @@ export default function BooksLibrary() {
   // grid, and no price in the catalogue is left out.
   const ageBands = useMemo(() => ageBandsFor(books), [books]);
   const priceFilters = catalogCounts?.priceOptions || [];
+
+  // The reading-level bands the shelf really holds, with their live counts, so
+  // the quick control and the sidebar offer exactly the same choices and neither
+  // can lead to an empty grid. A coloring book carries no level and is not
+  // counted, matching how the filter itself matches a book.
+  const levelBands = useMemo(() => {
+    const counts = {};
+    books.forEach((book) => {
+      if (isColoringBook(book)) return;
+      const band = bandOfLevel(levelOf(book));
+      if (band) counts[band.id] = (counts[band.id] || 0) + 1;
+    });
+    return LEVEL_BANDS.filter((band) => counts[band.id] > 0).map((band) => ({
+      ...band,
+      count: counts[band.id],
+    }));
+  }, [books]);
 
   // A book names its series either by a Series record (its id, slug or name) or
   // by the series' own name written on the record, so both are turned into the
@@ -325,6 +345,7 @@ export default function BooksLibrary() {
       ageBands={ageBands}
       priceFilters={priceFilters}
       categories={categoryOptions}
+      levelBands={levelBands}
     />
   );
 
@@ -422,7 +443,13 @@ export default function BooksLibrary() {
                   </>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Reading level, one tap away from the grid. */}
+                <ReadingLevelFilter
+                  value={(state.levels || [])[0] || ""}
+                  bands={levelBands}
+                  onChange={(value) => onSet("level", value)}
+                />
                 <label htmlFor="library-sort" className="text-sm text-muted-foreground hidden sm:block">
                   Sort by
                 </label>

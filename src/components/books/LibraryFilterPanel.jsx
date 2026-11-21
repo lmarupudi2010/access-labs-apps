@@ -52,6 +52,8 @@ export default function LibraryFilterPanel({
   priceFilters = PRICE_FILTERS,
   // Only the categories the grid holds, so no option leads to an empty page.
   categories = CATEGORY_ORDER,
+  // The level bands the shelf really holds, each with its live count.
+  levelBands = LEVEL_BANDS,
 }) {
   // The language list comes from the shelf itself: a language is offered only
   // while published books are really readable in it, with its live count. No
@@ -109,16 +111,18 @@ export default function LibraryFilterPanel({
         </Group>
       )}
 
-      <Group title="Reading level">
-        {LEVEL_BANDS.map((b) => (
-          <Check
-            key={b.id}
-            label={`${b.name} (${b.min}–${b.max})`}
-            checked={(state.levels || []).includes(b.id)}
-            onChange={() => onToggle("level", b.id)}
-          />
-        ))}
-      </Group>
+      {levelBands.length > 0 && (
+        <Group title="Reading level">
+          {levelBands.map((b) => (
+            <Check
+              key={b.id}
+              label={`${b.name} (${b.min}–${b.max})${b.count ? ` · ${b.count}` : ""}`}
+              checked={(state.levels || []).includes(b.id)}
+              onChange={() => onToggle("level", b.id)}
+            />
+          ))}
+        </Group>
+      )}
 
       <Group title="Category">
         {categories.map((c) => (

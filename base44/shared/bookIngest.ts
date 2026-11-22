@@ -193,7 +193,7 @@ export async function ingestPackage(base44, { bookId, titleId, folders, reviewer
   } else {
     book = await base44.asServiceRole.entities.Book.create({
       title: parsedTitle || titleId,
-      author: metadata.author || 'Rao Marupudi',
+      author: metadata.author || 'Namu Marupudi',
       language: metadata.language || 'en',
       sourcePdfUrl: interiorPrintUri,
       sourceCoverPdfUrl: coverPrintUri,

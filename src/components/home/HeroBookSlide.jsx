@@ -32,7 +32,6 @@ export default function HeroBookSlide({ book, href, active, previous, priority =
       src={sizedImageUrl(cover)}
       alt={alt}
       fittingType="fit"
-      quality={95}
       className="h-full w-full object-contain"
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "low"}

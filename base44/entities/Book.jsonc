@@ -11,7 +11,7 @@
     },
     "author": {
       "type": "string",
-      "default": "Rao Marupudi"
+      "default": "Namu Marupudi"
     },
     "series": {
       "type": "string",

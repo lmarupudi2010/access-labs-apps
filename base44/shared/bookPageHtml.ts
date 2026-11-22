@@ -154,7 +154,7 @@ export function coverPageHtml(book: any): string {
   return `<div class="book-page theme-default cover-page">
     ${cover}
     <h1 class="cover-title">${esc(book.title)}</h1>
-    <p class="cover-author">by ${esc(book.author || "Rao Marupudi")}</p>
+    <p class="cover-author">by ${esc(book.author || "Namu Marupudi")}</p>
   </div>`;
 }
 
@@ -184,7 +184,7 @@ export function authorStoryPageHtml(book: any): string {
   return `<div class="book-page theme-default copyright-page">
     <div class="copyright-box">
       <h2 style="font-size:1.5rem;font-weight:700;margin-bottom:1rem;">About the Author</h2>
-      <p>${esc(bio || "Rao Marupudi is a children's author dedicated to creating stories that enrich the modern home.")}</p>
+      <p>${esc(bio || "Namu Marupudi is a children's author dedicated to creating stories that enrich the modern home.")}</p>
       <p>&nbsp;</p>
       <p style="font-size:0.9rem;color:#5C6B6A;">${esc(PUBLISHER)} — enriching the modern home with family safety tools, children's literature, and creative printables.</p>
       <p class="website-url" style="margin-top:0.5rem;">${esc(WEBSITE_URL)}</p>

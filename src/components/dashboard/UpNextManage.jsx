@@ -50,7 +50,7 @@ export default function UpNextManage({ profile }) {
           {picks.map((pick) => (
             <li key={pick.id} className="flex items-center gap-3 rounded-lg border border-border p-2">
               <div className="w-9 shrink-0 aspect-[3/4] rounded overflow-hidden bg-muted border border-border">
-                <BookCover record={pick} title={pick.title} />
+                <BookCover src={pick.coverImageUrl} title={pick.title} alt={`Cover of ${pick.title}${pick.author ? ` by ${pick.author}` : ""}`} />
               </div>
               <div className="min-w-0 flex-1">
                 <Link to={`/read-along/${pick.id}`} className="block text-sm font-semibold text-foreground truncate hover:text-primary">

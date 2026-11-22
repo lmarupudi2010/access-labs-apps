@@ -13,7 +13,7 @@ export default function UpNextTopCard({ pick }) {
           to={`/read-along/${pick.id}`}
           className="w-24 sm:w-32 shrink-0 aspect-[3/4] rounded-xl overflow-hidden border border-border bg-muted"
         >
-          <BookCover record={pick} title={pick.title} />
+          <BookCover src={pick.coverImageUrl} title={pick.title} alt={`Cover of ${pick.title}`} />
         </Link>
         <div className="min-w-0 flex-1">
           {pick.label ? (

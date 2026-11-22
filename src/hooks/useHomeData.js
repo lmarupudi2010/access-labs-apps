@@ -20,8 +20,6 @@ const HERO_FIELDS = [
   "age_max",
   "category",
   "coverImageUrl",
-  // Needed to tell a corrected cover on the record from an older Drive copy.
-  "updated_date",
 ];
 
 const isHeroStory = (book) => {
@@ -67,21 +65,9 @@ async function loadHeroBooks() {
 // page view without the catalogue record having to be edited by hand.
 function withHeroCovers(books, heroImages) {
   const byBook = new Map(
-    (Array.isArray(heroImages) ? heroImages : []).map((item) => [item.bookId, item])
+    (Array.isArray(heroImages) ? heroImages : []).map((item) => [item.bookId, item.imageUrl])
   );
-  return books.map((book) => {
-    const copy = byBook.get(book.id);
-    if (!copy || !copy.imageUrl) return { ...book, heroImageUrl: "" };
-    // A cover replaced on the book's own record after that Drive copy was taken
-    // is the newer artwork — the one carrying the author the record now credits
-    // — so it is drawn instead of the older copy, at once, without waiting for
-    // the next scheduled refresh.
-    const recordIsNewer =
-      book.updated_date && copy.refreshedAt
-        ? new Date(book.updated_date).getTime() > new Date(copy.refreshedAt).getTime()
-        : false;
-    return { ...book, heroImageUrl: recordIsNewer ? "" : copy.imageUrl };
-  });
+  return books.map((book) => ({ ...book, heroImageUrl: byBook.get(book.id) || "" }));
 }
 
 // Only what the home page still shows: the admin's own copy, the story-book

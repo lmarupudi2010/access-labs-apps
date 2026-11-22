@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import BookCover from "@/components/shared/BookCover";
+import { BookOpen } from "lucide-react";
+import RecordImage from "@/components/shared/RecordImage";
 import { formatDigitalPrice } from "@/lib/bookPricing";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
@@ -42,7 +43,7 @@ export default function CarouselBookCard({ book }) {
   return (
     <article className="snap-start shrink-0 w-[240px] sm:w-[260px] rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col">
       <div className="relative aspect-[3/4] bg-muted overflow-hidden">
-        <BookCover record={book} title={book.title} zoom />
+        <RecordImage record={book} title={book.title} kind="cover" icon={BookOpen} fit="contain" />
       </div>
 
       <div className="p-4 flex flex-col flex-1">

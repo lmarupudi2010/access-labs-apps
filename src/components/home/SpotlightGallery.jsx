@@ -2,7 +2,6 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, ShieldCheck, Smartphone } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
-import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import { ageText } from "@/lib/ageBands";
 import { appSlug } from "@/lib/addressSlugs";
@@ -49,23 +48,14 @@ function SpotlightTile({ kind, record }) {
       className="group relative block overflow-hidden rounded-2xl border border-border bg-muted soft-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="relative aspect-[4/5]">
-        {isApp ? (
-          <RecordImage
-            record={record}
-            title={title}
-            kind="preview"
-            icon={Smartphone}
-            fit="cover"
-            className="group-hover:scale-105 transition-transform duration-500"
-          />
-        ) : (
-          <BookCover
-            record={record}
-            title={title}
-            zoom
-            imgClassName="transition-transform duration-500 group-hover:scale-105"
-          />
-        )}
+        <RecordImage
+          record={record}
+          title={title}
+          kind={isApp ? "preview" : "cover"}
+          icon={isApp ? Smartphone : BookOpen}
+          fit={isApp ? "cover" : "contain"}
+          className="group-hover:scale-105 transition-transform duration-500"
+        />
 
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-foreground backdrop-blur">
           {isApp ? (

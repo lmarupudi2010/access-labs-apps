@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import BookCover from "@/components/shared/BookCover";
+import { Image } from "@/components/ui/image";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
 // The four non-fiction titles, linked straight from the Non-Fiction tab so a
@@ -31,8 +31,15 @@ export default function NonFictionStrip({ books }) {
               to={`/books/${book.slug || book.id}`}
               className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className="block h-16 w-12 shrink-0 overflow-hidden rounded-md">
-                <BookCover record={book} title={book.title} />
+              <span className="h-16 w-12 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
+                {book.coverImageUrl ? (
+                  <Image
+                    src={book.coverImageUrl}
+                    alt={`${book.title} cover`}
+                    fittingType="fill"
+                    className="h-full w-full"
+                  />
+                ) : null}
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-bold leading-snug text-foreground">{book.title}</span>

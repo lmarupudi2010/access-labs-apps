@@ -2,44 +2,46 @@ import { useCallback, useEffect, useState } from "react";
 
 const AUTO_ADVANCE_MS = 6000;
 
-// Keep the displayed cover until the requested cover has actually loaded.
+// One cover at a time, turning on a fixed clock. The turn never waits for the
+// next cover to finish downloading: the outgoing cover stays painted underneath
+// until the incoming one has loaded, so the stage is never empty and a slow or
+// broken image can never freeze the rotation.
 export default function useHeroBookSlideshow(books, paused) {
-  const [index, setIndex] = useState(0);
-  const [previous, setPrevious] = useState(null);
-  const [requested, setRequested] = useState(null);
+  const [state, setState] = useState({ index: 0, previous: null });
   const [loaded, setLoaded] = useState({});
   const count = books.length;
-  const currentIndex = Math.max(0, Math.min(index, count - 1));
+  const currentIndex = count ? Math.min(state.index, count - 1) : 0;
   const current = books[currentIndex];
-  const pending = requested ?? (count ? (currentIndex + 1) % count : null);
-  const ready = !!loaded[current?.id];
+  const pending = count ? (currentIndex + 1) % count : null;
+  // The cover the hero opened on. Until that one has painted, the stage shows
+  // its own loading state instead of an empty frame.
+  const ready = !!loaded[books[0]?.id];
 
-  const select = useCallback((target) => {
-    if (!count) return;
-    const next = (target + count) % count;
-    setRequested(next === currentIndex ? null : next);
-  }, [count, currentIndex]);
+  const select = useCallback(
+    (target) => {
+      if (!count) return;
+      const next = ((target % count) + count) % count;
+      setState(({ index }) => {
+        const shown = Math.min(index, count - 1);
+        return next === shown ? { index: shown, previous: null } : { index: next, previous: shown };
+      });
+    },
+    [count]
+  );
+
   const markLoaded = useCallback((id) => {
-    setLoaded((values) => values[id] ? values : { ...values, [id]: true });
+    setLoaded((values) => (values[id] ? values : { ...values, [id]: true }));
   }, []);
 
+  // One cover every six seconds. `paused` carries the manual pause and the
+  // visitor's reduced-motion preference — in either case nothing turns by itself.
   useEffect(() => {
-    if (requested === null || !books[requested] || !loaded[books[requested].id]) return;
-    setPrevious(currentIndex);
-    setIndex(requested);
-    setRequested(null);
-  }, [requested, loaded, books, currentIndex]);
-
-  // One cover every six seconds. `paused` carries the manual pause, a pointer or
-  // focus on the card, and the visitor's reduced-motion preference — in any of
-  // those cases nothing advances on its own.
-  useEffect(() => {
-    if (count < 2 || paused || !ready) return;
+    if (count < 2 || paused) return;
     const timer = setTimeout(() => select(currentIndex + 1), AUTO_ADVANCE_MS);
     return () => clearTimeout(timer);
-  }, [count, currentIndex, paused, ready, select]);
+  }, [count, currentIndex, paused, select]);
 
-  const layers = [...new Set([previous, currentIndex, pending])]
+  const layers = [...new Set([state.previous, currentIndex, pending])]
     .filter((value) => value !== null && books[value]);
-  return { current, currentIndex, previous, layers, ready, select, markLoaded };
+  return { current, currentIndex, previous: state.previous, layers, ready, select, markLoaded };
 }

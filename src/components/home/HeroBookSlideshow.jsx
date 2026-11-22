@@ -32,13 +32,10 @@ export default function HeroBookSlideshow({ books = [] }) {
   const list = useMemo(() => books.filter((book) => hasText(coverOf(book))), [books]);
   const reducedMotion = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
-  // Rotation stops while the pointer or focus is on the card, so the cover a
-  // visitor clicks is exactly the cover they are looking at.
-  const [browsing, setBrowsing] = useState(false);
   const touchStart = useRef(null);
   const { current: book, currentIndex, previous, layers, ready, select, markLoaded } = useHeroBookSlideshow(
     list,
-    paused || browsing || reducedMotion
+    paused || reducedMotion
   );
 
   if (!book) {
@@ -71,15 +68,7 @@ export default function HeroBookSlideshow({ books = [] }) {
         }
       }}
     >
-      <div
-        className="group overflow-hidden rounded-3xl border border-border bg-card soft-shadow-lg"
-        onMouseEnter={() => setBrowsing(true)}
-        onMouseLeave={() => setBrowsing(false)}
-        onFocusCapture={() => setBrowsing(true)}
-        onBlurCapture={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setBrowsing(false);
-        }}
-      >
+      <div className="group overflow-hidden rounded-3xl border border-border bg-card soft-shadow-lg">
         {/* The cover stage. The cover on screen links straight to its own book
             page, and the arrows are its siblings, so neither swallows the
             other. Capped on a phone so the sample player and the pillars stay

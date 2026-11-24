@@ -34,6 +34,8 @@ const fields = [
   { name: "price_paper_inr", label: "Paperback price (INR)", type: "number", helper: "Shown to visitors in India. Leave empty for the standard ₹399" },
   { name: "coverImageUrl", label: "Cover Image", type: "image" },
   { name: "amazon_url", label: "Amazon / KDP listing URL (paperback)", type: "text" },
+  { name: "hardcover_url", label: "Amazon listing URL (hardcover)", type: "text", helper: "Adds a Hardcover row to the book page's format chooser" },
+  { name: "kindle_url", label: "Amazon listing URL (Kindle)", type: "text" },
   { name: "buy_url", label: "Digital buy link (Base44 Payments checkout)", type: "text" },
   { name: "storyText", label: "Story Text", type: "rich", helper: "Descriptive story shown on the book's detail page" },
   { name: "specs", label: "Full Specs", type: "rich", helper: "e.g. Pages, Language, Dimensions, ISBN" },

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Headphones, Printer, BookMarked, Tablet, ExternalLink } from "lucide-react";
+import { Headphones, Printer, BookMarked, Book as BookIcon, Tablet, ExternalLink } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import useAmazonStore from "@/hooks/useAmazonStore";
@@ -54,6 +54,7 @@ export default function BookFormats({ book }) {
   const coloring = isColoringBook(book);
   const amazon = String(book.amazon_url || "").trim();
   const kindle = String(book.kindle_url || "").trim();
+  const hardcover = String(book.hardcover_url || "").trim();
   // Paperbacks open the visitor's own Amazon store, built from the listing's own
   // ASIN: Amazon.com by default, amazon.in for India, and .co.uk / .ca / .com.au.
   // "Change country" lets the visitor switch store themselves.
@@ -235,6 +236,21 @@ export default function BookFormats({ book }) {
                 Read on this site
               </Link>
             )
+          }
+        />
+
+        <Row
+          icon={BookIcon}
+          name="Hardcover"
+          detail={
+            hardcover
+              ? `Sold on ${amazonStore(hardcover)} — the hardcover edition.`
+              : "No hardcover edition is listed for this title yet."
+          }
+          action={
+            hardcover && !storeBuild
+              ? amazonButton(hardcover, `Buy the hardcover on ${amazonStore(hardcover)}`)
+              : null
           }
         />
 

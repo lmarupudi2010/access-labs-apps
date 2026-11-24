@@ -148,6 +148,10 @@
       "type": "string",
       "description": "Amazon listing URL for this book's Kindle edition. Shown in the format chooser on the book page as 'Sold on Amazon'; when empty the chooser says no Kindle edition is listed yet."
     },
+    "hardcover_url": {
+      "type": "string",
+      "description": "Amazon listing URL for this book's hardcover edition. Shown as the 'Hardcover' row in the format chooser on the book page; when empty that row says no hardcover edition is listed yet."
+    },
     "category": {
       "type": "string",
       "enum": [

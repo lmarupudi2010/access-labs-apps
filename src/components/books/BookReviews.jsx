@@ -25,8 +25,8 @@ export default function BookReviews({ book }) {
         "-created_date",
         12
       );
-      // A review with no linked account is not a customer's: it is never shown
-      // here and never counted in the average (see lib/reviewStats).
+      // Only reviews an admin has approved are shown and counted in the
+      // average (see lib/reviewStats).
       setReviews(linkedReviews(rows || []));
     } catch {
       setReviews([]);

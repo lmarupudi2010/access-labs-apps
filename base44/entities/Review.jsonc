@@ -40,7 +40,7 @@
     },
     "user_id": {
       "type": "string",
-      "description": "App user who wrote the review. Written only by the submitReview function. A review without one (sample or seeded) stays hidden on book and product pages and is never counted in the rating average or review count."
+      "description": "App user who wrote the review, written by the submitReview function when the reviewer is signed in. Empty for a review the site collected from a parent outside the app; those are shown on the same pages and counted in the same average once an admin approves them."
     },
     "is_verified": {
       "type": "boolean",
@@ -65,7 +65,7 @@
         "gray"
       ],
       "default": "pending",
-      "description": "Moderation state. pending = waiting for an admin; approved = visible on the site; hidden = kept but not shown anywhere. Only an admin can change it, on the Admin \u2192 Reviews page."
+      "description": "Moderation state. pending = waiting for an admin; approved = visible on the site and counted in the star average; hidden = kept but not shown anywhere. Only an admin can change it, on the Admin \u2192 Reviews page."
     },
     "isApproved": {
       "type": "boolean",

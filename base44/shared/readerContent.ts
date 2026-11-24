@@ -131,6 +131,10 @@ export async function fetchReaderContent(base44, book) {
       // Served only to an entitled reader, exactly like pageText.
       textEs: p.textEs || null,
       illustrationUrl: p.illustrationUrl,
+      // The page's own description of its picture, used as the illustration's
+      // alt text and by the enlarged view. Empty keeps the reader's generic
+      // "Illustration for page N" wording.
+      illustration_alt: p.illustration_alt || null,
       narrationUrl: p.narrationUrl,
       sentenceTimings: skipEstimates ? null : p.sentenceTimings,
       wordTimings: skipEstimates ? null : p.wordTimings,

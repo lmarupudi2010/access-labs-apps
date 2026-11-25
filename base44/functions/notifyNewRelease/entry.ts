@@ -116,6 +116,7 @@ async function confirmedEmails(base44: any) {
 
 function buildRaw(self: string, bcc: string[], subject: string, html: string) {
   const headers = [
+    `From: ${self}`,
     `To: ${self}`,
     `Bcc: ${bcc.join(', ')}`,
     `Subject: =?UTF-8?B?${toBase64(subject)}?=`,
@@ -175,7 +176,7 @@ export default async function (req: Request) {
             imageAlt: record.title,
             cta: 'Open the book',
             ctaUrl: pageUrl,
-            facts: [record.ageRange, record.readingLevel, record.series].filter(Boolean),
+            facts: [record.ageRange, record.readingLevel].filter(Boolean),
           })
         : emailHtml({
             heading: `New printable: ${record.title}`,

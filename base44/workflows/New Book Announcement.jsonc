@@ -1,0 +1,42 @@
+{
+  "name": "New Book Announcement",
+  "description": "Emails the parent newsletter list from Gmail the moment a book is published in the library.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Book",
+      "events": [
+        "create",
+        "update"
+      ]
+    },
+    "condition": "${ .trigger.data.isPublished == true and (.trigger.old_data.isPublished // false) != true }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "new_book_announcement",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "email_parents": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "notifyNewRelease",
+            "args": {
+              "kind": "book",
+              "id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Email parents about the new book",
+            "description": "Sends through Gmail"
+          }
+        }
+      }
+    ]
+  }
+}

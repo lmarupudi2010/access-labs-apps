@@ -197,6 +197,24 @@ function extractHtmlPages(html) {
   return rows.length ? rows : null;
 }
 
+// A fourth reader-file shape: the classroom `Read-to-Myself` file, which holds one
+// `<div class="pg">` per page with the page picture inside it. These files carry no
+// separate page text — the words are part of the artwork — so a page read from here
+// keeps its illustration and reports an empty text; a dry run says so through
+// `rowsWithText`, so nothing is rebuilt on a set of picture-only pages by accident.
+function extractPgPages(html) {
+  const chunks = String(html || '').split(/<div class="pg/i).slice(1);
+  if (!chunks.length) return null;
+  const rows = [];
+  for (const chunk of chunks) {
+    const img = (chunk.match(/<img[^>]+src="(data:image\/[a-z]+;base64,[^"]+)"/i) || [])[1] || '';
+    const alt = (chunk.match(/<img[^>]+alt="([^"]*)"/i) || [])[1] || '';
+    if (!img) continue;
+    rows.push({ text: '', img, audio: '', alt: decodeHtml(alt) });
+  }
+  return rows.length ? rows : null;
+}
+
 const textOf = (row) => {
   // `html` is the newer reader's page markup (already the shape BookPage.pageText
   // stores), so it counts as story text just like a plain `text` field; `paras`
@@ -320,14 +338,16 @@ async function driveHtmlFiles(auth) {
     pageToken = json.nextPageToken || null;
     if (!pageToken) break;
   }
-  // The illustrated reader ships under two names: the older `..._ReadAlong.html`
-  // and the newer `..._Read-for-Me.html`. Both carry the same per-page payload,
-  // so both are accepted; the text-only `Read-to-Myself` variant is not.
+  // The illustrated reader ships under three names: the older `..._ReadAlong.html`,
+  // the newer `..._Read-for-Me.html`, and the classroom `..._Read-to-Myself.html`
+  // that some folders carry instead. All three are accepted here; the payload
+  // readers below decide what each one actually holds, and a file with no usable
+  // pages simply reports that rather than writing anything.
   // `all` keeps the folders too, so a book can still be matched by the number of
   // the intake folder its reader file sits in.
   return {
     all,
-    html: all.filter((f) => /(read.?along|read.?for.?me)\.html$/i.test(f.name || '')),
+    html: all.filter((f) => /(read.?along|read.?for.?me|read.?to.?myself)\.html$/i.test(f.name || '')),
   };
 }
 
@@ -421,7 +441,10 @@ export default async function (req) {
         }
         const html = await driveText(auth, match.id);
         const payload =
-          extractPages(html) || extractRfmPages(html, book.title) || extractHtmlPages(html);
+          extractPages(html) ||
+          extractRfmPages(html, book.title) ||
+          extractHtmlPages(html) ||
+          extractPgPages(html);
         if (!payload) {
           results.push({ ...entry, title: book.title, html: match.name, error: 'no per-page payload' });
           continue;
@@ -454,6 +477,7 @@ export default async function (req) {
             html: match.name,
             payloadPages: payload.length,
             textRows: rows.length,
+            rowsWithText: rows.filter((r) => r.text).length,
             rowsWithImage: rows.filter((r) => r.img).length,
             rowsWithAudio: rows.filter((r) => r.audio).length,
             existingStoryPages: priorStoryPages.length,

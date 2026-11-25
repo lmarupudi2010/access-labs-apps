@@ -14,6 +14,7 @@ import ComingSoonPanel from "@/components/books/ComingSoonPanel";
 import BookQrCard from "@/components/books/BookQrCard";
 import TrackerPackCard from "@/components/books/TrackerPackCard";
 import BookRail from "@/components/books/BookRail";
+import AuthorSpotlight from "@/components/books/AuthorSpotlight";
 import MoreInSeries from "@/components/books/MoreInSeries";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
@@ -84,9 +85,8 @@ export default function BookPage() {
   const [seriesOrder, setSeriesOrder] = useState([]);
   const [storyCount, setStoryCount] = useState(null);
   const [related, setRelated] = useState([]);
-  // The other titles by this book's own author, for the row at the foot of the
-  // page on the older-reader titles.
-  const [authorBooks, setAuthorBooks] = useState([]);
+  // The author's other titles, shown in the spotlight under the description.
+  const [authorTitles, setAuthorTitles] = useState([]);
   // The other published editions of this same story (English, Telugu, …).
   const [editions, setEditions] = useState([]);
   const { pending: checkoutPending } = useCheckoutReturn();
@@ -172,18 +172,22 @@ export default function BookPage() {
         setStoryCount(seriesStoryCount(series, collections, order.length));
       }
       setRelated(relatedBooks(found, others));
+      // The author's other titles for the spotlight: the same shelf first (a
+      // chapter-book reader is shown chapter books), then anything else they
+      // wrote. Bundles are left out — they only point at their member books.
       const sameAuthor = String(found.author || "").trim().toLowerCase();
-      setAuthorBooks(
-        sameAuthor
-          ? others
-              // The author's other grown-up titles, not the picture-book series.
-              .filter(
-                (b) =>
-                  String(b.author || "").trim().toLowerCase() === sameAuthor &&
-                  (b.category === "Fiction" || b.category === "Non-Fiction")
-              )
-              .slice(0, 4)
-          : []
+      const byAuthor = sameAuthor
+        ? others.filter(
+            (b) =>
+              String(b.author || "").trim().toLowerCase() === sameAuthor &&
+              b.category !== "Book Collection"
+          )
+        : [];
+      setAuthorTitles(
+        [
+          ...byAuthor.filter((b) => b.category === found.category),
+          ...byAuthor.filter((b) => b.category !== found.category),
+        ].slice(0, 4)
       );
       // Editions of one story share an address up to their language word, so
       // every published version of this work can be offered beside this one.
@@ -208,9 +212,7 @@ export default function BookPage() {
   // Announced but not yet on sale: no price, no buy button, no reader.
   const comingSoon = book ? book.coming_soon === true : false;
   const seriesPath = seriesRow ? `/series/${seriesRow.slug || seriesRow.id}` : null;
-  // Fiction and Non-Fiction are the older-reader shelves; the picture books and
-  // series titles keep their own rows instead.
-  const showAuthorRow = book ? book.category === "Fiction" || book.category === "Non-Fiction" : false;
+  const author = book ? authorProfile(book.author) : null;
 
   return (
     <PageShell setting={setting}>
@@ -336,6 +338,9 @@ export default function BookPage() {
                 the description. Only the one book carries them. */}
             <AffirmationGallery book={book} />
 
+            {/* Who wrote this book, and the rest of their shelf. */}
+            <AuthorSpotlight profile={author} titles={authorTitles} />
+
             <BookInfoTabs book={book} />
 
             {/* Teaching standards, the printable lesson plan and, for a verified
@@ -351,17 +356,6 @@ export default function BookPage() {
               seriesPath={seriesPath}
               storyCount={storyCount}
             />
-
-            {/* The grown-up titles carry a row of the author's other books, so a
-                reader who finishes one finds the rest. */}
-            {showAuthorRow && (
-              <BookRail
-                title="More from this author"
-                books={authorBooks}
-                viewAllTo={authorProfile(book.author)?.href}
-                viewAllLabel="All by this author"
-              />
-            )}
 
             <BookRail
               title="More stories like this"

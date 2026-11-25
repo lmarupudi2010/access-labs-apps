@@ -4,63 +4,61 @@ import { ArrowRight, FileText, Pencil } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
 import { ageLabel, formatLabel, audienceLabel } from "@/lib/safetyPrintables";
 
-// Grid card for a safety printable: preview, age badge, format badge and a
-// Fillable tag when the sheet is completed in the browser. Downloads live on
-// the printable's own page so the grid never links to a missing file.
+// One tile of the safety printables gallery: the sheet mounted on warm paper,
+// the same parchment as the affirmation cards and the free printables gallery.
+// The whole card opens the printable's own page, where the full-size sheet and
+// its download sit.
 export default function SafetyPrintableCard({ item }) {
+  const downloads = Number(item.download_count || 0);
+
   return (
     <Link
       to={`/safety-printables/${item.slug}`}
-      className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300"
+      className="printable-card group"
+      aria-label={`View ${item.title}`}
     >
-      <div className="relative h-44 overflow-hidden bg-muted">
+      <div className="relative aspect-[3/4] overflow-hidden rounded-[8px] border border-border bg-background">
         <RecordImage
           record={item}
           title={item.title}
           icon={FileText}
-          className="group-hover:scale-105 transition-transform duration-500"
+          className="transition-transform duration-500 group-hover:scale-[1.03]"
         />
-        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-background/90 text-primary backdrop-blur">
-          {ageLabel(item)}
-        </span>
-        {item.is_fillable && (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-coral text-coral-foreground">
-            <Pencil className="w-3 h-3" /> Fillable
-          </span>
-        )}
-      </div>
-      <div className="p-5 flex flex-col flex-1">
         {item.category && (
-          <span className="text-[11px] font-bold uppercase tracking-wide text-primary/80">
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-bold text-primary backdrop-blur">
             {item.category}
           </span>
         )}
-        <h3 className="mt-1.5 text-lg font-bold text-foreground leading-tight">{item.title}</h3>
-        {item.description && (
-          <p className="mt-2 text-sm text-muted-foreground line-clamp-3 flex-1">{item.description}</p>
-        )}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-muted text-muted-foreground">
-            {formatLabel(item.format)}
+        {item.is_fillable && (
+          <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-coral px-2.5 py-1 text-[11px] font-bold text-coral-foreground">
+            <Pencil className="h-3 w-3" /> Fillable
           </span>
-          {item.audience && (
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-muted text-muted-foreground">
-              For {audienceLabel(item.audience).toLowerCase()}s
-            </span>
-          )}
-          {item.is_weekly_free && (
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-coral/10 text-coral">
-              This week's free
-            </span>
-          )}
-          {Number(item.download_count || 0) > 0 && (
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-muted text-muted-foreground">
-              {Number(item.download_count)} download{Number(item.download_count) === 1 ? "" : "s"}
-            </span>
-          )}
-        </div>
-        <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary group-hover:text-accent transition-colors">
-          View &amp; print <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+        )}
+        {item.is_weekly_free && (
+          <span className="absolute bottom-2.5 left-2.5 rounded-full bg-coral px-2.5 py-1 text-[11px] font-bold text-coral-foreground">
+            This week&rsquo;s free
+          </span>
+        )}
+      </div>
+
+      <div className="relative flex flex-1 flex-col px-1.5 pb-1.5 pt-3">
+        <span className="printable-meta">{ageLabel(item)}</span>
+        <h3 className="mt-1.5 font-serif text-lg font-semibold leading-snug text-foreground">
+          {item.title}
+        </h3>
+        {item.description && (
+          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+            {item.description}
+          </p>
+        )}
+        <span className="printable-meta mt-2.5">
+          {formatLabel(item.format)}
+          {item.audience ? ` · For ${audienceLabel(item.audience).toLowerCase()}s` : ""}
+          {downloads > 0 ? ` · ${downloads} download${downloads === 1 ? "" : "s"}` : ""}
+        </span>
+        <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm font-semibold text-primary">
+          View &amp; print
+          <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
         </span>
       </div>
     </Link>

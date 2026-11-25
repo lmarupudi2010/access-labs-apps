@@ -8,6 +8,7 @@ import HearTheDifference from "@/components/home/HearTheDifference";
 import PillarsBundle from "@/components/home/PillarsBundle";
 import HomeAppsBand from "@/components/home/HomeAppsBand";
 import FeaturedTrustGallery from "@/components/home/FeaturedTrustGallery";
+import RecommendedByBand from "@/components/home/RecommendedByBand";
 import ReadingGallery from "@/components/home/ReadingGallery";
 import MembershipSummary from "@/components/home/MembershipSummary";
 import SeriesStrip from "@/components/home/SeriesStrip";
@@ -63,6 +64,8 @@ export default function Home() {
             section — never in the hero. */}
         <HomeAppsBand setting={setting} />
         <FeaturedTrustGallery excludeBookIds={heroBookIds} publishedBookCount={counts?.stories} />
+        {/* A parent picks the band their child reads in and the shelf follows. */}
+        <RecommendedByBand />
         <ReadingGallery />
         <MembershipSummary />
         <SeriesStrip />

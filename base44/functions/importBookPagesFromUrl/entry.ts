@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
+import { isSafeExternalUrl } from '../../shared/ssrfGuard.ts';
 
 // Admin-only import of a book's reader pages from one public JSON file:
 // [{ pageNumber, pageText }, ...]. The file is fetched once on the server and
@@ -24,8 +25,10 @@ export default async function (req) {
     if (!bookId || !url) {
       return Response.json({ error: 'bookId and url are required' }, { status: 400 });
     }
-    if (!/^https:\/\//i.test(url)) {
-      return Response.json({ error: 'url must be https' }, { status: 400 });
+    // Never let the server fetch an internal target (loopback, private range,
+    // link-local, cloud metadata) on a caller-supplied URL.
+    if (!/^https:\/\//i.test(url) || !isSafeExternalUrl(url)) {
+      return Response.json({ error: 'url must be a public https address' }, { status: 400 });
     }
 
     const book = await base44.asServiceRole.entities.Book.get(bookId).catch((e) =>

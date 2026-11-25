@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { estimateTimings, ESTIMATED_TIMING_SOURCE } from '../../shared/timingEstimator.ts';
 import { internalError } from '../../shared/internalError.ts';
+import { isSafeExternalUrl } from '../../shared/ssrfGuard.ts';
 
 // Admin-only in-place text update for a book's reader pages from one public JSON
 // file: [{ pageNumber, pageText }, ...]. Pages are matched by pageNumber and
@@ -28,8 +29,10 @@ export default async function (req) {
     if (!bookId || !url) {
       return Response.json({ error: 'bookId and url are required' }, { status: 400 });
     }
-    if (!/^https:\/\//i.test(url)) {
-      return Response.json({ error: 'url must be https' }, { status: 400 });
+    // Never let the server fetch an internal target (loopback, private range,
+    // link-local, cloud metadata) on a caller-supplied URL.
+    if (!/^https:\/\//i.test(url) || !isSafeExternalUrl(url)) {
+      return Response.json({ error: 'url must be a public https address' }, { status: 400 });
     }
 
     const book = await base44.asServiceRole.entities.Book.get(bookId).catch((e) =>

@@ -104,6 +104,85 @@ function extractPages(html) {
   return null;
 }
 
+function parseJsonAfter(text, marker, openChar) {
+  const at = text.indexOf(marker);
+  if (at < 0) return null;
+  const start = text.indexOf(openChar, at + marker.length);
+  if (start < 0) return null;
+  const slice = scanBalanced(text, start);
+  if (!slice) return null;
+  try { return JSON.parse(slice); } catch { return null; }
+}
+
+// A second reader-file shape, used by the picture-book readers built from a
+// page plan: the words live in a `const BOOK = { stories: [{ pages: [...] }] }`
+// payload whose pages name their picture by file name ("V03-S05-1.png"), and
+// the pictures themselves sit in a separate `window.RFM_IMG = { key: dataUri }`
+// map. There is no inline `pages: [{ img }]` payload in those files, which is
+// why they used to come back as "no per-page payload" and keep no art.
+function extractRfmPages(html, title) {
+  const images = parseJsonAfter(html, 'RFM_IMG', '{');
+  const book = parseJsonAfter(html, 'const BOOK', '{') || parseJsonAfter(html, 'BOOK =', '{');
+  if (!images || !book || !Array.isArray(book.stories)) return null;
+
+  const wanted = key(title);
+  const byTitle = wanted
+    ? book.stories.find((s) => {
+        const name = key(s && s.title);
+        return name && (name === wanted || wanted.includes(name) || name.includes(wanted));
+      })
+    : null;
+  const story = byTitle || book.stories[0];
+  const pages = Array.isArray(story && story.pages) ? story.pages : [];
+  if (!pages.length) return null;
+
+  const rows = pages.map((p) => {
+    const file = String((p && p.file) || '');
+    const base = file.replace(/\.[a-z0-9]+$/i, '').toLowerCase();
+    const img = images[base] || images[file] || images[String((p && p.key) || '')] || '';
+    const paras = Array.isArray(p && p.paras)
+      ? p.paras.filter((x) => typeof x === 'string' && x.trim())
+      : [];
+    return { text: paras.join('\n\n'), img, audio: '', alt: (p && p.alt) || '' };
+  });
+  return rows.some((r) => r.img || r.text) ? rows : null;
+}
+
+function decodeHtml(s) {
+  return String(s || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// A third reader-file shape: the pages are already markup — one
+// `<div class="page" data-type="scene">` per story page, each holding its
+// picture in `<div class="art"><img src="data:…">` and its words in
+// `<div class="text">`. There is no JavaScript payload at all, so these files
+// came back as "no per-page payload" and the book was left with no pages.
+function extractHtmlPages(html) {
+  const chunks = String(html || '').split(/<div class="page"/i).slice(1);
+  if (!chunks.length) return null;
+  const rows = [];
+  for (const chunk of chunks) {
+    const type = (chunk.match(/data-type="([a-z]+)"/i) || [])[1] || '';
+    if (type && type !== 'scene') continue;
+    const img = (chunk.match(/<img[^>]+src="(data:image\/[a-z]+;base64,[^"]+)"/i) || [])[1] || '';
+    const alt = (chunk.match(/<img[^>]+alt="([^"]*)"/i) || [])[1] || '';
+    const textBlock = (chunk.match(/<div class="text">([\s\S]*?)<\/div>/i) || [])[1] || '';
+    const text = decodeHtml(textBlock);
+    if (img || text) rows.push({ text, img, audio: '', alt: decodeHtml(alt) });
+  }
+  return rows.length ? rows : null;
+}
+
 const textOf = (row) => {
   // `html` is the newer reader's page markup (already the shape BookPage.pageText
   // stores), so it counts as story text just like a plain `text` field; `paras`
@@ -230,7 +309,12 @@ async function driveHtmlFiles(auth) {
   // The illustrated reader ships under two names: the older `..._ReadAlong.html`
   // and the newer `..._Read-for-Me.html`. Both carry the same per-page payload,
   // so both are accepted; the text-only `Read-to-Myself` variant is not.
-  return all.filter((f) => /(read.?along|read.?for.?me)\.html$/i.test(f.name || ''));
+  // `all` keeps the folders too, so a book can still be matched by the number of
+  // the intake folder its reader file sits in.
+  return {
+    all,
+    html: all.filter((f) => /(read.?along|read.?for.?me)\.html$/i.test(f.name || '')),
+  };
 }
 
 function intakeNumber(file, byId) {
@@ -248,10 +332,13 @@ function intakeNumber(file, byId) {
 function pickHtmlFor(files, byId, spec) {
   const numbered = spec.number ? files.filter((f) => intakeNumber(f, byId) === spec.number) : [];
   if (numbered.length) return numbered[0];
+  // Every significant word counts, including short ones ("fly", "box", "can"):
+  // leaving them out let a one-word overlap ("maybe") win, which paired a book
+  // with another title's reader file.
   const words = String(spec.title || '')
     .toLowerCase()
     .split(/[^a-z0-9]+/)
-    .filter((w) => w.length > 3)
+    .filter((w) => w.length > 2)
     .slice(0, 12);
   if (!words.length) return null;
   let best = null;
@@ -299,8 +386,10 @@ export default async function (req) {
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
-    const htmlFiles = await driveHtmlFiles(auth);
-    const byId = new Map(htmlFiles.map((f) => [f.id, f]));
+    const { all: driveFiles, html: htmlFiles } = await driveHtmlFiles(auth);
+    // Every file, not only the readers: the folder walk that resolves an intake
+    // number needs the folders in this map as well.
+    const byId = new Map(driveFiles.map((f) => [f.id, f]));
 
     const results = [];
     for (const spec of specs) {
@@ -317,7 +406,8 @@ export default async function (req) {
           continue;
         }
         const html = await driveText(auth, match.id);
-        const payload = extractPages(html);
+        const payload =
+          extractPages(html) || extractRfmPages(html, book.title) || extractHtmlPages(html);
         if (!payload) {
           results.push({ ...entry, title: book.title, html: match.name, error: 'no per-page payload' });
           continue;
@@ -326,8 +416,15 @@ export default async function (req) {
         // One row per payload entry that carries story text — in payload order.
         const rows = payload
           .slice(0, maxPages)
-          .map((row) => ({ text: textOf(row), img: imgOf(row), audio: audioOf(row) }))
-          .filter((r) => r.text);
+          .map((row) => ({
+            text: textOf(row),
+            img: imgOf(row),
+            audio: audioOf(row),
+            alt: String(row.alt || '').trim(),
+          }))
+          // A page that carries only a picture is still a page of the book (a
+          // cover, a wordless spread). Dropping it would shift every page after it.
+          .filter((r) => r.text || r.img);
 
         const existing = await base44.asServiceRole.entities.BookPage.filter({ bookId: spec.bookId }, null, 1000);
         const priorStoryPages = (existing || []).filter((p) => (p.pageNumber || 0) > 0);
@@ -356,22 +453,37 @@ export default async function (req) {
         // A book keeping its own authored pages only gets the missing art.
         const useExisting = priorStoryPages.length > 0 && !rebuild;
         if (useExisting) {
+          const ordered = [...priorStoryPages].sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
           const byText = new Map();
-          for (const p of priorStoryPages) byText.set(normText(p.pageText), p);
-          const targets = rows
-            .map((r) => ({ r, page: byText.get(normText(r.text)) }))
+          for (const p of ordered) byText.set(normText(p.pageText), p);
+          // Pair each payload row with its page. Matching on the story text is the
+          // strongest signal, but the back matter (title page, glossary, word bank,
+          // discussion page, parent guide, back cover) is stored with different
+          // markup than the payload carries, so it never matches on text and those
+          // pages were left with no art. When the payload and the stored pages are
+          // the same length, a row's own position decides the pages text could not
+          // match, so every page gets the illustration that belongs to it.
+          const paired = rows.map((r, i) => ({ r, page: byText.get(normText(r.text)) || null, i }));
+          if (ordered.length === rows.length) {
+            paired.forEach((pair) => {
+              if (!pair.page) pair.page = ordered[pair.i] || null;
+            });
+          }
+          const targets = paired
             .filter((t) => t.page && ((t.r.img && !t.page.illustrationUrl) || (t.r.audio && !t.page.narrationUrl)));
           const uploads = await mapLimit(targets, UPLOAD_CONCURRENCY, async (t) => ({
             id: t.page.id,
             pageNumber: t.page.pageNumber,
             illustrationUrl: t.r.img && !t.page.illustrationUrl ? await uploadPageArt(slug, t.page.pageNumber, t.r.img) : null,
             narrationUrl: t.r.audio && !t.page.narrationUrl ? await uploadPageNarration(slug, t.page.pageNumber, t.r.audio) : null,
+            alt: t.r.alt && !t.page.illustration_alt ? t.r.alt : '',
           }));
           const updates = [];
           for (const u of uploads) {
             const patch = { id: u.id };
             if (u.illustrationUrl) patch.illustrationUrl = u.illustrationUrl;
             if (u.narrationUrl) patch.narrationUrl = u.narrationUrl;
+            if (u.alt) patch.illustration_alt = u.alt;
             if (Object.keys(patch).length > 1) updates.push(patch);
           }
           if (updates.length) await base44.asServiceRole.entities.BookPage.bulkUpdate(updates);
@@ -406,6 +518,7 @@ export default async function (req) {
             pageNumber: created.length + 1,
             pageText: r.text,
             illustrationUrl: urls[i] || '',
+            illustration_alt: r.alt || '',
             narrationUrl: audioUrls[i] || '',
             isPublished: true,
           });

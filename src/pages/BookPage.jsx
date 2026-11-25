@@ -14,6 +14,7 @@ import ComingSoonPanel from "@/components/books/ComingSoonPanel";
 import BookQrCard from "@/components/books/BookQrCard";
 import TrackerPackCard from "@/components/books/TrackerPackCard";
 import BookRail from "@/components/books/BookRail";
+import CollectionMembers from "@/components/books/CollectionMembers";
 import AuthorSpotlight from "@/components/books/AuthorSpotlight";
 import MoreInSeries from "@/components/books/MoreInSeries";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
@@ -333,6 +334,10 @@ export default function BookPage() {
                 <p className="text-foreground/80 leading-relaxed text-lg whitespace-pre-line">{description}</p>
               </section>
             )}
+
+            {/* A Book Collection lists the stories it contains, in its own
+                reading order, straight under the description. */}
+            <CollectionMembers book={book} />
 
             {/* The book's own affirmations as a wall of parchment cards, under
                 the description. Only the one book carries them. */}

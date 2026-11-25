@@ -13,6 +13,12 @@ export function isRestrictedBook(book) {
   return String((book && book.category) || "") === FICTION_CATEGORY;
 }
 
+// A list with the novels taken out, for the shelves and category pages a child
+// browses. The main library keeps them, so an adult still finds them.
+export function withoutRestrictedBooks(books) {
+  return (books || []).filter((book) => !isRestrictedBook(book));
+}
+
 // Whether a grown-up has already passed the check in this session.
 export function readFictionUnlock() {
   try {

@@ -9,6 +9,7 @@ import { hasText } from "@/lib/homeUtils";
 import { ageText } from "@/lib/ageBands";
 import { storiesReadAlongLabel } from "@/lib/catalogCounts";
 import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
+import { isRestrictedBook } from "@/lib/restrictedBooks";
 
 const BOOK_LIMIT = 6;
 const PRINTABLE_LIMIT = 3;
@@ -149,7 +150,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
         );
         const byId = new Map(
           rows(bookPage)
-            .filter((book) => !isArchivedDuplicate(book))
+            .filter((book) => !isArchivedDuplicate(book) && !isRestrictedBook(book))
             .map((book) => [book.id, book])
         );
         books = ranked
@@ -167,7 +168,13 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
         const taken = new Set(books.map((entry) => entry.book.id));
         for (const book of rows(publishedPage)) {
           if (books.length >= BOOK_LIMIT) break;
-          if (isArchivedDuplicate(book) || excluded.has(book.id) || taken.has(book.id)) continue;
+          if (
+            isArchivedDuplicate(book) ||
+            isRestrictedBook(book) ||
+            excluded.has(book.id) ||
+            taken.has(book.id)
+          )
+            continue;
           books.push({ book, average: 0, count: 0 });
         }
       }

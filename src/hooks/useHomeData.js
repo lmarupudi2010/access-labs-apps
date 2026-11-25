@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
 import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
+import { isRestrictedBook } from "@/lib/restrictedBooks";
 
 // The hero is only for individual read-along stories. Colouring and activity
 // books are printable sheets with no story to read, and a Book Collection is a
@@ -45,6 +46,8 @@ async function readStoryCovers(query) {
     });
     (result?.items || []).forEach((book) => {
       if (isArchivedDuplicate(book)) return;
+      // The home page is the children's front door: a fiction novel never slides here.
+      if (isRestrictedBook(book)) return;
       if (hasCover(book) && isHeroStory(book)) books.push(book);
     });
     if (!result?.has_more || !result?.next_cursor) break;

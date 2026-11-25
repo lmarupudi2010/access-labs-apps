@@ -6,6 +6,7 @@ import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { resolveImage } from "@/lib/recordImage";
 import HeroPhotoRotator from "@/components/home/HeroPhotoRotator";
+import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
 
 const SLIDE_MS = 5500;
 const MAX_SLIDES = 6;
@@ -52,7 +53,7 @@ export default function HeroSlideshow() {
           base44.entities.Review.filter({ status: "approved" }, "-created_date", 300),
         ]);
         if (cancelled) return;
-        setItems({ books, apps: [] });
+        setItems({ books: withoutRestrictedBooks(books), apps: [] });
         const map = {};
         for (const r of reviews) {
           const k = r.targetId;

@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import BookCard from "@/components/shared/BookCard";
 import { AGE_BANDS, bandForLowestAge, bandLabel } from "@/lib/ageBands";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
+import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
 
 // Only stories belong on this shelf: a colouring book, a collection or a guide
 // is not something a parent picks by their child's age.
@@ -56,8 +57,8 @@ export default function RecommendedByBand() {
         { sort: "-created_date", limit: 400, fields: CARD_FIELDS }
       ).catch(() => ({ items: [] }));
       if (cancelled) return;
-      const stories = withoutArchivedDuplicates(page?.items || []).filter((book) =>
-        STORY_CATEGORIES.includes(String(book.category || "").trim().toLowerCase())
+      const stories = withoutRestrictedBooks(withoutArchivedDuplicates(page?.items || [])).filter(
+        (book) => STORY_CATEGORIES.includes(String(book.category || "").trim().toLowerCase())
       );
       setBooks(stories);
       setReady(true);

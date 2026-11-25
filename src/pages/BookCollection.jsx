@@ -9,6 +9,7 @@ import useLibraryIndex from "@/hooks/useLibraryIndex";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageNotFound from "@/lib/PageNotFound";
 import { BOOK_COLLECTIONS, booksInCollection, collectionBySlug } from "@/lib/bookCollections";
+import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
 
 // One category of the library on its own address (/collections/picture-books),
 // with the same live grid the library shows. It carries its own title,
@@ -19,7 +20,12 @@ export default function BookCollection() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const { books, loading, error, retry } = useLibraryIndex();
 
-  const items = useMemo(() => booksInCollection(books, collection), [books, collection]);
+  // The fiction novels are adult titles: they belong on the 13+ shelf and in the
+  // main library, never on a category page a child browses.
+  const items = useMemo(() => {
+    const list = booksInCollection(books, collection);
+    return collection?.slug === "ages-13-plus" ? list : withoutRestrictedBooks(list);
+  }, [books, collection]);
 
   if (!collection) return <PageNotFound />;
   if (settingLoading || loading) return <PageLoader />;

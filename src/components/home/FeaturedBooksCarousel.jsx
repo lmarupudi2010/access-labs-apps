@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import SectionHeading from "@/components/home/SectionHeading";
 import CarouselBookCard from "@/components/home/CarouselBookCard";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
+import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
 
 // Hand-picked featured stories. This row reads only books that are both
 // published and marked featured — the curation happens in the record, not in the
@@ -29,7 +30,7 @@ export default function FeaturedBooksCarousel() {
 
       const list = Array.isArray(page) ? page : page?.items || [];
       setBooks(
-        withoutArchivedDuplicates(list)
+        withoutRestrictedBooks(withoutArchivedDuplicates(list))
           .filter((book) => book && book.id)
           .slice(0, MAX_BOOKS)
       );

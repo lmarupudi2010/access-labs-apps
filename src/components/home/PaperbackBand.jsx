@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { resolveImage } from "@/lib/recordImage";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
+import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
 
 // "Shop our paperbacks" band: print editions live on Amazon, linked from each
 // book page. Shows a few real covers beside the call to action.
@@ -16,7 +17,11 @@ export default function PaperbackBand() {
     (async () => {
       const rows = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 6).catch(() => []);
       if (!cancelled) {
-        setCovers(withoutArchivedDuplicates(rows).filter((b) => resolveImage(b)).slice(0, 3));
+        setCovers(
+          withoutRestrictedBooks(withoutArchivedDuplicates(rows))
+            .filter((b) => resolveImage(b))
+            .slice(0, 3)
+        );
       }
     })();
     return () => {

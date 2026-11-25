@@ -5,6 +5,7 @@ import BookCard from "@/components/shared/BookCard";
 import PrintableCard from "@/components/shared/PrintableCard";
 import { getRecommendations } from "@/lib/recommendations";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
+import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
 
 export default function RecommendedForYou() {
   const [pool, setPool] = useState({ books: [], printables: [], ready: false });
@@ -20,7 +21,11 @@ export default function RecommendedForYou() {
         base44.entities.Printable.filter({ isPublished: true }, "sortOrder", 100).catch(() => []),
       ]);
       if (!cancelled) {
-        setPool({ books: withoutArchivedDuplicates(books), printables, ready: true });
+        setPool({
+          books: withoutRestrictedBooks(withoutArchivedDuplicates(books)),
+          printables,
+          ready: true,
+        });
       }
     })();
     return () => {

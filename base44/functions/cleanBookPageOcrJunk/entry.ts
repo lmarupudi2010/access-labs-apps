@@ -1,13 +1,11 @@
 // cleanBookPageOcrJunk: removes residual OCR / print junk from READ TO ME
 // pageText records (positive-numbered BookPage records only).
 // Admin-only: a signed-in admin identity is required (see the guard below).
-// Body: { dryRun?: boolean (default true), apply?: boolean, key?: string }
+// Body: { dryRun?: boolean (default true), apply?: boolean }
 //  - dry run: returns per-book change counts + before/after samples
-//  - apply mode requires key "ALABS-CLEAN-2026" and performs the updates
+//  - apply mode performs the updates (admin identity only, see the guard below)
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
-
-const APPLY_KEY = "ALABS-CLEAN-2026";
 
 const ALLCAPS_TITLES = [
   "THE FOREST&#x27;S SECRET ORCHESTRA",
@@ -93,16 +91,18 @@ function cleanText(t: string): string {
 
 export default async function (req: Request): Promise<Response> {
   const base44 = createClientFromRequest(req);
-  let body: { dryRun?: boolean; apply?: boolean; key?: string } = {};
+  let body: { dryRun?: boolean; apply?: boolean } = {};
   try { body = await req.json(); } catch { /* default dry run */ }
-  const apply = body.apply === true && body.key === APPLY_KEY;
 
   // Admin-only maintenance: this rewrites BookPage story text. No caller other
-  // than the site owner may run it — in dry-run or apply mode.
+  // than the site owner may run it — in dry-run or apply mode. The admin
+  // identity is the only authorization; no shared key is involved.
   const user = await base44.auth.me().catch(() => null);
   if (!user || user.role !== 'admin') {
     return Response.json({ error: 'Forbidden — admin only' }, { status: 403 });
   }
+
+  const apply = body.apply === true;
 
   try {
     // This app's SDK returns a paginated envelope ({ items, next_cursor,

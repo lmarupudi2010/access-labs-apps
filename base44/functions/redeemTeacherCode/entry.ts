@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
+import { checkIpRateLimit } from '../../shared/ipRateLimit.ts';
 
 // School access codes: the only way a teacher becomes verified.
 //
@@ -19,6 +20,17 @@ export default async function (req) {
       .me()
       .catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    // A code can be guessed, so attempts are capped per caller: ten tries in
+    // ten minutes is far more than a real teacher needs.
+    const allowed = await checkIpRateLimit(base44, req, {
+      prefix: 'redeem_teacher_code',
+      windowMs: 10 * 60 * 1000,
+      max: 10,
+    });
+    if (!allowed) {
+      return Response.json({ error: 'Too many attempts. Please wait a few minutes.' }, { status: 429 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const submitted = String(body.code || '')

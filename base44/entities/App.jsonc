@@ -67,6 +67,11 @@
       "type": "string",
       "description": "TO CONFIRM \u2014 how a member cancels, shown beside 'Cancel any time' once status is open."
     },
+    "last_updated": {
+      "type": "string",
+      "format": "date",
+      "description": "The date this app's details were last reviewed and brought up to date (YYYY-MM-DD)."
+    },
     "runtimeNote": {
       "type": "string",
       "description": "TO CONFIRM \u2014 which platforms this app runs on (web, iPhone, Android). Admin-only note: never rendered on the site. Readable only by the record's creator and admins.",

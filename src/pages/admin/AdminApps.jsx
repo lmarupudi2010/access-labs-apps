@@ -42,6 +42,7 @@ const fields = [
   { name: "dataVisible", label: "Data — who can see it", type: "text", helper: "One short line. TO CONFIRM until the app's own policy is checked." },
   { name: "dataDelete", label: "Data — how to delete it", type: "text", helper: "One short line. TO CONFIRM until the app's own deletion route is checked." },
   { name: "cancelHow", label: "How to cancel", type: "text", helper: "TO CONFIRM — shown beside 'Cancel any time' once Status is open." },
+  { name: "last_updated", label: "Last updated", type: "text", helper: "Date this app's details were last reviewed, as YYYY-MM-DD." },
   { name: "runtimeNote", label: "Where it runs", type: "text", helper: "TO CONFIRM (web, iPhone, Android). Admin-only note: never shown on the site." },
   { name: "wellnessDisclaimer", label: "Wellness disclaimer", type: "boolean", helper: "Shows 'General wellness information for families, not medical advice…' on the app page." },
   { name: "imageUrl", label: "App Image", type: "image" },

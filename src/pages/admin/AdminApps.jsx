@@ -1,5 +1,11 @@
 import React from "react";
 import EntityManager from "@/components/admin/EntityManager";
+import { useAuth } from "@/lib/AuthContext";
+
+// Fields only an admin may see. "runtimeNote" is an internal note that the App
+// entity also hides from non-admins at the database level, so the form must not
+// offer it to anyone else either.
+const ADMIN_ONLY_FIELDS = new Set(["runtimeNote"]);
 
 const columns = [
   { key: "imageUrl", label: "Image", type: "image" },
@@ -49,13 +55,17 @@ const fields = [
 ];
 
 export default function AdminApps() {
+  const { user } = useAuth();
+  const visibleFields =
+    user?.role === "admin" ? fields : fields.filter((field) => !ADMIN_ONLY_FIELDS.has(field.name));
+
   return (
     <div className="p-8">
       <EntityManager
         entityName="App"
         title="Apps"
         columns={columns}
-        fields={fields}
+        fields={visibleFields}
         sortBy="sortOrder"
         defaultValues={{ billingPeriod: "month", isPublished: true, featured: false, sortOrder: 0, price: 0 }}
       />

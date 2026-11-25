@@ -1,0 +1,47 @@
+{
+  "name": "ReviewSheet",
+  "type": "object",
+  "properties": {
+    "spreadsheetId": {
+      "type": "string",
+      "description": "The Google Sheet the export writes into, created once by exportReviewsToSheet on the first export and reused afterwards so reviews keep landing in the same file."
+    },
+    "spreadsheetUrl": {
+      "type": "string",
+      "description": "The sheet's own link, shown to the admin after an export so it opens in one click."
+    },
+    "lastExportedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the most recent export."
+    },
+    "rowCount": {
+      "type": "number",
+      "description": "How many reviews were written by the most recent export."
+    }
+  },
+  "required": [
+    "spreadsheetId"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { StarInput } from "@/components/reviews/StarRating";
+import ReviewsSheetExport from "@/components/admin/ReviewsSheetExport";
 
 const TARGET_ICON = {
   Book: BookOpen,
@@ -177,11 +178,16 @@ export default function AdminReviews() {
 
   return (
     <div className="p-8">
-      <h1 className="text-2xl font-extrabold text-foreground mb-1">Reviews</h1>
-      <p className="text-muted-foreground mb-6">
-        Approve a review to show it on its book or product page, or hide it to take it off the site
-        without deleting it.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-extrabold text-foreground mb-1">Reviews</h1>
+          <p className="text-muted-foreground">
+            Approve a review to show it on its book or product page, or hide it to take it off the site
+            without deleting it.
+          </p>
+        </div>
+        <ReviewsSheetExport />
+      </div>
 
       <div className="flex flex-wrap gap-2 mb-5">
         <button onClick={() => setTab("pending")} className={tabBtn(tab === "pending")}>

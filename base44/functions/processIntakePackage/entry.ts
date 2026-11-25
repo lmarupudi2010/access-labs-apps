@@ -40,7 +40,6 @@ import {
 // service: POST { folder_id?, title_id?, secret? } to
 // /functions/processIntakePackage. Defaults to a full intake-folder scan.
 
-const DEFAULT_INTAKE_FOLDER_ID = '1pBGQRHZD2_OrhyQArz8Z_NA0y84Pd8VY';
 
 export default async function (req) {
   try {
@@ -61,12 +60,15 @@ export default async function (req) {
       }
     }
 
-    const folderId = body.folder_id || DEFAULT_INTAKE_FOLDER_ID;
+    const folderId = body.folder_id || null;
     const titleFilter = body.title_id || null;
 
-    const { groups, uploadRootFound } = await scanIntakePackages(base44, {
-      rootFolderId: folderId,
-    });
+    // With no folder id — or one that no longer exists on Drive — the scan falls
+    // back to the intake root found by name.
+    const { groups, uploadRootFound } = await scanIntakePackages(
+      base44,
+      folderId ? { rootFolderId: folderId } : {}
+    );
     if (!uploadRootFound) {
       return Response.json({ status: 'no_root', folderId, results: [] });
     }

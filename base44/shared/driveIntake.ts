@@ -1,5 +1,4 @@
 import {
-  INTAKE_ROOT,
   INTAKE_FOLDERS,
   parseDriveVersion,
   validateIntakePackage,
@@ -23,7 +22,13 @@ async function driveList(q, fields, auth) {
   const items = [];
   let pageToken = null;
   do {
-    const params = new URLSearchParams({ q, fields: `${fields},nextPageToken`, pageSize: '1000' });
+    const params = new URLSearchParams({
+      q,
+      fields: `${fields},nextPageToken`,
+      pageSize: '1000',
+      supportsAllDrives: 'true',
+      includeItemsFromAllDrives: 'true',
+    });
     if (pageToken) params.set('pageToken', pageToken);
     const r = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, { headers: auth });
     if (!r.ok) {
@@ -35,6 +40,52 @@ async function driveList(q, fields, auth) {
     pageToken = j.nextPageToken || null;
   } while (pageToken);
   return items;
+}
+
+// The intake root folder, found by its name in any spelling: the tree on Drive
+// is called "Books Upload Ready", while older code looked for the underscored
+// "Books_Upload_Ready" and so never found it at all. A narrow name search keeps
+// this to one small request.
+//
+// Several folders carry that name — an empty one and a partial copy sit beside
+// the real tree — so the root is the one that actually holds book folders: the
+// folder with the most NNN_Title-Name children wins.
+export async function findIntakeRoot(auth) {
+  const candidates = await driveList(
+    "mimeType='application/vnd.google-apps.folder' and trashed=false and name contains 'Upload'",
+    'files(id,name)',
+    auth
+  );
+  const matching = candidates.filter((f) => norm(f.name) === 'books-upload-ready');
+  if (!matching.length) return null;
+
+  let best = null;
+  let bestScore = -1;
+  for (const folder of matching) {
+    const kids = await driveList(
+      `'${folder.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
+      'files(id,name)',
+      auth
+    );
+    const numbered = kids.filter((k) => /^\d{3}_/.test(String(k.name || ''))).length;
+    const score = numbered * 10000 + kids.length;
+    if (score > bestScore) {
+      bestScore = score;
+      best = folder;
+    }
+  }
+  return best;
+}
+
+// One folder's metadata, or null when it does not exist (a stale saved id).
+async function driveFolder(auth, id) {
+  const r = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${id}?fields=id,name,mimeType&supportsAllDrives=true`,
+    { headers: auth }
+  );
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`Drive folder lookup failed (${r.status})`);
+  return await r.json();
 }
 
 // NNN_Title-Name -> { seq, title }. "001_The-Hidden-Map" -> "The Hidden Map".
@@ -51,27 +102,41 @@ export async function scanIntakePackages(base44, options = {}) {
   const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
   const auth = { Authorization: `Bearer ${accessToken}` };
 
-  const folders = await driveList(
-    "mimeType='application/vnd.google-apps.folder' and trashed=false",
+  // Intake root: the saved folder id when it still exists, else the folder named
+  // "Books Upload Ready" in any spelling.
+  let root = options.rootFolderId ? await driveFolder(auth, options.rootFolderId) : null;
+  if (!root) root = await findIntakeRoot(auth);
+  if (!root) {
+    return { groups: [], uploadRootFound: false, total: 0, rootId: null, bookFolderCount: 0 };
+  }
+
+  // Book folders = direct children of the root, asked of the root itself. Listing
+  // the intake tree this way (instead of pulling every folder in the whole Drive
+  // and filtering afterwards) means the set can never be cut short by a cap on a
+  // whole-Drive listing: the answer is exactly the root's own children, paged to
+  // the last one.
+  const bookFolders = await driveList(
+    `'${root.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
     'files(id,name,parents)',
     auth
   );
 
-  // Intake root: a specific folder id if provided, else the folder named
-  // exactly "Books_Upload_Ready".
-  const root = options.rootFolderId
-    ? folders.find((f) => f.id === options.rootFolderId)
-    : folders.find((f) => f.name === INTAKE_ROOT);
-  if (!root) {
-    return { groups: [], uploadRootFound: false, total: 0, rootId: null };
+  // Subfolders of every book folder (01_Cover, 02_Interior, …), one chunk of
+  // parent ids per request.
+  const subfolders = [];
+  for (let i = 0; i < bookFolders.length; i += 20) {
+    const chunk = bookFolders.slice(i, i + 20).map((f) => `'${f.id}' in parents`);
+    const rows = await driveList(
+      `mimeType='application/vnd.google-apps.folder' and trashed=false and (${chunk.join(' or ')})`,
+      'files(id,name,parents)',
+      auth
+    );
+    subfolders.push(...rows);
   }
 
-  // Book folders = direct children of the root.
-  const bookFolders = folders.filter((f) => f.parents && f.parents[0] === root.id);
-
-  // Subfolders of every book folder, keyed by parent (book folder id).
+  // Subfolders keyed by parent (book folder id).
   const subByParent = new Map();
-  for (const f of folders) {
+  for (const f of subfolders) {
     const pid = f.parents && f.parents[0];
     if (!pid) continue;
     if (!subByParent.has(pid)) subByParent.set(pid, []);
@@ -158,5 +223,11 @@ export async function scanIntakePackages(base44, options = {}) {
   // Sort by sequence number then title.
   groups.sort((a, b) => (a.seq || '9999').localeCompare(b.seq || '9999') || a.title.localeCompare(b.title));
 
-  return { groups, uploadRootFound: true, total: groups.length, rootId: root.id };
+  return {
+    groups,
+    uploadRootFound: true,
+    total: groups.length,
+    rootId: root.id,
+    bookFolderCount: bookFolders.length,
+  };
 }

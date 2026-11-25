@@ -106,10 +106,15 @@ function extractPages(html) {
 
 const textOf = (row) => {
   // `html` is the newer reader's page markup (already the shape BookPage.pageText
-  // stores), so it counts as story text just like a plain `text` field.
-  for (const k of ['text', 'pageText', 'body', 'content', 'html']) {
+  // stores), so it counts as story text just like a plain `text` field; `paras`
+  // is that same reader's paragraph list.
+  for (const k of ['text', 'pageText', 'body', 'content', 'html', 'paras', 'paragraphs', 'lines']) {
     const v = row && row[k];
     if (typeof v === 'string' && v.trim()) return v.trim();
+    if (Array.isArray(v)) {
+      const joined = v.filter((x) => typeof x === 'string' && x.trim()).join('\n\n').trim();
+      if (joined) return joined;
+    }
   }
   return '';
 };

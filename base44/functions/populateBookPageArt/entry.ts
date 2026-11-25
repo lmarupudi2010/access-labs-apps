@@ -105,7 +105,9 @@ function extractPages(html) {
 }
 
 const textOf = (row) => {
-  for (const k of ['text', 'pageText', 'body', 'content']) {
+  // `html` is the newer reader's page markup (already the shape BookPage.pageText
+  // stores), so it counts as story text just like a plain `text` field.
+  for (const k of ['text', 'pageText', 'body', 'content', 'html']) {
     const v = row && row[k];
     if (typeof v === 'string' && v.trim()) return v.trim();
   }
@@ -197,16 +199,33 @@ function decodeImage(raw) {
 
 // --- drive helpers -----------------------------------------------------------
 
+// Every illustrated reader HTML in the Drive, across all pages of the listing.
+// The intake tree holds far more than one page of files (tens of thousands), so
+// a single page of results would silently miss the newest titles — which is
+// exactly how a fresh upload ended up with text-only pages.
 async function driveHtmlFiles(auth) {
-  const params = new URLSearchParams({
-    q: 'trashed=false',
-    fields: 'files(id,name,parents,mimeType),nextPageToken',
-    pageSize: '1000',
-  });
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`, { headers: auth });
-  if (!res.ok) throw new Error(`Drive list failed (${res.status})`);
-  const json = await res.json();
-  return (json.files || []).filter((f) => /read.?along\.html$/i.test(f.name || ''));
+  const all = [];
+  let pageToken = null;
+  for (let page = 0; page < 40; page++) {
+    const params = new URLSearchParams({
+      q: 'trashed=false',
+      fields: 'files(id,name,parents,mimeType),nextPageToken',
+      pageSize: '1000',
+      supportsAllDrives: 'true',
+      includeItemsFromAllDrives: 'true',
+    });
+    if (pageToken) params.set('pageToken', pageToken);
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`, { headers: auth });
+    if (!res.ok) throw new Error(`Drive list failed (${res.status})`);
+    const json = await res.json();
+    all.push(...(json.files || []));
+    pageToken = json.nextPageToken || null;
+    if (!pageToken) break;
+  }
+  // The illustrated reader ships under two names: the older `..._ReadAlong.html`
+  // and the newer `..._Read-for-Me.html`. Both carry the same per-page payload,
+  // so both are accepted; the text-only `Read-to-Myself` variant is not.
+  return all.filter((f) => /(read.?along|read.?for.?me)\.html$/i.test(f.name || ''));
 }
 
 function intakeNumber(file, byId) {

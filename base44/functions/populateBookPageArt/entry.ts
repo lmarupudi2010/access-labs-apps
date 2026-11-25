@@ -99,9 +99,23 @@ function extractPages(html) {
     let parsed = null;
     try { parsed = JSON.parse(slice); } catch { continue; }
     const pages = findPageArray(parsed);
-    if (pages && pages.length) return pages;
+    if (pages && pages.length) return resolveIndexedImages(pages, html);
   }
   return null;
+}
+
+// Some readers keep the pictures in a separate `const IMGS = [...]` list and
+// each page names its picture by position (`img: 0`). Resolve those to the data
+// URI itself, so the page stores the illustration it belongs to.
+function resolveIndexedImages(pages, html) {
+  if (!pages.some((p) => p && typeof p.img === 'number')) return pages;
+  const imgs = parseJsonAfter(html, 'const IMGS', '[') || parseJsonAfter(html, 'IMGS =', '[');
+  if (!Array.isArray(imgs)) return pages;
+  return pages.map((p) => {
+    if (!p || typeof p.img !== 'number') return p;
+    const src = imgs[p.img];
+    return typeof src === 'string' ? { ...p, img: src } : p;
+  });
 }
 
 function parseJsonAfter(text, marker, openChar) {

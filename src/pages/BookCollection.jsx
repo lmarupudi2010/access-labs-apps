@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BookOpen, ChevronRight } from "lucide-react";
 import PageShell from "@/components/layout/PageShell";
@@ -9,7 +9,12 @@ import useLibraryIndex from "@/hooks/useLibraryIndex";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageNotFound from "@/lib/PageNotFound";
 import { BOOK_COLLECTIONS, booksInCollection, collectionBySlug } from "@/lib/bookCollections";
-import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
+import FictionLock from "@/components/books/FictionLock";
+import {
+  RESTRICTED_SECTIONS,
+  readFictionUnlock,
+  withoutRestrictedBooks,
+} from "@/lib/restrictedBooks";
 
 // One category of the library on its own address (/collections/picture-books),
 // with the same live grid the library shows. It carries its own title,
@@ -19,6 +24,10 @@ export default function BookCollection() {
   const collection = collectionBySlug(slug);
   const { setting, loading: settingLoading } = useSiteSetting();
   const { books, loading, error, retry } = useLibraryIndex();
+
+  // The fiction section itself asks a grown-up to confirm their age before any
+  // of its books are listed.
+  const [fictionOk, setFictionOk] = useState(readFictionUnlock);
 
   // The fiction novels are adult titles: they belong on the 13+ shelf and in the
   // main library, never on a category page a child browses.
@@ -30,6 +39,14 @@ export default function BookCollection() {
   if (!collection) return <PageNotFound />;
   if (settingLoading || loading) return <PageLoader />;
   if (error) return <LoadError noun="category" onRetry={retry} />;
+
+  if (RESTRICTED_SECTIONS.includes(collection.slug) && !fictionOk) {
+    return (
+      <PageShell setting={setting}>
+        <FictionLock section={collection.label} onUnlock={() => setFictionOk(true)} />
+      </PageShell>
+    );
+  }
 
   const others = BOOK_COLLECTIONS.filter((entry) => entry.slug !== collection.slug);
 

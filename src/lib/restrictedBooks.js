@@ -13,6 +13,10 @@ export function isRestrictedBook(book) {
   return String((book && book.category) || "") === FICTION_CATEGORY;
 }
 
+// The library sections that hold the novels, gated as a whole on top of the
+// per-book check.
+export const RESTRICTED_SECTIONS = ["ages-13-plus"];
+
 // A list with the novels taken out, for the shelves and category pages a child
 // browses. The main library keeps them, so an adult still finds them.
 export function withoutRestrictedBooks(books) {

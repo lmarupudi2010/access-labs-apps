@@ -1,18 +1,33 @@
 // The site's adult titles. Fiction novels are written for older readers (every
-// one of them is marked Ages 16+), so children under 13 must neither see them in
-// a listing nor open one. Every surface that lists or opens a book asks this
-// module instead of testing the category itself, so the rule lives in one place.
+// one of them is marked Ages 16+), so a child under 13 must not open one. The
+// titles still appear in the library; opening one asks a grown-up first, and the
+// answer is remembered for the rest of the browser session on that device.
 
 export const FICTION_CATEGORY = "Fiction";
 export const MIN_FICTION_AGE = 13;
 
-// True for a Fiction novel: the one category held back from younger readers.
+const UNLOCK_KEY = "alabs-fiction-unlocked";
+
+// True for a Fiction novel: the one category held behind the grown-up check.
 export function isRestrictedBook(book) {
   return String((book && book.category) || "") === FICTION_CATEGORY;
 }
 
-// A list with the restricted titles taken out, for any listing that must not
-// show them.
-export function withoutRestrictedBooks(books) {
-  return (books || []).filter((book) => !isRestrictedBook(book));
+// Whether a grown-up has already passed the check in this session.
+export function readFictionUnlock() {
+  try {
+    return sessionStorage.getItem(UNLOCK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+// Remember the grown-up's answer until the browser session ends, so the check is
+// asked once rather than on every title.
+export function saveFictionUnlock() {
+  try {
+    sessionStorage.setItem(UNLOCK_KEY, "1");
+  } catch {
+    // Private mode with storage blocked: the gate simply asks again next time.
+  }
 }

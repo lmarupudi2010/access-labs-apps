@@ -46,6 +46,8 @@ import { canonicalSlug, isArchivedDuplicate, withoutArchivedDuplicates } from "@
 import { setHreflang } from "@/lib/seo";
 import BookHead from "@/components/seo/BookHead";
 import NotFoundMeta from "@/components/seo/NotFoundMeta";
+import FictionLock from "@/components/books/FictionLock";
+import { isRestrictedBook, readFictionUnlock } from "@/lib/restrictedBooks";
 
 // The age band a book advertises, as two numbers, read through the one shared
 // age helper so every page agrees. Null when the record carries no age at all.
@@ -91,6 +93,9 @@ export default function BookPage() {
   // The other published editions of this same story (English, Telugu, …).
   const [editions, setEditions] = useState([]);
   const { pending: checkoutPending } = useCheckoutReturn();
+  // A fiction novel stays locked until a grown-up passes the age check on this
+  // device. None of the book's own panels render behind the lock.
+  const [fictionOk, setFictionOk] = useState(readFictionUnlock);
 
   useEffect(() => {
     let cancelled = false;
@@ -206,6 +211,14 @@ export default function BookPage() {
 
   if (redirectTo) return <Navigate to={redirectTo} replace />;
   if (settingLoading || status === "loading") return <PageLoader />;
+
+  if (book && isRestrictedBook(book) && !fictionOk) {
+    return (
+      <PageShell setting={setting}>
+        <FictionLock book={book} onUnlock={() => setFictionOk(true)} />
+      </PageShell>
+    );
+  }
 
   const tags = book ? themeTags(book) : [];
   const description = book ? book.long_description || book.description || "" : "";

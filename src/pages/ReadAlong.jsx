@@ -25,6 +25,8 @@ import { isColoringBook } from "@/lib/coloringBooks";
 import ProfileSwitcher from "@/components/profiles/ProfileSwitcher";
 import { saveListenEdition } from "@/lib/listenEdition";
 import { siblingEdition } from "@/lib/editionPairs";
+import FictionLock from "@/components/books/FictionLock";
+import { isRestrictedBook, readFictionUnlock } from "@/lib/restrictedBooks";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -43,6 +45,9 @@ export default function ReadAlong() {
   const [book, setBook] = useState(null);
   const [content, setContent] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | checking | ready | locked | notfound
+  // A fiction novel stays locked until a grown-up passes the age check on this
+  // device; the reader never mounts behind the lock.
+  const [fictionOk, setFictionOk] = useState(readFictionUnlock);
   const [lockReason, setLockReason] = useState(null);
   const [initialPage, setInitialPage] = useState(1);
   // Bumped once a Club key is activated, so the access check runs again in place.
@@ -313,6 +318,14 @@ export default function ReadAlong() {
 
   if (settingLoading || status === "loading" || status === "checking") {
     return <PageLoader />;
+  }
+
+  if (book && isRestrictedBook(book) && !fictionOk) {
+    return (
+      <PageShell setting={setting}>
+        <FictionLock book={book} onUnlock={() => setFictionOk(true)} />
+      </PageShell>
+    );
   }
 
   if (status === "offline_missing") {

@@ -1,0 +1,45 @@
+{
+  "name": "Reviews Sheet Sync",
+  "description": "Every morning at 6am the review export rewrites the parent reviews and ratings into the owner's Google Sheet, so the sheet always mirrors the site.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "schedule_mode": "recurring",
+      "cron_expression": "0 6 * * *",
+      "timezone": "America/Chicago",
+      "events": [],
+      "one_time_date": null,
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "reviews_sheet_sync",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "export_reviews": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "exportReviewsToSheet",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Export reviews to Google Sheets",
+            "description": "Rewrites the sheet with the latest reviews"
+          }
+        }
+      }
+    ]
+  }
+}

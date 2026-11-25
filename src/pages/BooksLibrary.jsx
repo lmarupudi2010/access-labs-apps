@@ -14,12 +14,13 @@ import BookTile from "@/components/books/BookTile";
 import JustRightRow from "@/components/books/JustRightRow";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
 import ReadingLevelFilter from "@/components/books/ReadingLevelFilter";
+import ChildAgeFilter from "@/components/books/ChildAgeFilter";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import BrowseShortcuts from "@/components/books/BrowseShortcuts";
 import GenreTabs from "@/components/books/GenreTabs";
 import NonFictionStrip from "@/components/books/NonFictionStrip";
 import { useToast } from "@/components/ui/use-toast";
-import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
+import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, bookFitsAge, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
 import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { bookInLanguage, languageCountsOf } from "@/lib/languages";
@@ -99,6 +100,7 @@ export default function BooksLibrary() {
     languages: params.getAll("language"),
     query: params.get("q") || "",
     occasion: params.get("occasion") || "",
+    childAge: params.get("childAge") || "",
   };
 
   // The two tabs are the address itself: format=fiction for the story books,
@@ -147,6 +149,18 @@ export default function BooksLibrary() {
   // grid, and no price in the catalogue is left out.
   const ageBands = useMemo(() => ageBandsFor(books), [books]);
   const priceFilters = catalogCounts?.priceOptions || [];
+
+  // The exact ages the shelf can answer, each with how many books really cover
+  // that year, so a parent can pick the child's own age and no option leads to an
+  // empty grid.
+  const ageFitOptions = useMemo(() => {
+    const options = [];
+    for (let age = 0; age <= 13; age += 1) {
+      const count = books.filter((book) => bookFitsAge(book, age)).length;
+      if (count > 0) options.push({ age, count });
+    }
+    return options;
+  }, [books]);
 
   // The reading-level bands the shelf really holds, with their live counts, so
   // the quick control and the sidebar offer exactly the same choices and neither
@@ -273,7 +287,8 @@ export default function BooksLibrary() {
   const hasActive =
     FILTER_KEYS.some((k) => state[BUCKETS[k]].length > 0) ||
     state.query.trim() !== "" ||
-    state.occasion !== "";
+    state.occasion !== "" ||
+    state.childAge !== "";
 
   const page = useLibraryPage({
     ids: filtered.map((book) => book.id), sort, active: hasActive,
@@ -313,6 +328,7 @@ export default function BooksLibrary() {
     FILTER_KEYS.forEach((k) => next.delete(k));
     next.delete("q");
     next.delete("occasion");
+    next.delete("childAge");
     setParams(next, { replace: true });
 
   };
@@ -444,6 +460,12 @@ export default function BooksLibrary() {
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {/* The child's own age, one tap away from the grid. */}
+                <ChildAgeFilter
+                  value={state.childAge}
+                  ages={ageFitOptions}
+                  onChange={(value) => onSet("childAge", value)}
+                />
                 {/* Reading level, one tap away from the grid. */}
                 <ReadingLevelFilter
                   value={(state.levels || [])[0] || ""}

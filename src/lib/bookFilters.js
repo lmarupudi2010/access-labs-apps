@@ -29,6 +29,16 @@ export function bookInGenre(book, genre) {
   return true;
 }
 
+// Whether a book's own age range really covers one exact age: a book for ages
+// 3–7 is offered to a five-year-old, while a book for 8–12 is not. A book that
+// states no age at all cannot prove the fit, so it is left out of an exact-age
+// view rather than being guessed into it.
+export function bookFitsAge(book, age) {
+  const range = recordAgeRange(book);
+  if (!range) return false;
+  return range[0] <= age && range[1] >= age;
+}
+
 // The library's two tabs. Fiction is every story the catalogue holds — picture
 // books, chapter books, titles filed as Fiction and story collections — while
 // non-fiction is the factual category alone. Coloring books and anthologies sit
@@ -348,10 +358,13 @@ export function filterBooks(
     formats = [],
     levels = [],
     languages = [],
+    // One exact year a parent is shopping for, e.g. "5", alongside the bands.
+    childAge = "",
     query = "",
   } = {}
 ) {
   const q = query.trim().toLowerCase();
+  const exactAge = String(childAge ?? "").trim() === "" ? null : Number(childAge);
   const selectedAges = ages.map(ageBand).filter(Boolean);
   const selectedSkills = skills.map((id) => SKILLS.find((s) => s.id === id)).filter(Boolean);
   const selectedFormats = formats.map((id) => FORMATS.find((s) => s.id === id)).filter(Boolean);
@@ -364,6 +377,8 @@ export function filterBooks(
     if (selectedAges.length && !selectedAges.some((band) => band.id === bandForLowestAge(book))) {
       return false;
     }
+    // A child's own age keeps only the books whose range really covers that year.
+    if (exactAge !== null && Number.isFinite(exactAge) && !bookFitsAge(book, exactAge)) return false;
     // A coloring or activity book carries no reading level, so it is never
     // returned by a reading-level filter it could not honestly satisfy.
     if (levels.length && (isColoringBook(book) || !matchesLevelBands(book.reading_level, levels))) return false;

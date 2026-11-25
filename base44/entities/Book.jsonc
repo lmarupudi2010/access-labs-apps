@@ -25,6 +25,13 @@
       "type": "number",
       "description": "Volume of the series this book belongs to (1-based). The series page groups its books by volume, 15 single-story books per volume."
     },
+    "member_book_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "For a Book Collection only: the Book records the collection contains, in reading order (e.g. the six stories of a six-story collection). The collection page lists these books. Empty for every other book, and empty until its members are chosen."
+    },
     "description": {
       "type": "string"
     },

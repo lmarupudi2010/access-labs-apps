@@ -14,8 +14,9 @@ import { booksInSeries } from "@/lib/seriesCounts";
 //   freeBooks        published Book records with isFree true
 //   series           distinct series referenced by published books
 //   illustratedPages the page records of published books
-//   printables       published printable DigitalProducts — single sheets and
-//                    single packs; bundles are excluded
+//   printables       the free printables library: published Printable records
+//                    with a downloadable file — exactly the sheets the free
+//                    printables page lists, and the one figure every page quotes
 //   safetySheets     published SafetyPrintable records
 //   digitalProducts  published paid DigitalProducts, excluding bundles and collections
 //   publishedBooks   every published Book record, read-along or not
@@ -131,11 +132,12 @@ export async function fetchCatalogCounts() {
     priceOptions: counts.priceOptions || [],
     categories: counts.categories || {},
     stories: whole(counts.stories),
-    // The two genre categories, each its own live total.
+    // The Fiction tab's own total — every story and collection it lists.
     fiction: whole(counts.fiction),
     nonFiction: whole(counts.nonFiction),
     illustratedPages: whole(counts.illustratedPages),
-    printables: whole(counts.printables),
+    // The one printables count: the sheets the free printables page lists.
+    printables: whole(counts.printablesLibrary),
     safetySheets: whole(counts.safetySheets),
     digitalProducts: whole(counts.digitalProducts),
     coloringBooks: whole(counts.coloringBooks),

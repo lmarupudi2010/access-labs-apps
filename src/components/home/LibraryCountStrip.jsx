@@ -1,22 +1,21 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { BookMarked, BookOpen, Feather, Headphones, Layers, Palette, Printer } from "lucide-react";
+import { BookMarked, BookOpen, Feather, Layers, Palette, Printer } from "lucide-react";
 import { showCount } from "@/lib/catalogCounts";
 
-// One live total for each distinct catalog concept, in taxonomy order: the whole
-// shelf, its stories, the two genre categories, collections, coloring books and
-// the printables. Every figure is an exact integer read from the database; a
-// genuine zero stays on the strip, and only a figure that has not loaded yet is
-// left out.
+// One live total for each library view, in taxonomy order: the whole shelf, the
+// two genre tabs, collections, coloring books and the printables. Each figure is
+// the number the page its chip opens shows, so a chip and its page can never
+// disagree; a genuine zero stays on the strip, and only a figure that has not
+// loaded yet is left out.
 export default function LibraryCountStrip({ counts = null }) {
   const items = [
     { to: "/books", label: "books", value: showCount(counts?.books), Icon: BookOpen },
-    { to: "/books", label: "stories", value: showCount(counts?.stories), Icon: Headphones },
     { to: "/books?format=fiction", label: "fiction", value: showCount(counts?.fiction), Icon: Feather },
     { to: "/books?category=Non-Fiction", label: "non-fiction", value: showCount(counts?.nonFiction), Icon: BookMarked },
     { to: "/books?category=Book%20Collection", label: "collections", value: showCount(counts?.collections), Icon: Layers },
     { to: "/books?category=Coloring%20Book", label: "coloring books", value: showCount(counts?.coloringBooks), Icon: Palette },
-    { to: "/free-printables", label: "printables", value: showCount(counts?.printablesLibrary), Icon: Printer },
+    { to: "/free-printables", label: "printables", value: showCount(counts?.printables), Icon: Printer },
   ].filter((item) => item.value !== "");
 
   if (items.length === 0) return null;

@@ -7,6 +7,10 @@ export const PUBLISHED_BOOKS = { isPublished: true };
 // story total, shelf or read-along count includes them.
 const STORY_EXCLUDED = ["Book Collection", "Coloring Book", "Non-Fiction", "Guide"];
 export const STORY_BOOKS = { ...PUBLISHED_BOOKS, category: { $nin: STORY_EXCLUDED } };
+// The library's Fiction tab lists every story the catalogue holds — picture
+// books, chapter books, titles filed as Fiction and story collections — so the
+// home page quotes exactly the set that tab counts.
+const FICTION_CATEGORIES = ["Picture Book", "Chapter Book", "Fiction", "Book Collection"];
 
 async function readPages(entity, query, fields) {
   const records = [];
@@ -37,9 +41,9 @@ export async function readCatalogCounts(base44) {
   const stories = canonical.filter((book) => !STORY_EXCLUDED.includes(book.category)).length;
   const collections = canonical.filter((book) => book.category === "Book Collection").length;
   const coloringBooks = canonical.filter((book) => book.category === "Coloring Book").length;
-  // The two genre categories, counted on their own so the home strip can show the
-  // whole taxonomy: stories, fiction, non-fiction, collections, coloring books.
-  const fiction = canonical.filter((book) => book.category === "Fiction").length;
+  // The two genre views, counted as the library's own tabs count them, so a chip
+  // and the page it opens always show the same figure.
+  const fiction = canonical.filter((book) => FICTION_CATEGORIES.includes(book.category)).length;
   const nonFiction = canonical.filter((book) => book.category === "Non-Fiction").length;
   const freeBooks = canonical.filter((book) => book.isFree === true).length;
   const aliases = new Map();

@@ -22,7 +22,7 @@ export default function ShopBundleHero({ stats, bundle }) {
   // The same figures and the same labels the home page band shows, read from the
   // one shared count module so the two pages can never disagree.
   const pillars = [
-    { Icon: BookOpen, label: COUNT_LABELS.stories, value: showCount(stats?.stories), to: "/books" },
+    { Icon: BookOpen, label: COUNT_LABELS.stories, value: showCount(stats?.stories), to: "/books?format=fiction" },
     { Icon: ShieldCheck, label: COUNT_LABELS.safety, value: showCount(stats?.safetySheets), to: "/safety-printables" },
     { Icon: Apple, label: COUNT_LABELS.menus, value: showCount(stats?.menus), to: "/nutrition" },
     { Icon: Layers, label: COUNT_LABELS.printables, value: showCount(stats?.printables), to: "/free-printables" },

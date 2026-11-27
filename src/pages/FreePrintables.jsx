@@ -32,20 +32,32 @@ export default function FreePrintables() {
     let cancelled = false;
     setLoading(true);
     setFailed(false);
-    base44.entities.Printable
-      .filter({ isPublished: true }, { sort: "sortOrder", limit: 200 })
-      .then((page) => {
+    (async () => {
+      try {
+        // Every published sheet that carries a file, read to the last page, so
+        // this page's own total is the whole set — the same rule the site-wide
+        // printables count applies. The two can never drift apart.
+        const rows = [];
+        let cursor;
+        do {
+          const page = await base44.entities.Printable.filter(
+            { isPublished: true },
+            { sort: "sortOrder", limit: 200, ...(cursor ? { cursor } : {}) }
+          );
+          const pageRows = Array.isArray(page) ? page : page?.items || [];
+          rows.push(...pageRows);
+          cursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
+        } while (cursor && !cancelled);
         if (cancelled) return;
-        const rows = Array.isArray(page) ? page : page?.items || [];
         setItems(rows.filter((r) => hasText(r.downloadUrl)));
         setLoading(false);
-      })
-      .catch(() => {
+      } catch {
         if (cancelled) return;
         setItems([]);
         setFailed(true);
         setLoading(false);
-      });
+      }
+    })();
     return () => { cancelled = true; };
   }, [reloadKey]);
 

@@ -232,9 +232,9 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                   title={reviewedBooks > 0 ? "Books families reviewed" : "Newest stories"}
                   links={[
                     {
-                      to: "/books",
-                      // The number is the catalogue's read-along total, so the
-                      // label names that, not a vaguer "books".
+                      // The number is the shared stories count, so the link
+                      // opens the very shelf that number counts.
+                      to: "/books?format=fiction",
                       // The shared stories count, formatted by the one module.
                       label: (() => {
                         const count = storiesReadAlongLabel(publishedBookCount);

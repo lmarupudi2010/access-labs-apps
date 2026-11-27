@@ -128,14 +128,16 @@ export default function BooksLibrary() {
     setParams(draft, { replace: true });
   };
 
-  // Exact, live counts behind each tab, read from the catalogue itself.
+  // The tab totals come from the one shared count source — the same figures the
+  // home page chips quote — so a chip and the tab it opens can never disagree.
+  // Until that arrives, the catalogue index gives the same answer locally.
   const tabCounts = useMemo(
     () => ({
-      fiction: books.filter((book) => bookInTab(book, "fiction")).length,
-      nonFiction: books.filter((book) => bookInTab(book, "non-fiction")).length,
+      fiction: catalogCounts?.fiction ?? books.filter((book) => bookInTab(book, "fiction")).length,
+      nonFiction: catalogCounts?.nonFiction ?? books.filter((book) => bookInTab(book, "non-fiction")).length,
       ready: !loading,
     }),
-    [books, loading]
+    [books, loading, catalogCounts?.fiction, catalogCounts?.nonFiction]
   );
 
   // How many published titles can be read in each language: a book counts in its

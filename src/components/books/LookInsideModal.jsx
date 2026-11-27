@@ -49,7 +49,7 @@ export default function LookInsideModal({ book, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label={`Look inside ${book.title}`}
-        className="relative my-6 w-full max-w-3xl rounded-3xl bg-background border border-border soft-shadow-lg p-5 sm:p-7"
+        className="relative my-6 w-full max-w-[1400px] rounded-3xl bg-background border border-border soft-shadow-lg p-5 sm:p-7"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -70,7 +70,7 @@ export default function LookInsideModal({ book, onClose }) {
 
         <div className="mt-5 space-y-4">
           {status === "loading" && (
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="aspect-[4/3] rounded-2xl bg-muted animate-pulse" />
               ))}
@@ -90,7 +90,9 @@ export default function LookInsideModal({ book, onClose }) {
 
           {status === "ready" && (
             <>
-              <div className="grid gap-4 sm:grid-cols-3">
+              {/* The spreads fill the wide screen: two across on a tablet and
+                  three across on a desktop, each one as large as the page allows. */}
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {spreads.map((spread) => (
                   <figure key={spread.pageNumber} className="rounded-2xl overflow-hidden bg-muted border border-border">
                     <Image

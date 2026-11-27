@@ -8,6 +8,7 @@ import BookCardPurchase from "@/components/shared/BookCardPurchase";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { ageText } from "@/lib/ageBands";
+import { bookPath } from "@/lib/bookFilters";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
 import CardRating from "@/components/reviews/CardRating";
@@ -15,7 +16,9 @@ import CardRating from "@/components/reviews/CardRating";
 export default function BookCard({ book }) {
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
-      <Link to={`/books/${book.id}`} className="block"><div className="relative aspect-[3/4] bg-muted overflow-hidden">
+      {/* The card opens the book's own address (/books/{slug}), so the address
+          bar never shows a record id. */}
+      <Link to={bookPath(book)} className="block"><div className="relative aspect-[3/4] bg-muted overflow-hidden">
         <BookCover
           record={book}
           title={book.title}
@@ -33,7 +36,7 @@ export default function BookCard({ book }) {
         </div>
       </div></Link>
       <div className="p-5 flex flex-col flex-1">
-        <Link to={`/books/${book.id}`}><h3 className="text-lg font-bold text-foreground leading-tight hover:text-primary transition-colors">{book.title}</h3></Link>
+        <Link to={bookPath(book)}><h3 className="text-lg font-bold text-foreground leading-tight hover:text-primary transition-colors">{book.title}</h3></Link>
         {hasText(book.author) && (
           <p className="text-sm text-muted-foreground mt-1">
             by <AuthorLink name={book.author} />

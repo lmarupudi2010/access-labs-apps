@@ -1,16 +1,24 @@
-// The site's adult titles. Fiction novels are written for older readers (every
-// one of them is marked Ages 16+), so a child under 13 must not open one. The
-// titles still appear in the library; opening one asks a grown-up first, and the
-// answer is remembered for the rest of the browser session on that device.
+// The site's adult titles. A Fiction novel written for older readers (the novels
+// are all marked Ages 16+) must not be opened by a child, so opening one asks a
+// grown-up first, and the answer is remembered for the rest of the browser
+// session on that device. A children's book that happens to be filed under
+// Fiction — Author Tales for ages 6 to 8, for example — is not an adult title and
+// stays open to everyone.
+
+import { recordAgeRange } from "@/lib/ageBands";
 
 export const FICTION_CATEGORY = "Fiction";
 export const MIN_FICTION_AGE = 13;
 
 const UNLOCK_KEY = "alabs-fiction-unlocked";
 
-// True for a Fiction novel: the one category held behind the grown-up check.
+// True for an adult title: a Fiction book whose own recorded age range starts at
+// 13 or above. The book's own age is what decides, so a children's collection
+// filed under Fiction is never locked away.
 export function isRestrictedBook(book) {
-  return String((book && book.category) || "") === FICTION_CATEGORY;
+  if (String((book && book.category) || "") !== FICTION_CATEGORY) return false;
+  const range = recordAgeRange(book);
+  return !!range && range[0] >= MIN_FICTION_AGE;
 }
 
 // The library sections that hold the novels, gated as a whole on top of the

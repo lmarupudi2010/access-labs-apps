@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Lock, ShieldCheck } from "lucide-react";
 import GrownUpGate from "@/components/gate/GrownUpGate";
 import { MIN_FICTION_AGE, saveFictionUnlock } from "@/lib/restrictedBooks";
+import { recordAgeRange } from "@/lib/ageBands";
 
 // Shown in place of a fiction novel, or of the fiction section itself, until a
 // grown-up has confirmed their age. The books behind it are never rendered, so
@@ -20,12 +21,15 @@ export default function FictionLock({ book, section, onUnlock }) {
     ? "This section is for older readers"
     : "This novel is for older readers";
 
+  // The book's own recorded age, so a 16+ novel is never described as a 13+ one.
+  const minAge = Math.max(MIN_FICTION_AGE, recordAgeRange(book || {})?.[0] || 0);
+
   const body = section ? (
     <>Our fiction novels are written for readers aged {MIN_FICTION_AGE} and over.</>
   ) : book?.title ? (
     <>
       <span className="font-semibold text-foreground">{book.title}</span> is a fiction novel for
-      readers aged {MIN_FICTION_AGE} and over.
+      readers aged {minAge} and over.
     </>
   ) : (
     <>Fiction novels here are for readers aged {MIN_FICTION_AGE} and over.</>

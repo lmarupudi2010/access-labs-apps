@@ -22,7 +22,7 @@ export default function ProfileNextBooks({ books, favourites, onToggleFavourite,
                 <div className="relative">
                   <Link
                     to={`/books/${book.id}`}
-                    className="block aspect-[3/4] rounded-lg overflow-hidden bg-muted border border-border"
+                    className="block aspect-[2/3] rounded-lg overflow-hidden bg-muted border border-border"
                   >
                     <BookCover record={book} title={book.title} alt={`Cover of ${book.title}`} />
                   </Link>

@@ -47,7 +47,7 @@ function SpotlightTile({ kind, record }) {
       to={to}
       className="group relative block overflow-hidden rounded-2xl border border-border bg-muted soft-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <div className="relative aspect-[4/5]">
+      <div className={`relative ${isApp ? "aspect-[4/5]" : "aspect-[2/3]"}`}>
         <RecordImage
           record={record}
           title={title}

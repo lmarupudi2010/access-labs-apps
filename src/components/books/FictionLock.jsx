@@ -25,14 +25,14 @@ export default function FictionLock({ book, section, onUnlock }) {
   const minAge = Math.max(MIN_FICTION_AGE, recordAgeRange(book || {})?.[0] || 0);
 
   const body = section ? (
-    <>Our fiction novels are written for readers aged {MIN_FICTION_AGE} and over.</>
+    <>Our fiction novels are written for readers aged {minAge} and over.</>
   ) : book?.title ? (
     <>
       <span className="font-semibold text-foreground">{book.title}</span> is a fiction novel for
       readers aged {minAge} and over.
     </>
   ) : (
-    <>Fiction novels here are for readers aged {MIN_FICTION_AGE} and over.</>
+    <>Fiction novels here are for readers aged {minAge} and over.</>
   );
 
   return (
@@ -44,14 +44,14 @@ export default function FictionLock({ book, section, onUnlock }) {
         <h1 className="mt-5 font-heading text-2xl font-extrabold text-foreground">{heading}</h1>
         <p className="mt-3 text-muted-foreground">{body}</p>
         <p className="mt-2 text-muted-foreground">
-          Ask a grown-up to confirm they are {MIN_FICTION_AGE} or older on this device.
+          Ask a grown-up to confirm they are {minAge} or older on this device.
         </p>
         <button
           type="button"
           onClick={() => setAsking(true)}
           className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-colors"
         >
-          <ShieldCheck className="w-5 h-5" /> Confirm I am {MIN_FICTION_AGE} or older
+          <ShieldCheck className="w-5 h-5" /> Confirm I am {minAge} or older
         </button>
         <p className="mt-6 text-sm">
           <Link to="/books" className="font-semibold text-primary hover:underline">

@@ -71,7 +71,7 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
           to={bookPath(next)}
           className="group flex items-center gap-5 rounded-2xl bg-secondary/50 border border-border p-4 sm:p-5 soft-shadow hover:-translate-y-0.5 transition-transform duration-300"
         >
-          <div className="w-20 sm:w-24 shrink-0 aspect-[3/4] rounded-xl overflow-hidden bg-muted border border-border">
+          <div className="w-20 sm:w-24 shrink-0 aspect-[2/3] rounded-xl overflow-hidden bg-muted border border-border">
             <BookCover
               record={next}
               title={next.title}
@@ -101,7 +101,7 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
             const story = storyNumber(book);
             return (
               <Link key={book.id} to={bookPath(book)} className="group relative">
-                <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted border border-border">
+                <div className="aspect-[2/3] rounded-xl overflow-hidden bg-muted border border-border">
                   <BookCover
                     record={book}
                     title={book.title}

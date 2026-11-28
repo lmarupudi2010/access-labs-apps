@@ -44,7 +44,7 @@ export default function ReadBooksShelf({ progress, booksById, finishedIds }) {
           >
             <Link
               to={`/books/${book.id}`}
-              className="w-10 h-14 shrink-0 rounded-md overflow-hidden bg-muted border border-border"
+              className="w-10 aspect-[2/3] shrink-0 rounded-md overflow-hidden bg-muted border border-border"
             >
               <BookCover record={book} title={book.title} />
             </Link>

@@ -15,7 +15,7 @@ export default function SuggestedBookTile({ pick, child, favourite = null }) {
   return (
     <div className="group relative flex w-[210px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-border bg-card soft-shadow transition-transform duration-300 hover:-translate-y-1 sm:w-[236px]">
       <Link to={`/books/${pick.id}`} className="flex flex-1 flex-col">
-        <div className="relative aspect-[3/4] overflow-hidden bg-muted">
+        <div className="relative aspect-[2/3] overflow-hidden bg-muted">
           <BookCover record={pick} title={pick.title} alt={`Cover of ${pick.title}`} zoom />
         </div>
         <div className="flex flex-1 flex-col p-4">

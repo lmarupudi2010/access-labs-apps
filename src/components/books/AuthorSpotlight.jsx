@@ -70,7 +70,7 @@ export default function AuthorSpotlight({ profile, titles = [] }) {
           <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
             {titles.map((book) => (
               <Link key={book.id} to={bookPath(book)} className="group">
-                <div className="aspect-[3/4] overflow-hidden rounded-xl border border-border bg-muted">
+                <div className="aspect-[2/3] overflow-hidden rounded-xl border border-border bg-muted">
                   <BookCover record={book} title={book.title} zoom />
                 </div>
                 <h4 className="mt-2.5 line-clamp-2 text-sm font-bold leading-snug text-foreground transition-colors group-hover:text-primary">

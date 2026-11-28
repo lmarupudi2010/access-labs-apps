@@ -10,7 +10,7 @@ export default function UpNextMiniCard({ pick }) {
       to={`/read-along/${pick.id}`}
       className="flex gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary/50 transition-colors"
     >
-      <div className="w-14 shrink-0 aspect-[3/4] rounded-lg overflow-hidden border border-border bg-muted">
+      <div className="w-14 shrink-0 aspect-[2/3] rounded-lg overflow-hidden border border-border bg-muted">
         <BookCover src={pick.coverImageUrl} title={pick.title} alt={`Cover of ${pick.title}`} />
       </div>
       <div className="min-w-0">

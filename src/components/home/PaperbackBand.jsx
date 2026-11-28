@@ -58,7 +58,7 @@ export default function PaperbackBand() {
                 <Link
                   key={book.id}
                   to={`/books/${book.slug || book.id}`}
-                  className={`flex-1 min-w-0 max-w-[8rem] sm:max-w-[10rem] aspect-[3/4] rounded-xl overflow-hidden bg-muted border border-border soft-shadow hover:-translate-y-1 transition-transform duration-300 ${
+                  className={`flex-1 min-w-0 max-w-[8rem] sm:max-w-[10rem] aspect-[2/3] rounded-xl overflow-hidden bg-muted border border-border soft-shadow hover:-translate-y-1 transition-transform duration-300 ${
                     i === 1 ? "sm:-mt-6" : ""
                   }`}
                 >
@@ -71,7 +71,7 @@ export default function PaperbackBand() {
                 </Link>
               ))
             ) : (
-              <div className="w-40 aspect-[3/4] rounded-xl bg-muted flex items-center justify-center text-muted-foreground/40">
+              <div className="w-40 aspect-[2/3] rounded-xl bg-muted flex items-center justify-center text-muted-foreground/40">
                 <BookOpen className="w-10 h-10" strokeWidth={1.5} />
               </div>
             )}

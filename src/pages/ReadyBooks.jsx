@@ -65,7 +65,7 @@ export default function ReadyBooks() {
                 to={`/readybooks/${b.id}`}
                 className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col hover:-translate-y-1 transition-transform duration-300"
               >
-                <div className="relative aspect-[3/4] bg-muted overflow-hidden">
+                <div className="relative aspect-[2/3] bg-muted overflow-hidden">
                   <BookCover record={b} title={b.title} alt={`Cover of ${b.title}${b.author ? ` by ${b.author}` : ""}`} zoom />
                 </div>
                 <div className="p-4 flex flex-col flex-1">

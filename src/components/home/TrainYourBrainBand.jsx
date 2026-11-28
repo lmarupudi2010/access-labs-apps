@@ -33,7 +33,7 @@ export default function TrainYourBrainBand() {
           to={`/books/${book.slug || book.id}`}
           className="group flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 soft-shadow transition-colors hover:border-primary/40 sm:flex-row sm:items-center sm:p-6"
         >
-          <div className="w-24 shrink-0 overflow-hidden rounded-xl bg-muted aspect-[3/4] sm:w-28">
+          <div className="w-24 shrink-0 overflow-hidden rounded-xl bg-muted aspect-[2/3] sm:w-28">
             <BookCover
               record={book}
               title={book.title}

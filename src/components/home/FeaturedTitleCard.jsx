@@ -17,7 +17,7 @@ export default function FeaturedTitleCard({ to, record, title, meta, author, ave
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card soft-shadow transition-transform duration-300 hover:-translate-y-1">
       <Link
         to={to}
-        className="relative block aspect-[4/5] bg-muted overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="relative block aspect-[2/3] bg-muted overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         aria-label={title}
       >
         <RecordImage

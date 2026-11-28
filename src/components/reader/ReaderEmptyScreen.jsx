@@ -35,8 +35,8 @@ export default function ReaderEmptyScreen({ book, onExit }) {
           <Image
             src={resolveImage(book)}
             alt={title}
-            className="mx-auto w-36 md:w-40 aspect-[3/4] rounded-xl overflow-hidden soft-shadow"
-            fittingType="fill"
+            className="mx-auto w-36 md:w-40 aspect-[2/3] rounded-xl overflow-hidden soft-shadow"
+            fittingType="fit"
           />
         )}
         <h1 className="mt-5 text-2xl font-extrabold text-foreground">{title}</h1>

@@ -11,7 +11,7 @@ export default function UpNextTopCard({ pick }) {
       <div className="flex gap-4">
         <Link
           to={`/read-along/${pick.id}`}
-          className="w-24 sm:w-32 shrink-0 aspect-[3/4] rounded-xl overflow-hidden border border-border bg-muted"
+          className="w-24 sm:w-32 shrink-0 aspect-[2/3] rounded-xl overflow-hidden border border-border bg-muted"
         >
           <BookCover src={pick.coverImageUrl} title={pick.title} alt={`Cover of ${pick.title}`} />
         </Link>

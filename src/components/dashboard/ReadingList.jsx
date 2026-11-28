@@ -100,7 +100,7 @@ export default function ReadingList() {
       {loading ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="aspect-[3/4] rounded-2xl bg-muted animate-pulse" />
+            <div key={index} className="aspect-[2/3] rounded-2xl bg-muted animate-pulse" />
           ))}
         </div>
       ) : books.length === 0 ? (
@@ -125,7 +125,7 @@ export default function ReadingList() {
               <div className="relative">
                 <Link
                   to={`/books/${book.id}`}
-                  className="block aspect-[3/4] overflow-hidden rounded-2xl border border-border bg-muted"
+                  className="block aspect-[2/3] overflow-hidden rounded-2xl border border-border bg-muted"
                 >
                   <BookCover
                     record={book}

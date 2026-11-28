@@ -56,7 +56,7 @@ export default function JustRightRow({ books }) {
             to={`/books/${book.id}`}
             className="w-[124px] shrink-0 snap-start"
           >
-            <div className="aspect-[3/4] overflow-hidden rounded-xl bg-muted">
+            <div className="aspect-[2/3] overflow-hidden rounded-xl bg-muted">
               <BookCover record={book} title={book.title} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
             </div>
             <p className="mt-2 line-clamp-2 text-xs font-bold leading-snug text-foreground">{book.title}</p>

@@ -18,7 +18,7 @@ export default function BookCard({ book }) {
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       {/* The card opens the book's own address (/books/{slug}), so the address
           bar never shows a record id. */}
-      <Link to={bookPath(book)} className="block"><div className="relative aspect-[3/4] bg-muted overflow-hidden">
+      <Link to={bookPath(book)} className="block"><div className="relative aspect-[2/3] bg-muted overflow-hidden">
         <BookCover
           record={book}
           title={book.title}

@@ -27,7 +27,7 @@ export default function ReaderStartScreen({
   return (
     <div className="reader-shell min-h-screen flex flex-col items-center justify-center px-4 py-10">
       <div className="max-w-md w-full animate-fade-up">
-        <div className="reader-paper reader-paper-grain overflow-hidden aspect-[4/3] flex items-center justify-center mb-8 p-3">
+        <div className="reader-paper reader-paper-grain overflow-hidden aspect-[2/3] w-full max-w-[17rem] mx-auto flex items-center justify-center mb-8 p-3">
           {resolveImage(book) ? (
             <Image
               src={resolveImage(book)}

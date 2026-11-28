@@ -9,7 +9,7 @@ export default function CoverRow({ row, onReplaced }) {
   return (
     <tr className="border-b border-border align-top">
       <td className="py-3 pr-3">
-        <div className="w-16 aspect-[3/4] rounded-md overflow-hidden bg-muted border border-border">
+        <div className="w-16 aspect-[2/3] rounded-md overflow-hidden bg-muted border border-border">
           {row.coverImageUrl ? (
             <Image
               src={row.coverImageUrl}

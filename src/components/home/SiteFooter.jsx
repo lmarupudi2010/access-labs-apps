@@ -19,6 +19,7 @@ const columns = [
       { label: "Stories", to: "/books" },
       { label: "Browse by age", to: "/books#browse-by-age" },
       { label: "Series", to: "/series" },
+      { label: "Ask Tota: But WHY?", to: "/series/ask-tota-but-why" },
       { label: "Read-Along Library", to: "/read-along-library" },
       { label: "Previews", to: "/readybooks" },
       { label: "Learn to Read · ages 3–7", to: "/learn-to-read" },

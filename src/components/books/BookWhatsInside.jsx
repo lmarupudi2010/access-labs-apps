@@ -3,6 +3,7 @@ import { BookOpen, GraduationCap, Clock, Sparkles, FileText } from "lucide-react
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { ageText, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
+import { isTotaBook } from "@/lib/totaEditions";
 import ToConfirm from "@/components/books/ToConfirm";
 
 function Fact({ icon: Icon, label, value, missing }) {
@@ -45,9 +46,14 @@ export default function BookWhatsInside({ book, onPreview }) {
   const pages = Number(book.pageCount) > 0 ? `${book.pageCount} pages` : "";
   const ages = ageText(book);
   const minutes = readingMinutes(book);
-  const values =
-    String(book.lesson_learned || "").trim() ||
+  // An Ask Tota book shows its themes in the Values taught tile; every other
+  // title keeps lesson_learned, which the What We Learn tab also uses.
+  const themes =
+    String(book.themes || "").trim() ||
     themeTags(book).map(themeLabel).join(" · ");
+  const values = isTotaBook(book)
+    ? themes
+    : String(book.lesson_learned || "").trim() || themes;
 
   return (
     <section aria-labelledby="inside-heading" className="rounded-2xl border border-border bg-card p-5 soft-shadow sm:p-6">

@@ -120,12 +120,6 @@ export default function ReadAlong() {
         }
         setBook(data.book);
         setPassInfo(data.hasAccess ? data.guestPass || null : null);
-        // An Ask Tota book holds the author's own HTML editions, which this
-        // reader renders itself, so it opens on its own path.
-        if (isTotaBook(data.book)) {
-          setStatus("tota");
-          return;
-        }
         // A coloring book is a printable with nothing to narrate: show the silent
         // page-flip preview with Download PDF / Print instead of the reader.
         if (isColoringBook(data.book)) {
@@ -135,6 +129,14 @@ export default function ReadAlong() {
         if (!data.hasAccess) {
           setLockReason(data.reason || "no_access");
           setStatus("locked");
+          return;
+        }
+        // An Ask Tota book holds the author's own HTML editions, which this
+        // reader renders itself, so an entitled reader (purchase, membership or
+        // a valid guest pass) opens on that path. Without access it falls
+        // through to the same lock as any other paid book.
+        if (isTotaBook(data.book)) {
+          setStatus("tota");
           return;
         }
         setStatus("checking");

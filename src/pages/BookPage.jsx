@@ -304,16 +304,18 @@ export default function BookPage() {
               {!coloring && !comingSoon && (
                 <div className="flex flex-wrap items-center gap-4">
                   <BookPriceBlock book={book} compact />
-                  {/* An Ask Tota book offers its two editions and the free
-                      guide for grown-ups, rather than one read-along button. */}
-                  {isTotaBook(book) ? (
-                    <TotaEditions book={book} />
-                  ) : (
-                    <ReadAlongAccess book={book} pending={checkoutPending} />
-                  )}
+                  <ReadAlongAccess book={book} pending={checkoutPending} />
                 </div>
               )}
             </div>
+
+            {/* An Ask Tota book also offers its two editions and the free guide
+                for grown-ups, directly below the standard access gate. */}
+            {!coloring && !comingSoon && isTotaBook(book) && (
+              <div className="mt-4">
+                <TotaEditions book={book} />
+              </div>
+            )}
 
             {comingSoon ? (
               <ComingSoonPanel book={book} />

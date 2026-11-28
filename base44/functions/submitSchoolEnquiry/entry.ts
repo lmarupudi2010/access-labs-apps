@@ -52,6 +52,47 @@ export default async function (req: Request): Promise<Response> {
       po_reference: poReference,
     });
 
+    // Also deliver the request to the business address saved in Admin > Site, so
+    // a quote can be answered from that mailbox. The recipient comes from the
+    // stored setting, never from the caller. A mail failure never fails the
+    // submission: the request is already stored in the admin list.
+    try {
+      const settings = await base44.asServiceRole.entities.SiteSetting.list("-created_date", 1);
+      const to = validateEmail(settings?.[0]?.contactEmail);
+      if (to) {
+        const sent = await base44.asServiceRole.integrations.Core.SendEmail({
+          to,
+          subject: `School quote request: ${school}`,
+          text: [
+            `School: ${school}`,
+            `District: ${district || "not given"}`,
+            `Teachers: ${teacherCount || "not given"}`,
+            `Country: ${country || "not given"}`,
+            `Purchase order: ${
+              poReference || (poInvoiceRequired ? "invoice required, no reference yet" : "not required")
+            }`,
+            classSize ? `Children covered: ${classSize}` : "",
+            "",
+            `From: ${name} <${email}>`,
+            "",
+            message || "No extra notes.",
+            "",
+            "Reply straight to the sender's address above.",
+          ]
+            .filter((line) => line !== "")
+            .join("\n"),
+          category: "transactional",
+        });
+        if (sent && sent.success === false) {
+          console.error("submitSchoolEnquiry: notification email refused", sent.reason || sent);
+        }
+      } else {
+        console.warn("submitSchoolEnquiry: no contact email saved in Site settings");
+      }
+    } catch (mailError) {
+      console.error("submitSchoolEnquiry: notification email failed", mailError);
+    }
+
     return Response.json({ ok: true });
   } catch (error) {
     console.error("submitSchoolEnquiry failed", error);

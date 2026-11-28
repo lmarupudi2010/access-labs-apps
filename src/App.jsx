@@ -119,6 +119,7 @@ const AdminProduction = lazy(() => import('./pages/admin/AdminProduction'));
 const AdminProductionDetail = lazy(() => import('./pages/admin/AdminProductionDetail'));
 const AdminIntake = lazy(() => import('./pages/admin/AdminIntake'));
 const AdminTeachers = lazy(() => import('./pages/admin/AdminTeachers'));
+const AdminSchoolEnquiries = lazy(() => import('./pages/admin/AdminSchoolEnquiries'));
 const ReadyBooks = lazy(() => import('./pages/ReadyBooks'));
 const ReadyBookReader = lazy(() => import('./pages/ReadyBookReader'));
 const Storybooks = lazy(() => import('./pages/Storybooks'));
@@ -369,6 +370,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/production/:bookId" element={<AdminProductionDetail />} />
           <Route path="/admin/intake" element={<AdminIntake />} />
           <Route path="/admin/teachers" element={<AdminTeachers />} />
+          <Route path="/admin/schoolenquiries" element={<AdminSchoolEnquiries />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

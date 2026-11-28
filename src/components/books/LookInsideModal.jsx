@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { X, BookOpen } from "lucide-react";
+import { X, BookOpen, FileText, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
+import { openPreviewPdf } from "@/lib/previewPdf";
 
 // "Look inside": the first three illustrated spreads of a book, fetched from the
 // server (BookPage is admin-only). Art and page numbers only — the story text is
@@ -9,6 +10,20 @@ import { Image } from "@/components/ui/image";
 export default function LookInsideModal({ book, onClose }) {
   const [status, setStatus] = useState("loading");
   const [spreads, setSpreads] = useState([]);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState(false);
+
+  const viewPdf = async () => {
+    setPdfBusy(true);
+    setPdfError(false);
+    try {
+      await openPreviewPdf({ title: book.title, spreads });
+    } catch {
+      setPdfError(true);
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -107,9 +122,25 @@ export default function LookInsideModal({ book, onClose }) {
                   </figure>
                 ))}
               </div>
-              <p className="text-sm text-muted-foreground">
-                The first three spreads. The full story opens in the reader.
-              </p>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-muted-foreground">
+                  The first three spreads. The full story opens in the reader.
+                </p>
+                <button
+                  type="button"
+                  onClick={viewPdf}
+                  disabled={pdfBusy}
+                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-60"
+                >
+                  {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
+                  {pdfBusy ? "Preparing PDF…" : "View as PDF"}
+                </button>
+              </div>
+              {pdfError && (
+                <p className="text-sm font-semibold text-destructive">
+                  The PDF preview couldn&rsquo;t be prepared just now. Please try again.
+                </p>
+              )}
             </>
           )}
         </div>

@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { BookOpen, GraduationCap, Clock, Sparkles, FileText } from "lucide-react";
+import { BookOpen, GraduationCap, Clock, Sparkles, FileText, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
+import { openPreviewPdf } from "@/lib/previewPdf";
 import { ageText, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
 import { isTotaBook } from "@/lib/totaEditions";
 import ToConfirm from "@/components/books/ToConfirm";
@@ -25,6 +26,22 @@ function Fact({ icon: Icon, label, value, missing }) {
 // free first-pages read.
 export default function BookWhatsInside({ book, onPreview }) {
   const [spreads, setSpreads] = useState(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfError, setPdfError] = useState(false);
+
+  // The same three pages the thumbnails show, opened as a PDF a visitor can
+  // read or keep before deciding to buy.
+  const viewPdf = async () => {
+    setPdfBusy(true);
+    setPdfError(false);
+    try {
+      await openPreviewPdf({ title: book.title, spreads });
+    } catch {
+      setPdfError(true);
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -126,13 +143,31 @@ export default function BookWhatsInside({ book, onPreview }) {
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={onPreview}
-        className="mt-5 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-accent px-6 py-3.5 font-semibold text-accent-foreground transition-colors hover:bg-accent/90 sm:w-auto"
-      >
-        <BookOpen className="h-5 w-5" /> Read the first pages free
-      </button>
+      <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <button
+          type="button"
+          onClick={onPreview}
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl bg-accent px-6 py-3.5 font-semibold text-accent-foreground transition-colors hover:bg-accent/90 sm:w-auto"
+        >
+          <BookOpen className="h-5 w-5" /> Read the first pages free
+        </button>
+        {spreads && spreads.length > 0 && (
+          <button
+            type="button"
+            onClick={viewPdf}
+            disabled={pdfBusy}
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border border-border bg-background px-5 py-3.5 font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-60 sm:w-auto"
+          >
+            {pdfBusy ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileText className="h-5 w-5" />}
+            {pdfBusy ? "Preparing PDF…" : "Preview as PDF"}
+          </button>
+        )}
+      </div>
+      {pdfError && (
+        <p className="mt-2 text-sm font-semibold text-destructive">
+          The PDF preview couldn&rsquo;t be prepared just now. Please try again.
+        </p>
+      )}
     </section>
   );
 }

@@ -548,6 +548,11 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   }
 }
 
+/* ── Ask Tota editions reader ────────────────────────────────────────────
+   The author's own book spreads are rendered inside an iframe; this shell keeps
+   the edition's deep green around them so the two read as one page. */
+.tota-shell { background: #12402a; }
+
 /* ── Hero book slideshow ─────────────────────────────────────────────────
    One featured cover at a time. The card stays on screen while its contents
    swap, so a book is always visible; only the cover itself cross-fades. */

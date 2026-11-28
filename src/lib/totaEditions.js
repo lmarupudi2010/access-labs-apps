@@ -33,9 +33,3 @@ export function totaEditions(book) {
     guide: guide ? guide[1] : "",
   };
 }
-
-// The paperback line for a title whose Amazon listing is not live yet: the
-// record says so in its own specs, so the page promises nothing that is missing.
-export function paperbackComingSoon(book) {
-  return /coming soon on amazon/i.test(String(book?.specs || ""));
-}

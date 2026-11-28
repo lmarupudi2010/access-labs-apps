@@ -22,6 +22,7 @@ import BookPriceBlock from "@/components/books/BookPriceBlock";
 import AmazonPaperbackLine from "@/components/books/AmazonPaperbackLine";
 import GiftBookButton from "@/components/books/GiftBookButton";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
+import TotaEditions from "@/components/books/TotaEditions";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import ClassroomModeLink from "@/components/shared/ClassroomModeLink";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
@@ -48,6 +49,7 @@ import BookHead from "@/components/seo/BookHead";
 import NotFoundMeta from "@/components/seo/NotFoundMeta";
 import FictionLock from "@/components/books/FictionLock";
 import { isRestrictedBook, readFictionUnlock } from "@/lib/restrictedBooks";
+import { isTotaBook } from "@/lib/totaEditions";
 
 // The age band a book advertises, as two numbers, read through the one shared
 // age helper so every page agrees. Null when the record carries no age at all.
@@ -302,7 +304,13 @@ export default function BookPage() {
               {!coloring && !comingSoon && (
                 <div className="flex flex-wrap items-center gap-4">
                   <BookPriceBlock book={book} compact />
-                  <ReadAlongAccess book={book} pending={checkoutPending} />
+                  {/* An Ask Tota book offers its two editions and the free
+                      guide for grown-ups, rather than one read-along button. */}
+                  {isTotaBook(book) ? (
+                    <TotaEditions book={book} />
+                  ) : (
+                    <ReadAlongAccess book={book} pending={checkoutPending} />
+                  )}
                 </div>
               )}
             </div>

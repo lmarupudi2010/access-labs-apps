@@ -12,6 +12,7 @@ import {
   formatDigitalPrice,
 } from "@/lib/bookPricing";
 import { isColoringBook } from "@/lib/coloringBooks";
+
 import { readAlongPath } from "@/lib/bookFilters";
 import ToConfirm from "@/components/books/ToConfirm";
 import PaperbackOffer from "@/components/books/PaperbackOffer";
@@ -55,6 +56,9 @@ export default function BookFormats({ book }) {
   const amazon = String(book.amazon_url || "").trim();
   const kindle = String(book.kindle_url || "").trim();
   const hardcover = String(book.hardcover_url || "").trim();
+  // A title whose paperback is announced but not listed yet says so in its own
+  // specs, and the row then reads "coming soon" rather than "none listed".
+  const paperComingSoon = /coming soon on amazon/i.test(String(book.specs || ""));
   // Paperbacks open the visitor's own Amazon store, built from the listing's own
   // ASIN: Amazon.com by default, amazon.in for India, and .co.uk / .ca / .com.au.
   // "Change country" lets the visitor switch store themselves.
@@ -191,7 +195,9 @@ export default function BookFormats({ book }) {
                 : `Sold and shipped by Amazon — ${listing.store.label}${
                     listing.price ? `, ${listing.price}` : ""
                   }.`
-              : "No paperback edition is listed for this title yet — the whole story is still here to read."
+              : paperComingSoon
+                ? "Paperback: coming soon on Amazon. The whole story is here to read in the meantime."
+                : "No paperback edition is listed for this title yet — the whole story is still here to read."
           }
           action={
             paperHref && !storeBuild ? (
@@ -228,7 +234,7 @@ export default function BookFormats({ book }) {
                   </div>
                 )}
               </div>
-            ) : readAlongOff ? null : (
+            ) : paperComingSoon || readAlongOff ? null : (
               <Link
                 to={readAlongPath(book)}
                 className={`${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`}

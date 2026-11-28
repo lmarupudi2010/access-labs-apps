@@ -55,6 +55,10 @@ export default async function(req) {
             // language instead of reading it with an English one.
             language: result.book.language || "en",
             hasSpanishEdition: !!result.book.hasSpanishEdition,
+            // The series the title belongs to, and its own specs text: the
+            // reader reads the Ask Tota editions out of them.
+            series: result.book.series || "",
+            specs: result.book.specs || "",
           }
         : null,
     });

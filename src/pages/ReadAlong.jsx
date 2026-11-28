@@ -27,6 +27,8 @@ import { saveListenEdition } from "@/lib/listenEdition";
 import { siblingEdition } from "@/lib/editionPairs";
 import FictionLock from "@/components/books/FictionLock";
 import { isRestrictedBook, readFictionUnlock } from "@/lib/restrictedBooks";
+import TotaEditionReader from "@/components/reader/TotaEditionReader";
+import { isTotaBook } from "@/lib/totaEditions";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -118,6 +120,12 @@ export default function ReadAlong() {
         }
         setBook(data.book);
         setPassInfo(data.hasAccess ? data.guestPass || null : null);
+        // An Ask Tota book holds the author's own HTML editions, which this
+        // reader renders itself, so it opens on its own path.
+        if (isTotaBook(data.book)) {
+          setStatus("tota");
+          return;
+        }
         // A coloring book is a printable with nothing to narrate: show the silent
         // page-flip preview with Download PDF / Print instead of the reader.
         if (isColoringBook(data.book)) {
@@ -316,6 +324,11 @@ export default function ReadAlong() {
   // title the reader is opening.
   const bookNoun = Number(book?.pageCount) > 100 ? "book" : "story";
 
+  // Back to the book's own page, from either reader.
+  const backToBook = () => {
+    window.location.href = `/books/${book.id}`;
+  };
+
   if (settingLoading || status === "loading" || status === "checking") {
     return <PageLoader />;
   }
@@ -368,6 +381,11 @@ export default function ReadAlong() {
         <ColoringBookPreview book={book} />
       </PageShell>
     );
+  }
+
+  // The Ask Tota editions: the author's spreads, turned by this reader.
+  if (status === "tota") {
+    return <TotaEditionReader book={book} userId={user?.id} onExit={backToBook} />;
   }
 
   if (status === "locked") {
@@ -424,9 +442,6 @@ export default function ReadAlong() {
   // ready — page-by-page reader with mode selection, word-by-word highlighting,
   // and browser Web Speech narration. The embedded HTML reader is bypassed so
   // all books use the new-generation read-along experience.
-  const backToBook = () => {
-    window.location.href = `/books/${book.id}`;
-  };
   // A printed QR scan asks the reader to start on audio rather than the chooser.
   const scannedQr =
     new URLSearchParams(window.location.search).get("source") === "qr";

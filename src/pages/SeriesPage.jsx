@@ -8,6 +8,8 @@ import PageLoader from "@/components/layout/PageLoader";
 import RecordImage from "@/components/shared/RecordImage";
 import { resolveImage } from "@/lib/recordImage";
 import SeriesCollections from "@/components/series/SeriesCollections";
+import SeriesAgeGuide from "@/components/series/SeriesAgeGuide";
+import { isTotaSeries } from "@/lib/totaEditions";
 import SeriesVolumeGroup from "@/components/series/SeriesVolumeGroup";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks } from "@/lib/bookFilters";
@@ -154,9 +156,15 @@ export default function SeriesPage() {
                 <h1 className="mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
                   {series.name}
                 </h1>
-                {hasText(series.description) && (
-                  <p className="mt-4 text-foreground/80 leading-relaxed max-w-2xl">{series.description}</p>
-                )}
+                {/* The Ask Tota description holds its summary, its blurb and a
+                    "which age" guide in one string; that one is laid out as the
+                    author wrote it, with the ages as a short list. */}
+                {hasText(series.description) &&
+                  (isTotaSeries(series) ? (
+                    <SeriesAgeGuide series={series} />
+                  ) : (
+                    <p className="mt-4 text-foreground/80 leading-relaxed max-w-2xl">{series.description}</p>
+                  ))}
                 {/* seriesCount for this series, from the one shared rule; with no
                     published title the page says "Coming soon" and nothing else. */}
                 {books.length > 0 && (

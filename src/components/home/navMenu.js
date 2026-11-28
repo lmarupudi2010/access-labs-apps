@@ -36,6 +36,7 @@ export const navGroups = [
           { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
           { label: "Coloring books", to: "/books?format=printable" },
           { label: "Series", to: "/series" },
+          { label: "Ask Tota: But WHY?", to: "/series/ask-tota-but-why" },
         ],
       },
       {

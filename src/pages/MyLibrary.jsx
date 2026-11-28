@@ -125,6 +125,25 @@ export default function MyLibrary() {
             ))}
           </ul>
         )}
+
+        {/* A shelf worth reaching from here: the newest series, all six books in
+            one place, so a family can start the next one without searching. */}
+        <section className="mt-10 rounded-2xl border border-border bg-secondary/40 p-6">
+          <p className="text-xs font-bold uppercase tracking-wide text-primary">New series</p>
+          <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">
+            Ask Tota: But WHY?
+          </h2>
+          <p className="mt-2 text-muted-foreground">
+            Six science and nature why books with Tota the parrot, for ages 3 to 8. Read for Me or
+            Read to Myself, one book for each age.
+          </p>
+          <Link
+            to="/series/ask-tota-but-why"
+            className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            See all six books
+          </Link>
+        </section>
       </div>
     </PageShell>
   );

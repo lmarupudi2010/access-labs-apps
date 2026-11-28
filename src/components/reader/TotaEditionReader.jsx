@@ -72,7 +72,14 @@ function plainText(html) {
 }
 
 export default function TotaEditionReader({ book, userId, onExit }) {
-  const editions = useMemo(() => totaEditions(book), [book]);
+  // totaEditions names the two editions readForMe / readToMyself, so they are
+  // mapped onto the two keys this reader switches between ("read" / "myself").
+  // Without the map, editions[edition] is undefined and the reader fails before
+  // it ever asks for the file.
+  const editions = useMemo(() => {
+    const { readForMe, readToMyself } = totaEditions(book);
+    return { read: readForMe, myself: readToMyself };
+  }, [book]);
   const [edition, setEdition] = useState(() =>
     new URLSearchParams(window.location.search).get("edition") === "myself" ? "myself" : "read"
   );

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Download, Printer, HelpCircle } from "lucide-react";
 import useColoringBookPdf from "@/hooks/useColoringBookPdf";
 import ColoringPagePicker from "@/components/books/ColoringPagePicker";
+import ColoringPagesPreview from "@/components/books/ColoringPagesPreview";
 
 // The two things a coloring book offers: download the printable PDF, or pick the
 // colouring pages you want and print them — the print dialog opens straight away
@@ -46,6 +47,7 @@ export default function ColoringBookActions({ book, compact = false }) {
           <HelpCircle className="h-4 w-4" aria-hidden="true" /> Printing help
         </Link>
       </div>
+      {!compact && !loading && <ColoringPagesPreview book={book} pdfUrl={pdfUrl} />}
       {!loading && !pdfUrl && (
         <p className="text-xs text-muted-foreground">
           The printable PDF for this book is coming soon. The pages can still be printed.

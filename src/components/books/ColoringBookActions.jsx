@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Download, Printer } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Download, Printer, HelpCircle } from "lucide-react";
 import useColoringBookPdf from "@/hooks/useColoringBookPdf";
 import ColoringPagePicker from "@/components/books/ColoringPagePicker";
 
@@ -38,6 +39,12 @@ export default function ColoringBookActions({ book, compact = false }) {
           <Printer className={icon} aria-hidden="true" />
           Print
         </button>
+        <Link
+          to="/printing-help"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline underline-offset-4 hover:no-underline"
+        >
+          <HelpCircle className="h-4 w-4" aria-hidden="true" /> Printing help
+        </Link>
       </div>
       {!loading && !pdfUrl && (
         <p className="text-xs text-muted-foreground">

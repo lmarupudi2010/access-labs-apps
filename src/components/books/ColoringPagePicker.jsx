@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Printer, Loader2, Check } from "lucide-react";
 import {
   Dialog,
@@ -161,9 +162,20 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
-            {printing && progress
-              ? `Preparing page ${progress.page} of ${progress.total}…`
-              : "Only the pages you tick will print."}
+            {printing && progress ? (
+              `Preparing page ${progress.page} of ${progress.total}…`
+            ) : (
+              <>
+                Only the pages you tick will print.{" "}
+                <Link
+                  to="/printing-help"
+                  onClick={() => onOpenChange(false)}
+                  className="font-semibold text-primary underline underline-offset-2"
+                >
+                  Printing help
+                </Link>
+              </>
+            )}
           </p>
           <div className="flex gap-2">
             <button

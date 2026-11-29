@@ -51,6 +51,8 @@ const Settings = lazy(() => import('./pages/Settings'));
 const AppDetail = lazy(() => import('./pages/AppDetail'));
 // A dedicated landing page for one title, in the book's own editorial style.
 const TideFireGlass = lazy(() => import('./pages/TideFireGlass'));
+// How to set a printer up for the colouring pages, linked beside every Print.
+const PrintingHelp = lazy(() => import('./pages/PrintingHelp'));
 
 const Schools = lazy(() => import('./pages/Schools'));
 const TeacherDashboard = lazy(() => import('./pages/TeacherDashboard'));
@@ -310,6 +312,9 @@ const AuthenticatedApp = () => {
       <Route path="/contact" element={<Contact />} />
       {/* The questions families ask, in one place, with FAQPage structured data. */}
       <Route path="/faq" element={<Faq />} />
+      {/* The printer settings that give a clean colouring page, reached from
+          the link beside every Print button. Public, no account. */}
+      <Route path="/printing-help" element={<PrintingHelp />} />
       <Route path="/search" element={<SearchResults />} />
       <Route path="/Browse" element={<Navigate to="/books" replace />} />
       <Route path="/privacy" element={<Privacy />} />

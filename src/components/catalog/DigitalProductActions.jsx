@@ -69,6 +69,12 @@ export default function DigitalProductActions({ product, inviteAfterDownload = f
           >
             <Printer className="w-4 h-4" /> Print
           </button>
+          <Link
+            to="/printing-help"
+            className="inline-flex items-center gap-1 px-1 text-sm font-semibold text-primary underline underline-offset-4 hover:no-underline"
+          >
+            Printing help
+          </Link>
         </div>
         {invite}
         <ColoringPagePicker

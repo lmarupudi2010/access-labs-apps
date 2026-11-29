@@ -2,18 +2,13 @@ import * as pdfjsLib from "pdfjs-dist";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
-// Printing a coloring book sends its pages straight to the printer. The PDF is
-// rendered page by page into a print-only sheet and the browser's print dialog
-// opens on that sheet, so a grown-up prints the colouring pages themselves
-// instead of landing in a PDF viewer and hunting for its print button.
+// Printing a coloring book sends its pages straight to the printer. The pages
+// are rendered into a print-only sheet and the browser's print dialog opens on
+// that sheet, so a grown-up prints the colouring pages themselves instead of
+// landing in a PDF viewer and hunting for its print button.
 const ROOT_ID = "coloring-print-root";
 
-export async function printColoringPdf(url, onProgress) {
-  if (!url) throw new Error("No printable PDF for this book.");
-
-  const pdf = await pdfjsLib.getDocument({ url }).promise;
-  const total = pdf.numPages;
-
+function printSheet() {
   let root = document.getElementById(ROOT_ID);
   if (!root) {
     root = document.createElement("div");
@@ -22,10 +17,37 @@ export async function printColoringPdf(url, onProgress) {
     document.body.appendChild(root);
   }
   root.innerHTML = "";
+  return root;
+}
 
+function sendToPrinter(root) {
+  document.body.classList.add("coloring-printing");
+  const finish = () => {
+    document.body.classList.remove("coloring-printing");
+    root.innerHTML = "";
+    window.removeEventListener("afterprint", finish);
+  };
+  window.addEventListener("afterprint", finish);
+  window.print();
+}
+
+function clearSheet(root) {
+  root.innerHTML = "";
+  document.body.classList.remove("coloring-printing");
+}
+
+// Print the printable PDF from `startPage` on, one page per sheet.
+export async function printPdfPages(url, { startPage = 1, onProgress } = {}) {
+  if (!url) throw new Error("No printable PDF for this book.");
+  const root = printSheet();
   try {
-    for (let i = 1; i <= total; i++) {
-      onProgress?.(i, total);
+    const pdf = await pdfjsLib.getDocument({ url }).promise;
+    const total = pdf.numPages;
+    const first = Math.min(Math.max(1, startPage || 1), total);
+    const count = total - first + 1;
+
+    for (let i = first; i <= total; i++) {
+      onProgress?.(i - first + 1, count);
       const page = await pdf.getPage(i);
       const base = page.getViewport({ scale: 1 });
       // About 144 dpi across a US Letter page: crisp outlines, modest memory.
@@ -48,17 +70,35 @@ export async function printColoringPdf(url, onProgress) {
       page.cleanup();
     }
 
-    document.body.classList.add("coloring-printing");
-    const finish = () => {
-      document.body.classList.remove("coloring-printing");
-      root.innerHTML = "";
-      window.removeEventListener("afterprint", finish);
-    };
-    window.addEventListener("afterprint", finish);
-    window.print();
+    sendToPrinter(root);
   } catch (error) {
-    root.innerHTML = "";
-    document.body.classList.remove("coloring-printing");
+    clearSheet(root);
+    throw error;
+  }
+}
+
+// Print the book's own page pictures — used for a title that has no printable
+// PDF yet, so its pages can still be printed.
+export async function printPageImages(urls, { onProgress } = {}) {
+  const list = (urls || []).filter(Boolean);
+  if (!list.length) throw new Error("No printable pages for this book.");
+  const root = printSheet();
+  try {
+    for (let i = 0; i < list.length; i++) {
+      onProgress?.(i + 1, list.length);
+      const img = document.createElement("img");
+      img.alt = `Coloring page ${i + 1}`;
+      // Wait for the picture so the sheet is never printed half empty.
+      await new Promise((resolve) => {
+        img.onload = resolve;
+        img.onerror = resolve;
+        img.src = list[i];
+      });
+      root.appendChild(img);
+    }
+    sendToPrinter(root);
+  } catch (error) {
+    clearSheet(root);
     throw error;
   }
 }

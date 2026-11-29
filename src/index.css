@@ -1211,3 +1211,25 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   .guide-p[style*="#B3261E"],
   .guide-p[style*="#b3261e"] { color: #ffb4ab !important; }
 }
+
+/* ── Printing a coloring book ────────────────────────────────────────────
+   The book's pages are rendered into a print-only sheet, so the browser's
+   print dialog opens on the colouring pages and nothing else: the app is taken
+   out of the flow entirely (so it cannot add blank sheets) and the page images
+   print one per sheet. */
+.print-sheet { display: none; }
+@media print {
+  body.coloring-printing > *:not(.print-sheet) { display: none !important; }
+  body.coloring-printing .print-sheet,
+  body.coloring-printing .print-sheet * { display: block !important; visibility: visible !important; }
+  body.coloring-printing .print-sheet img {
+    width: 100%;
+    height: auto;
+    break-after: page;
+    page-break-after: always;
+  }
+  body.coloring-printing .print-sheet img:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

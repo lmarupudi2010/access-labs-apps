@@ -50,7 +50,7 @@ export function firstActivityPage(pages) {
 
 // The same rule read straight from the PDF's own text, for a printable PDF that
 // is not tied to a book record (a coloring pack in the catalogue, say).
-async function detectStartPage(pdf) {
+export async function detectStartPage(pdf) {
   const pages = [];
   try {
     const limit = Math.min(pdf.numPages, 8);
@@ -97,20 +97,30 @@ function clearSheet(root) {
   document.body.classList.remove("coloring-printing");
 }
 
-// Print the printable PDF from `startPage` on, one page per sheet. With no
-// start page given, the front matter is skipped automatically.
-export async function printPdfPages(url, { startPage, onProgress } = {}) {
+// Print the printable PDF, one page per sheet. `pages` prints exactly the page
+// numbers chosen (in that order); with no list the front matter is skipped and
+// every colouring page after it is printed.
+export async function printPdfPages(url, { pages, startPage, onProgress } = {}) {
   if (!url) throw new Error("No printable PDF for this book.");
   const root = printSheet();
   try {
     const pdf = await pdfjsLib.getDocument({ url }).promise;
     const total = pdf.numPages;
-    const start = startPage || (await detectStartPage(pdf));
-    const first = Math.min(Math.max(1, start), total);
-    const count = total - first + 1;
+    let list;
+    if (Array.isArray(pages) && pages.length) {
+      list = pages.filter((n) => Number.isInteger(n) && n >= 1 && n <= total);
+      if (!list.length) throw new Error("No pages chosen to print.");
+    } else {
+      const start = startPage || (await detectStartPage(pdf));
+      const first = Math.min(Math.max(1, start), total);
+      list = [];
+      for (let n = first; n <= total; n++) list.push(n);
+    }
+    const count = list.length;
 
-    for (let i = first; i <= total; i++) {
-      onProgress?.(i - first + 1, count);
+    for (let index = 0; index < count; index++) {
+      const i = list[index];
+      onProgress?.(index + 1, count);
       const page = await pdf.getPage(i);
       const base = page.getViewport({ scale: 1 });
       // About 144 dpi across a US Letter page: crisp outlines, modest memory.

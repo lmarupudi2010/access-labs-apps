@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, Pencil, Wrench, Printer } from "lucide-react";
+import { Download, Pencil, Wrench, Printer, Loader2 } from "lucide-react";
+import { printPdfPages } from "@/lib/printColoringPdf";
 import { hasText } from "@/lib/homeUtils";
 import { isFillable } from "@/lib/printableFill";
 import { formatProductPrice, isFreeProduct } from "@/lib/digitalProducts";
@@ -25,6 +26,7 @@ export default function DigitalProductActions({ product, inviteAfterDownload = f
   const storeBuild = useStoreBuild();
   const priceLabel = formatProductPrice(product, currency);
   const [downloaded, setDownloaded] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const free = isFreeProduct(product);
   const onSale = product?.status === "on_sale";
   const buildPending = product?.status === "build_pending";
@@ -42,7 +44,22 @@ export default function DigitalProductActions({ product, inviteAfterDownload = f
       </div>
     ) : null;
 
-  // A coloring book is a printable: download it or print it — there is nothing to read aloud.
+  // A coloring book is a printable: download it or print it — there is nothing to
+  // read aloud. Printing opens the print dialog at the first colouring page; if
+  // the pages cannot be prepared the PDF is opened instead.
+  const handlePrint = async () => {
+    if (printing) return;
+    setPrinting(true);
+    try {
+      await printPdfPages(product.downloadUrl);
+      setDownloaded(true);
+    } catch {
+      window.open(product.downloadUrl, "_blank", "noopener,noreferrer");
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   if (coloring && free && hasDownload) {
     return (
       <div className="flex flex-col gap-2">
@@ -57,16 +74,17 @@ export default function DigitalProductActions({ product, inviteAfterDownload = f
           >
             <Download className="w-4 h-4" /> Download PDF
           </a>
-          <a
-            href={product.downloadUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Opens the PDF ready to print"
-            onClick={() => setDownloaded(true)}
-            className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border text-foreground text-sm font-semibold hover:border-primary/40 transition-colors`}
+          <button
+            type="button"
+            onClick={handlePrint}
+            disabled={printing}
+            aria-busy={printing}
+            title="Opens the print dialog at the first colouring page"
+            className={`${ACTION} inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border text-foreground text-sm font-semibold hover:border-primary/40 transition-colors disabled:cursor-wait`}
           >
-            <Printer className="w-4 h-4" /> Print
-          </a>
+            {printing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />}
+            {printing ? "Preparing…" : "Print"}
+          </button>
         </div>
         {invite}
       </div>

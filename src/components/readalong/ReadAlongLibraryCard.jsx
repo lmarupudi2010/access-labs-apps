@@ -9,6 +9,8 @@ import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { base44 } from "@/api/base44Client";
 import { ageText } from "@/lib/ageBands";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
+import ColoringPrintButton from "@/components/books/ColoringPrintButton";
+import { isColoringBook } from "@/lib/coloringBooks";
 
 // Card for the Read-Along Library. Checks entitlement via verifyBookAccess:
 // - Free or accessible books link straight to the read-along reader.
@@ -83,7 +85,10 @@ export default function ReadAlongLibraryCard({ book }) {
           <span className="text-sm font-bold text-foreground">
             {formatDigitalPrice(book, currency)}
           </span>
-          {isAccessible ? (
+          {isColoringBook(book) ? (
+            // A coloring book is a printable, not a read-along: it offers Print.
+            <ColoringPrintButton book={book} />
+          ) : isAccessible ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm font-semibold">
               <Headphones className="w-4 h-4" /> Read Along
             </span>

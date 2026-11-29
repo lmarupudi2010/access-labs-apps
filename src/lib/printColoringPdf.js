@@ -8,6 +8,67 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 // landing in a PDF viewer and hunting for its print button.
 const ROOT_ID = "coloring-print-root";
 
+// The cover, title, copyright, "this book belongs to" and how-to pages that
+// open a coloring book. Nobody wants those on paper, so printing starts after
+// them, at the first page to colour or draw on.
+const FRONT_MATTER = [
+  /copyright/i,
+  /all rights reserved/i,
+  /written and created/i,
+  /created by/i,
+  /published by/i,
+  /isbn/i,
+  /belongs to/i,
+  /in this book/i,
+  /what is in this book/i,
+  /coloring tips/i,
+  /how each picture works/i,
+  /get ready to draw/i,
+];
+
+const plain = (value) =>
+  String(value || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+// The page number of the first page to print: the first page that is neither
+// the cover nor one of the pages listed above.
+export function firstActivityPage(pages) {
+  const sorted = [...(pages || [])].sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
+  if (!sorted.length) return 1;
+  for (let i = 0; i < sorted.length; i++) {
+    const text = plain(sorted[i].pageText);
+    // The first page is the cover when it carries words; a page that is only
+    // artwork is a colouring page and is kept.
+    const isCover = i === 0 && text.length > 0;
+    if (isCover || FRONT_MATTER.some((re) => re.test(text))) continue;
+    return sorted[i].pageNumber;
+  }
+  return sorted[0].pageNumber;
+}
+
+// The same rule read straight from the PDF's own text, for a printable PDF that
+// is not tied to a book record (a coloring pack in the catalogue, say).
+async function detectStartPage(pdf) {
+  const pages = [];
+  try {
+    const limit = Math.min(pdf.numPages, 8);
+    for (let i = 1; i <= limit; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      const text = (content.items || [])
+        .map((item) => (typeof item.str === "string" ? item.str : ""))
+        .join(" ");
+      pages.push({ pageNumber: i, pageText: text });
+      page.cleanup();
+    }
+  } catch {
+    return 1;
+  }
+  return firstActivityPage(pages);
+}
+
 function printSheet() {
   let root = document.getElementById(ROOT_ID);
   if (!root) {
@@ -36,14 +97,16 @@ function clearSheet(root) {
   document.body.classList.remove("coloring-printing");
 }
 
-// Print the printable PDF from `startPage` on, one page per sheet.
-export async function printPdfPages(url, { startPage = 1, onProgress } = {}) {
+// Print the printable PDF from `startPage` on, one page per sheet. With no
+// start page given, the front matter is skipped automatically.
+export async function printPdfPages(url, { startPage, onProgress } = {}) {
   if (!url) throw new Error("No printable PDF for this book.");
   const root = printSheet();
   try {
     const pdf = await pdfjsLib.getDocument({ url }).promise;
     const total = pdf.numPages;
-    const first = Math.min(Math.max(1, startPage || 1), total);
+    const start = startPage || (await detectStartPage(pdf));
+    const first = Math.min(Math.max(1, start), total);
     const count = total - first + 1;
 
     for (let i = first; i <= total; i++) {

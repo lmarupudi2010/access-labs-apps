@@ -6,6 +6,7 @@ import { hasText } from "@/lib/homeUtils";
 import ReadAlongButton from "@/components/shared/ReadAlongButton";
 import BookCardPurchase from "@/components/shared/BookCardPurchase";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
+import BookFormatBadges from "@/components/books/BookFormatBadges";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { ageText } from "@/lib/ageBands";
 import { bookPath } from "@/lib/bookFilters";
@@ -43,7 +44,8 @@ export default function BookCard({ book }) {
           </p>
         )}
         <CardRating bookId={book.id} className="mt-1.5" />
-        <div className="mt-4 flex items-center justify-between gap-3">
+        <BookFormatBadges book={book} className="mt-3" />
+        <div className="mt-3 flex items-center justify-between gap-3">
           <BookPriceBlock book={book} compact />
           <BookCardPurchase book={book} />
         </div>

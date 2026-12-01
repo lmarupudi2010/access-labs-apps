@@ -9,6 +9,7 @@ import ColoringBookActions from "@/components/books/ColoringBookActions";
 import LookInsideModal from "@/components/books/LookInsideModal";
 import { isColoringBook } from "@/lib/coloringBooks";
 import BookFormatPrices from "@/components/books/BookFormatPrices";
+import BookFormatBadges from "@/components/books/BookFormatBadges";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
 import CardRating from "@/components/reviews/CardRating";
@@ -69,8 +70,9 @@ export default function BookTile({ book }) {
           )}
         </div>
 
-        {/* Each format this book offers, on its own line, from its own record. */}
-        <div className="mt-3">
+        {/* The formats this book offers, at a glance, then each price. */}
+        <BookFormatBadges book={book} className="mt-3" />
+        <div className="mt-2">
           <BookFormatPrices book={book} />
         </div>
 

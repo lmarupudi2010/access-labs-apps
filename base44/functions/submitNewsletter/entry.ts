@@ -3,6 +3,7 @@ import { internalError } from "../../shared/internalError.ts";
 import { cleanText, isHoneypotFilled, readJsonBody, validateEmail } from "../../shared/formValidation.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { BAND_LABELS, INITIAL_STAGE, isAgeBand, resolveStarter, tagsFor } from "../../shared/ageStarters.ts";
+import { upsertHubSpotContact } from "../../shared/hubspot.ts";
 
 // Public newsletter signup. The only public write path for subscribers:
 // email format, explicit consent, length limits, a honeypot, and per-IP rate
@@ -87,6 +88,10 @@ export default async function (req: Request): Promise<Response> {
       });
     }
 
+    // The same address goes into the connected HubSpot account, so updates can be
+    // sent from the CRM. A CRM problem is logged and never blocks the signup.
+    const hubspotSynced = await upsertHubSpotContact(base44, { email });
+
     // Confirmation email. A refused send (unverified domain, unsubscribed,
     // bounced) is logged, never retried in a loop, and the freebie still shows.
     let confirmationSent = false;
@@ -126,6 +131,7 @@ export default async function (req: Request): Promise<Response> {
       alreadySubscribed,
       alreadyConfirmed,
       confirmationSent,
+      hubspotSynced,
       band,
       starter,
       weeklyPrintable: item

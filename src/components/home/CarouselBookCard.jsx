@@ -2,25 +2,13 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
-import { formatDigitalPrice } from "@/lib/bookPricing";
-import useVisitorCurrency from "@/hooks/useVisitorCurrency";
-import { useStoreBuild } from "@/components/store/StoreModeProvider";
-
-// The card quotes the digital edition price — the same figure every other book
-// card shows — and nothing at all in a store build, which carries no prices.
-const priceLabel = (book, currency, storeBuild) => {
-  if (storeBuild) return null;
-  return formatDigitalPrice(book, currency);
-};
+import BookFormatPrices from "@/components/books/BookFormatPrices";
 
 // One card in the hand-picked featured carousel: cover, title, and a single
 // primary action — Buy when the book has its own buy link, otherwise Read for
 // Me when the read-along is on. With neither, the card is the title alone.
 export default function CarouselBookCard({ book }) {
-  const currency = useVisitorCurrency();
-  const storeBuild = useStoreBuild();
   const buyUrl = typeof book.buy_url === "string" ? book.buy_url.trim() : "";
-  const price = priceLabel(book, currency, storeBuild);
 
   const action = buyUrl ? (
     <a
@@ -48,7 +36,9 @@ export default function CarouselBookCard({ book }) {
 
       <div className="p-4 flex flex-col flex-1">
         <h3 className="font-bold text-foreground leading-tight line-clamp-2">{book.title}</h3>
-        {price && <p className="mt-2 text-sm font-semibold text-primary">{price}</p>}
+        <div className="mt-2">
+          <BookFormatPrices book={book} />
+        </div>
         {action && <div className="mt-auto pt-4">{action}</div>}
       </div>
     </article>

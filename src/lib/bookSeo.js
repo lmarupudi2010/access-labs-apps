@@ -118,7 +118,9 @@ export function bookSchema(book, url) {
 // markup never claims something the page cannot sell.
 export function bookProductSchema(book, url) {
   if (isBookFree(book) || book?.coming_soon === true) return null;
-  const price = Number(book?.price);
+  // The same digital price the book page shows: price_digital_usd, with the
+  // older `price` field standing in for records that predate it.
+  const price = Number(book?.price_digital_usd ?? book?.price);
   if (!(price > 0)) return null;
   return dropEmpty({
     "@context": "https://schema.org",

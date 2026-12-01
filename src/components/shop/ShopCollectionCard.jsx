@@ -36,8 +36,8 @@ export default function ShopCollectionCard({ to, record, image, title, kicker, p
         <h4 className="mt-1 text-sm font-bold leading-snug text-foreground line-clamp-2 group-hover:text-primary transition-colors">
           {title}
         </h4>
-        {hasText(price) && (
-          <span className="mt-auto pt-2 text-sm font-display font-extrabold text-foreground">{price}</span>
+        {price != null && price !== "" && (
+          <div className="mt-auto pt-2 text-sm font-display font-extrabold text-foreground">{price}</div>
         )}
       </div>
     </Link>

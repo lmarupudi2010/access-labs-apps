@@ -2,15 +2,14 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Headphones, Printer, BookMarked, Book as BookIcon, Tablet, ExternalLink } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import useAmazonStore from "@/hooks/useAmazonStore";
 import {
   AMAZON_STORES,
   AMAZON_STORE_KEYS,
   amazonListing,
   amazonMarketplace,
-  formatDigitalPrice,
 } from "@/lib/bookPricing";
+import { digitalPriceOf, formatUsd, paperbackPriceOf } from "@/lib/bookPrices";
 import { isColoringBook } from "@/lib/coloringBooks";
 
 import { readAlongPath } from "@/lib/bookFilters";
@@ -50,7 +49,6 @@ const amazonButton = (href, label) => (
 // from the book's own record — nothing is assumed about an edition that is not
 // recorded, and a format with no link says so instead of guessing.
 export default function BookFormats({ book }) {
-  const currency = useVisitorCurrency();
   const storeBuild = useStoreBuild();
   const coloring = isColoringBook(book);
   const amazon = String(book.amazon_url || "").trim();
@@ -141,7 +139,7 @@ export default function BookFormats({ book }) {
 
                 : storeBuild
                   ? "The full story in our reader, with narration and word highlighting where the title has timing."
-                  : `${formatDigitalPrice(book, currency)} · the full story in our reader, with narration and word highlighting where the title has timing.`
+                  : `${digitalPriceOf(book) ? `${formatUsd(digitalPriceOf(book))} · ` : ""}the full story in our reader, with narration and word highlighting where the title has timing.`
           }
           action={
             readAlongOff ? null : (
@@ -194,7 +192,7 @@ export default function BookFormats({ book }) {
               ? storeBuild
                 ? "Sold and shipped by Amazon."
                 : `Sold and shipped by Amazon — ${listing.store.label}${
-                    listing.price ? `, ${listing.price}` : ""
+                    paperbackPriceOf(book) ? `, ${formatUsd(paperbackPriceOf(book))}` : ""
                   }.`
               : paperComingSoon
                 ? "Coming soon on Amazon."

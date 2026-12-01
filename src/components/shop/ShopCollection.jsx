@@ -3,7 +3,7 @@ import ShopCollectionCard from "@/components/shop/ShopCollectionCard";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { formatProductPrice, productCategoryLabel } from "@/lib/digitalProducts";
 import { categoryLabel } from "@/lib/categoryLabels";
-import { formatDigitalPrice, isBookFree } from "@/lib/bookPricing";
+import BookFormatPrices from "@/components/books/BookFormatPrices";
 
 // One curated shelf in the Shop: a short heading, a line of context, and the
 // relevant coloring packs and stories pulled from the live catalogue.
@@ -31,7 +31,7 @@ export default function ShopCollection({ collection }) {
         record={book}
         title={book.title}
         kicker={book.category || "Story"}
-        price={isBookFree(book) ? "Free" : formatDigitalPrice(book, currency)}
+        price={<BookFormatPrices book={book} showAmazon={false} />}
         kind="book"
       />
     );

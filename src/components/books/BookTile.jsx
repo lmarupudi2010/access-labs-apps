@@ -8,9 +8,7 @@ import { ageText, bookPath, readingMinutes, themeLabel, themeTags } from "@/lib/
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import LookInsideModal from "@/components/books/LookInsideModal";
 import { isColoringBook } from "@/lib/coloringBooks";
-import { amazonListing, formatDigitalPrice, isBookFree } from "@/lib/bookPricing";
-import useVisitorCurrency from "@/hooks/useVisitorCurrency";
-import useAmazonStore from "@/hooks/useAmazonStore";
+import BookFormatPrices from "@/components/books/BookFormatPrices";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
 import CardRating from "@/components/reviews/CardRating";
@@ -20,18 +18,8 @@ import CardRating from "@/components/reviews/CardRating";
 // inside the link). Every card carries the price of both formats it offers.
 export default function BookTile({ book }) {
   const [lookInside, setLookInside] = useState(false);
-  const currency = useVisitorCurrency();
   const tags = themeTags(book).slice(0, 3);
   const minutes = readingMinutes(book);
-
-  const free = isBookFree(book);
-  const digital = formatDigitalPrice(book, currency);
-  // The paperback is sold and shipped by Amazon, so the badge belongs to the
-  // store the card's link opens: it prints that store's price when we hold one,
-  // and says "Paperback on Amazon" with no figure when we do not. A book with no
-  // Amazon listing has no paperback badge at all.
-  const { storeKey } = useAmazonStore();
-  const listing = amazonListing(book, storeKey);
 
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
@@ -81,24 +69,9 @@ export default function BookTile({ book }) {
           )}
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {/* A coloring or activity book is a printable PDF, not a read-along
-              story: it says what it is and its price, and never promises
-              narration it does not have. */}
-          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/10 text-primary">
-            {isColoringBook(book)
-              ? free
-                ? "Free PDF to print"
-                : `${digital} PDF to print`
-              : free
-                ? "Free"
-                : `${digital} eBook + read-along`}
-          </span>
-          {listing.url && (
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-muted text-foreground/80 border border-border">
-              {listing.price ? `Paperback ${listing.price}` : "Paperback on Amazon"}
-            </span>
-          )}
+        {/* Each format this book offers, on its own line, from its own record. */}
+        <div className="mt-3">
+          <BookFormatPrices book={book} />
         </div>
 
         {tags.length > 0 && (

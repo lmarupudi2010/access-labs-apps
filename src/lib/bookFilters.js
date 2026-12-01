@@ -269,7 +269,7 @@ export function priceOptions(books) {
   const prices = new Set();
   for (const book of books || []) {
     if (isBookFree(book)) continue;
-    const usd = Number(book.price) || 0;
+    const usd = Number(digitalPrice(book).usd) || 0;
     if (usd > 0) prices.add(usd.toFixed(2));
   }
   return [

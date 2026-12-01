@@ -3,10 +3,9 @@ import { Link } from "react-router-dom";
 import { Headphones, Lock, Loader2, CreditCard, Crown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
-import { formatDigitalPrice } from "@/lib/bookPricing";
+import { digitalPriceOf, formatUsd } from "@/lib/bookPrices";
 import { usePreviewCountry } from "@/lib/previewMode";
 import useClubMembership from "@/hooks/useClubMembership";
-import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
 
 // Read-Along access control for the book detail page. Checks entitlement server-side via
@@ -20,8 +19,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
   const [state, setState] = useState("checking"); // checking | accessible | locked | disabled | pending
   const [lockReason, setLockReason] = useState(null);
   const { membershipLost } = useClubMembership({ autoReverify: true });
-  // Prices in the visitor's own currency (₹ in India, $ everywhere else).
-  const currency = useVisitorCurrency();
+
   // An admin previewing as a visitor sees the locked state a customer sees.
   const previewCountry = usePreviewCountry();
 
@@ -86,7 +84,8 @@ export default function ReadAlongAccess({ book, pending = false }) {
   // locked
   const expired = lockReason === "subscription_expired";
   const clubInactive = membershipLost || lockReason === "club_inactive";
-  const priceLabel = formatDigitalPrice(book, currency);
+  const digital = digitalPriceOf(book);
+  const priceLabel = digital ? formatUsd(digital) : "";
   return (
     <div className="rounded-2xl border border-border bg-muted/40 p-4">
       <div className="flex items-center gap-2 text-foreground font-bold mb-1">

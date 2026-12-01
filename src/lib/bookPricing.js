@@ -28,9 +28,10 @@ export function isBookFree(book) {
 
 export function digitalPrice(book) {
   return {
-    // The book's own `price` is the single price every surface quotes, so the
-    // card, the library filter and the checkout can never disagree.
-    usd: priceOr(book?.price, BOOK_PRICES.digital.usd),
+    // The digital price the record itself carries: price_digital_usd, with the
+    // older `price` field standing in for records that predate it, so the card,
+    // the library filter and the checkout can never disagree.
+    usd: priceOr(book?.price_digital_usd ?? book?.price, BOOK_PRICES.digital.usd),
     inr: priceOr(book?.price_digital_inr, BOOK_PRICES.digital.inr),
   };
 }

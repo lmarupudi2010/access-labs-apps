@@ -11,6 +11,7 @@ import ScrollToTop from './components/ScrollToTop';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
 import Membership from './pages/Membership';
+import Pricing from './pages/Pricing';
 import RedeemCode from './pages/RedeemCode';
 import Account from './pages/Account';
 const Checkout = lazy(() => import('./pages/Checkout'));
@@ -196,6 +197,8 @@ const AuthenticatedApp = () => {
       <Route path="/" element={<Home />} />
       <Route path="/shop" element={<Shop />} />
       <Route path="/membership" element={<Membership />} />
+      {/* The book prices in one short table, built from the catalogue itself. */}
+      <Route path="/pricing" element={<Pricing />} />
       {/* Where the site-wide offer banner sends a new reader: a code can be
           entered with no account and no payment. */}
       <Route path="/redeem" element={<RedeemCode />} />

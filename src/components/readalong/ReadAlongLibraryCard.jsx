@@ -4,8 +4,7 @@ import { BookOpen, Lock, Headphones } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
-import { formatDigitalPrice } from "@/lib/bookPricing";
-import useVisitorCurrency from "@/hooks/useVisitorCurrency";
+import BookFormatPrices from "@/components/books/BookFormatPrices";
 import { base44 } from "@/api/base44Client";
 import { ageText } from "@/lib/ageBands";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
@@ -18,7 +17,7 @@ import { isColoringBook } from "@/lib/coloringBooks";
 //   book detail page for checkout — never to the premium reader content.
 export default function ReadAlongLibraryCard({ book }) {
   const [state, setState] = useState("checking"); // checking | accessible | locked
-  const currency = useVisitorCurrency();
+
 
   useEffect(() => {
     if (!book) return;
@@ -82,9 +81,7 @@ export default function ReadAlongLibraryCard({ book }) {
         {/* The level the filter matches, said the way a parent reads it. */}
         <ReadingLevelBadge book={book} className="mt-2 self-start" />
         <div className="mt-4 flex items-center justify-between gap-3">
-          <span className="text-sm font-bold text-foreground">
-            {formatDigitalPrice(book, currency)}
-          </span>
+          <BookFormatPrices book={book} />
           {isColoringBook(book) ? (
             // A coloring book is a printable, not a read-along: it offers Print.
             <ColoringPrintButton book={book} />

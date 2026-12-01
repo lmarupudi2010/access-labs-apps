@@ -16,6 +16,7 @@ import AgeBandSignup from "@/components/newsletter/AgeBandSignup";
 import PrivacyNote from "@/components/home/PrivacyNote";
 import AuthorSection from "@/components/home/AuthorSection";
 import ContactSection from "@/components/home/ContactSection";
+import NewsletterBar from "@/components/newsletter/NewsletterBar";
 import SiteFooter from "@/components/home/SiteFooter";
 
 // Nine sections, in the order the page argues its case: what we are, what makes
@@ -77,6 +78,12 @@ export default function Home() {
         </section>
         <AuthorSection setting={setting} />
         <ContactSection setting={setting} />
+        {/* New titles and printables, at the foot of the page: one email field. */}
+        <section className="bg-background">
+          <div className="container-pad mx-auto max-w-pad pb-12 md:pb-16">
+            <NewsletterBar source="home" />
+          </div>
+        </section>
       </main>
       <SiteFooter setting={setting} />
     </div>

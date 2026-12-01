@@ -19,6 +19,7 @@ import AuthorSpotlight from "@/components/books/AuthorSpotlight";
 import MoreInSeries from "@/components/books/MoreInSeries";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
+import NewsletterBar from "@/components/newsletter/NewsletterBar";
 import AmazonPaperbackLine from "@/components/books/AmazonPaperbackLine";
 import GiftBookButton from "@/components/books/GiftBookButton";
 import ReadAlongAccess from "@/components/shared/ReadAlongAccess";
@@ -397,7 +398,11 @@ export default function BookPage() {
 
             <BookReviews book={book} />
 
-            <div className="mt-12">
+            {/* A reader who has reached the end of a book is the right person to
+                hear about the next one. */}
+            <NewsletterBar source="book-end" className="mt-12" />
+
+            <div className="mt-8">
               <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                 <ArrowLeft className="w-4 h-4" /> Back to the library
               </Link>

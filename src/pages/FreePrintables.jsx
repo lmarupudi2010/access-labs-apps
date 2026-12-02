@@ -9,6 +9,7 @@ import LoadError from "@/components/shared/LoadError";
 import FreePrintableCard from "@/components/printables/FreePrintableCard";
 import FreePrintablesFilters from "@/components/printables/FreePrintablesFilters";
 import { matchesAgeBand } from "@/lib/printableFilters";
+import { loadPrintableCovers } from "@/lib/printableCovers";
 import { hasText } from "@/lib/homeUtils";
 
 // Every free printable PDF in one clean gallery: each sheet on its own parchment
@@ -17,6 +18,8 @@ import { hasText } from "@/lib/homeUtils";
 export default function FreePrintables() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const [items, setItems] = useState([]);
+  // Each sheet's own picture, or its book's cover when it has none.
+  const [covers, setCovers] = useState(new Map());
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   // A link from the old printables catalogue carries its filters across.
@@ -49,7 +52,10 @@ export default function FreePrintables() {
           cursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
         } while (cursor && !cancelled);
         if (cancelled) return;
-        setItems(rows.filter((r) => hasText(r.downloadUrl)));
+        const withFile = rows.filter((r) => hasText(r.downloadUrl));
+        setItems(withFile);
+        setCovers(await loadPrintableCovers(withFile));
+        if (cancelled) return;
         setLoading(false);
       } catch {
         if (cancelled) return;
@@ -140,7 +146,7 @@ export default function FreePrintables() {
             </p>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filtered.map((item) => (
-                <FreePrintableCard key={item.id} item={item} />
+                <FreePrintableCard key={item.id} item={item} coverUrl={covers.get(item.id)} />
               ))}
             </div>
           </>

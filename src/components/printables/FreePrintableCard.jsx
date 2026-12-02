@@ -8,7 +8,7 @@ import { hasText } from "@/lib/homeUtils";
 // One tile of the Free Printables gallery: the sheet itself mounted on warm
 // paper, like a print laid on a page. The whole card opens the printable's own
 // page, where the full-size sheet and its download sit.
-export default function FreePrintableCard({ item }) {
+export default function FreePrintableCard({ item, coverUrl }) {
   const to = `/printables/${item.slug || item.id}`;
 
   return (
@@ -20,6 +20,7 @@ export default function FreePrintableCard({ item }) {
       <div className="relative aspect-[3/4] overflow-hidden rounded-[8px] border border-border bg-background">
         <RecordImage
           record={item}
+          src={coverUrl}
           title={item.title}
           icon={FileText}
           className="transition-transform duration-500 group-hover:scale-[1.03]"

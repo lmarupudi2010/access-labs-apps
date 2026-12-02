@@ -5,11 +5,13 @@ import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { resolveImage } from "@/lib/recordImage";
+import { loadPrintableCovers } from "@/lib/printableCovers";
 
 // Printables paired with a book (Printable.related_book). The whole section is
 // hidden while the book has none — no empty placeholder blocks.
 export default function RelatedPrintables({ bookId }) {
   const [items, setItems] = useState([]);
+  const [covers, setCovers] = useState(new Map());
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -21,7 +23,10 @@ export default function RelatedPrintables({ bookId }) {
         12
       ).catch(() => []);
       if (cancelled) return;
-      setItems(rows || []);
+      const list = rows || [];
+      setItems(list);
+      setCovers(await loadPrintableCovers(list).catch(() => new Map()));
+      if (cancelled) return;
       setLoading(false);
     })();
     return () => {
@@ -39,7 +44,7 @@ export default function RelatedPrintables({ bookId }) {
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {items.map((item) => {
           const file = String(item.downloadUrl || "").trim();
-          const image = resolveImage(item);
+          const image = resolveImage(item) || covers.get(item.id);
           return (
             <div
               key={item.id}

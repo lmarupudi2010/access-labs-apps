@@ -23,6 +23,7 @@ import { isFillable } from "@/lib/printableFill";
 import { applySeo } from "@/lib/seo";
 import { looksLikeRecordId } from "@/lib/addressSlugs";
 import { resolveImage } from "@/lib/recordImage";
+import { loadPrintableCovers } from "@/lib/printableCovers";
 import { hasText } from "@/lib/homeUtils";
 import { recordView } from "@/lib/recommendations";
 
@@ -35,6 +36,8 @@ export default function PrintableDetail() {
   const navigate = useNavigate();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [printable, setPrintable] = useState(null);
+  // The sheet's own picture, or the cover of the book it belongs to.
+  const [cover, setCover] = useState(null);
   const [status, setStatus] = useState("loading");
   const [downloading, setDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
@@ -68,6 +71,11 @@ export default function PrintableDetail() {
         setPrintable(p);
         setStatus("found");
         recordView("Printable", p.id, p.themes);
+        loadPrintableCovers([p])
+          .then((map) => {
+            if (!cancelled) setCover(map.get(p.id) || null);
+          })
+          .catch(() => {});
         applySeo({
           // The kind of sheet the page really is, so the title says what a
           // searcher gets rather than repeating the bare name.
@@ -166,9 +174,9 @@ export default function PrintableDetail() {
           <div className="max-w-4xl mx-auto">
             <div className="grid md:grid-cols-[280px_1fr] gap-8">
               <div className="rounded-2xl overflow-hidden bg-muted soft-shadow h-80 md:h-96">
-                {resolveImage(printable) ? (
+                {resolveImage(printable) || cover ? (
                   <Image
-                    src={resolveImage(printable)}
+                    src={resolveImage(printable) || cover}
                     alt={`${printable.title} preview`}
                     className="w-full h-full object-cover"
                     fittingType="fill"

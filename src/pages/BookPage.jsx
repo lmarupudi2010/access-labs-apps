@@ -6,7 +6,8 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookHeroPanel from "@/components/books/BookHeroPanel";
-import ColoringAwardMaker from "@/components/awards/ColoringAwardMaker";
+import PrintableInside from "@/components/books/PrintableInside";
+import PrintablePaperback from "@/components/books/PrintablePaperback";
 import BookInfoTabs from "@/components/books/BookInfoTabs";
 import BookTeacherStandards from "@/components/books/BookTeacherStandards";
 import BookProductDetails from "@/components/books/BookProductDetails";
@@ -33,7 +34,6 @@ import BookLanguageToggle from "@/components/books/BookLanguageToggle";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
 import BookReviews from "@/components/books/BookReviews";
-import ColoringBookFeedback from "@/components/books/ColoringBookFeedback";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
@@ -44,6 +44,7 @@ import { seriesStoryCount } from "@/lib/seriesCounts";
 import { recordAgeRange } from "@/lib/ageBands";
 import { authorProfile } from "@/lib/authors";
 import { isColoringBook } from "@/lib/coloringBooks";
+import { isActivityType } from "@/lib/bookType";
 import { canonicalSlug, isArchivedDuplicate, withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import { setHreflang } from "@/lib/seo";
 import BookHead from "@/components/seo/BookHead";
@@ -225,7 +226,11 @@ export default function BookPage() {
 
   const tags = book ? themeTags(book) : [];
   const description = book ? book.long_description || book.description || "" : "";
+  // A Coloring Book or an Activity/Workbook is a printable book: it gets the
+  // printable page — Download PDF, Print, printing help, page count, ages, what
+  // is inside and the pages themselves — and none of the story furniture.
   const coloring = book ? isColoringBook(book) : false;
+  const activity = book ? isActivityType(book) : false;
   // Announced but not yet on sale: no price, no buy button, no reader.
   const comingSoon = book ? book.coming_soon === true : false;
   const seriesPath = seriesRow ? `/series/${seriesRow.slug || seriesRow.id}` : null;
@@ -275,11 +280,24 @@ export default function BookPage() {
               afterDescription={<ThoughtForTheDay book={book} />}
             />
 
-            {/* A coloring book carries an award maker right under its Download
-                PDF and Print buttons. Driven by the category, so every coloring
-                book has it, including ones added later. */}
-            {coloring ? <ColoringAwardMaker book={book} /> : null}
-
+            {coloring ? (
+              <>
+                {/* A Coloring Book or an Activity/Workbook page shows the
+                    printable facts and nothing else: the paperback edition for an
+                    activity workbook, how many pages there are, who they are for,
+                    and the pages themselves (under the Download and Print
+                    buttons). No reader, no narration, no values, vocabulary or
+                    thinking questions, no sample pages, no placeholder text. */}
+                {activity && <PrintablePaperback book={book} />}
+                <PrintableInside book={book} />
+                <div className="mt-8">
+                  <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+                    <ArrowLeft className="w-4 h-4" /> Back to the library
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
             <div className="mt-3">
               <ReadingLevelBadge book={book} />
             </div>
@@ -392,10 +410,6 @@ export default function BookPage() {
               viewAllTo={tags.length ? `/books?theme=${tags[0]}` : "/books"}
             />
 
-            {/* A coloring book asks parents for a quick rating and note about
-                how the printables went with their child. */}
-            {coloring ? <ColoringBookFeedback book={book} /> : null}
-
             <BookReviews book={book} />
 
             {/* A reader who has reached the end of a book is the right person to
@@ -407,6 +421,8 @@ export default function BookPage() {
                 <ArrowLeft className="w-4 h-4" /> Back to the library
               </Link>
             </div>
+              </>
+            )}
           </>
         )}
       </article>

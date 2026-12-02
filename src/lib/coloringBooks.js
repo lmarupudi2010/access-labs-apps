@@ -1,13 +1,17 @@
 import { base44 } from "@/api/base44Client";
+import { isPrintableType } from "@/lib/bookType";
 
-// Coloring books are printable activity books, not read-along story books: they
-// have no text to narrate, so every entry point offers Download PDF and Print
-// only. The PDF lives on the matching DigitalProduct (category "Coloring Book"),
+// A printable book — a Coloring Book or an Activity/Workbook — is a set of pages
+// to colour in or work through, not a story: it has no text to narrate, so every
+// entry point offers Download PDF and Print only. Which books those are comes
+// from the book's own bookType field, never from its category.
+//
+// The PDF lives on the matching DigitalProduct (category "Coloring Book"),
 // matched to the Book by its title — the products carry no slug field.
 export const COLORING_CATEGORY = "Coloring Book";
 
 export function isColoringBook(book) {
-  return String((book && book.category) || "").trim().toLowerCase() === "coloring book";
+  return isPrintableType(book);
 }
 
 const normalize = (value) =>
@@ -18,7 +22,7 @@ const normalize = (value) =>
 
 let cache = null;
 
-// One catalogue read per session; the 16 coloring products rarely change.
+// One catalogue read per session; the printable products rarely change.
 export async function loadColoringProducts() {
   if (cache) return cache;
   const page = await base44.entities.DigitalProduct.filter(

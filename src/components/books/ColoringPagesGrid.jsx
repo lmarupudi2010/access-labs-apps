@@ -3,10 +3,10 @@ import { Check, Loader2 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { loadColoringPages } from "@/lib/coloringPages";
 
-// The colouring pages as a grid of thumbnails, right under the Print button: a
-// grown-up ticks the pages they want, and Print sends exactly those to the
-// printer. The pages are reported up so the button knows the count.
-export default function ColoringPagesGrid({ book, pdfUrl, selected, onSelectedChange, onPagesLoaded }) {
+// The book's printable pages as a grid of thumbnails, right under the Print
+// button: a grown-up ticks the pages they want, and Print sends exactly those to
+// the printer. The pages are reported up so the button knows the count.
+export default function ColoringPagesGrid({ book, pdfUrl, noun = "coloring page", selected, onSelectedChange, onPagesLoaded }) {
   const [pages, setPages] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -35,7 +35,7 @@ export default function ColoringPagesGrid({ book, pdfUrl, selected, onSelectedCh
   if (loading) {
     return (
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading the colouring pages…
+        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading the {noun}s…
       </p>
     );
   }
@@ -52,7 +52,7 @@ export default function ColoringPagesGrid({ book, pdfUrl, selected, onSelectedCh
     <div className="rounded-2xl border border-border bg-muted/30 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          {pages.length} colouring page{pages.length === 1 ? "" : "s"} · {selected.length} selected
+          {pages.length} {noun}{pages.length === 1 ? "" : "s"} · {selected.length} selected
         </p>
         <div className="flex gap-2">
           <button

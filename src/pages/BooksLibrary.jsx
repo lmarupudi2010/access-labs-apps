@@ -23,6 +23,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, bookFitsAge, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
 import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
 import { isColoringBook } from "@/lib/coloringBooks";
+import { bookTypeOf } from "@/lib/bookType";
 import { bookInLanguage, languageCountsOf } from "@/lib/languages";
 import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
@@ -211,11 +212,11 @@ export default function BooksLibrary() {
   // Lane …), so no series is missing from the filter.
   const seriesOptions = catalogCounts?.seriesOptions || [];
 
-  // Only the categories the grid actually holds, so no filter leads to an empty
-  // page.
+  // Only the book types the grid actually holds, so no filter leads to an empty
+  // page. Each option is a bookType, never a category.
   const categoryOptions = useMemo(() => {
-    const present = new Set(books.map((b) => String(b.category || "")));
-    return CATEGORY_ORDER.filter((c) => present.has(c));
+    const present = new Set(books.map((book) => bookTypeOf(book)));
+    return CATEGORY_ORDER.filter((type) => present.has(type));
   }, [books]);
 
   // A verified teacher can narrow the library by a standard a book has been

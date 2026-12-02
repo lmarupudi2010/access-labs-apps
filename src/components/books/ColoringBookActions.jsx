@@ -5,12 +5,15 @@ import useColoringBookPdf from "@/hooks/useColoringBookPdf";
 import ColoringPagePicker from "@/components/books/ColoringPagePicker";
 import ColoringPagesGrid from "@/components/books/ColoringPagesGrid";
 import { printColoringBook } from "@/lib/printColoringBook";
+import { isActivityType } from "@/lib/bookType";
 
-// The two things a coloring book offers: download the printable PDF, or tick the
-// colouring pages you want and print them — the print dialog opens straight away
-// with only those pages. No read-along, no narration.
+// The two things a printable book offers: download the PDF, or tick the pages you
+// want and print them — the print dialog opens straight away with only those
+// pages. No read-along, no narration.
 export default function ColoringBookActions({ book, compact = false }) {
-  const { pdfUrl, loading } = useColoringBookPdf(book);
+  const { pdfUrl } = useColoringBookPdf(book);
+  // An activity workbook's pages are activity pages, not colouring pages.
+  const noun = isActivityType(book) ? "activity page" : "coloring page";
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pages, setPages] = useState([]);
   const [selected, setSelected] = useState([]);
@@ -46,7 +49,7 @@ export default function ColoringBookActions({ book, compact = false }) {
       ? "Preparing…"
       : `${progress.page}/${progress.total}`
     : loaded
-      ? `Print ${selected.length} page${selected.length === 1 ? "" : "s"}`
+      ? `Print ${selected.length} ${noun}${selected.length === 1 ? "" : "s"}`
       : "Print";
 
   return (
@@ -90,6 +93,7 @@ export default function ColoringBookActions({ book, compact = false }) {
         <ColoringPagesGrid
           book={book}
           pdfUrl={pdfUrl}
+          noun={noun}
           selected={selected}
           onSelectedChange={setSelected}
           onPagesLoaded={(list) => {
@@ -97,12 +101,6 @@ export default function ColoringBookActions({ book, compact = false }) {
             setSelected(list.map((p) => p.pageNumber));
           }}
         />
-      )}
-
-      {!loading && !pdfUrl && (
-        <p className="text-xs text-muted-foreground">
-          The printable PDF for this book is coming soon. The pages can still be printed.
-        </p>
       )}
 
       {compact && (

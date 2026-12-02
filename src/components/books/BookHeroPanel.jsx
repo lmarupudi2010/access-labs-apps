@@ -1,24 +1,32 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Clock, Headphones, GraduationCap } from "lucide-react";
+import { Clock, FileText, GraduationCap, Headphones } from "lucide-react";
 import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, readAlongPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
 import PaperbackButton from "@/components/shared/PaperbackButton";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
-import { isColoringBook } from "@/lib/coloringBooks";
+import { isActivityType, isPrintableType } from "@/lib/bookType";
 import { categoryLabel } from "@/lib/categoryLabels";
 import AuthorLink from "@/components/shared/AuthorLink";
 import BookEditionSwitch from "@/components/books/BookEditionSwitch";
 
-// Book page hero: cover, title, badges, themes, the Read for Me button into the
-// existing /read-along/{id} reader, and the Amazon paperback link (hidden while
-// amazon_url is empty).
+// The label a printable book wears: its own type, in the words the page uses.
+const printableLabel = (book) => (isActivityType(book) ? "Activity workbook" : "Coloring book");
+
+// Book page hero. A story shows its cover, title, badges, themes and the Read for
+// Me button into the existing /read-along/{id} reader. A printable book —
+// Coloring Book or Activity/Workbook — shows only its cover, title, ages, page
+// count and the Download PDF / Print controls: no reader, no narration, no
+// themes, and never the word "story".
 export default function BookHeroPanel({ book, editions = [], afterDescription = null }) {
-  const tags = themeTags(book);
-  const minutes = readingMinutes(book);
-  // Coloring books are printables: no read-along, no narration, just the file.
-  const coloring = isColoringBook(book);
+  const printable = isPrintableType(book);
+  const tags = printable ? [] : themeTags(book);
+  const minutes = printable ? 0 : readingMinutes(book);
+  const pages = Number(book.pageCount) > 0 ? `${book.pageCount} pages` : "";
+  const description = printable
+    ? String(book.long_description || book.description || "").trim()
+    : "";
 
   return (
     <div className="grid md:grid-cols-[300px_1fr] gap-8 md:gap-12 items-start">
@@ -27,10 +35,16 @@ export default function BookHeroPanel({ book, editions = [], afterDescription = 
       </div>
 
       <div>
-        {hasText(book.category) && (
+        {printable ? (
           <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
-            {categoryLabel(book.category)}
+            {printableLabel(book)}
           </span>
+        ) : (
+          hasText(book.category) && (
+            <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
+              {categoryLabel(book.category)}
+            </span>
+          )
         )}
         <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight text-balance">
           {book.title}
@@ -57,6 +71,11 @@ export default function BookHeroPanel({ book, editions = [], afterDescription = 
               <GraduationCap className="w-4 h-4 text-primary" /> {ageText(book)}
             </span>
           )}
+          {printable && hasText(pages) && (
+            <span className="inline-flex items-center gap-1.5">
+              <FileText className="w-4 h-4 text-primary" /> {pages}
+            </span>
+          )}
           {minutes > 0 && (
             <span className="inline-flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-primary" /> ~{minutes} min read-aloud
@@ -67,13 +86,17 @@ export default function BookHeroPanel({ book, editions = [], afterDescription = 
         {/* Every title with more than one language version offers the other
             editions right under its title, so a family finds the English or
             Telugu version without hunting down the page. */}
-        {editions.length > 1 && (
+        {!printable && editions.length > 1 && (
           <div className="mt-5">
             <BookEditionSwitch book={book} editions={editions} />
           </div>
         )}
 
-        {hasText(book.short_description) && (
+        {printable && description && (
+          <p className="mt-5 whitespace-pre-line text-lg text-foreground/80 leading-relaxed">{description}</p>
+        )}
+
+        {!printable && hasText(book.short_description) && (
           <p className="mt-5 text-lg text-foreground/80 leading-relaxed">{book.short_description}</p>
         )}
 
@@ -96,15 +119,10 @@ export default function BookHeroPanel({ book, editions = [], afterDescription = 
           </div>
         )}
 
-        {coloring ? (
-          <>
-            <div className="mt-7">
-              <ColoringBookActions book={book} />
-            </div>
-            <p className="mt-3 text-sm text-muted-foreground">
-              A printable coloring book: download the PDF or send it straight to your printer — then color the pages in.
-            </p>
-          </>
+        {printable ? (
+          <div className="mt-7">
+            <ColoringBookActions book={book} />
+          </div>
         ) : book.coming_soon ? (
           <div className="mt-7">
             <span className="inline-flex items-center gap-2 rounded-full bg-accent/20 px-4 py-2.5 text-sm font-bold text-foreground">

@@ -9,8 +9,12 @@ import { booksInSeries } from "@/lib/seriesCounts";
 // that formatter — never a number, a concatenation or a cached copy of its own:
 //
 //   books            all published Book records
-//   stories          published books excluding Book Collection and Coloring Book
-//   collections      published Book Collection records
+//   stories          published books of type Storybook or Bundle/Collection
+//   collections      published Bundle/Collection records
+//   coloringBooks    Coloring Book plus Activity/Workbook records
+//   activityBooks    Activity/Workbook records on their own
+//   nonFiction       Non-Fiction records
+//   types            published books counted by their own bookType
 //   freeBooks        published Book records with isFree true
 //   series           distinct series referenced by published books
 //   illustratedPages the page records of published books
@@ -130,7 +134,7 @@ export async function fetchCatalogCounts() {
     series: whole(counts.series),
     seriesOptions: counts.seriesOptions || [],
     priceOptions: counts.priceOptions || [],
-    categories: counts.categories || {},
+    types: counts.types || {},
     stories: whole(counts.stories),
     // The Fiction tab's own total — every story and collection it lists.
     fiction: whole(counts.fiction),
@@ -141,6 +145,7 @@ export async function fetchCatalogCounts() {
     safetySheets: whole(counts.safetySheets),
     digitalProducts: whole(counts.digitalProducts),
     coloringBooks: whole(counts.coloringBooks),
+    activityBooks: whole(counts.activityBooks),
     digitalBooks: whole(counts.digitalBooks),
     publishedBooks: whole(counts.publishedBooks),
     freePrintables: whole(counts.freePrintables),

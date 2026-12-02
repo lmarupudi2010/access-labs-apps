@@ -9,7 +9,7 @@ import {
   THEME_ORDER,
   themeLabel,
 } from "@/lib/bookFilters";
-import { categoryLabel } from "@/lib/categoryLabels";
+import { BOOK_TYPE_LABELS, PRINTABLE_TYPES } from "@/lib/bookType";
 import { LEVEL_BANDS } from "@/lib/readingLevels";
 import { LANGUAGES, languageLabel } from "@/lib/languages";
 
@@ -59,6 +59,7 @@ export default function LibraryFilterPanel({
   // while published books are really readable in it, with its live count. No
   // language is listed from a fixed list or marked "coming soon".
   const languagesOnShelf = LANGUAGES.filter((lang) => (languageCounts[lang.id] || 0) > 0);
+  const printableTypes = categories.filter((type) => PRINTABLE_TYPES.includes(type));
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -125,14 +126,33 @@ export default function LibraryFilterPanel({
       )}
 
       <Group title="Category">
-        {categories.map((c) => (
-          <Check
-            key={c}
-            label={categoryLabel(c)}
-            checked={state.categories.includes(c)}
-            onChange={() => onToggle("category", c)}
-          />
-        ))}
+        {categories
+          .filter((type) => !PRINTABLE_TYPES.includes(type))
+          .map((type) => (
+            <Check
+              key={type}
+              label={BOOK_TYPE_LABELS[type] || type}
+              checked={state.categories.includes(type)}
+              onChange={() => onToggle("category", type)}
+            />
+          ))}
+        {/* Coloring books and activity workbooks share one shelf, and each can be
+            listed on its own. */}
+        {printableTypes.length > 0 && (
+          <div className="mt-1 space-y-2.5 border-l-2 border-border pl-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Coloring Activity Workbooks
+            </p>
+            {printableTypes.map((type) => (
+              <Check
+                key={type}
+                label={BOOK_TYPE_LABELS[type] || type}
+                checked={state.categories.includes(type)}
+                onChange={() => onToggle("category", type)}
+              />
+            ))}
+          </div>
+        )}
       </Group>
 
       <Group title="Price">

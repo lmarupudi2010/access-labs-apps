@@ -5,6 +5,7 @@
 // function lists the ones the catalogue really fills; keep the two lists in step
 // when a collection is added here.
 import { AGE_BANDS, ageRangeOf, bookInGenre, sortBooks } from "@/lib/bookFilters";
+import { isBundleType, isPrintableType } from "@/lib/bookType";
 
 function inBand(book, id) {
   const range = ageRangeOf(book);
@@ -83,10 +84,12 @@ export const BOOK_COLLECTIONS = [
   {
     slug: "coloring-books",
     label: "Coloring books",
-    title: "Coloring books to print at home",
+    title: "Coloring books and activity workbooks to print at home",
     description:
-      "Coloring books you can print at home, page by page, for children aged 3 and up.",
-    match: inCategory("Coloring Book"),
+      "Coloring books and activity workbooks you can print at home, page by page, for children aged 3 and up.",
+    // One shelf for both printable types; each can still be filtered on its own
+    // in the library.
+    match: (book) => isPrintableType(book),
   },
   {
     slug: "story-collections",
@@ -94,7 +97,7 @@ export const BOOK_COLLECTIONS = [
     title: "Story collections and bundles",
     description:
       "Several complete stories gathered into one book, so a shelf of favourites travels together.",
-    match: inCategory("Book Collection"),
+    match: (book) => isBundleType(book),
   },
   {
     slug: "anthologies",

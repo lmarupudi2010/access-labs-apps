@@ -9,23 +9,29 @@ import { AGE_BANDS, bandById, bandForLowestAge, recordAgeRange } from "@/lib/age
 import { matchesLevelBands } from "@/lib/readingLevels";
 import { bookInLanguage } from "@/lib/languages";
 import { isColoringBook } from "@/lib/coloringBooks";
+import {
+  BOOK_TYPE_ORDER,
+  bookTypeOf,
+  isNonFictionType,
+  isPrintableType,
+  isStoryType,
+} from "@/lib/bookType";
 
-// Fiction and non-fiction, read from the category a book already carries: the
-// only factual categories the catalogue uses are Non-Fiction and Guide, so every
-// other title is a story.
+// Fiction and non-fiction, read from the book's own type: only Non-Fiction is
+// factual, and only Storybook and Bundle/Collection are stories. A coloring book
+// or an activity workbook is neither, so it never appears in a fiction listing.
 export const GENRES = [
   { id: "fiction", label: "Fiction" },
   { id: "non-fiction", label: "Non-fiction" },
 ];
 
 export function isNonFiction(book) {
-  const category = String(book?.category || "").toLowerCase();
-  return category === "non-fiction" || category === "nonfiction" || category === "guide";
+  return isNonFictionType(book);
 }
 
 export function bookInGenre(book, genre) {
-  if (genre === "non-fiction") return isNonFiction(book);
-  if (genre === "fiction") return !isNonFiction(book);
+  if (genre === "non-fiction") return isNonFictionType(book);
+  if (genre === "fiction") return isStoryType(book);
   return true;
 }
 
@@ -39,16 +45,14 @@ export function bookFitsAge(book, age) {
   return range[0] <= age && range[1] >= age;
 }
 
-// The library's two tabs. Fiction is every story the catalogue holds — picture
-// books, chapter books, titles filed as Fiction and story collections — while
-// non-fiction is the factual category alone. Coloring books and anthologies sit
-// in neither tab.
-export const FICTION_CATEGORIES = ["Picture Book", "Chapter Book", "Fiction", "Book Collection"];
+// The library's two tabs. Fiction is every story the catalogue holds —
+// Storybook and Bundle/Collection — while non-fiction is the Non-Fiction type
+// alone. Coloring books and activity workbooks sit in neither tab.
+export const FICTION_TYPES = ["Storybook", "Bundle/Collection"];
 
 export function bookInTab(book, tab) {
-  const category = String(book?.category || "");
-  if (tab === "fiction") return FICTION_CATEGORIES.includes(category);
-  if (tab === "non-fiction") return category === "Non-Fiction";
+  if (tab === "fiction") return isStoryType(book);
+  if (tab === "non-fiction") return isNonFictionType(book);
   return true;
 }
 
@@ -216,26 +220,23 @@ export const SKILLS = [
 // record already carries, so a format chip is never a promise the book cannot
 // keep. A Kindle edition is only claimed from the book's own Kindle link.
 export const FORMATS = [
-  { id: "read-along", label: "Read-along", match: (book) => book?.readAlongEnabled !== false },
+  // Only a story has a reader to offer.
+  {
+    id: "read-along",
+    label: "Read-along",
+    match: (book) => isStoryType(book) && book?.readAlongEnabled !== false,
+  },
   {
     id: "printable",
     label: "Printable",
-    match: (book) => String(book?.category || "").toLowerCase() === "coloring book",
+    match: (book) => isPrintableType(book),
   },
   { id: "paperback", label: "Paperback", match: (book) => String(book?.amazon_url || "").trim() !== "" },
   { id: "kindle", label: "Kindle", match: (book) => String(book?.kindle_url || "").trim() !== "" },
 ];
 
-export const CATEGORY_ORDER = [
-  "Picture Book",
-  "Chapter Book",
-  "Fiction",
-  "Coloring Book",
-  "Book Collection",
-  "Non-Fiction",
-  "Anthology",
-  "Guide",
-];
+// The library's category filter is the book type, in its one canonical order.
+export const CATEGORY_ORDER = BOOK_TYPE_ORDER;
 
 // Price options for the library grid. They read the same digital price the card
 // shows (the edition on sale today), and "Collections" is a book that belongs to
@@ -386,7 +387,7 @@ export function filterBooks(
     if (selectedSkills.length && !selectedSkills.some((s) => s.match(book))) return false;
     if (selectedFormats.length && !selectedFormats.some((s) => s.match(book))) return false;
     if (languages.length && !languages.some((id) => bookInLanguage(book, id))) return false;
-    if (categories.length && !categories.includes(String(book.category || ""))) return false;
+    if (categories.length && !categories.includes(bookTypeOf(book))) return false;
     if (genres.length && !genres.some((id) => bookInGenre(book, id))) return false;
     if (prices.length) {
       const bands = prices.map(priceFilterOf).filter(Boolean);

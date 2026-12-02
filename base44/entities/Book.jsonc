@@ -172,6 +172,24 @@
         "Book Collection"
       ]
     },
+    "bookType": {
+      "type": "string",
+      "enum": [
+        "Storybook",
+        "Coloring Book",
+        "Activity/Workbook",
+        "Bundle/Collection",
+        "Non-Fiction"
+      ],
+      "enumColors": [
+        "blue",
+        "pink",
+        "purple",
+        "green",
+        "yellow"
+      ],
+      "description": "What kind of book this is. Every page reads this field: Storybook and Bundle/Collection keep the story layout and count as stories; Coloring Book and Activity/Workbook are printable books (Download PDF, Print, no reader, no narration) and share the Coloring Activity Workbooks shelf; Non-Fiction is the factual shelf. The category field stays as the book's own filing label and never decides any of this."
+    },
     "catalogNumber": {
       "type": "string",
       "description": "The book's permanent catalogue number: a category prefix and a four-digit sequence, e.g. ST-0142. Written once by the catalogNumbers function and never changed, renumbered or reused \u2014 renaming, repricing or recategorising the book leaves it as it is."
@@ -357,7 +375,7 @@
     "hindiStoryText": {
       "type": "string",
       "format": "rich",
-      "description": "Pilot Hindi translation of the story. Parallel to storyText \u2014 never overwrites English storyText or BookPage pageText. Swappable: may be replaced with a final translation."
+      "description": "Pilot Hindi translation of the story. Parallel to English storyText \u2014 never overwrites English storyText or BookPage pageText. Swappable: may be replaced with a final translation."
     },
     "hindiPilot": {
       "type": "boolean",

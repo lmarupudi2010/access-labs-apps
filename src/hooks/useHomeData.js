@@ -3,12 +3,13 @@ import { base44 } from "@/api/base44Client";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
 import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
 import { isRestrictedBook } from "@/lib/restrictedBooks";
+import { isStorybookType } from "@/lib/bookType";
 
-// The hero is only for individual read-along stories. Colouring and activity
-// books are printable sheets with no story to read, and a Book Collection is a
-// volume set rather than one story, so none of them becomes a slide even if one
-// is featured again.
-const NON_STORY_CATEGORIES = ["coloring book", "activity book", "book collection"];
+// The hero is only for individual read-along stories. Coloring books and
+// activity workbooks are printable sheets with no story to read, and a
+// Bundle/Collection is a volume set rather than one story, so none of them
+// becomes a slide even if one is featured again. The book's own bookType
+// decides this.
 const HERO_PAGE = 500;
 // Only what a slide draws, so paging the whole shelf stays a small read.
 const HERO_FIELDS = [
@@ -20,13 +21,11 @@ const HERO_FIELDS = [
   "age_min",
   "age_max",
   "category",
+  "bookType",
   "coverImageUrl",
 ];
 
-const isHeroStory = (book) => {
-  const category = String((book && book.category) || "").trim().toLowerCase();
-  return !NON_STORY_CATEGORIES.includes(category);
-};
+const isHeroStory = (book) => isStorybookType(book);
 
 const hasCover = (book) =>
   typeof (book && book.coverImageUrl) === "string" && book.coverImageUrl.trim() !== "";

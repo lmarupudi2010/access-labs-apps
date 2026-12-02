@@ -5,18 +5,16 @@ import { Image } from "@/components/ui/image";
 import { openPreviewPdf } from "@/lib/previewPdf";
 import { ageText, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
 import { isTotaBook } from "@/lib/totaEditions";
-import ToConfirm from "@/components/books/ToConfirm";
 
-function Fact({ icon: Icon, label, value, missing }) {
+// One fact the record really holds. A fact the record does not carry is never
+// rendered, so the block never shows a placeholder.
+function Fact({ icon: Icon, label, value }) {
   return (
     <div className="rounded-xl border border-border bg-background p-3.5">
       <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
         <Icon className="h-3.5 w-3.5 text-primary" /> {label}
       </p>
-      <p className="mt-1.5 text-sm font-semibold leading-snug text-foreground">
-        {value || <span className="text-muted-foreground">—</span>}
-      </p>
-      {!value && missing}
+      <p className="mt-1.5 text-sm font-semibold leading-snug text-foreground">{value}</p>
     </div>
   );
 }
@@ -79,42 +77,29 @@ export default function BookWhatsInside({ book, onPreview }) {
       </h2>
 
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Fact
-          icon={FileText}
-          label="Page count"
-          value={pages}
-          missing={<ToConfirm>add this book&rsquo;s page count</ToConfirm>}
-        />
-        <Fact
-          icon={GraduationCap}
-          label="Age range"
-          value={ages}
-          missing={<ToConfirm>add the recommended age range</ToConfirm>}
-        />
-        {/* A read-aloud time the record does not hold is left out rather than
-            printed as a dash. */}
+        {/* Each fact appears only when the record holds it, so nothing is ever
+            printed as a dash or as a note about missing data. */}
+        {pages && <Fact icon={FileText} label="Page count" value={pages} />}
+        {ages && <Fact icon={GraduationCap} label="Age range" value={ages} />}
         {minutes > 0 && (
           <Fact icon={Clock} label="Read-aloud time" value={`~${minutes} min`} />
         )}
-        <Fact
-          icon={Sparkles}
-          label="Values taught"
-          value={values}
-          missing={<ToConfirm>add what this story teaches</ToConfirm>}
-        />
+        {values && <Fact icon={Sparkles} label="Values taught" value={values} />}
       </div>
 
-      <div className="mt-5">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-          Three sample pages
-        </p>
-        {spreads === null ? (
-          <div className="mt-2 grid grid-cols-3 gap-3">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="aspect-[4/3] animate-pulse rounded-xl bg-muted" />
-            ))}
-          </div>
-        ) : spreads.length > 0 ? (
+      {/* The three sample pages, shown only once the server has really returned
+          them — never a line explaining that they are missing. */}
+      {spreads === null ? (
+        <div className="mt-5 grid grid-cols-3 gap-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="aspect-[4/3] animate-pulse rounded-xl bg-muted" />
+          ))}
+        </div>
+      ) : spreads.length > 0 ? (
+        <div className="mt-5">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            Three sample pages
+          </p>
           <div className="mt-2 grid grid-cols-3 gap-3">
             {spreads.map((spread) => (
               <button
@@ -136,12 +121,8 @@ export default function BookWhatsInside({ book, onPreview }) {
               </button>
             ))}
           </div>
-        ) : (
-          <p className="mt-2 text-sm text-muted-foreground">
-            Sample pages are being prepared for this title.
-          </p>
-        )}
-      </div>
+        </div>
+      ) : null}
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <button

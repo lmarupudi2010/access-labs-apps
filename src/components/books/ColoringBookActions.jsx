@@ -11,7 +11,7 @@ import { isActivityType } from "@/lib/bookType";
 // want and print them — the print dialog opens straight away with only those
 // pages. No read-along, no narration.
 export default function ColoringBookActions({ book, compact = false }) {
-  const { pdfUrl } = useColoringBookPdf(book);
+  const { pdfUrl, loading, error } = useColoringBookPdf(book);
   // An activity workbook's pages are activity pages, not colouring pages.
   const noun = isActivityType(book) ? "activity page" : "coloring page";
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -31,7 +31,7 @@ export default function ColoringBookActions({ book, compact = false }) {
   const chosen = loaded ? selected : undefined;
 
   const handlePrint = async () => {
-    if (printing || (loaded && !selected.length)) return;
+    if (loading || error || printing || (loaded && !selected.length)) return;
     setPrinting(true);
     setProgress(null);
     try {
@@ -44,7 +44,7 @@ export default function ColoringBookActions({ book, compact = false }) {
     }
   };
 
-  const printLabel = printing
+  const printLabel = loading ? "Loading PDF…" : printing
     ? compact || !progress
       ? "Preparing…"
       : `${progress.page}/${progress.total}`
@@ -69,12 +69,12 @@ export default function ColoringBookActions({ book, compact = false }) {
         <button
           type="button"
           onClick={compact ? () => setPickerOpen(true) : handlePrint}
-          disabled={printing || (loaded && !selected.length)}
-          aria-busy={printing}
+          disabled={loading || !!error || printing || (loaded && !selected.length)}
+          aria-busy={loading || printing}
           title={compact ? "Choose the pages, then print" : "Prints the pages ticked below"}
           className={`${base} bg-card border border-border text-foreground hover:border-primary/40 disabled:cursor-not-allowed disabled:opacity-60`}
         >
-          {printing ? (
+          {loading || printing ? (
             <Loader2 className={`${icon} animate-spin`} aria-hidden="true" />
           ) : (
             <Printer className={icon} aria-hidden="true" />
@@ -89,7 +89,9 @@ export default function ColoringBookActions({ book, compact = false }) {
         </Link>
       </div>
 
-      {!compact && (
+      {error && <p role="alert" className="text-sm text-destructive">The PDF could not be loaded. Refresh this page to try again.</p>}
+
+      {!loading && !error && !compact && (
         <ColoringPagesGrid
           book={book}
           pdfUrl={pdfUrl}

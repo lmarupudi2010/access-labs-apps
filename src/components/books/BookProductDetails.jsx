@@ -3,11 +3,20 @@ import BookFormats from "@/components/books/BookFormats";
 import BookWhatsInside from "@/components/books/BookWhatsInside";
 import BookSeriesBundle from "@/components/books/BookSeriesBundle";
 import LookInsideModal from "@/components/books/LookInsideModal";
+import PrintableInside from "@/components/books/PrintableInside";
+import PrintablePaperback from "@/components/books/PrintablePaperback";
+import { isActivityType, isPrintableType } from "@/lib/bookType";
 
 // The one product-details block every book page uses: where each format is
 // bought, what is inside, the free first-pages read, and the series bundle.
 export default function BookProductDetails({ book }) {
   const [preview, setPreview] = useState(false);
+  if (isPrintableType(book)) return (
+    <div className="mt-10 space-y-8">
+      {isActivityType(book) && <PrintablePaperback book={book} />}
+      <PrintableInside book={book} />
+    </div>
+  );
 
   return (
     <div className="mt-10 space-y-8">

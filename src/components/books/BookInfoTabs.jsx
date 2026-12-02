@@ -3,6 +3,7 @@ import { BookOpen, Lightbulb, Heart, Sparkles } from "lucide-react";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { hasText } from "@/lib/homeUtils";
 import { themeLabel, themeTags } from "@/lib/bookFilters";
+import { isPrintableType } from "@/lib/bookType";
 
 const TABS = [
   { id: "vocabulary", label: "Vocabulary", Icon: BookOpen },
@@ -17,6 +18,7 @@ const TABS = [
 // questions fall back to the book's existing discussionQuestions.
 export default function BookInfoTabs({ book }) {
   const [selected, setSelected] = useState(null);
+  if (isPrintableType(book)) return null;
 
   const vocabulary = (Array.isArray(book.vocabulary_words) ? book.vocabulary_words : []).filter(hasText);
   const stored = (Array.isArray(book.thinking_questions) ? book.thinking_questions : []).filter(hasText);

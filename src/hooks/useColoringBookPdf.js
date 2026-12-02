@@ -1,46 +1,28 @@
-import { useEffect, useState } from "react";
-import { isColoringBook, loadColoringProducts, matchColoringProduct } from "@/lib/coloringBooks";
+import { useQuery } from "@tanstack/react-query";
+import { loadColoringProducts, matchColoringProduct } from "@/lib/coloringBooks";
+import { isPrintableType } from "@/lib/bookType";
 import { findBookPrintable } from "@/lib/bookPrintable";
 
-// The printable PDF for a printable book, in the order the site can find one:
-// the book's own published Printable record (the sheet the Print buttons use),
-// then the DigitalProduct whose category is "Coloring Book" and whose title
-// matches the book.
+// The linked published Printable is authoritative. Only look for an older
+// DigitalProduct when the book has no linked PDF, and share the resolved source.
 export default function useColoringBookPdf(book) {
-  const coloring = isColoringBook(book);
-  const [pdfUrl, setPdfUrl] = useState(null);
-  const [printable, setPrintable] = useState(null);
-  const [loading, setLoading] = useState(coloring);
-
-  useEffect(() => {
-    if (!coloring) {
-      setPdfUrl(null);
-      setPrintable(null);
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    (async () => {
-      try {
-        const [products, sheet] = await Promise.all([
-          loadColoringProducts().catch(() => []),
-          findBookPrintable(book).catch(() => null),
-        ]);
-        const match = matchColoringProduct(book, products);
-        if (cancelled) return;
-        setPrintable(sheet);
-        setPdfUrl(
-          String(sheet?.downloadUrl || "").trim() || String(match?.downloadUrl || "").trim() || null
-        );
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [coloring, book?.id, book?.slug, book?.title]);
-
-  return { isColoring: coloring, pdfUrl, printable, loading };
+  const printableType = isPrintableType(book);
+  const { data, isPending, error } = useQuery({
+    queryKey: ["book-printable-pdf", book?.id, book?.slug, book?.title],
+    enabled: printableType && !!book?.id,
+    staleTime: 30000,
+    queryFn: async () => {
+      const printable = await findBookPrintable(book);
+      if (printable) return { printable, pdfUrl: printable.downloadUrl.trim() };
+      const product = matchColoringProduct(book, await loadColoringProducts());
+      return { printable: null, pdfUrl: String(product?.downloadUrl || "").trim() || null };
+    },
+  });
+  return {
+    isColoring: printableType,
+    pdfUrl: printableType ? data?.pdfUrl || null : null,
+    printable: printableType ? data?.printable || null : null,
+    loading: printableType && isPending,
+    error: printableType ? error : null,
+  };
 }

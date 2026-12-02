@@ -6,6 +6,7 @@ import ReviewList from "@/components/reviews/ReviewList";
 import ReviewForm from "@/components/reviews/ReviewForm";
 import ParentTestimonials from "@/components/reviews/ParentTestimonials";
 import { linkedReviews } from "@/lib/reviewStats";
+import { isPrintableType } from "@/lib/bookType";
 
 // The reviews block on a book page. It leads with this title's own published
 // reviews; a book nobody has reviewed yet still gets a section, filled with what
@@ -35,9 +36,11 @@ export default function BookReviews({ book }) {
     }
   }, [book.id]);
 
+  const printable = isPrintableType(book);
   useEffect(() => {
-    fetchReviews();
-  }, [fetchReviews]);
+    if (!printable) fetchReviews();
+  }, [fetchReviews, printable]);
+  if (printable) return null;
 
   const average = reviews.length
     ? reviews.reduce((sum, r) => sum + (r.rating || 0), 0) / reviews.length

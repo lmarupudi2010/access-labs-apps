@@ -4,11 +4,20 @@ import { detectStartPage, firstActivityPage } from "@/lib/printColoringPdf";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
-// The pages a coloring book can print, in order: the book's own illustrated
-// pages when it has them, otherwise the pages of its printable PDF. The cover
-// and the front matter are left out, so the first page listed is the first page
-// to colour in.
+// The chooser and printer use the same source and page numbers. A published
+// PDF takes priority; illustrated book pages are used only when no PDF exists.
 export async function loadColoringPages({ book, pdfUrl } = {}) {
+  if (pdfUrl) {
+    const pdf = await pdfjsLib.getDocument({ url: pdfUrl }).promise;
+    try {
+      const start = await detectStartPage(pdf);
+      return Array.from({ length: pdf.numPages - start + 1 }, (_, index) => ({
+        pageNumber: start + index, imageUrl: null,
+      }));
+    } finally {
+      await pdf.destroy();
+    }
+  }
   if (book?.id) {
     try {
       const res = await base44.functions.invoke("getBookSpreads", { bookId: book.id });
@@ -24,11 +33,5 @@ export async function loadColoringPages({ book, pdfUrl } = {}) {
     }
   }
 
-  if (!pdfUrl) return [];
-
-  const pdf = await pdfjsLib.getDocument({ url: pdfUrl }).promise;
-  const start = await detectStartPage(pdf);
-  const pages = [];
-  for (let n = start; n <= pdf.numPages; n++) pages.push({ pageNumber: n, imageUrl: null });
-  return pages;
+  return [];
 }

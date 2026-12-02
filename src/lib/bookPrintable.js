@@ -1,47 +1,24 @@
 import { base44 } from "@/api/base44Client";
 
-// The published Printable record that belongs to a printable book — the sheet
-// its Download PDF and Print buttons use. A Printable is linked to its book by
-// related_book; when that link has not been made, one whose slug or title names
-// the book is taken instead. Null when the book has no printable at all, so the
-// page simply offers what it has.
-const normalize = (value) =>
-  String(value || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-
-const cache = new Map();
+// Resolve the linked PDF first, using the same relationship as RelatedPrintables.
+// Legacy unlinked files can still match the book's title or slug. Never scan a
+// limited global catalog or retain a missing result for the rest of the session.
+const escapeRegex = (value) => String(value || "").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export async function findBookPrintable(book) {
   if (!book?.id) return null;
-  if (cache.has(book.id)) return cache.get(book.id);
+  const available = { isPublished: true, downloadUrl: { $regex: "\\S" } };
+  const linked = await base44.entities.Printable.filter(
+    { ...available, related_book: book.id }, { sort: "sortOrder", limit: 1 }
+  );
+  if (linked.items[0]) return linked.items[0];
 
-  const rows = await base44.entities.Printable.filter(
-    { isPublished: true },
-    "sortOrder",
-    300
-  ).catch(() => []);
-  const list = Array.isArray(rows) ? rows : [];
-
-  const linked = list.filter((p) => p.related_book === book.id);
-  const slug = normalize(book.slug);
-  const title = normalize(book.title);
-  const byName = list.find((p) => {
-    const pSlug = normalize(p.slug);
-    const pTitle = normalize(p.title);
-    return (
-      (slug && (pSlug === slug || pSlug.startsWith(`${slug} `))) ||
-      (title && pTitle.startsWith(title))
-    );
-  });
-
-  const found =
-    linked.find((p) => String(p.downloadUrl || "").trim()) ||
-    byName ||
-    linked[0] ||
-    null;
-
-  cache.set(book.id, found);
-  return found;
+  const names = [];
+  if (book.slug) names.push({ slug: { $regex: `^${escapeRegex(book.slug)}(?:-|$)` } });
+  if (book.title) names.push({ title: { $regex: `^${escapeRegex(book.title)}(?:\\s|-|$)` } });
+  if (!names.length) return null;
+  const page = await base44.entities.Printable.filter(
+    { ...available, $or: names }, { sort: "sortOrder", limit: 1 }
+  );
+  return page.items[0] || null;
 }

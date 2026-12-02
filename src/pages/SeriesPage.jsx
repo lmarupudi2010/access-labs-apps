@@ -13,7 +13,8 @@ import { isTotaSeries } from "@/lib/totaEditions";
 import SeriesVolumeGroup from "@/components/series/SeriesVolumeGroup";
 import { hasText } from "@/lib/homeUtils";
 import { sortSeriesBooks } from "@/lib/bookFilters";
-import { booksInSeries, seriesStoryCount } from "@/lib/seriesCounts";
+import { seriesStoryCount } from "@/lib/seriesCounts";
+import { loadSeriesBooks } from "@/lib/bookSeries";
 import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
 import NotFoundMeta from "@/components/seo/NotFoundMeta";
 
@@ -25,6 +26,9 @@ export default function SeriesPage() {
   const [status, setStatus] = useState("loading");
   const [series, setSeries] = useState(null);
   const [books, setBooks] = useState([]);
+  const [bookCount, setBookCount] = useState(0);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [moreLoading, setMoreLoading] = useState(false);
   const [bundles, setBundles] = useState([]);
 
   useEffect(() => {
@@ -40,10 +44,11 @@ export default function SeriesPage() {
         return;
       }
       setSeries(found);
-      const all = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
+      const page = await loadSeriesBooks(found);
       if (cancelled) return;
-      const inSeries = booksInSeries(found, all || []);
-      setBooks(sortSeriesBooks(inSeries));
+      setBooks(page.books);
+      setBookCount(page.total);
+      setNextCursor(page.nextCursor);
       const products = await base44.entities.DigitalProduct.filter(
         { isPublished: true },
         "sort_order",
@@ -78,6 +83,17 @@ export default function SeriesPage() {
     };
   }, [slug]);
 
+  const loadMore = async () => {
+    if (!nextCursor || moreLoading) return;
+    setMoreLoading(true);
+    try {
+      const page = await loadSeriesBooks(series, nextCursor);
+      setBooks((current) => sortSeriesBooks([...current, ...page.books]));
+      setBookCount(page.total);
+      setNextCursor(page.nextCursor);
+    } finally { setMoreLoading(false); }
+  };
+
   if (settingLoading || status === "loading") return <PageLoader />;
 
   // The series page groups its books into volumes; anything without a volume is
@@ -102,7 +118,7 @@ export default function SeriesPage() {
   const volumeBundles = bundles.filter(
     (b) => Array.isArray(b.unlock_volumes) && b.unlock_volumes.length > 0
   );
-  const volumeStories = seriesStoryCount(series, bundles, books.length);
+  const volumeStories = seriesStoryCount(series, bundles, bookCount);
 
   // One continuous reading-order sequence across the whole series: each section
   // carries the offset of the books before it, so position numbers run 1..N
@@ -169,13 +185,13 @@ export default function SeriesPage() {
                     published title the page says "Coming soon" and nothing else. */}
                 {books.length > 0 && (
                   <p className="mt-4 text-sm font-semibold text-muted-foreground">
-                    {books.length} {books.length === 1 ? "book" : "books"} in this series
+                    {bookCount} {bookCount === 1 ? "book" : "books"} in this series
                   </p>
                 )}
-                {volumeStories > books.length && (
+                {volumeStories > bookCount && (
                   <p className="mt-2 text-sm text-muted-foreground">
                     Collected in {volumeBundles.length} volumes holding {volumeStories} stories;{" "}
-                    {books.length} of them are published as separate books so far.
+                    {bookCount} of them are published as separate books so far.
                   </p>
                 )}
               </div>
@@ -198,6 +214,12 @@ export default function SeriesPage() {
               ))
             )}
 
+            {nextCursor && (
+              <button type="button" onClick={loadMore} disabled={moreLoading}
+                className="mt-8 min-h-[44px] rounded-xl border border-border bg-card px-5 py-2.5 font-semibold text-primary hover:bg-muted disabled:opacity-60">
+                {moreLoading ? "Loading…" : "Load more books"}
+              </button>
+            )}
             <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3">
               <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                 <ArrowLeft className="w-4 h-4" /> Back to the library

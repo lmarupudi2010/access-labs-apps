@@ -93,7 +93,10 @@ export default function BookHeroPanel({ book, editions = [], afterDescription = 
         )}
 
         {printable && description && (
-          <p className="mt-5 whitespace-pre-line text-lg text-foreground/80 leading-relaxed">{description}</p>
+          <section className="mt-5">
+            <h2 className="text-2xl font-extrabold text-foreground">About this book</h2>
+            <p className="mt-3 whitespace-pre-line text-lg text-foreground/80 leading-relaxed">{description}</p>
+          </section>
         )}
 
         {!printable && hasText(book.short_description) && (

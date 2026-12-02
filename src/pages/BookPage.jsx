@@ -37,14 +37,13 @@ import BookReviews from "@/components/books/BookReviews";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
-import { sortSeriesBooks, themeTags } from "@/lib/bookFilters";
+import { themeTags } from "@/lib/bookFilters";
 import { editionWorkKey } from "@/lib/bookEditions";
 import { applyDocumentLanguage, readSiteLanguage } from "@/lib/siteLanguage";
-import { seriesStoryCount } from "@/lib/seriesCounts";
+import useBookSeries from "@/hooks/useBookSeries";
 import { recordAgeRange } from "@/lib/ageBands";
 import { authorProfile } from "@/lib/authors";
-import { isColoringBook } from "@/lib/coloringBooks";
-import { isActivityType } from "@/lib/bookType";
+import { isActivityType, isPrintableType } from "@/lib/bookType";
 import { canonicalSlug, isArchivedDuplicate, withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import { setHreflang } from "@/lib/seo";
 import BookHead from "@/components/seo/BookHead";
@@ -56,18 +55,6 @@ import { isTotaBook } from "@/lib/totaEditions";
 // The age band a book advertises, as two numbers, read through the one shared
 // age helper so every page agrees. Null when the record carries no age at all.
 const ageBounds = recordAgeRange;
-
-// A book belongs to a series when its own `series` field names it — by the
-// Series record id, its slug or its name. The same three ways the series pages
-// match, so "More in this series" lists the whole series and never just the
-// books that happen to store one of the three.
-function inSeries(book, series) {
-  const value = String(book?.series || "").trim().toLowerCase();
-  if (!value) return false;
-  return [series?.id, series?.slug, series?.name]
-    .filter(Boolean)
-    .some((candidate) => String(candidate).trim().toLowerCase() === value);
-}
 
 // Three related titles for the foot of the page: the same age band first, then
 // shared themes. A book with neither adds nothing rather than an unrelated row.
@@ -100,9 +87,8 @@ export default function BookPage() {
   // A book reached by its record id is moved to its slug address, so every
   // title has exactly one readable URL; books with no slug stay on the id.
   const [redirectTo, setRedirectTo] = useState(null);
-  const [seriesRow, setSeriesRow] = useState(null);
-  const [seriesOrder, setSeriesOrder] = useState([]);
-  const [storyCount, setStoryCount] = useState(null);
+  const { seriesRow, seriesOrder, storyCount, hasMore: seriesHasMore,
+    loading: seriesLoading, loadMore: loadMoreSeries } = useBookSeries(book);
   const [related, setRelated] = useState([]);
   // The author's other titles, shown in the spotlight under the description.
   const [authorTitles, setAuthorTitles] = useState([]);
@@ -136,20 +122,6 @@ export default function BookPage() {
       setStatus("found");
       if (found.slug && found.slug !== slug) setRedirectTo(`/books/${found.slug}`);
 
-      // The series this title belongs to, matched the same way the series pages
-      // match (record id, then slug, then name).
-      let series = null;
-      if (found.series) {
-        const rows = await base44.entities.Series.list("order", 100).catch(() => []);
-        series =
-          (rows || []).find(
-            (row) =>
-              row.id === found.series || row.slug === found.series || row.name === found.series
-          ) || null;
-      }
-      if (cancelled) return;
-      setSeriesRow(series);
-
       // A book's own address is canonical for its edition. A Telugu edition
       // announces itself as Telugu (never as an English or Spanish alternate);
       // a book with a Spanish view announces both versions plus x-default.
@@ -172,27 +144,14 @@ export default function BookPage() {
       // English book leaves the visitor's chosen interface language alone.
       if (bookLanguageCode !== "en") applyDocumentLanguage(bookLanguageCode);
 
+      // Printable pages do not need the story recommendation/author catalog.
+      // Their series is loaded independently by its own server-side query.
+      if (isPrintableType(found)) return;
       const published = await base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []);
       if (cancelled) return;
       // Archived copies never reach a shelf, a series order or a related row.
       const all = withoutArchivedDuplicates(published);
       const others = all.filter((b) => b.id !== found.id);
-      // The whole series in reading order, this title included, so the page can
-      // tell which book comes next.
-      const order = series ? sortSeriesBooks(all.filter((b) => inSeries(b, series))) : [];
-      setSeriesOrder(order);
-      setStoryCount(null);
-      if (series) {
-        // The series' story total, from its volume bundles — the same rule the
-        // series page uses, so "All … stories" quotes the same figure.
-        const collections = await base44.entities.DigitalProduct.filter(
-          { isPublished: true, category: "Book Collection" },
-          null,
-          100
-        ).catch(() => []);
-        if (cancelled) return;
-        setStoryCount(seriesStoryCount(series, collections, order.length));
-      }
       setRelated(relatedBooks(found, others));
       // The author's other titles for the spotlight: the same shelf first (a
       // chapter-book reader is shown chapter books), then anything else they
@@ -241,7 +200,7 @@ export default function BookPage() {
   // A Coloring Book or an Activity/Workbook is a printable book: it gets the
   // printable page — Download PDF, Print, printing help, page count, ages, what
   // is inside and the pages themselves — and none of the story furniture.
-  const coloring = book ? isColoringBook(book) : false;
+  const coloring = isPrintableType(book);
   const activity = book ? isActivityType(book) : false;
   // Announced but not yet on sale: no price, no buy button, no reader.
   const comingSoon = book ? book.coming_soon === true : false;
@@ -287,6 +246,7 @@ export default function BookPage() {
                 English edition of Life of Positive Thinking and Growth. The card
                 itself decides, so no other title shows it. */}
             <BookHeroPanel
+              key={book.id}
               book={book}
               editions={editions}
               afterDescription={<ThoughtForTheDay book={book} />}
@@ -311,6 +271,9 @@ export default function BookPage() {
                   seriesName={seriesRow?.name}
                   seriesPath={seriesPath}
                   storyCount={storyCount}
+                  hasMore={seriesHasMore}
+                  loading={seriesLoading}
+                  onLoadMore={loadMoreSeries}
                 />
                 <div className="mt-8">
                   <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">
@@ -424,10 +387,13 @@ export default function BookPage() {
               seriesName={seriesRow?.name}
               seriesPath={seriesPath}
               storyCount={storyCount}
+              hasMore={seriesHasMore}
+              loading={seriesLoading}
+              onLoadMore={loadMoreSeries}
             />
 
             <BookRail
-              title="More stories like this"
+              title="More books like this"
               books={related}
               viewAllTo={tags.length ? `/books?theme=${tags[0]}` : "/books"}
             />

@@ -464,7 +464,7 @@ export function volumeNumber(book) {
 
 export function storyNumber(book) {
   const n = Number(book?.series_number);
-  return Number.isFinite(n) ? n : null;
+  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 // Sort books inside a series: volume, then story number, then title. A book

@@ -57,6 +57,18 @@ import { isTotaBook } from "@/lib/totaEditions";
 // age helper so every page agrees. Null when the record carries no age at all.
 const ageBounds = recordAgeRange;
 
+// A book belongs to a series when its own `series` field names it — by the
+// Series record id, its slug or its name. The same three ways the series pages
+// match, so "More in this series" lists the whole series and never just the
+// books that happen to store one of the three.
+function inSeries(book, series) {
+  const value = String(book?.series || "").trim().toLowerCase();
+  if (!value) return false;
+  return [series?.id, series?.slug, series?.name]
+    .filter(Boolean)
+    .some((candidate) => String(candidate).trim().toLowerCase() === value);
+}
+
 // Three related titles for the foot of the page: the same age band first, then
 // shared themes. A book with neither adds nothing rather than an unrelated row.
 function relatedBooks(book, others) {
@@ -167,7 +179,7 @@ export default function BookPage() {
       const others = all.filter((b) => b.id !== found.id);
       // The whole series in reading order, this title included, so the page can
       // tell which book comes next.
-      const order = series ? sortSeriesBooks(all.filter((b) => b.series === found.series)) : [];
+      const order = series ? sortSeriesBooks(all.filter((b) => inSeries(b, series))) : [];
       setSeriesOrder(order);
       setStoryCount(null);
       if (series) {
@@ -290,6 +302,16 @@ export default function BookPage() {
                     thinking questions, no sample pages, no placeholder text. */}
                 {activity && <PrintablePaperback book={book} />}
                 <PrintableInside book={book} />
+                {/* The printable sheets published for this book, each with its
+                    own download. */}
+                <RelatedPrintables bookId={book.id} />
+                <MoreInSeries
+                  books={seriesOrder}
+                  currentBookId={book.id}
+                  seriesName={seriesRow?.name}
+                  seriesPath={seriesPath}
+                  storyCount={storyCount}
+                />
                 <div className="mt-8">
                   <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                     <ArrowLeft className="w-4 h-4" /> Back to the library
@@ -371,7 +393,7 @@ export default function BookPage() {
             {hasText(description) && (
               <section className="mt-12 max-w-3xl">
                 <h2 className="text-2xl font-extrabold text-foreground mb-4">
-                  {comingSoon ? "About this book" : "About this story"}
+                  About this book
                 </h2>
                 <p className="text-foreground/80 leading-relaxed text-lg whitespace-pre-line">{description}</p>
               </section>

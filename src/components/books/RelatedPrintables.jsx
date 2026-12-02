@@ -34,7 +34,7 @@ export default function RelatedPrintables({ bookId }) {
   return (
     <section className="mt-14">
       <h2 className="text-2xl md:text-3xl font-extrabold text-foreground mb-6">
-        Printables for this story
+        Printables for this book
       </h2>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {items.map((item) => {

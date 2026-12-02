@@ -23,17 +23,19 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
   const order = Array.isArray(books) ? books : [];
   if (order.length < 2) return null;
 
-  // The series' own story total when it holds more than is published yet, so
-  // this link quotes the same number the series page does.
-  const allLabel =
-    Number.isFinite(storyCount) && storyCount > order.length
-      ? `${storyCount} stories`
-      : `${order.length} ${order.length === 1 ? "book" : "books"}`;
-
   const position = order.findIndex((b) => b.id === currentBookId);
   const current = position >= 0 ? order[position] : null;
   const others = order.filter((b) => b.id !== currentBookId);
   if (others.length === 0) return null;
+
+  // The series' own story total when it holds more than is published yet, so
+  // this link quotes the same number the series page does. A series without
+  // numbered stories (the activity workbooks) is counted in books.
+  const numbered = storyNumber(current) !== null;
+  const allLabel =
+    numbered && Number.isFinite(storyCount) && storyCount > order.length
+      ? `${storyCount} stories`
+      : `${order.length} ${order.length === 1 ? "book" : "books"}`;
 
   const volumeCounts = new Map();
   for (const book of order) {
@@ -41,8 +43,10 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
     if (volume !== null) volumeCounts.set(volume, (volumeCounts.get(volume) || 0) + 1);
   }
 
+  // Every other book in the series is listed, so a family sees the whole shelf
+  // and never only the first few titles of it.
   const next = position >= 0 ? order[position + 1] : null;
-  const rest = others.filter((b) => !next || b.id !== next.id).slice(0, 6);
+  const rest = others.filter((b) => !next || b.id !== next.id);
   const here = current ? placeLabel(current, order, volumeCounts) : "";
   const nextStory = next ? storyNumber(next) : null;
 
@@ -110,9 +114,11 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
                     imgClassName="group-hover:scale-[1.04]"
                   />
                 </div>
-                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-card/90 border border-border text-[11px] font-bold text-foreground">
-                  {story !== null ? story : "·"}
-                </span>
+                {story !== null && story > 0 && (
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-card/90 border border-border text-[11px] font-bold text-foreground">
+                    {story}
+                  </span>
+                )}
                 <h3 className="mt-3 text-sm font-bold text-foreground leading-snug group-hover:text-primary transition-colors line-clamp-2">
                   {book.title}
                 </h3>

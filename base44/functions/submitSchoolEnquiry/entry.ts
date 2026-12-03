@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { cleanText, isHoneypotFilled, readJsonBody, validateEmail } from "../../shared/formValidation.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { internalError } from "../../shared/internalError.ts";
+import { upsertHubSpotContact } from "../../shared/hubspot.ts";
 
 // Quote requests from /ForSchools and /schools. Contact name, school, email are
 // required; teacher count, country, district, purchase-order details and notes
@@ -51,6 +52,22 @@ export default async function (req: Request): Promise<Response> {
       po_invoice_required: poInvoiceRequired,
       po_reference: poReference,
     });
+
+    // Add the teacher or school to the CRM as a contact, with the name, school
+    // and country they gave. Best effort: the request is already stored, so a
+    // CRM problem never fails the form.
+    const [firstName, ...otherNames] = name.split(/\s+/);
+    const synced = await upsertHubSpotContact(base44, {
+      email,
+      properties: {
+        firstname: firstName,
+        lastname: otherNames.join(" "),
+        company: school,
+        country,
+        lifecyclestage: "lead",
+      },
+    });
+    if (!synced) console.warn("submitSchoolEnquiry: HubSpot contact not synced", email);
 
     // Also deliver the request to the business address saved in Admin > Site, so
     // a quote can be answered from that mailbox. The recipient comes from the

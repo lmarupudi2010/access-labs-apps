@@ -4,6 +4,8 @@ import { BookOpen } from "lucide-react";
 import PageShell from "@/components/layout/PageShell";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
+import usePlans from "@/hooks/usePlans";
+import PlanComparisonTable from "@/components/membership/PlanComparisonTable";
 import { digitalPriceOf, formatUsd, hardcoverPriceOf, paperbackPriceOf } from "@/lib/bookPrices";
 
 // The book prices, in one short table. Every "from" figure is the lowest price
@@ -28,6 +30,7 @@ function PriceRow({ label, amount, note }) {
 
 export default function Pricing() {
   const { setting, loading: settingLoading } = useSiteSetting();
+  const { plans } = usePlans();
   const [books, setBooks] = useState(null);
 
   useEffect(() => {
@@ -55,8 +58,9 @@ export default function Pricing() {
     <PageShell
       setting={setting}
       seo={{
-        title: "Book prices",
-        description: "What a digital story, a paperback, a hardcover and a bundle cost.",
+        title: "Book prices and membership plans",
+        description:
+          "What a digital story, a paperback, a hardcover and a bundle cost, and what the Free, Premium and Family Plus plans include.",
         path: "/pricing",
       }}
     >
@@ -111,6 +115,10 @@ export default function Pricing() {
             Read the FAQ
           </Link>
         </div>
+
+        {/* Free, Premium and Family Plus side by side: prices, printables and
+            child profiles, every figure read from the plan records. */}
+        <PlanComparisonTable plans={plans} />
       </div>
     </PageShell>
   );

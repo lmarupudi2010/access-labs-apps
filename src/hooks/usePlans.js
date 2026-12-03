@@ -64,6 +64,9 @@ function decorate(plan, currency) {
     // How many child profiles the tier allows, when the plan settings carry it.
     // Empty means it has not been set, and the comparison table says so.
     childProfiles: Number(plan.child_profiles ?? plan.childProfiles) || null,
+    // What the tier opens in the printables library: "previews" or "all".
+    // Empty means it has not been decided, and the table says so.
+    printablesAccess: String(plan.printables_access || "").trim(),
     monthlyShort: monthly ? `${monthly.label}${monthly.cadence}` : "",
     hrefs: {
       monthly: planHrefForRecord(plan, "monthly", currency),

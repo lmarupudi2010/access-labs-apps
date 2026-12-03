@@ -24,6 +24,18 @@
       "type": "number",
       "description": "How many child reader profiles this tier allows, shown in the 'Child profiles' row of the comparison table. Leave empty when the tier's profile count has not been set; the table then says so rather than guessing."
     },
+    "printables_access": {
+      "type": "string",
+      "enum": [
+        "previews",
+        "all"
+      ],
+      "enumColors": [
+        "gray",
+        "green"
+      ],
+      "description": "What this tier opens in the printables library, shown in the 'Printables' row of the comparison table. 'previews' = the free printables plus previews of the paid packs; 'all' = every printable, including the paid packs and safety sheets. Leave empty when it has not been decided."
+    },
     "trial_days": {
       "type": "number",
       "description": "Free-trial length in days for this plan (0 or empty = no trial). create-checkout sends it to Base44 Payments as the subscription's free-trial period, so the card is collected at checkout and the first charge happens when the trial ends."

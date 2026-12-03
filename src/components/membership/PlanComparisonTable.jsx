@@ -2,11 +2,18 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Check, Minus } from "lucide-react";
 
-// Free, Premium and Family Plus, side by side. Every price is read from the
-// plan records themselves; the yearly saving is calculated from that record's
-// own monthly and yearly prices and is only shown when the maths really works
-// out. A tier the plan settings do not price says "Price shown at checkout"
-// rather than quoting a number nothing would charge.
+// Free, Premium and Family Plus, side by side. Every figure is read from the
+// plan records themselves: the prices, what each tier says it includes, how
+// many child profiles it allows and whether it opens the printables. A tier the
+// settings do not price says "Price shown at checkout" rather than quoting a
+// number nothing would charge.
+const PRINTABLES = {
+  all: "Every printable, including the paid packs and the safety sheets",
+  previews: "Every free printable, plus previews of the paid packs",
+};
+
+// The yearly saving against paying monthly, only when the record's own two
+// prices really work out that way.
 function savingPercent(monthly, yearly) {
   if (!monthly?.amount || !yearly?.amount) return null;
   const full = monthly.amount * 12;
@@ -15,19 +22,40 @@ function savingPercent(monthly, yearly) {
   return saved >= 5 && saved <= 90 ? saved : null;
 }
 
-function PriceCell({ plan, term }) {
+function Price({ plan, term }) {
   const price = plan?.[term];
   if (!plan) return <span className="text-muted-foreground">Price shown at checkout</span>;
   if (!price) return <span className="text-muted-foreground">—</span>;
   return (
-    <span className="font-display text-lg font-extrabold text-foreground">
+    <span className="font-display font-extrabold text-foreground">
       {price.label}
-      <span className="text-sm font-semibold text-muted-foreground">{price.cadence}</span>
+      <span className="text-xs font-semibold text-muted-foreground">{price.cadence}</span>
     </span>
   );
 }
 
-export default function PlanComparisonTable({ plans = [] }) {
+function Cell({ children, highlight = false, className = "" }) {
+  return (
+    <td
+      className={`border-b border-border/70 px-2 py-3 align-top ${highlight ? "bg-primary/[0.05]" : ""} ${className}`}
+    >
+      {children}
+    </td>
+  );
+}
+
+function RowLabel({ children }) {
+  return (
+    <th
+      scope="row"
+      className="border-b border-border/70 py-3 pr-2 text-left align-top text-xs font-bold text-foreground sm:text-sm"
+    >
+      {children}
+    </th>
+  );
+}
+
+export default function PlanComparisonTable({ plans = [], className = "" }) {
   const free = plans.find((p) => p.isFree) || null;
   const premium =
     plans.find((p) => /premium/i.test(p.name) && !/ultra/i.test(p.name)) ||
@@ -35,71 +63,113 @@ export default function PlanComparisonTable({ plans = [] }) {
     null;
   const family = plans.find((p) => /family\s*plus/i.test(p.name)) || null;
 
-  const saving = savingPercent(premium?.monthly, premium?.yearly);
   const columns = [
     { key: "free", plan: free, title: "Free" },
     { key: "premium", plan: premium, title: "Premium" },
     { key: "family", plan: family, title: "Family Plus" },
   ];
 
+  const saving = savingPercent(premium?.monthly, premium?.yearly);
   const features = (plan) => (plan?.features || []).slice(0, 6);
 
   return (
-    <section className="mt-16">
+    <section className={`mt-16 ${className}`}>
       <h2 className="font-display text-2xl font-extrabold text-foreground md:text-3xl">
         Compare the plans
       </h2>
       <p className="mt-2 max-w-2xl text-muted-foreground">
-        Free reading forever, or a plan that opens the whole library. Every price below is read from
-        the live plan settings.
+        Free reading forever, Premium for the whole narrated library, Family Plus for the
+        printables and more child profiles. Every figure below is read from the live plan
+        settings.
       </p>
 
       <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[560px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-border">
-              <th scope="col" className="w-40 py-3 pr-4 font-bold text-foreground"></th>
+            <tr>
+              <th scope="col" className="w-[26%] pb-2" />
               {columns.map(({ key, title }) => (
-                <th key={key} scope="col" className="py-3 pr-4 font-bold text-primary">
+                <th
+                  key={key}
+                  scope="col"
+                  className={`px-2 pb-2 align-bottom font-display text-base font-extrabold ${
+                    key === "family" ? "text-primary" : "text-foreground"
+                  }`}
+                >
                   {title}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            <tr className="border-b border-border/70 align-top">
-              <th scope="row" className="py-4 pr-4 font-semibold text-foreground">Monthly</th>
+            <tr>
+              <RowLabel>Monthly</RowLabel>
               {columns.map(({ key, plan }) => (
-                <td key={key} className="py-4 pr-4">
+                <Cell key={key} highlight={key === "family"}>
                   {plan?.isFree ? (
-                    <span className="font-display text-lg font-extrabold text-foreground">Free</span>
+                    <span className="font-display font-extrabold text-foreground">Free</span>
                   ) : (
-                    <PriceCell plan={plan} term="monthly" />
+                    <Price plan={plan} term="monthly" />
                   )}
-                </td>
+                </Cell>
               ))}
             </tr>
-            <tr className="border-b border-border/70 align-top">
-              <th scope="row" className="py-4 pr-4 font-semibold text-foreground">Yearly</th>
+            <tr>
+              <RowLabel>Yearly</RowLabel>
               {columns.map(({ key, plan }) => (
-                <td key={key} className="py-4 pr-4">
+                <Cell key={key} highlight={key === "family"}>
                   {plan?.isFree ? (
                     <span className="text-muted-foreground">—</span>
                   ) : (
-                    <PriceCell plan={plan} term="yearly" />
+                    <Price plan={plan} term="yearly" />
                   )}
                   {key === "premium" && saving && (
                     <p className="mt-1 text-xs font-semibold text-primary">
-                      Save about {saving}% a year against paying monthly
+                      Save about {saving}% against paying monthly
                     </p>
                   )}
-                </td>
+                  {key === "family" && plan?.yearly && plan?.yearlyPerMonth && (
+                    <p className="mt-1 text-xs font-semibold text-primary">
+                      About {plan.yearlyPerMonth.replace("/month", " a month")}
+                    </p>
+                  )}
+                </Cell>
               ))}
             </tr>
-            <tr className="border-b border-border/70 align-top">
-              <th scope="row" className="py-4 pr-4 font-semibold text-foreground">What you get</th>
+            <tr>
+              <RowLabel>Printables</RowLabel>
               {columns.map(({ key, plan }) => (
-                <td key={key} className="py-4 pr-4">
+                <Cell key={key} highlight={key === "family"}>
+                  {plan?.isFree ? (
+                    <span className="text-foreground/85">{PRINTABLES.previews}</span>
+                  ) : plan?.printablesAccess ? (
+                    <span className="text-foreground/85">{PRINTABLES[plan.printablesAccess]}</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                      <Minus className="h-4 w-4" aria-hidden="true" /> Not set yet
+                    </span>
+                  )}
+                </Cell>
+              ))}
+            </tr>
+            <tr>
+              <RowLabel>Child profiles</RowLabel>
+              {columns.map(({ key, plan }) => (
+                <Cell key={key} highlight={key === "family"}>
+                  {plan?.childProfiles ? (
+                    <span className="font-semibold text-foreground">{plan.childProfiles}</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                      <Minus className="h-4 w-4" aria-hidden="true" /> Not set yet
+                    </span>
+                  )}
+                </Cell>
+              ))}
+            </tr>
+            <tr>
+              <RowLabel>What you get</RowLabel>
+              {columns.map(({ key, plan }) => (
+                <Cell key={key} highlight={key === "family"}>
                   {plan && features(plan).length ? (
                     <ul className="space-y-1.5">
                       {features(plan).map((feature) => (
@@ -112,35 +182,17 @@ export default function PlanComparisonTable({ plans = [] }) {
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
-                </td>
+                </Cell>
               ))}
             </tr>
-            <tr className="border-b border-border/70 align-top">
-              <th scope="row" className="py-4 pr-4 font-semibold text-foreground">Child profiles</th>
+            <tr>
+              <RowLabel>Cancel</RowLabel>
               {columns.map(({ key, plan }) => (
-                <td key={key} className="py-4 pr-4">
-                  {key === "family" ? (
-                    plan?.childProfiles ? (
-                      <span className="text-foreground">{plan.childProfiles}</span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                        <Minus className="h-4 w-4" aria-hidden="true" /> Not set yet
-                      </span>
-                    )
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                      <Minus className="h-4 w-4" aria-hidden="true" /> Not set yet
-                    </span>
-                  )}
-                </td>
-              ))}
-            </tr>
-            <tr className="align-top">
-              <th scope="row" className="py-4 pr-4 font-semibold text-foreground">Cancel</th>
-              {columns.map(({ key, plan }) => (
-                <td key={key} className="py-4 pr-4 text-foreground/85">
-                  {plan && !plan.isFree ? "Any time, from your account page" : "—"}
-                </td>
+                <Cell key={key} highlight={key === "family"}>
+                  <span className="text-foreground/85">
+                    {plan && !plan.isFree ? "Any time, from your account page" : "—"}
+                  </span>
+                </Cell>
               ))}
             </tr>
           </tbody>

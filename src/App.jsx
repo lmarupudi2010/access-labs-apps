@@ -58,6 +58,11 @@ const PrintingHelp = lazy(() => import('./pages/PrintingHelp'));
 const Schools = lazy(() => import('./pages/Schools'));
 const TeacherDashboard = lazy(() => import('./pages/TeacherDashboard'));
 const JoinClass = lazy(() => import('./pages/JoinClass'));
+// The teacher's hub: read-along and printables in a classroom, the classroom
+// plan card, and the way to the guides.
+const Teachers = lazy(() => import('./pages/Teachers'));
+// What a Read for Me edition is, linked from the read-along buttons and footer.
+const ReadForMe = lazy(() => import('./pages/ReadForMe'));
 const ClassroomMode = lazy(() => import('./pages/ClassroomMode'));
 import BlogList from './pages/BlogList';
 import BlogPost from './pages/BlogPost';
@@ -113,6 +118,7 @@ const AdminBlogPosts = lazy(() => import('./pages/admin/AdminBlogPosts'));
 const AdminSite = lazy(() => import('./pages/admin/AdminSite'));
 const AdminMessages = lazy(() => import('./pages/admin/AdminMessages'));
 const AdminReviews = lazy(() => import('./pages/admin/AdminReviews'));
+const AdminTestimonials = lazy(() => import('./pages/admin/AdminTestimonials'));
 const AdminSearchConsole = lazy(() => import('./pages/admin/AdminSearchConsole'));
 const AdminNarrationCoverage = lazy(() => import('./pages/admin/AdminNarrationCoverage'));
 const AdminPdfImport = lazy(() => import('./pages/admin/AdminPdfImport'));
@@ -220,6 +226,9 @@ const AuthenticatedApp = () => {
       <Route path="/schools" element={<Schools />} />
       <Route path="/join-class" element={<JoinClass />} />
       <Route path="/classroom/:bookId" element={<ClassroomMode />} />
+      {/* The teacher's own page: how the read-along and printables work in a
+          classroom, and the classroom plan card. Public. */}
+      <Route path="/teachers" element={<Teachers />} />
       {/* One book catalogue at /books, and one address per book: /books/{slug}.
           The old catalogue address and /Browse used to show the same books
           again, so both now lead to the single catalogue, and an old
@@ -318,6 +327,8 @@ const AuthenticatedApp = () => {
       {/* The printer settings that give a clean colouring page, reached from
           the link beside every Print button. Public, no account. */}
       <Route path="/printing-help" element={<PrintingHelp />} />
+      {/* What a Read for Me edition is: narrated pages, five voices, three speeds. */}
+      <Route path="/read-for-me" element={<ReadForMe />} />
       <Route path="/search" element={<SearchResults />} />
       <Route path="/Browse" element={<Navigate to="/books" replace />} />
       <Route path="/privacy" element={<Privacy />} />
@@ -368,6 +379,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/blogposts" element={<AdminBlogPosts />} />
           <Route path="/admin/messages" element={<AdminMessages />} />
           <Route path="/admin/reviews" element={<AdminReviews />} />
+          <Route path="/admin/testimonials" element={<AdminTestimonials />} />
           <Route path="/admin/searchconsole" element={<AdminSearchConsole />} />
           <Route path="/admin/narrationcoverage" element={<AdminNarrationCoverage />} />
           <Route path="/admin/site" element={<AdminSite />} />

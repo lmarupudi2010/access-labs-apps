@@ -7,6 +7,7 @@
 import { digitalPrice, isBookFree } from "@/lib/bookPricing";
 import { AGE_BANDS, bandById, bandForLowestAge, recordAgeRange } from "@/lib/ageBands";
 import { matchesLevelBands } from "@/lib/readingLevels";
+import { matchesStages } from "@/lib/levelBands";
 import { bookInLanguage } from "@/lib/languages";
 import { isColoringBook } from "@/lib/coloringBooks";
 import {
@@ -358,6 +359,7 @@ export function filterBooks(
     skills = [],
     formats = [],
     levels = [],
+    stages = [],
     languages = [],
     // One exact year a parent is shopping for, e.g. "5", alongside the bands.
     childAge = "",
@@ -383,6 +385,8 @@ export function filterBooks(
     // A coloring or activity book carries no reading level, so it is never
     // returned by a reading-level filter it could not honestly satisfy.
     if (levels.length && (isColoringBook(book) || !matchesLevelBands(book.reading_level, levels))) return false;
+    // Easy / Growing / Confident, worked out from the book's own age band.
+    if (stages.length && !matchesStages(book, stages)) return false;
     if (themes.length && !matchesAny(themeTags(book), themes)) return false;
     if (selectedSkills.length && !selectedSkills.some((s) => s.match(book))) return false;
     if (selectedFormats.length && !selectedFormats.some((s) => s.match(book))) return false;

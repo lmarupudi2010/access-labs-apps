@@ -18,6 +18,8 @@ import AuthorSection from "@/components/home/AuthorSection";
 import ContactSection from "@/components/home/ContactSection";
 import NewsletterBar from "@/components/newsletter/NewsletterBar";
 import SiteFooter from "@/components/home/SiteFooter";
+import TestimonialsSection from "@/components/reviews/TestimonialsSection";
+import FreeWeekButton from "@/components/membership/FreeWeekButton";
 
 // Nine sections, in the order the page argues its case: what we are, what makes
 // the read-along different (a sample you can try), the four pillars, the proof
@@ -56,6 +58,11 @@ export default function Home() {
           rating={rating}
           books={books}
         />
+        {/* The free week, one tap from the top of the page: the READFREE7 code is
+            applied for the visitor, with no card and no plan. */}
+        <section className="container-pad mx-auto max-w-pad pb-4">
+          <FreeWeekButton />
+        </section>
         {/* The printed Train Your Brain carries a QR code to this site, so its
             page has one clear door on the home page. */}
         <TrainYourBrainBand />
@@ -76,6 +83,8 @@ export default function Home() {
             <PrivacyNote variant="bare" />
           </div>
         </section>
+        {/* Real quotes only: the section renders nothing until three are approved. */}
+        <TestimonialsSection />
         <AuthorSection setting={setting} />
         <ContactSection setting={setting} />
         {/* New titles and printables, at the foot of the page: one email field. */}

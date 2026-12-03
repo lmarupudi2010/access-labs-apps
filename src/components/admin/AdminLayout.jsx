@@ -34,6 +34,7 @@ import {
   Sparkles,
   Languages,
   ImageOff,
+  Quote,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -63,6 +64,7 @@ const NAV = [
   { to: "/admin/blogposts", label: "Blog Posts", Icon: Newspaper },
   { to: "/admin/messages", label: "Messages", Icon: Mail },
   { to: "/admin/reviews", label: "Reviews", Icon: Star },
+  { to: "/admin/testimonials", label: "Testimonials", Icon: Quote },
   { to: "/admin/searchconsole", label: "Search Console", Icon: LineChart },
   { to: "/admin/narrationcoverage", label: "Narration Coverage", Icon: Headphones },
   { to: "/admin/memberships", label: "Memberships", Icon: Users },

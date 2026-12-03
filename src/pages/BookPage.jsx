@@ -35,6 +35,7 @@ import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
 import BookReviews from "@/components/books/BookReviews";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
+import BookGuideLinks from "@/components/books/BookGuideLinks";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
 import { themeTags } from "@/lib/bookFilters";
@@ -311,6 +312,13 @@ export default function BookPage() {
                   <ReadAlongAccess book={book} pending={checkoutPending} />
                 </div>
               )}
+              {!coloring && !comingSoon && (
+                <p className="mt-2 text-sm">
+                  <Link to="/read-for-me" className="font-semibold text-primary hover:underline">
+                    What is a Read for Me edition?
+                  </Link>
+                </p>
+              )}
             </div>
 
             {/* An Ask Tota book also offers its two editions and the free guide
@@ -346,6 +354,9 @@ export default function BookPage() {
             )}
 
             <BookProductDetails book={book} />
+
+            {/* The Parents and Teachers Guide for this book, when one exists. */}
+            <BookGuideLinks bookId={book.id} />
 
             {!comingSoon && (
               <div className="mt-6">

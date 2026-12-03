@@ -22,6 +22,8 @@ import NonFictionStrip from "@/components/books/NonFictionStrip";
 import { useToast } from "@/components/ui/use-toast";
 import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, bookFitsAge, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
 import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
+import { STAGE_BANDS, stageCounts } from "@/lib/levelBands";
+import { BOOK_COUNT_NOTE } from "@/components/shared/BookCountNote";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { bookTypeOf } from "@/lib/bookType";
 import { bookInLanguage, languageCountsOf } from "@/lib/languages";
@@ -37,6 +39,7 @@ const BUCKETS = {
   length: "lengths",
   series: "series",
   level: "levels",
+  stage: "stages",
   category: "categories",
   genre: "genres",
   price: "prices",
@@ -94,6 +97,7 @@ export default function BooksLibrary() {
     lengths: params.getAll("length"),
     series: params.getAll("series"),
     levels: params.getAll("level"),
+    stages: params.getAll("stage"),
     categories: params.getAll("category"),
     genres: params.getAll("genre"),
     prices: params.getAll("price"),
@@ -180,6 +184,13 @@ export default function BooksLibrary() {
       ...band,
       count: counts[band.id],
     }));
+  }, [books]);
+
+  // The Easy / Growing / Confident stages the shelf really holds. Each is worked
+  // out from the book's own age band, so an option never leads to an empty grid.
+  const stageBands = useMemo(() => {
+    const counts = stageCounts(books);
+    return STAGE_BANDS.filter((band) => counts[band.id] > 0);
   }, [books]);
 
   // A book names its series either by a Series record (its id, slug or name) or
@@ -365,6 +376,7 @@ export default function BooksLibrary() {
       priceFilters={priceFilters}
       categories={categoryOptions}
       levelBands={levelBands}
+      stageBands={stageBands}
     />
   );
 
@@ -389,7 +401,9 @@ export default function BooksLibrary() {
              ? "Loading…"
             : loadFailed
               ? "This didn't load. Try again."
-              : `${page.total} ${page.total === 1 ? "book" : "books"}`}
+              : `${page.total} ${page.total === 1 ? "book" : "books"}${
+                  hasActive ? "" : ` — ${BOOK_COUNT_NOTE}`
+                }`}
         </p>
         {state.occasion && (
           <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">

@@ -5,6 +5,7 @@ import { hasText } from "@/lib/homeUtils";
 import { showCount } from "@/lib/catalogCounts";
 import HeroBookSlideshow from "@/components/home/HeroBookSlideshow";
 import LibraryCountStrip from "@/components/home/LibraryCountStrip";
+import BookCountNote from "@/components/shared/BookCountNote";
 import useAuthorCredit from "@/hooks/useAuthorCredit";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
@@ -57,6 +58,7 @@ export default function Hero({
           {/* Top-left of the page: what the library actually holds, above the
               read-along promise it leads with. */}
           <LibraryCountStrip counts={counts} />
+          <BookCountNote counts={counts} className="mt-3" />
           {hasText(s.heroEyebrow) && (
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-semibold mb-6">
               <Sparkles className="w-4 h-4" />
@@ -89,6 +91,9 @@ export default function Hero({
           <p className="mt-5 text-sm text-muted-foreground">
             {authorCredit ? `Original stories by ${authorCredit}` : "Original stories"} · No ads in our
             stories · Read on any device
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Works in any web browser on phone, tablet and computer.
           </p>
         </div>
 

@@ -45,6 +45,7 @@ export const navGroups = [
           { label: "Free stories", to: "/books?price=free" },
           { label: "New this week", to: "/books?sort=newest" },
           { label: "Bedtime", to: "/books?theme=bedtime" },
+          { label: "What is Read for Me?", to: "/read-for-me" },
         ],
       },
     ],
@@ -79,6 +80,7 @@ export const navGroups = [
   {
     label: "For Teachers",
     links: [
+      { label: "Teachers hub", to: "/teachers" },
       { label: "Classroom licence", to: "/schools" },
       { label: "Parent & teacher guides", to: "/guides" },
       { label: "Blog", to: "/blogs" },

@@ -16,6 +16,8 @@ import { filterByTerm } from "@/lib/searchCatalog";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import { FORMATS, filterBooks, readAlongPath } from "@/lib/bookFilters";
 import SearchBookFilters from "@/components/search/SearchBookFilters";
+import BookCountNote from "@/components/shared/BookCountNote";
+import useCatalogCounts from "@/hooks/useCatalogCounts";
 
 const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
 
@@ -71,6 +73,9 @@ export default function SearchResults() {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") || "";
   const { setting, loading: settingLoading } = useSiteSetting();
+  // The library's own total, so the search page quotes the same number as the
+  // home page, the library and the footer.
+  const { counts } = useCatalogCounts({ staleTime: 5 * 60 * 1000 });
   const [results, setResults] = useState(EMPTY_RESULTS);
   const [loading, setLoading] = useState(false);
 
@@ -201,6 +206,7 @@ export default function SearchResults() {
               ? `${total} ${total === 1 ? "result" : "results"} across books, safety printables, printables, downloads and apps`
               : "Enter a search term to find books, printables, downloads or apps."}
         </p>
+        <BookCountNote counts={counts} className="mt-1" />
 
         <form
           key={q}

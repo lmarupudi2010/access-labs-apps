@@ -10,6 +10,9 @@ import LoadError from "@/components/shared/LoadError";
 import PlanComparison from "@/components/membership/PlanComparison";
 import MembershipFaq, { MEMBERSHIP_FAQ } from "@/components/membership/MembershipFaq";
 import FreeAccessCodeNote from "@/components/membership/FreeAccessCodeNote";
+import PlanComparisonTable from "@/components/membership/PlanComparisonTable";
+import FreeWeekButton from "@/components/membership/FreeWeekButton";
+import TestimonialsSection from "@/components/reviews/TestimonialsSection";
 import { applySeo, breadcrumbJsonLd, faqJsonLd } from "@/lib/seo";
 
 // The one sentence the site uses about cancelling, everywhere it is mentioned.
@@ -68,6 +71,9 @@ export default function Membership() {
             Free read-alongs forever, or a paid plan for the whole library. Free books stay free for
             everyone, member or not. {CANCEL_SENTENCE}
           </p>
+          <div className="mt-6">
+            <FreeWeekButton tone="light" />
+          </div>
         </section>
 
         {plansError ? (
@@ -90,6 +96,13 @@ export default function Membership() {
         </p>
 
         <PlanComparison plan={reader} trialDays={trialDays} />
+
+        {/* Free, Premium and Family Plus side by side, every figure from the
+            plan records themselves. */}
+        <PlanComparisonTable plans={plans} />
+
+        {/* Real quotes only: hidden until three are approved. */}
+        <TestimonialsSection className="px-0" />
 
         <MembershipFaq />
 

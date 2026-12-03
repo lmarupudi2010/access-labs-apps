@@ -9,6 +9,9 @@ import { businessLine, missingBusinessDetails } from "@/lib/businessLine";
 import { useAuth } from "@/lib/AuthContext";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 import useAuthorCredit from "@/hooks/useAuthorCredit";
+import useCatalogCounts from "@/hooks/useCatalogCounts";
+import { showCount } from "@/lib/catalogCounts";
+import { BOOK_COUNT_NOTE } from "@/components/shared/BookCountNote";
 
 // Every main page is listed here, plus the legal pages, Contact and
 // Accessibility. Nothing in this footer points at a page that is not published.
@@ -23,6 +26,7 @@ const columns = [
       { label: "Read-Along Library", to: "/read-along-library" },
       { label: "Previews", to: "/readybooks" },
       { label: "Learn to Read · ages 3–7", to: "/learn-to-read" },
+      { label: "What is Read for Me?", to: "/read-for-me" },
       { label: "Parent & Teacher Guides", to: "/guides" },
     ],
   },
@@ -45,6 +49,7 @@ const columns = [
       { label: "Nutrition", to: "/nutrition" },
       { label: "Blogs", to: "/blogs" },
       { label: "Schools & teachers", to: "/schools" },
+      { label: "For teachers", to: "/teachers" },
     ],
   },
   {
@@ -70,6 +75,10 @@ export default function SiteFooter({ setting }) {
   // The credit names the authors the published catalogue actually credits. The
   // sentence itself stays translated; only the name in it is replaced.
   const authorCredit = useAuthorCredit();
+  // The one live book total, read from the catalogue itself and kept for five
+  // minutes, so the footer can quote the same number the library shows without
+  // asking the server again on every page.
+  const { counts } = useCatalogCounts({ staleTime: 5 * 60 * 1000 });
   const copyright = authorCredit
     ? t("© 2026 Access Labs Apps. Stories by Rao Marupudi.").replace("Rao Marupudi", authorCredit)
     : t("© 2026 Access Labs Apps.");
@@ -141,6 +150,12 @@ export default function SiteFooter({ setting }) {
           {/* The business line ends every page: a contact line with the one email
               address, plus a city only when an admin has supplied one. No social
               links (none exist), no phone number, no invented postal address. */}
+          {counts?.books != null && (
+            <p>
+              <span className="font-bold text-background">{showCount(counts.books)} books</span> —{" "}
+              {BOOK_COUNT_NOTE}
+            </p>
+          )}
           <p>{businessLine(s)}</p>
           {isAdmin && missing.length > 0 && (
             <p className="text-xs text-background/40">

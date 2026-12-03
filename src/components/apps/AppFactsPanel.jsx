@@ -47,10 +47,7 @@ export default function AppFactsPanel({ app }) {
       {data.length > 0 && (
         <div className={about.length > 0 ? "mt-5 border-t border-border pt-5" : ""}>
           <h2 className="font-display text-lg font-extrabold text-foreground">
-            {/* An app that has not launched yet: these lines describe what it
-                will keep once it opens, not anything held today. */}
             Your family&rsquo;s data
-            {open ? "" : ` — when ${app?.name || "this app"} launches`}
           </h2>
           {!open && (
             <p className="mt-1 text-xs text-muted-foreground">

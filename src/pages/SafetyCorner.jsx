@@ -33,14 +33,34 @@ export default function SafetyCorner() {
   const [books, setBooks] = useState([]);
   const [printables, setPrintables] = useState([]);
   const [guides, setGuides] = useState([]);
+  const [countries, setCountries] = useState([]);
 
   useEffect(() => {
     (async () => {
-      const [allBooks, allPrintables, allGuides] = await Promise.all([
+      const [allBooks, allPrintables, allGuides, allSheets, countryRows] = await Promise.all([
         base44.entities.Book.filter({ isPublished: true }, "sortOrder", 500).catch(() => []),
         base44.entities.Printable.filter({ isPublished: true }, "sortOrder", 200).catch(() => []),
         base44.entities.Guide.filter({ status: "published" }, "-created_date", 100).catch(() => []),
+        // The countries the safety sheets themselves name — the one honest
+        // source for "which countries are covered".
+        base44.entities.SafetyPrintable.filter({ status: "published" }, "sortOrder", 300).catch(() => []),
+        base44.entities.Country.list("name", 250).catch(() => []),
       ]);
+      const names = {};
+      (countryRows || []).forEach((row) => {
+        if (row?.iso_code) names[row.iso_code] = row.name;
+      });
+      const codes = new Set();
+      (allSheets || []).forEach((sheet) => (sheet.countries || []).forEach((code) => codes.add(code)));
+      setCountries(
+        Array.from(codes)
+          .sort()
+          .map((code) => ({
+            code,
+            // The sheets use UK; the country table may file it as GB.
+            label: names[code] || names[code === "UK" ? "GB" : code] || (code === "UK" ? "United Kingdom" : code),
+          }))
+      );
       setBooks(
         (allBooks || [])
           .filter((b) => {
@@ -124,6 +144,28 @@ export default function SafetyCorner() {
             <HeartPulse className="w-4 h-4" /> Open the Sick Day Care Planner
           </Link>
         </div>
+
+        {/* The countries the safety sheets themselves name. */}
+        <section className="mt-10 rounded-2xl border border-border bg-card p-5 md:p-6">
+          <h2 className="font-display text-lg font-extrabold text-foreground">Countries covered</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Emergency numbers and seasonal safety sheets are written for these countries.
+          </p>
+          {countries.length === 0 ? (
+            <p className="mt-3 text-sm font-semibold text-muted-foreground">Country list coming soon</p>
+          ) : (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {countries.map((country) => (
+                <li
+                  key={country.code}
+                  className="rounded-full border border-border bg-secondary/60 px-3 py-1.5 text-sm font-semibold text-foreground"
+                >
+                  {country.label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <TimelySafetySection />
 

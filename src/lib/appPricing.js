@@ -43,8 +43,10 @@ export function appIsOpen(app) {
 export function appStatusLabel(app, currency = "USD") {
   const price = appPriceLabel(app, currency);
   if (appIsOpen(app)) return price;
+  // An app that has not opened yet says only that it is coming: no launch date
+  // and no "when it opens" promise. The button beside it is Join the waitlist.
   if (!price || price === "Free") return "Coming soon";
-  return `Coming soon · ${price} when it opens`;
+  return `Coming soon · ${price}`;
 }
 
 // The app's one button. "Get Started" is offered only when there is somewhere

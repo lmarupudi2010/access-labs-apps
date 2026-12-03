@@ -1,0 +1,57 @@
+{
+  "name": "Testimonial",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 60,
+      "description": "The first name the person agreed to be quoted by, e.g. 'Priya K.'."
+    },
+    "role": {
+      "type": "string",
+      "maxLength": 80,
+      "description": "Who they are, e.g. 'Parent of two', 'Year 1 teacher'."
+    },
+    "quote": {
+      "type": "string",
+      "format": "long",
+      "description": "Their own words, exactly as they gave them. Never edited, paraphrased or written by the site."
+    },
+    "rating": {
+      "type": "number",
+      "description": "Optional star rating out of 5, only when the person actually gave one. Empty means no stars are shown."
+    },
+    "isApproved": {
+      "type": "boolean",
+      "default": false,
+      "description": "True shows the quote on the site. The public section only appears once at least three quotes are approved."
+    },
+    "sortOrder": {
+      "type": "number",
+      "default": 0,
+      "description": "Order the approved quotes are listed in."
+    }
+  },
+  "required": [
+    "name",
+    "quote"
+  ],
+  "rls": {
+    "read": null,
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

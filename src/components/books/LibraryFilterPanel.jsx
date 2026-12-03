@@ -12,6 +12,7 @@ import {
 import { BOOK_TYPE_LABELS, PRINTABLE_TYPES } from "@/lib/bookType";
 import { LEVEL_BANDS } from "@/lib/readingLevels";
 import { LANGUAGES, languageLabel } from "@/lib/languages";
+import { STAGE_BANDS } from "@/lib/levelBands";
 
 function Group({ title, children }) {
   return (
@@ -54,6 +55,8 @@ export default function LibraryFilterPanel({
   categories = CATEGORY_ORDER,
   // The level bands the shelf really holds, each with its live count.
   levelBands = LEVEL_BANDS,
+  // Easy / Growing / Confident, each only while the shelf holds one.
+  stageBands = STAGE_BANDS,
 }) {
   // The language list comes from the shelf itself: a language is offered only
   // while published books are really readable in it, with its live count. No
@@ -84,8 +87,24 @@ export default function LibraryFilterPanel({
         ))}
       </Group>
 
-      {/* Only the languages the shelf really holds, each with its live count. */}
-      {languagesOnShelf.length > 0 && (
+      {/* Reading stage, right beside Age: the same question a parent asks, in
+          three words. */}
+      {stageBands.length > 0 && (
+        <Group title="Reading stage">
+          {stageBands.map((band) => (
+            <Check
+              key={band.id}
+              label={`${band.label} (${band.ages})`}
+              checked={(state.stages || []).includes(band.id)}
+              onChange={() => onToggle("stage", band.id)}
+            />
+          ))}
+        </Group>
+      )}
+
+      {/* The language filter appears only once the shelf holds more than one
+          language, so it never offers a choice with a single answer. */}
+      {languagesOnShelf.length > 1 && (
         <Group title="Language">
           {languagesOnShelf.map((lang) => (
             <Check

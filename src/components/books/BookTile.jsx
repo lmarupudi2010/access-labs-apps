@@ -11,6 +11,7 @@ import { isColoringBook } from "@/lib/coloringBooks";
 import BookFormatPrices from "@/components/books/BookFormatPrices";
 import BookFormatBadges from "@/components/books/BookFormatBadges";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
+import StageBadge from "@/components/books/StageBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
 import CardRating from "@/components/reviews/CardRating";
 
@@ -61,7 +62,8 @@ export default function BookTile({ book }) {
         )}
         <CardRating bookId={book.id} className="mt-1.5" />
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+          <StageBadge book={book} />
           {hasText(ageText(book)) && <span className="font-semibold">{ageText(book)}</span>}
           {minutes > 0 && (
             <span className="inline-flex items-center gap-1">

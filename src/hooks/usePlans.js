@@ -61,6 +61,9 @@ function decorate(plan, currency) {
     yearly,
     yearlyPerMonth: yearly ? perMonth(yearly) : "",
     trialDays: Math.max(0, Math.floor(Number(plan.trial_days) || 0)),
+    // How many child profiles the tier allows, when the plan settings carry it.
+    // Empty means it has not been set, and the comparison table says so.
+    childProfiles: Number(plan.child_profiles ?? plan.childProfiles) || null,
     monthlyShort: monthly ? `${monthly.label}${monthly.cadence}` : "",
     hrefs: {
       monthly: planHrefForRecord(plan, "monthly", currency),

@@ -17,6 +17,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { applySeo } from "@/lib/seo";
 import QuoteRequestForm from "@/components/schools/QuoteRequestForm";
+import ClassroomPlanBlock from "@/components/teachers/ClassroomPlanBlock";
 
 // The teacher's door into the site: how the read-along and the printables work
 // in a classroom, where the free classroom printables and the Parent & Teacher
@@ -185,6 +186,10 @@ export default function Teachers() {
             </Link>
           </div>
         </section>
+
+        {/* The two classroom prices, shown only once an admin has filled them
+            in (Admin → Site). Empty means this block renders nothing. */}
+        <ClassroomPlanBlock />
 
         <section className="mt-12 rounded-3xl border border-primary/20 bg-primary/5 p-6 md:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">

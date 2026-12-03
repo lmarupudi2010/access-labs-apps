@@ -840,6 +840,12 @@ export default function PageReader({
             disabled={silent}
             fontSize={prefs.fontSize}
             onFontStep={stepFontSize}
+            highlightOn={prefs.highlightStyle !== "off"}
+            onToggleHighlight={() =>
+              prefs.applySettings({
+                highlightStyle: prefs.highlightStyle === "off" ? "word" : "off",
+              })
+            }
           />
         )}
       </ReaderTopBar>

@@ -20,6 +20,10 @@ import NewsletterBar from "@/components/newsletter/NewsletterBar";
 import SiteFooter from "@/components/home/SiteFooter";
 import TestimonialsSection from "@/components/reviews/TestimonialsSection";
 import FreeWeekButton from "@/components/membership/FreeWeekButton";
+import TrustStrip from "@/components/home/TrustStrip";
+import PickOfTheMonth from "@/components/home/PickOfTheMonth";
+import ContinueReadingShelf from "@/components/home/ContinueReadingShelf";
+import JustAddedShelf from "@/components/books/JustAddedShelf";
 
 // Nine sections, in the order the page argues its case: what we are, what makes
 // the read-along different (a sample you can try), the four pillars, the proof
@@ -58,11 +62,18 @@ export default function Home() {
           rating={rating}
           books={books}
         />
+        {/* The promise in three facts, the whole strip linking to the privacy page. */}
+        <TrustStrip />
         {/* The free week, one tap from the top of the page: the READFREE7 code is
             applied for the visitor, with no card and no plan. */}
         <section className="container-pad mx-auto max-w-pad pb-4">
           <FreeWeekButton />
         </section>
+        {/* Where this reader left off (device progress only), the month's pick,
+            then the newest titles — each one hides itself when it has nothing. */}
+        <ContinueReadingShelf />
+        <PickOfTheMonth />
+        <JustAddedShelf className="mt-12" />
         {/* The printed Train Your Brain carries a QR code to this site, so its
             page has one clear door on the home page. */}
         <TrainYourBrainBand />

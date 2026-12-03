@@ -36,6 +36,7 @@ import { useAuth } from "@/lib/AuthContext";
 import BookReviews from "@/components/books/BookReviews";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import BookGuideLinks from "@/components/books/BookGuideLinks";
+import PrintAndPlayPanel from "@/components/books/PrintAndPlayPanel";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import { hasText } from "@/lib/homeUtils";
 import { themeTags } from "@/lib/bookFilters";
@@ -266,6 +267,9 @@ export default function BookPage() {
                 {/* The printable sheets published for this book, each with its
                     own download. */}
                 <RelatedPrintables bookId={book.id} />
+                {/* The book PDF and any guide, in one panel under the download
+                    buttons. Empty rows are never shown. */}
+                <PrintAndPlayPanel book={book} className="mt-8" />
                 <MoreInSeries
                   books={seriesOrder}
                   currentBookId={book.id}
@@ -320,6 +324,11 @@ export default function BookPage() {
                 </p>
               )}
             </div>
+
+            {/* Everything that goes with this book — the Parents and Teachers
+                Guide, coloring pages and activity sheets — under the read
+                button. A book with none of them shows no panel. */}
+            <PrintAndPlayPanel book={book} />
 
             {/* An Ask Tota book also offers its two editions and the free guide
                 for grown-ups, directly below the standard access gate. */}

@@ -13,6 +13,7 @@ const columns = [
   { key: "ageRange", label: "Age" },
   { key: "price", label: "Price" },
   { key: "featured", label: "Featured", type: "toggle" },
+  { key: "is_pick_of_month", label: "Pick of month", type: "toggle" },
   { key: "hasSpanishEdition", label: "Español", type: "toggle" },
   { key: "spanishReviewedByHuman", label: "Spanish reviewed", type: "toggle" },
   { key: "isPublished", label: "Published", type: "toggle" },
@@ -41,6 +42,12 @@ const fields = [
   { name: "specs", label: "Full Specs", type: "rich", helper: "e.g. Pages, Language, Dimensions, ISBN" },
   { name: "galleryImages", label: "Gallery Images", type: "gallery", helper: "Extra images shown in the book's gallery" },
   { name: "featured", label: "Featured", type: "boolean" },
+  {
+    name: "is_pick_of_month",
+    label: "Pick of the month",
+    type: "boolean",
+    helper: "Puts this title in the home page's Pick of the month card. Only one book should carry it.",
+  },
   { name: "sortOrder", label: "Sort Order", type: "number" },
   { name: "isPublished", label: "Published", type: "boolean" },
   {

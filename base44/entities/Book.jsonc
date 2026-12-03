@@ -224,6 +224,11 @@
       "type": "boolean",
       "default": false
     },
+    "is_pick_of_month": {
+      "type": "boolean",
+      "default": false,
+      "description": "True puts this title in the home page's 'Pick of the month' card. Only an admin can set it, and the card stays hidden while no published book carries it."
+    },
     "sortOrder": {
       "type": "number",
       "default": 0

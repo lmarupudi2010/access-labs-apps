@@ -38,6 +38,8 @@ export default function ReaderNarrationBar({
   disabled = false,
   fontSize,
   onFontStep,
+  highlightOn = false,
+  onToggleHighlight,
 }) {
   // A long book offers its sections; a picture book offers its pages.
   const byChapter = chapters.length > 0;
@@ -104,6 +106,19 @@ export default function ReaderNarrationBar({
           </Chip>
         ))}
       </div>
+
+      {/* Words highlight as they are read, on by default. It switches the same
+          preference the settings panel holds, so the two never disagree. */}
+      {typeof onToggleHighlight === "function" && (
+        <Chip
+          active={highlightOn}
+          onClick={onToggleHighlight}
+          aria-label="Highlight words as they are read"
+          title={highlightOn ? "Words are highlighted as they are read" : "Highlighting is off"}
+        >
+          Highlight
+        </Chip>
+      )}
 
       <button
         type="button"

@@ -19,6 +19,7 @@ import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import BrowseShortcuts from "@/components/books/BrowseShortcuts";
 import GenreTabs from "@/components/books/GenreTabs";
 import NonFictionStrip from "@/components/books/NonFictionStrip";
+import JustAddedShelf from "@/components/books/JustAddedShelf";
 import { useToast } from "@/components/ui/use-toast";
 import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, bookFitsAge, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
 import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
@@ -422,6 +423,10 @@ export default function BooksLibrary() {
         <div className="mt-5">
           <ColoringBooksButton />
         </div>
+
+        {/* The newest titles, above the filters, so a returning visitor sees what
+            has just been added before the grid. */}
+        <JustAddedShelf className="mt-8" contained={false} />
 
         {/* Fiction and Non-Fiction, above the filter panel, each with the exact
             number of books behind it. */}

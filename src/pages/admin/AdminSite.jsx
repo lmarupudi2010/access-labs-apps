@@ -5,6 +5,7 @@ import { Loader2, Save } from "lucide-react";
 import AdminField from "@/components/admin/AdminField";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/lib/AuthContext";
+import ClassroomPlanFields from "@/components/admin/ClassroomPlanFields";
 
 const GROUPS = [
   {
@@ -228,6 +229,7 @@ export default function AdminSite() {
           </div>
         </div>
       )}
+      <ClassroomPlanFields />
       <div className="mb-8 rounded-xl border border-accent/40 bg-accent/10 p-4 text-sm text-foreground">
         <p className="font-bold">TO CONFIRM: bookplate artwork</p>
         <p className="mt-1 text-muted-foreground">

@@ -18,7 +18,7 @@ export default function PlanCard({ plan, term = "monthly" }) {
   let action;
   if (plan.isSchool) {
     action = (
-      <Link to="/schools" className={LINK}>
+      <Link to="/teachers" className={LINK}>
         For schools <ArrowRight className="w-4 h-4" />
       </Link>
     );

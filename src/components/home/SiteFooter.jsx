@@ -37,7 +37,7 @@ const columns = [
       { label: "Digital Products", to: "/catalog/digital" },
       { label: "Shop", to: "/shop" },
       { label: "Membership & plans", to: "/membership" },
-      { label: "Family apps", to: "/apps" },
+      { label: "Family apps – coming soon", to: "/apps" },
     ],
   },
   {
@@ -48,8 +48,7 @@ const columns = [
       { label: "Emergency Contact Lists", to: "/emergency-contacts" },
       { label: "Nutrition", to: "/nutrition" },
       { label: "Blogs", to: "/blogs" },
-      { label: "Schools & teachers", to: "/schools" },
-      { label: "For teachers", to: "/teachers" },
+      { label: "For teachers & classrooms", to: "/teachers" },
     ],
   },
   {

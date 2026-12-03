@@ -43,7 +43,7 @@ export default function MembershipPlans({ plans = [] }) {
           );
         } else if (plan.isSchool) {
           action = (
-            <Link to="/schools" className={BTN_ALT}>
+            <Link to="/teachers" className={BTN_ALT}>
               For schools <ArrowRight className="h-4 w-4" />
             </Link>
           );

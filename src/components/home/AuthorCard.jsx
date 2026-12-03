@@ -28,7 +28,11 @@ export default function AuthorCard({ photoUrl, initials, name, subtitle, descrip
 
       <h3 className="text-2xl font-bold text-balance">{name}</h3>
       <div className="mt-1 text-primary-foreground/80">{subtitle}</div>
-      <p className="mt-3 text-primary-foreground/85 leading-relaxed">{description}</p>
+      {/* Two lines on the home page; the whole card opens the full profile. */}
+      <p className="mt-3 line-clamp-2 text-primary-foreground/85 leading-relaxed">{description}</p>
+      <span className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-primary-foreground underline underline-offset-4">
+        Read full bio
+      </span>
     </article>
   );
 }

@@ -30,7 +30,7 @@ export default function LibraryBookCard({
   return (
     <div className="rounded-2xl border border-border bg-card overflow-hidden soft-shadow flex flex-col">
       <div className="relative">
-        <Link to={`/books/${book.id}`} className="block aspect-[2/3] bg-muted overflow-hidden">
+        <Link to={`/books/${book.slug || book.id}`} className="block aspect-[2/3] bg-muted overflow-hidden">
           <BookCover record={book} title={book.title} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
         </Link>
         {favourite && (

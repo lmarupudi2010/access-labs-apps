@@ -18,6 +18,7 @@ export default function AgeBandSignup({ source = "home", variant = "section" }) 
   const bookplate = useBookplate();
   const [email, setEmail] = useState("");
   const [band, setBand] = useState("");
+  const [news, setNews] = useState(true);
   const [website, setWebsite] = useState(""); // honeypot
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -38,6 +39,7 @@ export default function AgeBandSignup({ source = "home", variant = "section" }) 
         age_band: band,
         source,
         consent: true,
+        newsletter: news,
         website,
       });
       const data = res.data || {};
@@ -210,6 +212,17 @@ export default function AgeBandSignup({ source = "home", variant = "section" }) 
             })}
           </div>
           <p className="text-xs text-muted-foreground">Age band is optional.</p>
+          {/* The one signup: the starter and the new-book emails are the same
+              list, so this is the only box to tick. */}
+          <label className="flex items-start gap-2.5 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={news}
+              onChange={(e) => setNews(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
+            />
+            <span>Send me new books and printables</span>
+          </label>
           <button
             type="submit"
             disabled={busy}

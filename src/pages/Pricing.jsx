@@ -6,6 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import usePlans from "@/hooks/usePlans";
 import PlanComparisonTable from "@/components/membership/PlanComparisonTable";
+import PlainTerm from "@/components/shared/PlainTerm";
 import { digitalPriceOf, formatUsd, hardcoverPriceOf, paperbackPriceOf } from "@/lib/bookPrices";
 
 // The book prices, in one short table. Every "from" figure is the lowest price
@@ -119,6 +120,7 @@ export default function Pricing() {
         {/* Free, Premium and Family Plus side by side: prices, printables and
             child profiles, every figure read from the plan records. */}
         <PlanComparisonTable plans={plans} />
+        <PlainTerm term="family-plus" className="mt-3" />
       </div>
     </PageShell>
   );

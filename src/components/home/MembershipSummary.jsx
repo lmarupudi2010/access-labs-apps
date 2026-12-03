@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check } from "lucide-react";
 import usePlans from "@/hooks/usePlans";
+import PlainTerm from "@/components/shared/PlainTerm";
 
 // The paid plans in one block, each priced from its own Plans record: Reader is
 // the read-along library, Family Plus adds the printables. Nothing is typed in,
@@ -34,6 +35,7 @@ export default function MembershipSummary() {
             {familyName} adds every printable pack and kit, the family safety printables and up to
             six child profiles.
           </p>
+          <PlainTerm term="family-plus" className="mt-2" />
         </div>
 
         <div className="mt-7 grid gap-4 sm:grid-cols-2">

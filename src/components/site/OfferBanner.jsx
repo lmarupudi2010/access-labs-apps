@@ -25,6 +25,9 @@ export default function OfferBanner() {
   const [dismissed, setDismissed] = useState(alreadyDismissed);
 
   if (dismissed || !setting?.bannerEnabled) return null;
+  // The home hero already carries the same seven-day line under its buttons, so
+  // the strip would only repeat it there.
+  if (pathname === "/") return null;
   if (HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return null;
 
   if (setting.bannerEndsOn) {

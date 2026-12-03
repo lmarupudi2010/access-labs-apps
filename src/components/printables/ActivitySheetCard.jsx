@@ -76,7 +76,7 @@ export default function ActivitySheetCard({ item }) {
           {busy ? "Preparing…" : "Download free"}
         </button>
         {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
-        {downloads > 0 && (
+        {downloads >= 50 && (
           <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
             <Download className="w-3.5 h-3.5" />
             Downloaded {downloads} {downloads === 1 ? "time" : "times"}

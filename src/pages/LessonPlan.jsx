@@ -53,7 +53,7 @@ export default function LessonPlan() {
             They come with the Teacher plan, which is verified with your school's access code.
           </p>
           <Link
-            to="/schools"
+            to="/teachers"
             className="mt-6 inline-flex rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground"
           >
             See the classroom tier

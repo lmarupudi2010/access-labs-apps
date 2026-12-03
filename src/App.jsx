@@ -55,7 +55,6 @@ const TideFireGlass = lazy(() => import('./pages/TideFireGlass'));
 // How to set a printer up for the colouring pages, linked beside every Print.
 const PrintingHelp = lazy(() => import('./pages/PrintingHelp'));
 
-const Schools = lazy(() => import('./pages/Schools'));
 const TeacherDashboard = lazy(() => import('./pages/TeacherDashboard'));
 const JoinClass = lazy(() => import('./pages/JoinClass'));
 // The teacher's hub: read-along and printables in a classroom, the classroom
@@ -219,11 +218,10 @@ const AuthenticatedApp = () => {
       <Route path="/tide-fire-and-glass" element={<TideFireGlass />} />
       {/* One schools page only: /schools. The old /ForSchools address keeps
           working and leads there, so no bookmark or inbound link breaks. */}
-      <Route path="/ForSchools" element={<Navigate to="/schools" replace />} />
-      {/* Teacher and classroom licence. /schools is the public page; the
-          dashboard is for signed-in teachers; joining and the projector view
-          are open so a class can use a shared device. */}
-      <Route path="/schools" element={<Schools />} />
+      <Route path="/ForSchools" element={<Navigate to="/teachers" replace />} />
+      {/* One teachers page only: /teachers carries the classroom licence, so
+          /schools now leads there. The page file stays on disk, unpublished. */}
+      <Route path="/schools" element={<Navigate to="/teachers" replace />} />
       <Route path="/join-class" element={<JoinClass />} />
       <Route path="/classroom/:bookId" element={<ClassroomMode />} />
       {/* The teacher's own page: how the read-along and printables work in a

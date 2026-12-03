@@ -16,10 +16,8 @@ import AgeBandSignup from "@/components/newsletter/AgeBandSignup";
 import PrivacyNote from "@/components/home/PrivacyNote";
 import AuthorSection from "@/components/home/AuthorSection";
 import ContactSection from "@/components/home/ContactSection";
-import NewsletterBar from "@/components/newsletter/NewsletterBar";
 import SiteFooter from "@/components/home/SiteFooter";
 import TestimonialsSection from "@/components/reviews/TestimonialsSection";
-import FreeWeekButton from "@/components/membership/FreeWeekButton";
 import TrustStrip from "@/components/home/TrustStrip";
 import HowItWorks from "@/components/home/HowItWorks";
 import PickOfTheMonth from "@/components/home/PickOfTheMonth";
@@ -34,9 +32,9 @@ import JustAddedShelf from "@/components/books/JustAddedShelf";
 export default function Home() {
   React.useEffect(() => {
     applySeo({
-      title: "Family safety, children's books & printables",
+      title: "Read-along stories, printables and safety tools for ages 3-12",
       description:
-        "Read-along picture books, country-aware family safety sheets and age-banded weekly menus for ages 3 to 12, all in one calm place.",
+        "Read-along stories, printables and safety tools for ages 3-12: original illustrated books your child can read along with, free printable activities and family safety guides.",
       path: "/",
     });
   }, []);
@@ -67,11 +65,6 @@ export default function Home() {
         <TrustStrip />
         {/* The three steps a family takes, each linking to the page it names. */}
         <HowItWorks />
-        {/* The free week, one tap from the top of the page: the READFREE7 code is
-            applied for the visitor, with no card and no plan. */}
-        <section className="container-pad mx-auto max-w-pad pb-4">
-          <FreeWeekButton />
-        </section>
         {/* Where this reader left off (device progress only), the month's pick,
             then the newest titles — each one hides itself when it has nothing. */}
         <ContinueReadingShelf />
@@ -101,12 +94,6 @@ export default function Home() {
         <TestimonialsSection />
         <AuthorSection setting={setting} />
         <ContactSection setting={setting} />
-        {/* New titles and printables, at the foot of the page: one email field. */}
-        <section className="bg-background">
-          <div className="container-pad mx-auto max-w-pad pb-12 md:pb-16">
-            <NewsletterBar source="home" />
-          </div>
-        </section>
       </main>
       <SiteFooter setting={setting} />
     </div>

@@ -6,6 +6,7 @@ import { showCount } from "@/lib/catalogCounts";
 import HeroBookSlideshow from "@/components/home/HeroBookSlideshow";
 import LibraryCountStrip from "@/components/home/LibraryCountStrip";
 import BookCountNote from "@/components/shared/BookCountNote";
+import PlainTerm from "@/components/shared/PlainTerm";
 import useAuthorCredit from "@/hooks/useAuthorCredit";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
@@ -71,8 +72,11 @@ export default function Hero({
           </h1>
 
           <p className="mt-6 text-lg text-muted-foreground max-w-xl leading-relaxed">{subText}</p>
+          <PlainTerm term="read-along" className="mt-2 max-w-xl" />
 
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* One primary action, one quiet way to browse: the trial is a line of
+              text under them, never a third button competing for the tap. */}
+          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link
               to={startTo}
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
@@ -82,11 +86,22 @@ export default function Hero({
             </Link>
             <Link
               to="/books#browse-by-age"
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4 hover:text-accent"
             >
               Browse by age
             </Link>
           </div>
+
+          <p className="mt-4 max-w-xl text-sm text-muted-foreground">
+            7 days of every read-along free. No card needed. After 7 days you stay on the free books
+            unless you choose a plan.{" "}
+            <Link
+              to="/redeem?code=READFREE7"
+              className="font-semibold text-primary underline underline-offset-2"
+            >
+              Redeem your code
+            </Link>
+          </p>
 
           <p className="mt-5 text-sm text-muted-foreground">
             {authorCredit ? `Original stories by ${authorCredit}` : "Original stories"} · No ads in our

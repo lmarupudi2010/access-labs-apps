@@ -78,7 +78,7 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/read-along-library", priority: "0.7" },
       { loc: "/catalog/digital", priority: "0.8" },
       { loc: "/apps", priority: "0.8" },
-      { loc: "/schools", priority: "0.7" },
+      { loc: "/teachers", priority: "0.7" },
       { loc: "/about", priority: "0.5" },
       { loc: "/author/namu-marupudi", priority: "0.5" },
       { loc: "/author/rao-marupudi", priority: "0.5" },

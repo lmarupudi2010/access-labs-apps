@@ -4,6 +4,7 @@ import { Pause, Play, Volume2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { VOICES, DEFAULT_VOICE, normalizeVoice } from "@/lib/voices";
 import { SPEEDS, DEFAULT_SPEED, speedRate } from "@/lib/readerSpeeds";
+import PlainTerm from "@/components/shared/PlainTerm";
 
 // The one part of the read-along a visitor can try before signing up: the same
 // twenty seconds of one free story, in each of the five narrator voices, at each
@@ -81,17 +82,21 @@ export default function HearTheDifference() {
               , one of our free stories. Press play, then change the voice or the pace — exactly the
               controls your child gets. No sign-in needed.
             </p>
+            <PlainTerm term="word-level narration" className="mt-2" />
           </div>
 
           <div className="rounded-3xl border border-border bg-card p-4 soft-shadow sm:p-5">
             <div className="flex items-center gap-3">
+              {/* A labelled pill rather than a bare circle, so the play button is
+                  unmistakable on a phone. */}
               <button
                 type="button"
                 onClick={toggle}
                 aria-label={playing ? "Pause the sample" : "Play the sample"}
-                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-primary px-5 text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
+                <span className="text-sm font-bold">{playing ? "Pause" : "Play"}</span>
               </button>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-foreground">

@@ -54,7 +54,7 @@ export default function SafetyPrintableCard({ item }) {
         <span className="printable-meta mt-2.5">
           {formatLabel(item.format)}
           {item.audience ? ` · For ${audienceLabel(item.audience).toLowerCase()}s` : ""}
-          {downloads > 0 ? ` · ${downloads} download${downloads === 1 ? "" : "s"}` : ""}
+          {downloads >= 50 ? ` · ${downloads} downloads` : ""}
         </span>
         <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm font-semibold text-primary">
           View &amp; print

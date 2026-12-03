@@ -1,44 +1,48 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Palette, ShieldCheck, Apple, ArrowRight } from "lucide-react";
+import useCatalogCounts from "@/hooks/useCatalogCounts";
+import { showCount } from "@/lib/catalogCounts";
 
-// The differentiator story: Access Labs is the only family library that brings
-// read-along stories, safety tools, printables, and weekly meal plans
-// together under one roof. No competitor spans all four pillars. This band
-// merchandises that bundle high on the homepage.
-// No figure is typed into a pillar card: every count on the page comes from the
-// one stats band above it, so two numbers for the same thing can never disagree.
+// Four short doors into the site, each carrying the live figure the catalogue
+// holds for it. No number is typed in here: every count comes from the one
+// counts hook the rest of the site reads, and a count that has not loaded yet
+// simply reads as words rather than as a false zero.
 export default function PillarsBundle() {
-  // Fixed order: Stories, Printables, Safety, Nutrition.
+  const { counts } = useCatalogCounts();
+
+  const withCount = (n, singular, plural) =>
+    n ? `${showCount(n)} ${n === 1 ? singular : plural}` : plural;
+
   const pillars = [
     {
       Icon: BookOpen,
       title: "Stories",
-      blurb: "Original read-along books with word-level narration and parent prompts.",
+      line: withCount(counts?.stories, "read-along story", "read-along stories"),
       to: "/books",
-      cta: "Start reading",
+      cta: "Browse",
       tint: "bg-primary/10 text-primary",
     },
     {
       Icon: Palette,
       title: "Printables",
-      blurb: "Free printables and fillable sheets that pair with the stories your child loves.",
+      line: withCount(counts?.printables, "free printable", "free printables"),
       to: "/free-printables",
-      cta: "Get printables",
+      cta: "Print",
       tint: "bg-accent/15 text-accent-foreground",
     },
     {
       Icon: ShieldCheck,
       title: "Safety",
-      blurb: "Country-aware safety sheets, from body safety to seasonal hazards.",
+      line: withCount(counts?.safetySheets, "safety sheet", "safety sheets"),
       to: "/safety-printables",
-      cta: "Open the safety corner",
+      cta: "Open",
       tint: "bg-coral/10 text-coral",
     },
     {
       Icon: Apple,
       title: "Nutrition",
-      blurb: "Age-banded weekly menus with grocery lists and simple recipes.",
+      line: "Age-banded menus and guides",
       to: "/nutrition",
       cta: "See the menus",
       tint: "bg-primary/10 text-primary",
@@ -46,37 +50,29 @@ export default function PillarsBundle() {
   ];
 
   return (
-    <section className="container-pad mx-auto max-w-pad py-12 md:py-16">
-      <div className="max-w-2xl">
-        <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
-          One place, four pillars
-        </span>
-        <h2 className="mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight text-balance">
-          The only family library that spans reading, safety, printables, and nutrition
-        </h2>
-        <p className="mt-4 text-lg text-muted-foreground leading-relaxed">
-          Most apps do one thing. Access Labs brings read-along stories, safety tools, printables,
-          and weekly meal plans together, so the books your child reads connect to the sheets they
-          color and the meals on your table.
-        </p>
-      </div>
+    <section className="container-pad mx-auto max-w-pad py-10 md:py-14">
+      <h2 className="max-w-2xl font-display text-2xl font-extrabold leading-tight text-foreground text-balance md:text-3xl">
+        Four things that work together
+      </h2>
+      <p className="mt-2 max-w-2xl text-muted-foreground">
+        The stories your child reads, the sheets they colour, the safety tools you keep on the
+        fridge and the week&rsquo;s menus, in one place.
+      </p>
 
-      {/* Two columns on a phone: four full-width cards would push the membership
-          price well past the first three screens. */}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:gap-5 lg:grid-cols-4">
-        {pillars.map(({ Icon, title, blurb, to, cta, tint }) => (
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        {pillars.map(({ Icon, title, line, to, cta, tint }) => (
           <Link
             key={title}
             to={to}
-            className="group rounded-2xl bg-card border border-border p-4 sm:p-6 soft-shadow flex flex-col hover:-translate-y-1 hover:border-primary/40 transition-all duration-300"
+            className="group flex flex-col rounded-2xl border border-border bg-card p-4 soft-shadow transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 sm:p-5"
           >
-            <span className={`w-11 h-11 rounded-xl ${tint} flex items-center justify-center shrink-0`}>
-              <Icon className="w-5 h-5" strokeWidth={2} />
+            <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tint}`}>
+              <Icon className="h-5 w-5" strokeWidth={2} />
             </span>
-            <h3 className="mt-4 font-display text-xl font-extrabold text-foreground">{title}</h3>
-            <p className="mt-2 text-sm text-muted-foreground leading-relaxed flex-1">{blurb}</p>
-            <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary group-hover:text-accent transition-colors">
-              {cta} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <h3 className="mt-3 font-display text-lg font-extrabold text-foreground">{title}</h3>
+            <p className="mt-1 flex-1 text-sm text-muted-foreground">{line}</p>
+            <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors group-hover:text-accent">
+              {cta} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </span>
           </Link>
         ))}

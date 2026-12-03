@@ -30,6 +30,8 @@ export default function FreePrintables() {
     () => new URLSearchParams(window.location.search).get("age") || ""
   );
   const [reloadKey, setReloadKey] = useState(0);
+  // Newest is the default order; Popular is the same set sorted by downloads.
+  const [sort, setSort] = useState("newest");
 
   useEffect(() => {
     let cancelled = false;
@@ -75,15 +77,19 @@ export default function FreePrintables() {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [items]);
 
-  const filtered = useMemo(
-    () =>
-      items.filter((item) => {
-        if (activeCategory && item.category !== activeCategory) return false;
-        if (activeAge && !matchesAgeBand(item, activeAge)) return false;
-        return true;
-      }),
-    [items, activeCategory, activeAge]
-  );
+  const filtered = useMemo(() => {
+    const rows = items.filter((item) => {
+      if (activeCategory && item.category !== activeCategory) return false;
+      if (activeAge && !matchesAgeBand(item, activeAge)) return false;
+      return true;
+    });
+    if (sort === "popular") {
+      return rows.slice().sort((a, b) => Number(b.download_count || 0) - Number(a.download_count || 0));
+    }
+    return rows
+      .slice()
+      .sort((a, b) => String(b.created_date || "").localeCompare(String(a.created_date || "")));
+  }, [items, activeCategory, activeAge, sort]);
 
   if (settingLoading) return <PageLoader />;
 
@@ -141,9 +147,35 @@ export default function FreePrintables() {
           </div>
         ) : (
           <>
-            <p className="mb-5 text-sm text-muted-foreground">
-              {filtered.length} printable{filtered.length === 1 ? "" : "s"}
-            </p>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                {filtered.length} printable{filtered.length === 1 ? "" : "s"}
+              </p>
+              <div
+                role="group"
+                aria-label="Sort printables"
+                className="flex gap-1 rounded-full border border-border bg-card p-1"
+              >
+                {[
+                  { id: "newest", label: "Newest" },
+                  { id: "popular", label: "Popular" },
+                ].map((option) => (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setSort(option.id)}
+                    aria-pressed={sort === option.id}
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
+                      sort === option.id
+                        ? "bg-primary text-primary-foreground"
+                        : "text-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filtered.map((item) => (
                 <FreePrintableCard key={item.id} item={item} coverUrl={covers.get(item.id)} />

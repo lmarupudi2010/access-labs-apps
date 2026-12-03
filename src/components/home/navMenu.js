@@ -78,10 +78,11 @@ export const navGroups = [
     ],
   },
   {
+    // One teachers door: /teachers carries the classroom licence as well, so
+    // there is no second schools page to choose between.
     label: "For Teachers",
     links: [
-      { label: "Teachers hub", to: "/teachers" },
-      { label: "Classroom licence", to: "/schools" },
+      { label: "Teachers hub & classroom licence", to: "/teachers" },
       { label: "Parent & teacher guides", to: "/guides" },
       { label: "Blog", to: "/blogs" },
     ],

@@ -65,12 +65,7 @@
     <lastmod>2026-11-19</lastmod>
     <priority>0.8</priority>
   </url>
-  <!-- The one schools page. /ForSchools redirects here, so it is not listed. -->
-  <url>
-    <loc>https://www.accesslabsapps.com/schools</loc>
-    <lastmod>2026-11-19</lastmod>
-    <priority>0.7</priority>
-  </url>
+
   <!-- The family safety corner's second public page. -->
   <url>
     <loc>https://www.accesslabsapps.com/emergency-contacts</loc>

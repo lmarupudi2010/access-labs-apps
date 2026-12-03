@@ -4,8 +4,10 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import BookCard from "@/components/shared/BookCard";
 import { AGE_BANDS, bandForLowestAge, bandLabel } from "@/lib/ageBands";
+import { MIN_BAND_ITEMS } from "@/lib/bookFilters";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
+import PlainTerm from "@/components/shared/PlainTerm";
 
 // Only stories belong on this shelf: a colouring book, a collection or a guide
 // is not something a parent picks by their child's age.
@@ -80,7 +82,13 @@ export default function RecommendedByBand() {
     return map;
   }, [books]);
 
-  const bands = useMemo(() => AGE_BANDS.filter((b) => (byBand[b.id] || []).length > 0), [byBand]);
+  // A band is offered once the shelf really holds titles in it (five, the same
+  // rule the library's age filter uses), so "Ages 0–2" stays hidden until the
+  // library can fill it.
+  const bands = useMemo(
+    () => AGE_BANDS.filter((b) => (byBand[b.id] || []).length >= MIN_BAND_ITEMS),
+    [byBand]
+  );
 
   // The band shown: the visitor's own saved choice, else the one most of the
   // shelf is written for, so the section always has books in it.
@@ -116,6 +124,7 @@ export default function RecommendedByBand() {
             <p className="mt-2 max-w-2xl text-muted-foreground">
               Choose the band your child reads in and we&rsquo;ll show the stories written for it.
             </p>
+            <PlainTerm term="age band" className="mt-2" />
           </div>
           <Link
             to={`/books?age=${activeBand}`}

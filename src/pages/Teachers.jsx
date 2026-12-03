@@ -18,6 +18,8 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { applySeo } from "@/lib/seo";
 import QuoteRequestForm from "@/components/schools/QuoteRequestForm";
 import ClassroomPlanBlock from "@/components/teachers/ClassroomPlanBlock";
+import ClassroomPlanFacts from "@/components/teachers/ClassroomPlanFacts";
+import ClassroomLessonPlan from "@/components/teachers/ClassroomLessonPlan";
 
 // The teacher's door into the site: how the read-along and the printables work
 // in a classroom, where the free classroom printables and the Parent & Teacher
@@ -189,6 +191,11 @@ export default function Teachers() {
             </Link>
           </div>
         </section>
+
+        {/* The classroom licence, its trial and the student privacy rules,
+            moved here from the old /schools page. */}
+        <ClassroomPlanFacts />
+        <ClassroomLessonPlan />
 
         {/* The two classroom prices, shown only once an admin has filled them
             in (Admin → Site). Empty means this block renders nothing. */}

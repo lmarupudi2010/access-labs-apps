@@ -248,7 +248,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                   {books.map(({ book, average, count, quote }) => (
                     <div key={book.id} className={RAIL_ITEM}>
                       <FeaturedTitleCard
-                        to={`/books/${book.id}`}
+                        to={`/books/${book.slug || book.id}`}
                         record={book}
                         title={book.title}
                         meta={ageText(book)}
@@ -279,7 +279,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                         to={`/catalog/printables/${printable.id}`}
                         record={printable}
                         label={
-                          printable.download_count > 0 ? (
+                          printable.download_count >= 50 ? (
                             <>
                               <Download className="w-3 h-3" aria-hidden="true" />
                               {printable.download_count}{" "}

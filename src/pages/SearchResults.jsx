@@ -15,6 +15,8 @@ import { appSlug } from "@/lib/addressSlugs";
 import { filterByTerm } from "@/lib/searchCatalog";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import { FORMATS, filterBooks, readAlongPath } from "@/lib/bookFilters";
+import { ageText } from "@/lib/ageBands";
+import { levelBadgeText, levelOf } from "@/lib/readingLevels";
 import SearchBookFilters from "@/components/search/SearchBookFilters";
 import BookCountNote from "@/components/shared/BookCountNote";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
@@ -291,6 +293,13 @@ export default function SearchResults() {
                   {bookResults.map((b) => (
                     <div key={b.id} className="flex flex-col gap-2">
                       <BookCard book={b} />
+                      {/* The two facts a parent searches by, on the result itself:
+                          the age band and the reading level. */}
+                      {(ageText(b) || levelBadgeText(levelOf(b))) && (
+                        <p className="text-xs font-semibold text-muted-foreground">
+                          {[ageText(b), levelBadgeText(levelOf(b))].filter(Boolean).join(" · ")}
+                        </p>
+                      )}
                       {/* Every story has pages, so every result can be opened
                           in the reader — never a dead end at a buy button. */}
                       <Link

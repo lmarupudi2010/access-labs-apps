@@ -42,7 +42,7 @@ export default function Membership() {
       })
       .join(", ");
     applySeo({
-      title: "Membership plans: Free, Reader, Family Plus and Classroom",
+      title: "Membership plans and prices",
       description: `Free read-alongs forever, or a paid plan: ${priced}. ${CANCEL_SENTENCE}`,
       path: "/membership",
       jsonLd: [

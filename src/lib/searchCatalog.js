@@ -4,6 +4,8 @@
 // category says "Home & Fire" and whose title says "Safety".
 import { hasText } from "@/lib/homeUtils";
 import { themeLabel, themeTags } from "@/lib/bookFilters";
+import { bookLanguages, languageLabel } from "@/lib/languages";
+import { levelName, levelOf } from "@/lib/readingLevels";
 
 export const SEARCH_FIELDS = {
   book: [
@@ -31,10 +33,19 @@ export const SEARCH_FIELDS = {
 };
 
 // A book's canonical themes are stored as slugs; the words a parent types are
-// the labels, so both are searched.
+// the labels, so both are searched. The same goes for the reading-level band its
+// number belongs to ("Early Reader"), the languages it can be read in, and the
+// readable name of its series.
 function extraText(kind, item) {
   if (kind !== "book") return "";
-  return themeTags(item).map(themeLabel).join(" ");
+  return [
+    themeTags(item).map(themeLabel).join(" "),
+    bookLanguages(item).map(languageLabel).join(" "),
+    levelName(levelOf(item)),
+    item?.seriesName,
+  ]
+    .filter(hasText)
+    .join(" ");
 }
 
 export function searchTextFor(kind, item) {

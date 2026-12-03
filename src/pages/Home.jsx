@@ -21,6 +21,7 @@ import SiteFooter from "@/components/home/SiteFooter";
 import TestimonialsSection from "@/components/reviews/TestimonialsSection";
 import FreeWeekButton from "@/components/membership/FreeWeekButton";
 import TrustStrip from "@/components/home/TrustStrip";
+import HowItWorks from "@/components/home/HowItWorks";
 import PickOfTheMonth from "@/components/home/PickOfTheMonth";
 import ContinueReadingShelf from "@/components/home/ContinueReadingShelf";
 import JustAddedShelf from "@/components/books/JustAddedShelf";
@@ -64,6 +65,8 @@ export default function Home() {
         />
         {/* The promise in three facts, the whole strip linking to the privacy page. */}
         <TrustStrip />
+        {/* The three steps a family takes, each linking to the page it names. */}
+        <HowItWorks />
         {/* The free week, one tap from the top of the page: the READFREE7 code is
             applied for the visitor, with no card and no plan. */}
         <section className="container-pad mx-auto max-w-pad pb-4">

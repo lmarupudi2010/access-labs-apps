@@ -11,15 +11,23 @@ export default function PageShell({ setting, children, mainClassName, seo }) {
   const title = seo?.title;
   const description = seo?.description;
   const path = seo?.path;
+  // A page may also hand over its share image and its schema; both are passed on
+  // to applySeo, so a page's seo prop is the whole of its head.
+  const image = seo?.image;
+  const jsonLd = seo?.jsonLd;
+  // Schema is compared by its content, so a page that rebuilds the same node on
+  // every render does not rewrite the head each time.
+  const jsonLdKey = jsonLd ? JSON.stringify(jsonLd) : "";
 
   const { pathname } = useLocation();
 
   // A page with SEO of its own sets all of it here. A page without one still gets
   // a canonical of its own address, so it never keeps the previous page's.
   useEffect(() => {
-    if (title) applySeo({ title, description, path });
+    if (title) applySeo({ title, description, path, image, jsonLd });
     else applyCanonical(pathname);
-  }, [title, description, path, pathname]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, description, path, image, jsonLdKey, pathname]);
 
   return (
     // pb-16 keeps the fixed five-door bar on phones from covering the footer.

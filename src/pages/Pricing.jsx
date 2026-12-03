@@ -104,6 +104,12 @@ export default function Pricing() {
           >
             See membership plans
           </Link>
+          <Link
+            to="/faq"
+            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground hover:border-primary/40"
+          >
+            Read the FAQ
+          </Link>
         </div>
       </div>
     </PageShell>

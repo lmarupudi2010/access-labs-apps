@@ -83,8 +83,8 @@ export default function ClassroomPlanFields() {
     <form onSubmit={save} className="mb-8 rounded-2xl border border-border bg-card p-5">
       <p className="font-bold text-foreground">Classroom plan prices</p>
       <p className="mt-1 text-sm text-muted-foreground">
-        Shown on the teachers page only. Leave both empty and the page quotes no classroom price,
-        as it does today.
+        Shown on the teachers page only. Both prices are needed: until the monthly and the yearly
+        figure are both filled in, the teachers page shows no classroom price at all.
       </p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>

@@ -66,6 +66,9 @@ export default function Teachers() {
       description:
         "How the read-along works on a classroom board or a child's device, where the free classroom printables and Parent & Teacher Guides live, and how to ask about a classroom licence.",
       path: "/teachers",
+      // The brand mark is the only image this page owns; a share card never
+      // borrows a book's cover.
+      image: "https://media.base44.com/images/public/6aac5b702d3cebcc19353126/e6446bb34_logo.png",
     });
   }, []);
 

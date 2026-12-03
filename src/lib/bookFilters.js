@@ -6,9 +6,9 @@
 
 import { digitalPrice, isBookFree } from "@/lib/bookPricing";
 import { AGE_BANDS, bandById, bandForLowestAge, recordAgeRange } from "@/lib/ageBands";
-import { matchesLevelBands } from "@/lib/readingLevels";
+import { levelName, matchesLevelBands } from "@/lib/readingLevels";
 import { matchesStages } from "@/lib/levelBands";
-import { bookInLanguage } from "@/lib/languages";
+import { bookInLanguage, bookLanguages, languageLabel } from "@/lib/languages";
 import { isColoringBook } from "@/lib/coloringBooks";
 import {
   BOOK_TYPE_ORDER,
@@ -427,6 +427,10 @@ export function filterBooks(
         Array.isArray(book.character_names) ? book.character_names.join(" ") : "",
         Array.isArray(book.vocabulary_words) ? book.vocabulary_words.join(" ") : "",
         themeTags(book).map(themeLabel).join(" "),
+        // The reading-level band its number belongs to ("Early Reader") and the
+        // languages it can be read in, so both are searchable by name.
+        levelName(book.reading_level),
+        bookLanguages(book).map(languageLabel).join(" "),
       ]
         .filter(Boolean)
         .join(" ")

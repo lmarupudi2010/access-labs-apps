@@ -8,6 +8,8 @@ import BookTile from "@/components/books/BookTile";
 import useLibraryIndex from "@/hooks/useLibraryIndex";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageNotFound from "@/lib/PageNotFound";
+import { hasText } from "@/lib/homeUtils";
+import { ageRangeLabel } from "@/lib/seo";
 import { BOOK_COLLECTIONS, booksInCollection, collectionBySlug } from "@/lib/bookCollections";
 import FictionLock from "@/components/books/FictionLock";
 import ColoringTrackerCard from "@/components/books/ColoringTrackerCard";
@@ -50,6 +52,9 @@ export default function BookCollection() {
   }
 
   const others = BOOK_COLLECTIONS.filter((entry) => entry.slug !== collection.slug);
+  // The shelf's share card uses the first cover it holds, and its schema lists
+  // the books themselves — name, author, age band and cover, never a price.
+  const coverBook = items.find((book) => hasText(book.coverImageUrl));
 
   return (
     <PageShell
@@ -58,6 +63,8 @@ export default function BookCollection() {
         title: collection.title,
         description: collection.description,
         path: `/collections/${collection.slug}`,
+        image: coverBook?.coverImageUrl,
+        jsonLd: collectionJsonLd(collection, items),
       }}
     >
       <div className="container-pad mx-auto max-w-pad py-10">
@@ -124,4 +131,30 @@ export default function BookCollection() {
       </div>
     </PageShell>
   );
+}
+
+// The books on this shelf as schema.org Book nodes: name, author, cover and the
+// age band the record carries. No price and no rating is published here.
+function collectionJsonLd(collection, books) {
+  const list = (books || []).slice(0, 24);
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: collection?.title || collection?.label || "Books",
+    numberOfItems: list.length,
+    itemListElement: list.map((book, index) => {
+      const ages = ageRangeLabel(book).replace(/\u2013/g, "-");
+      return {
+        "@type": "ListItem",
+        position: index + 1,
+        item: {
+          "@type": "Book",
+          name: book.title,
+          ...(book.author ? { author: { "@type": "Person", name: book.author } } : {}),
+          ...(book.coverImageUrl ? { image: book.coverImageUrl } : {}),
+          ...(ages ? { audience: { "@type": "PeopleAudience", typicalAgeRange: ages } } : {}),
+        },
+      };
+    }),
+  };
 }

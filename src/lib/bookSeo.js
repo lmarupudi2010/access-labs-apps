@@ -1,4 +1,3 @@
-import { isBookFree } from "@/lib/bookPricing";
 import { sizedImageUrl } from "@/lib/coverUrl";
 import {
   ageRangeLabel,
@@ -112,32 +111,6 @@ export function bookSchema(book, url) {
   });
 }
 
-// schema.org Product with the one Offer this page can honour: the price stored
-// on the book's own record. A free title, one with no price of its own, or one
-// that is announced but not yet on sale publishes no Product at all, so the
-// markup never claims something the page cannot sell.
-export function bookProductSchema(book, url) {
-  if (isBookFree(book) || book?.coming_soon === true) return null;
-  // The same digital price the book page shows: price_digital_usd, with the
-  // older `price` field standing in for records that predate it.
-  const price = Number(book?.price_digital_usd ?? book?.price);
-  if (!(price > 0)) return null;
-  return dropEmpty({
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: book?.title || undefined,
-    image: coverOf(book) || undefined,
-    description: tidy(book?.long_description || book?.description) || undefined,
-    offers: {
-      "@type": "Offer",
-      price: price.toFixed(2),
-      priceCurrency: "USD",
-      availability: "https://schema.org/InStock",
-      url,
-    },
-  });
-}
-
 // Home > Library > {Category} > {Title}, in the trail the page shows.
 export function bookBreadcrumbSchema(book, path) {
   const items = [
@@ -179,9 +152,10 @@ export function applyBookHead(book, { path, faq } = {}) {
   setMeta('meta[name="twitter:description"]', { name: "twitter:description" }, description);
   setMeta('meta[name="twitter:image"]', { name: "twitter:image" }, cover);
 
+  // The book's own node, its trail and, when the page shows them, its questions.
+  // No price and no rating is ever published here.
   const blocks = [
     bookSchema(book, url),
-    bookProductSchema(book, url),
     bookBreadcrumbSchema(book, bookPath),
     // Only a page that really shows questions and answers carries FAQPage.
     faq && faq.length ? faqJsonLd(faq) : null,

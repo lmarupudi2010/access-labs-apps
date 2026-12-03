@@ -5,8 +5,9 @@ import { Users } from "lucide-react";
 const usd = (n) => `$${Number(n).toFixed(2)}`;
 
 // The classroom tier's two prices, read from the "Classroom" plan record. An
-// admin fills them in Admin → Site; while either is empty this block renders
-// nothing at all, so the page never quotes a price nobody set.
+// admin fills them in Admin → Site. Both must be filled in before anything is
+// shown: while either is empty this block renders nothing at all, so the page
+// never quotes a price nobody has published.
 export default function ClassroomPlanBlock({ className = "mt-12" }) {
   const [plan, setPlan] = useState(null);
 
@@ -30,7 +31,7 @@ export default function ClassroomPlanBlock({ className = "mt-12" }) {
   const yearly = Number(plan?.yearly_usd);
   const hasMonthly = Number.isFinite(monthly) && monthly > 0;
   const hasYearly = Number.isFinite(yearly) && yearly > 0;
-  if (!hasMonthly && !hasYearly) return null;
+  if (!hasMonthly || !hasYearly) return null;
 
   return (
     <section className={`rounded-3xl border border-border bg-card p-6 md:p-8 ${className}`}>

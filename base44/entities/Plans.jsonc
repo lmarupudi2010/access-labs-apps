@@ -20,6 +20,10 @@
     "yearly_inr": {
       "type": "number"
     },
+    "child_profiles": {
+      "type": "number",
+      "description": "How many child reader profiles this tier allows, shown in the 'Child profiles' row of the comparison table. Leave empty when the tier's profile count has not been set; the table then says so rather than guessing."
+    },
     "trial_days": {
       "type": "number",
       "description": "Free-trial length in days for this plan (0 or empty = no trial). create-checkout sends it to Base44 Payments as the subscription's free-trial period, so the card is collected at checkout and the first charge happens when the trial ends."

@@ -24,10 +24,15 @@ export default function MembershipPlans({ plans = [] }) {
         const headline = monthly || yearly;
         const saving =
           monthly && yearly ? yearlySavingPercent(monthly.amount, yearly.amount) : null;
+        // Family Plus quotes its yearly term as a monthly equivalent, taken from
+        // the record's own yearly price (never the monthly one multiplied up).
+        const isFamilyPlus = /family\s*plus/i.test(plan.name);
         const note =
-          !plan.isFree && !plan.isSchool && monthly && yearly && saving
-            ? `Or ${yearly.label} a year — save ${saving}% against ${monthly.label} a month`
-            : undefined;
+          isFamilyPlus && yearly && plan.yearlyPerMonth
+            ? `${yearly.label} a year, about ${plan.yearlyPerMonth.replace("/month", " a month")}`
+            : !plan.isFree && !plan.isSchool && monthly && yearly && saving
+              ? `Or ${yearly.label} a year — save ${saving}% against ${monthly.label} a month`
+              : undefined;
 
         let action;
         if (plan.isFree) {

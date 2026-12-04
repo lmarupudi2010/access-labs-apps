@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from "../../shared/internalError.ts";
+import { signPrivateFileRef } from "../../shared/r2Storage.ts";
 import {
   bundleSpreads,
   pictureSpreads,
@@ -14,10 +15,49 @@ import {
 //
 //   { title, spreads: [{ pageNumber, illustrationUrl, label? }] }
 //
-// A printable book whose pages are only in its PDF answers with no spreads and
-// needsPdf: true, and the page renders three of the PDF's own pages instead.
+// A printable book whose pages live only in its PDF answers with needsPdf: true
+// and the book's Complete PDF, and the page draws three of its own pages.
 const PRINTABLE = /^(coloring book|activity\/workbook)$/i;
 const BUNDLE = /^bundle\/collection$/i;
+
+// A file in the app's own store is written as
+// https://base44.app/api/apps/<app>/files/mp/public/<app>/<file>. That path
+// answers 403 to a plain fetch, so a PDF reader cannot open it; the media host
+// serves the same file to any browser.
+const APP_FILE_PATH = /^\/api\/apps\/[^/]+\/files\/mp\/public\/([^/]+)\/(.+)$/;
+function publicFileUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname !== "base44.app") return url;
+    const match = parsed.pathname.match(APP_FILE_PATH);
+    return match ? `https://media.base44.com/files/public/${match[1]}/${match[2]}` : url;
+  } catch {
+    return url;
+  }
+}
+
+// The book's Complete PDF, as a link the browser can open: the book's own file
+// (signed, because it is stored privately), else the linked printable's PDF,
+// else the colouring product that carries the same title.
+async function completePdfUrl(base44: any, book: any): Promise<string | null> {
+  const ref = String(book?.sourcePdfUrl || "").trim();
+  if (ref) {
+    const signed = await signPrivateFileRef(base44, ref, 3600).catch(() => null);
+    if (signed) return signed;
+  }
+  const printable = await base44.asServiceRole.entities.Printable
+    .filter({ related_book: book.id, downloadUrl: { $regex: "\\S" } }, { sort: "sortOrder", limit: 1 })
+    .catch(() => null);
+  const printableUrl = String(printable?.items?.[0]?.downloadUrl || "").trim();
+  if (printableUrl) return publicFileUrl(printableUrl);
+  const products = await base44.asServiceRole.entities.DigitalProduct
+    .filter({ title: book.title }, { limit: 3 })
+    .catch(() => null);
+  const productUrl = (products?.items || [])
+    .map((product: any) => String(product.downloadUrl || "").trim())
+    .find(Boolean);
+  return productUrl ? publicFileUrl(productUrl) : null;
+}
 
 export default async function (req: Request): Promise<Response> {
   try {
@@ -34,15 +74,23 @@ export default async function (req: Request): Promise<Response> {
       return Response.json({ error: "not_found" }, { status: 404 });
     }
 
+    const title = book.title || "";
     const type = String(book.bookType || "").trim();
-    const memberIds = Array.isArray(book.member_book_ids)
-      ? book.member_book_ids.filter(Boolean).slice(0, 6)
-      : [];
 
-    // A Book Collection shows one page from each of three of its own stories. A
-    // printable bundle of activity books is still a printable, so it keeps the
-    // picture-page rules below.
+    // A page picture that does not exist: the book's own Complete PDF answers
+    // instead, so the strip still shows three real pages of the book.
+    const fromPdf = async () => {
+      const pdfUrl = await completePdfUrl(base44, book);
+      return pdfUrl
+        ? Response.json({ title, spreads: [], needsPdf: true, pdfUrl })
+        : Response.json({ title, spreads: [] });
+    };
+
+    // A Book Collection shows one page from each of three of its own stories.
     if (BUNDLE.test(type)) {
+      const memberIds = Array.isArray(book.member_book_ids)
+        ? book.member_book_ids.filter(Boolean).slice(0, 6)
+        : [];
       const members: { book: any; pages: any[] }[] = [];
       for (const id of memberIds) {
         if (members.length >= 3) break;
@@ -51,19 +99,21 @@ export default async function (req: Request): Promise<Response> {
         const pages = await base44.asServiceRole.entities.BookPage
           .filter({ bookId: id })
           .catch(() => []);
-        if (usablePages(pages, member.slug).length) members.push({ book: member, pages });
+        if (usablePages(pages).length) members.push({ book: member, pages });
       }
       const spreads = bundleSpreads(members);
-      // A collection whose members hold no page pictures still shows its own
-      // cover rather than an empty box.
-      if (spreads.length >= 3) return Response.json({ title: book.title || "", spreads });
+      if (spreads.length >= 3) return Response.json({ title, spreads });
+
+      // A collection whose members hold no page pictures falls back to its own
+      // pages, and then to its own PDF.
       const own = await base44.asServiceRole.entities.BookPage
         .filter({ bookId })
         .catch(() => []);
-      return Response.json({
-        title: book.title || "",
-        spreads: storySpreads(book, own),
-      });
+      const ownSpreads = storySpreads(book, own);
+      if (ownSpreads.some((spread) => spread.pageNumber > 0)) {
+        return Response.json({ title, spreads: ownSpreads });
+      }
+      return fromPdf();
     }
 
     const pages = await base44.asServiceRole.entities.BookPage
@@ -74,17 +124,20 @@ export default async function (req: Request): Promise<Response> {
     // of its own picture pages, never its front matter.
     if (PRINTABLE.test(type)) {
       const spreads = pictureSpreads(book, pages);
-      const realPages = spreads.filter((spread) => spread.pageNumber > 0);
-      if (!realPages.length) {
-        // No page pictures at all: the client renders three pages of the book's
-        // Complete PDF instead.
-        return Response.json({ title: book.title || "", spreads: [], needsPdf: true });
+      if (spreads.some((spread) => spread.pageNumber > 0)) {
+        return Response.json({ title, spreads });
       }
-      return Response.json({ title: book.title || "", spreads });
+      return fromPdf();
     }
 
+    // Storybook, Chapter Book, Non-Fiction: page 1, then the pages about 40% and
+    // 70% of the way through.
     const spreads = storySpreads(book, pages);
-    return Response.json({ title: book.title || "", spreads });
+    if (spreads.some((spread) => spread.pageNumber > 0)) {
+      return Response.json({ title, spreads });
+    }
+    // Pages exist but carry no pictures: the book's own PDF shows three of them.
+    return fromPdf();
   } catch (error) {
     console.error("getBookPreview failed", error);
     return internalError(error, "getBookPreview");

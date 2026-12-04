@@ -21,3 +21,20 @@ export function sizedImageUrl(url) {
     return trimmed;
   }
 }
+
+// The same rewrite for a printable's PDF. The app file path answers 403 to a
+// plain fetch, so a PDF reader cannot open it; the media host serves the very
+// same file, which is what the page chooser and the sample pages read.
+export function publicFileUrl(url) {
+  if (typeof url !== "string" || !url.trim()) return url;
+  const trimmed = url.trim();
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.hostname !== "base44.app") return trimmed;
+    const match = parsed.pathname.match(APP_FILE_PATH);
+    if (!match) return trimmed;
+    return `${MEDIA_ORIGIN}/files/public/${match[1]}/${match[2]}`;
+  } catch {
+    return trimmed;
+  }
+}

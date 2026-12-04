@@ -11,63 +11,46 @@ const plain = (value: any) =>
     .replace(/\s+/g, " ")
     .trim();
 
-// Pages that are not a page of the book itself: the title page, the "This Book
-// Belongs To" page, the guide / tips pages and the back cover.
-const FRONT_MATTER = [
+// Pages of a printable that are not a picture to colour in: the title page, the
+// "This Book Belongs To" page, the tips page, the note for grown-ups and the
+// back-matter page that lists the other books.
+const SKIP_PAGE = [
   /belongs to/i,
   /this book is/i,
-  /copyright/i,
-  /all rights reserved/i,
-  /isbn/i,
   /coloring tips/i,
   /colouring tips/i,
   /color tips/i,
   /how to use/i,
-  /how each picture works/i,
-  /get ready to draw/i,
-  /what is in this book/i,
-  /in this book/i,
+  /for parents and teachers/i,
+  /parents and teachers/i,
+  /note for parents/i,
+  /notes for parents/i,
+  /note to parents/i,
   /a note to/i,
-  /parent guide/i,
-  /teacher guide/i,
-  /tips for/i,
-];
-
-const BACK_MATTER = [
-  /also by/i,
-  /more (coloring|colouring|activity) books/i,
   /more books/i,
+  /also by/i,
   /about the author/i,
   /about the publisher/i,
-  /thank you for/i,
-  /back cover/i,
-  /check out/i,
-  /visit us/i,
+  /copyright/i,
+  /all rights reserved/i,
+  /isbn/i,
+  /title page/i,
 ];
 
-// A page whose picture lives under another book's intake folder is that book's
-// picture, never this one's.
-function fromAnotherBook(url: string, slug: string): boolean {
-  const match = String(url || "").match(/\/intake\/books\/([^/]+)\//i);
-  if (!match) return false;
-  let folder = match[1];
-  try {
-    folder = decodeURIComponent(folder);
-  } catch {
-    // A malformed escape leaves the folder as written.
-  }
-  return folder.trim().toLowerCase() !== String(slug || "").trim().toLowerCase();
-}
+const sameTitle = (text: string, title: string) => {
+  const a = plain(text).toLowerCase();
+  const b = plain(title).toLowerCase();
+  return Boolean(a) && Boolean(b) && a === b;
+};
 
-// The book's own pages: illustrated, numbered, one record per page number (the
-// record with the longest text wins), and none of another book's pictures.
-export function usablePages(pages: any[], slug: string): any[] {
+// The book's own pages: numbered, illustrated, one record per page number (the
+// record with the longest text wins).
+export function usablePages(pages: any[]): any[] {
   const byNumber = new Map<number, any>();
   for (const page of pages || []) {
     const url = String(page?.illustrationUrl || "").trim();
     const number = Number(page?.pageNumber || 0);
     if (!url || !Number.isFinite(number) || number < 1) continue;
-    if (fromAnotherBook(url, slug)) continue;
     const kept = byNumber.get(number);
     if (!kept || plain(page.pageText).length > plain(kept.pageText).length) {
       byNumber.set(number, { ...page, pageNumber: number, illustrationUrl: url });
@@ -76,41 +59,54 @@ export function usablePages(pages: any[], slug: string): any[] {
   return [...byNumber.values()].sort((a, b) => a.pageNumber - b.pageNumber);
 }
 
-const isFrontMatter = (page: any) => FRONT_MATTER.some((re) => re.test(plain(page.pageText)));
-const isBackMatter = (page: any) => BACK_MATTER.some((re) => re.test(plain(page.pageText)));
-
-// A story reads from page 1, so the samples are the opening page, one about 40%
-// of the way in and one about 70% of the way in.
-export function pickStoryPages(pages: any[]): any[] {
-  const list = pages || [];
-  if (!list.length) return [];
-  const last = list.length - 1;
-  const wanted = [0, Math.round(last * 0.4), Math.round(last * 0.7)];
+// Three different pages at the given positions through the list. When two
+// positions land on the same page, the nearest free page is taken instead, so
+// three different pages come back whenever the book has them.
+function pickAt(list: any[], fractions: number[]): any[] {
+  if (list.length <= 3) return list.slice(0, 3);
+  const used = new Set<number>();
   const chosen: any[] = [];
-  for (const index of wanted) {
-    const page = list[Math.min(index, last)];
-    if (page && !chosen.includes(page)) chosen.push(page);
+  for (const fraction of fractions) {
+    let index = Math.round((list.length - 1) * fraction);
+    if (used.has(index)) {
+      for (let step = 1; step < list.length; step += 1) {
+        const before = index - step;
+        const after = index + step;
+        if (before >= 0 && !used.has(before)) { index = before; break; }
+        if (after < list.length && !used.has(after)) { index = after; break; }
+      }
+    }
+    if (used.has(index)) continue;
+    used.add(index);
+    chosen.push(list[index]);
   }
-  // A short book may land two targets on the same page; fill from the pages in
-  // between so three different pages are always preferred over a repeat.
   for (const page of list) {
     if (chosen.length >= 3) break;
     if (!chosen.includes(page)) chosen.push(page);
   }
-  return chosen.slice(0, 3).sort((a, b) => a.pageNumber - b.pageNumber);
+  return chosen.sort((a, b) => a.pageNumber - b.pageNumber);
 }
 
-// A printable book has no story order: its samples are its first three picture
-// pages, skipping the title page, the belongs-to page, the guide pages and the
-// back cover.
-export function pickPicturePages(pages: any[]): any[] {
+// A story reads from page 1, so the samples are the opening page, one about 40%
+// of the way in and one about 70% of the way in.
+export function pickStoryPages(pages: any[]): any[] {
+  return pickAt(pages || [], [0, 0.4, 0.7]);
+}
+
+// A printable has no story order: its samples are three of its picture pages,
+// spread through the book, never the cover, the title page, the belongs-to page
+// or the back-matter pages.
+export function pickPicturePages(book: any, pages: any[]): any[] {
   const list = pages || [];
-  const usable = list.filter((page, index) => {
-    if (index === 0 && plain(page.pageText).length > 0) return false; // title page
-    return !isFrontMatter(page) && !isBackMatter(page);
+  const cover = String(book?.coverImageUrl || "").trim();
+  const title = String(book?.title || "").trim();
+  const pictures = list.filter((page) => {
+    if (cover && String(page.illustrationUrl) === cover) return false;
+    if (sameTitle(page.pageText, title)) return false;
+    const text = plain(page.pageText);
+    return !SKIP_PAGE.some((re) => re.test(text));
   });
-  const pool = usable.length ? usable : list;
-  return pool.slice(0, 3);
+  return pickAt(pictures.length >= 3 ? pictures : list, [0.15, 0.5, 0.8]);
 }
 
 export function coverSpread(book: any): Spread | null {
@@ -123,50 +119,55 @@ const toSpread = (page: any): Spread => ({
   illustrationUrl: String(page.illustrationUrl),
 });
 
-// Exactly three pages when the book has them: the cover first if there are not
-// enough pages, and never the same picture twice.
+// Exactly three pages when the book has them: the cover first only when there
+// are not enough pages, and never the same page twice. Two pages that share one
+// picture are still two different pages of the book.
 export function withCoverFallback(book: any, spreads: Spread[]): Spread[] {
-  const seen = new Set<string>();
+  const seenPages = new Set<number>();
   const unique = spreads.filter((spread) => {
-    const key = spread.illustrationUrl;
-    if (!key || seen.has(key)) return false;
-    seen.add(key);
+    if (!String(spread.illustrationUrl || "").trim() || seenPages.has(spread.pageNumber)) return false;
+    seenPages.add(spread.pageNumber);
     return true;
   });
   if (unique.length >= 3) return unique.slice(0, 3);
   const cover = coverSpread(book);
-  if (cover && !seen.has(cover.illustrationUrl)) return [cover, ...unique].slice(0, 3);
+  if (cover) return [cover, ...unique].slice(0, 3);
   return unique;
 }
 
 export function storySpreads(book: any, pages: any[]): Spread[] {
-  const picked = pickStoryPages(usablePages(pages, book?.slug)).map(toSpread);
+  const picked = pickStoryPages(usablePages(pages)).map(toSpread);
   return withCoverFallback(book, picked);
 }
 
 export function pictureSpreads(book: any, pages: any[]): Spread[] {
-  const own = usablePages(pages, book?.slug);
-  const picked = pickPicturePages(own).map(toSpread);
+  const own = usablePages(pages);
+  const picked = pickPicturePages(book, own).map(toSpread);
   return withCoverFallback(book, picked);
 }
 
-// One page from each of three different member books, each labelled with the
-// title of the book it comes from.
-export function bundleSpreads(
-  members: { book: any; pages: any[] }[]
-): Spread[] {
+// One page from each of three different member books, each taken at a different
+// point through its own story so the strip reads as three different books and
+// never as page 1 three times. Each spread carries the member's title.
+export function bundleSpreads(members: { book: any; pages: any[] }[]): Spread[] {
   const spreads: Spread[] = [];
-  for (const member of members || []) {
-    if (spreads.length >= 3) break;
-    const own = usablePages(member.pages, member.book?.slug);
-    const page = pickStoryPages(own)[0] || own[0];
+  const seenUrls = new Set<string>();
+  const depths = [0, 0.4, 0.7];
+  (members || []).forEach((member, index) => {
+    if (spreads.length >= 3) return;
+    const own = usablePages(member.pages);
+    const depth = depths[index] ?? 0.5;
+    const page = own.length
+      ? own[Math.min(own.length - 1, Math.round((own.length - 1) * depth))]
+      : null;
     const url = page ? String(page.illustrationUrl) : String(member.book?.coverImageUrl || "").trim();
-    if (!url) continue;
+    if (!url || seenUrls.has(url)) return;
+    seenUrls.add(url);
     spreads.push({
       pageNumber: page ? Number(page.pageNumber) : 0,
       illustrationUrl: url,
       label: String(member.book?.title || "").trim() || undefined,
     });
-  }
+  });
   return spreads;
 }

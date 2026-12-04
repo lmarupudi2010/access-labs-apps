@@ -5,16 +5,22 @@ import { isPrintableType } from "@/lib/bookType";
 import { renderPdfSamples } from "@/lib/pdfThumbs";
 
 // The three sample pages of one book, from the server's own rules: a story's
-// opening, middle and later pages, a printable's first three picture pages, or
-// one page from each of three stories in a collection. A printable whose pages
-// live only in its PDF gets three of the PDF's own pages instead, so the block
+// opening, middle and later pages, a printable's three picture pages, or one
+// page from each of three stories in a collection. A book whose pages carry no
+// pictures at all gets three pages of its own Complete PDF instead, so the block
 // never sits on a spinner and never shows an empty box.
 export default function useBookSamplePages(book) {
   const [spreads, setSpreads] = useState(null);
   const [error, setError] = useState(false);
   const [needsPdf, setNeedsPdf] = useState(false);
+  const [answered, setAnswered] = useState(false);
+  const [serverPdfUrl, setServerPdfUrl] = useState(null);
   const printable = isPrintableType(book);
   const { pdfUrl } = useColoringBookPdf(book);
+
+  // The book's own Complete PDF, when the server hands one back, is the file the
+  // browser can read; the linked printable's PDF is the fallback.
+  const pdfSource = serverPdfUrl || pdfUrl || null;
 
   useEffect(() => {
     if (!book?.id) return undefined;
@@ -22,18 +28,24 @@ export default function useBookSamplePages(book) {
     setSpreads(null);
     setError(false);
     setNeedsPdf(false);
+    setAnswered(false);
+    setServerPdfUrl(null);
     base44.functions
       .invoke("getBookPreview", { bookId: book.id })
       .then((res) => {
         if (cancelled) return;
-        const list = (res?.data && res.data.spreads) || [];
-        setNeedsPdf(!!(res?.data && res.data.needsPdf));
-        setSpreads(list);
+        const data = res?.data || {};
+        const list = data.spreads || [];
+        setServerPdfUrl(String(data.pdfUrl || "").trim() || null);
+        setNeedsPdf(!!data.needsPdf);
+        if (!data.needsPdf) setSpreads(list);
+        setAnswered(true);
       })
       .catch(() => {
         if (cancelled) return;
         setError(true);
         setSpreads([]);
+        setAnswered(true);
       });
     return () => {
       cancelled = true;
@@ -42,10 +54,15 @@ export default function useBookSamplePages(book) {
 
   // No page pictures at all: draw three pages of the book's own PDF.
   useEffect(() => {
-    if (!needsPdf || !pdfUrl) return undefined;
+    if (!needsPdf || !answered) return undefined;
+    if (!pdfSource) {
+      // There is no PDF to draw from, so the block says so instead of waiting.
+      setSpreads([]);
+      return undefined;
+    }
     let cancelled = false;
     setSpreads(null);
-    renderPdfSamples(pdfUrl, { count: 3 })
+    renderPdfSamples(pdfSource, { count: 3 })
       .then((pages) => {
         if (!cancelled) setSpreads(pages);
       })
@@ -57,13 +74,13 @@ export default function useBookSamplePages(book) {
     return () => {
       cancelled = true;
     };
-  }, [needsPdf, pdfUrl]);
+  }, [needsPdf, answered, pdfSource]);
 
   return {
     spreads,
     loading: spreads === null,
     error,
-    pdfUrl: printable ? pdfUrl : null,
+    pdfUrl: pdfSource,
     printable,
   };
 }

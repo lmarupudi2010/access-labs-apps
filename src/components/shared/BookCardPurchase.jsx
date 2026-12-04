@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Headphones } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { useAuth } from "@/lib/AuthContext";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
@@ -11,7 +10,6 @@ import { isColoringBook } from "@/lib/coloringBooks";
 // app's own Base44 Payments checkout, and the purchase unlocks the read-along on the buyer's
 // account once the payments webhook confirms it.
 export default function BookCardPurchase({ book }) {
-  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [state, setState] = useState("checking"); // checking | accessible | locked
 
@@ -65,14 +63,10 @@ export default function BookCardPurchase({ book }) {
     <button
       type="button"
       data-testid="buy-button"
-      onClick={() => {
-        // The purchase is saved to the buyer's account, so a signed-out visitor signs in first.
-        if (!isAuthenticated) {
-          base44.auth.redirectToLogin(window.location.pathname);
-          return;
-        }
-        navigate(bookCheckoutHref(book.id));
-      }}
+      // Checkout is open to everyone, exactly as it is from the book's own page
+      // and the shop: a visitor buys first and creates an account afterwards, and
+      // the purchase is claimed by the email they paid with.
+      onClick={() => navigate(bookCheckoutHref(book.id))}
       className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
     >
       Buy Now

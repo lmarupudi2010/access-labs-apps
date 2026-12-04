@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, FileText } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
+import DownloadCount from "@/components/printables/DownloadCount";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { hasText } from "@/lib/homeUtils";
 
@@ -36,6 +37,7 @@ export default function FreePrintableCard({ item, coverUrl }) {
         <h3 className="font-serif text-lg font-semibold leading-snug text-foreground">
           {item.title}
         </h3>
+        <DownloadCount count={item.download_count} className="pt-1.5" />
         <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm font-semibold text-primary">
           View &amp; print
           <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />

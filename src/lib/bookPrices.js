@@ -40,7 +40,7 @@ export function bookFormats(book) {
   if (paper) {
     rows.push({
       key: "paperback",
-      label: "Paperback",
+      label: "Print",
       amount: paper,
       amazonUrl: String(book?.amazon_url || "").trim(),
     });

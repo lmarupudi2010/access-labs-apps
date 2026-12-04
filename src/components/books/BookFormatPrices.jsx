@@ -11,6 +11,7 @@ import {
 } from "@/lib/bookPrices";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
 import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
+import { Image } from "@/components/ui/image";
 
 // The bundle's saving against buying its member books one by one, loaded once
 // the card is on screen.
@@ -48,28 +49,42 @@ export default function BookFormatPrices({ book, variant = "card", className = "
 
   return (
     <div className={`${detail ? "flex flex-col gap-1.5" : "flex flex-col gap-0.5 leading-tight"} ${className}`}>
-      {formats.map((format) => (
-        <div key={format.key} className="flex items-baseline gap-2">
-          <span
-            className={
-              detail
-                ? "w-24 shrink-0 text-sm font-semibold text-muted-foreground"
-                : "text-xs font-semibold text-muted-foreground"
-            }
-          >
-            {format.label}
-          </span>
-          <span
-            className={
-              detail
-                ? "text-2xl font-extrabold text-foreground"
-                : "text-sm font-bold text-foreground"
-            }
-          >
-            {formatUsd(format.amount)}
-          </span>
-        </div>
-      ))}
+      {formats.map((format) => {
+        // On the book page the Hardcover line carries the hardcover front, so
+        // the buyer sees which edition the price belongs to.
+        const hardcoverArt = detail && format.key === "hardcover" ? book.hardcover_cover_url : "";
+        return (
+          <div key={format.key} className="flex items-center gap-2">
+            {hardcoverArt && (
+              <Image
+                src={hardcoverArt}
+                alt={`Hardcover of ${book.title}`}
+                className="h-14 w-11 shrink-0 rounded border border-border bg-muted"
+              />
+            )}
+            <div className="flex items-baseline gap-2">
+              <span
+                className={
+                  detail
+                    ? "w-24 shrink-0 text-sm font-semibold text-muted-foreground"
+                    : "text-xs font-semibold text-muted-foreground"
+                }
+              >
+                {format.label}
+              </span>
+              <span
+                className={
+                  detail
+                    ? "text-2xl font-extrabold text-foreground"
+                    : "text-sm font-bold text-foreground"
+                }
+              >
+                {formatUsd(format.amount)}
+              </span>
+            </div>
+          </div>
+        );
+      })}
 
       {amazonUrl && (
         <a

@@ -140,8 +140,16 @@
       "type": "number",
       "description": "Price of the paperback in Indian rupees, shown to visitors in India. Leave empty to use the standard 399."
     },
+    "price_hardcover_usd": {
+      "type": "number",
+      "description": "Price of the hardcover edition in US dollars, shown as the Hardcover line on cards and book pages. Leave empty when the title has no hardcover edition."
+    },
     "coverImageUrl": {
       "type": "string"
+    },
+    "hardcover_cover_url": {
+      "type": "string",
+      "description": "Public URL of the hardcover front cover, shown beside the Hardcover price on the book page. Empty when the title has no hardcover artwork."
     },
     "buy_url": {
       "type": "string",

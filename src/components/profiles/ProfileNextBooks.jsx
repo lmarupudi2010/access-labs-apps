@@ -2,19 +2,26 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import BookCover from "@/components/shared/BookCover";
+import { clampLevel, levelLabel } from "@/lib/readingLevels";
 
-// Up to six real books for the profile's own age band that it has not finished.
-// The heart saves the book to the profile (ProfileFavourite).
-export default function ProfileNextBooks({ books, favourites, onToggleFavourite, busyId }) {
+// Three real books for this reader, chosen from its own age band and its placed
+// reading level. The heart saves the book to the profile (ProfileFavourite).
+export default function ProfileNextBooks({ books, level, favourites, onToggleFavourite, busyId }) {
+  const placed = clampLevel(level);
   return (
     <div className="rounded-xl border border-border bg-card p-4">
-      <h4 className="text-sm font-bold text-foreground">Suggested next books</h4>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h4 className="text-sm font-bold text-foreground">Suggested next books</h4>
+        {placed && (
+          <span className="text-xs text-muted-foreground">Chosen for {levelLabel(placed)}</span>
+        )}
+      </div>
       {books.length === 0 ? (
         <p className="mt-1 text-sm text-muted-foreground">
-          No unread books match this age band yet.
+          No unread books match this profile yet.
         </p>
       ) : (
-        <ul className="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-3">
+        <ul className="mt-3 grid grid-cols-3 gap-3">
           {books.map((book) => {
             const saved = favourites.includes(book.id);
             return (

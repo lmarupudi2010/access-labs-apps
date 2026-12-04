@@ -24,6 +24,9 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
   const [printing, setPrinting] = useState(false);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
+  // True once every page picture has been drawn (or could not be drawn), so the
+  // preview can tell "still loading" apart from "there are no pictures".
+  const [thumbsDone, setThumbsDone] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -33,6 +36,7 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
     setProgress(null);
     setPages([]);
     setSelected([]);
+    setThumbsDone(false);
     loadColoringPages({ book, pdfUrl })
       .then((list) => {
         if (cancelled) return;
@@ -53,8 +57,11 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
   // The pages of a PDF are drawn into thumbnails one after another, so the
   // chooser opens at once and fills in with real page pictures.
   useEffect(() => {
-    if (!open || !pdfUrl || !pages.length) return undefined;
-    if (pages.some((page) => page.imageUrl)) return undefined;
+    if (!open || !pages.length) return undefined;
+    if (!pdfUrl || pages.some((page) => page.imageUrl)) {
+      setThumbsDone(true);
+      return undefined;
+    }
     let cancelled = false;
     setThumbs({});
     renderPdfThumbnails(
@@ -63,9 +70,13 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
       (pageNumber, imageUrl) => {
         if (!cancelled) setThumbs((current) => ({ ...current, [pageNumber]: imageUrl }));
       }
-    ).catch(() => {
-      // The numbers stay as the labels; printing still uses the real pages.
-    });
+    )
+      .catch(() => {
+        // A page that could not be drawn simply is not previewed.
+      })
+      .finally(() => {
+        if (!cancelled) setThumbsDone(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -77,6 +88,11 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
     );
 
   const chosen = pages.filter((p) => selected.includes(p.pageNumber)).map((p) => p.pageNumber);
+
+  // Only pages that carry a real picture are previewed, so the preview never
+  // shows (or prints) a blank sheet.
+  const shown = pages.filter((p) => p.imageUrl || thumbs[p.pageNumber]);
+  const shownSelected = shown.filter((p) => selected.includes(p.pageNumber)).length;
 
   const handlePrint = async () => {
     if (!chosen.length || printing) return;
@@ -100,22 +116,24 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
+      {/* One column that never scrolls as a whole: the pages scroll inside it,
+          so the Print button always stays visible, on a phone too. */}
+      <DialogContent className="!flex max-w-3xl max-h-[92dvh] flex-col gap-3 overflow-hidden p-4 sm:p-6">
+        <DialogHeader className="shrink-0 pr-6">
           <DialogTitle>Choose the pages to print</DialogTitle>
           <DialogDescription>
             {title ? `${title} · ` : ""}
             {loading
               ? "Getting the colouring pages ready…"
-              : `${selected.length} of ${pages.length} pages selected`}
+              : `${shownSelected} of ${shown.length || pages.length} pages selected`}
           </DialogDescription>
         </DialogHeader>
 
-        {!loading && pages.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
+        {!loading && shown.length > 0 && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setSelected(pages.map((p) => p.pageNumber))}
+              onClick={() => setSelected(shown.map((p) => p.pageNumber))}
               className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold hover:border-primary/40"
             >
               Select all
@@ -130,14 +148,14 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
           </div>
         )}
 
-        <div className="max-h-[52vh] overflow-y-auto pr-1">
-          {loading ? (
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+          {loading || (!thumbsDone && !shown.length) ? (
             <div className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" /> Loading pages…
             </div>
-          ) : pages.length ? (
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
-              {pages.map((page) => {
+          ) : shown.length ? (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-5">
+              {shown.map((page) => {
                 const on = selected.includes(page.pageNumber);
                 return (
                   <button
@@ -150,19 +168,13 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
                       on ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-primary/40"
                     }`}
                   >
-                    {page.imageUrl || thumbs[page.pageNumber] ? (
-                      <Image
-                        src={page.imageUrl || thumbs[page.pageNumber]}
-                        alt={`Coloring page ${page.pageNumber}`}
-                        fittingType="fit"
-                        loading="lazy"
-                        className="h-full w-full"
-                      />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center text-2xl font-bold text-muted-foreground">
-                        {page.pageNumber}
-                      </span>
-                    )}
+                    <Image
+                      src={page.imageUrl || thumbs[page.pageNumber]}
+                      alt={`Coloring page ${page.pageNumber}`}
+                      fittingType="fit"
+                      loading="lazy"
+                      className="h-full w-full"
+                    />
                     <span className="absolute bottom-1 left-1 rounded bg-card/90 px-1.5 text-[11px] font-semibold text-foreground">
                       {page.pageNumber}
                     </span>
@@ -177,14 +189,16 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
             </div>
           ) : (
             <p className="py-10 text-center text-sm text-muted-foreground">
-              No printable pages were found for this book yet.
+              No page pictures were found for this book yet.
             </p>
           )}
         </div>
 
-        {error && <p className="text-sm font-semibold text-destructive">{error}</p>}
+        {error && (
+          <p className="shrink-0 text-sm font-semibold text-destructive">{error}</p>
+        )}
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
             {printing && progress ? (
               `Preparing page ${progress.page} of ${progress.total}…`
@@ -201,11 +215,11 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
               </>
             )}
           </p>
-          <div className="flex gap-2">
+          <div className="flex w-full gap-2 sm:w-auto">
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="rounded-xl border border-border px-4 py-2.5 text-sm font-semibold hover:border-primary/40"
+              className="min-h-[44px] flex-1 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold hover:border-primary/40 sm:flex-none"
             >
               Cancel
             </button>
@@ -214,7 +228,7 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
               onClick={handlePrint}
               disabled={!chosen.length || printing}
               aria-busy={printing}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
             >
               {printing ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

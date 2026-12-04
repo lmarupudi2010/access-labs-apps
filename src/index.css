@@ -1222,11 +1222,17 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   body.coloring-printing > *:not(.print-sheet) { display: none !important; }
   body.coloring-printing .print-sheet,
   body.coloring-printing .print-sheet * { display: block !important; visibility: visible !important; }
+  /* One picture per sheet, sized to the sheet: an image left at its natural
+     width can run past the page and push a blank sheet after it. */
   body.coloring-printing .print-sheet img {
-    width: 100%;
-    height: auto;
+    width: auto;
+    height: 96vh;
+    max-width: 100%;
+    object-fit: contain;
+    margin: 0 auto;
     break-after: page;
     page-break-after: always;
+    break-inside: avoid;
   }
   body.coloring-printing .print-sheet img:last-child {
     break-after: auto;

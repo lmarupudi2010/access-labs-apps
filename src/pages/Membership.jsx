@@ -32,6 +32,9 @@ export default function Membership() {
     null;
   const family = plans.find((p) => /family plus/i.test(p.name)) || null;
   const trialDays = Number(reader?.trialDays) || 0;
+  // The tiers this page sells: Free, Premium and Family Plus. A classroom
+  // licence is a school purchase, priced and opened from the teachers page.
+  const sellablePlans = plans.filter((p) => !p.isSchool);
 
   React.useEffect(() => {
     const priced = [reader, family]
@@ -80,8 +83,8 @@ export default function Membership() {
           <div className="mt-10">
             <LoadError noun="membership plans" onRetry={retryPlans} />
           </div>
-        ) : plans.length ? (
-          <MembershipPlans plans={plans} />
+        ) : sellablePlans.length ? (
+          <MembershipPlans plans={sellablePlans} />
         ) : (
           <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-8 text-center text-muted-foreground">
             The plans are being prepared — please check back shortly.
@@ -99,7 +102,7 @@ export default function Membership() {
 
         {/* Free, Premium and Family Plus side by side, every figure from the
             plan records themselves. */}
-        <PlanComparisonTable plans={plans} />
+        <PlanComparisonTable plans={sellablePlans} />
 
         {/* Real quotes only: hidden until three are approved. */}
         <TestimonialsSection className="px-0" />

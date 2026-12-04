@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Printer, Loader2, Check } from "lucide-react";
+import { Printer, Loader2, Check, Maximize2 } from "lucide-react";
+import ColoringPageZoom from "@/components/books/ColoringPageZoom";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +28,8 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
   // True once every page picture has been drawn (or could not be drawn), so the
   // preview can tell "still loading" apart from "there are no pictures".
   const [thumbsDone, setThumbsDone] = useState(false);
+  // The page opened in the zoom preview, if any.
+  const [zoomPage, setZoomPage] = useState(null);
 
   useEffect(() => {
     if (!open) return;
@@ -94,17 +97,18 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
   const shown = pages.filter((p) => p.imageUrl || thumbs[p.pageNumber]);
   const shownSelected = shown.filter((p) => selected.includes(p.pageNumber)).length;
 
-  const handlePrint = async () => {
-    if (!chosen.length || printing) return;
+  const runPrint = async (list) => {
+    if (!list.length || printing) return;
     setPrinting(true);
     setError("");
     const onProgress = (page, total) => setProgress({ page, total });
     try {
       if (book) {
-        await printColoringBook(book, pdfUrl, onProgress, chosen);
+        await printColoringBook(book, pdfUrl, onProgress, list);
       } else {
-        await printPdfPages(pdfUrl, { pages: chosen, onProgress });
+        await printPdfPages(pdfUrl, { pages: list, onProgress });
       }
+      setZoomPage(null);
       onOpenChange(false);
     } catch {
       setError("The print dialog could not open. Open the PDF and print it from there.");
@@ -113,6 +117,16 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
       setProgress(null);
     }
   };
+
+  const handlePrint = () => runPrint(chosen);
+
+  // Printing from the enlarged page prints just that page.
+  const printZoomedPage = () => {
+    if (zoomPage == null) return;
+    runPrint([zoomPage]);
+  };
+
+  const zoomedPage = zoomPage == null ? null : pages.find((p) => p.pageNumber === zoomPage);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -158,32 +172,42 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
               {shown.map((page) => {
                 const on = selected.includes(page.pageNumber);
                 return (
-                  <button
-                    key={page.pageNumber}
-                    type="button"
-                    onClick={() => toggle(page.pageNumber)}
-                    aria-pressed={on}
-                    aria-label={`Page ${page.pageNumber}${on ? ", selected" : ""}`}
-                    className={`relative aspect-[3/4] overflow-hidden rounded-xl border-2 bg-muted transition ${
-                      on ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-primary/40"
-                    }`}
-                  >
-                    <Image
-                      src={page.imageUrl || thumbs[page.pageNumber]}
-                      alt={`Coloring page ${page.pageNumber}`}
-                      fittingType="fit"
-                      loading="lazy"
-                      className="h-full w-full"
-                    />
-                    <span className="absolute bottom-1 left-1 rounded bg-card/90 px-1.5 text-[11px] font-semibold text-foreground">
-                      {page.pageNumber}
-                    </span>
-                    {on && (
-                      <span className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-foreground">
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  <div key={page.pageNumber} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => toggle(page.pageNumber)}
+                      aria-pressed={on}
+                      aria-label={`Page ${page.pageNumber}${on ? ", selected" : ""}`}
+                      className={`relative block aspect-[3/4] w-full overflow-hidden rounded-xl border-2 bg-muted transition ${
+                        on ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-primary/40"
+                      }`}
+                    >
+                      <Image
+                        src={page.imageUrl || thumbs[page.pageNumber]}
+                        alt={`Coloring page ${page.pageNumber}`}
+                        fittingType="fit"
+                        loading="lazy"
+                        className="h-full w-full"
+                      />
+                      <span className="absolute bottom-1 left-1 rounded bg-card/90 px-1.5 text-[11px] font-semibold text-foreground">
+                        {page.pageNumber}
                       </span>
-                    )}
-                  </button>
+                      {on && (
+                        <span className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-foreground">
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </button>
+                    {/* Look closely at this page before printing it. */}
+                    <button
+                      type="button"
+                      onClick={() => setZoomPage(page.pageNumber)}
+                      aria-label={`Look closely at page ${page.pageNumber}`}
+                      className="absolute bottom-1 right-1 inline-flex items-center justify-center rounded-md bg-card/90 p-1.5 text-foreground shadow-sm hover:bg-card"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -239,6 +263,16 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
             </button>
           </div>
         </div>
+
+        {/* The enlarged page, with its own print button. */}
+        <ColoringPageZoom
+          open={zoomPage != null}
+          onOpenChange={(next) => !next && setZoomPage(null)}
+          pageNumber={zoomPage || 1}
+          imageUrl={zoomedPage ? zoomedPage.imageUrl || thumbs[zoomedPage.pageNumber] : null}
+          onPrintPage={printZoomedPage}
+          printing={printing}
+        />
       </DialogContent>
     </Dialog>
   );

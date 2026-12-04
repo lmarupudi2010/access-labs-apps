@@ -1,48 +1,30 @@
 import React, { useEffect, useState } from "react";
 import { X, BookOpen, FileText, Loader2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { openPreviewPdf } from "@/lib/previewPdf";
+import useBookSamplePages from "@/hooks/useBookSamplePages";
 
-// "Look inside": the first three illustrated spreads of a book, fetched from the
-// server (BookPage is admin-only). Art and page numbers only — the story text is
-// never in this preview, and there is no reader and no narration here.
+// "Look inside": the book's three sample pages, from the server's own rules —
+// art and page numbers only, never the story text. A collection labels each page
+// with the story it comes from, and a printable whose pages live in its PDF
+// shows three of the PDF's own pages.
 export default function LookInsideModal({ book, onClose }) {
-  const [status, setStatus] = useState("loading");
-  const [spreads, setSpreads] = useState([]);
+  const { spreads, loading, error } = useBookSamplePages(book);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState(false);
+  const list = spreads || [];
 
   const viewPdf = async () => {
     setPdfBusy(true);
     setPdfError(false);
     try {
-      await openPreviewPdf({ title: book.title, spreads });
+      await openPreviewPdf({ title: book.title, spreads: list });
     } catch {
       setPdfError(true);
     } finally {
       setPdfBusy(false);
     }
   };
-
-  useEffect(() => {
-    let cancelled = false;
-    setStatus("loading");
-    base44.functions
-      .invoke("getBookPreview", { bookId: book.id })
-      .then((res) => {
-        if (cancelled) return;
-        const list = (res?.data && res.data.spreads) || [];
-        setSpreads(list);
-        setStatus(list.length ? "ready" : "empty");
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("error");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [book.id]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -84,7 +66,7 @@ export default function LookInsideModal({ book, onClose }) {
         </div>
 
         <div className="mt-5 space-y-4">
-          {status === "loading" && (
+          {loading && (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="aspect-[4/3] rounded-2xl bg-muted animate-pulse" />
@@ -92,39 +74,42 @@ export default function LookInsideModal({ book, onClose }) {
             </div>
           )}
 
-          {(status === "empty" || status === "error") && (
+          {!loading && (error || !list.length) && (
             <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center">
               <BookOpen className="w-8 h-8 text-muted-foreground/50 mx-auto mb-3" strokeWidth={1.5} />
               <p className="text-muted-foreground">
-                {status === "error"
+                {error
                   ? "The preview couldn't load just now — please try again."
                   : "A preview for this book is coming soon."}
               </p>
             </div>
           )}
 
-          {status === "ready" && (
+          {!loading && list.length > 0 && (
             <>
               {/* The spreads fill the wide screen: two across on a tablet and
                   three across on a desktop, each one as large as the page allows. */}
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {spreads.map((spread) => (
-                  <figure key={spread.pageNumber} className="rounded-2xl overflow-hidden bg-muted border border-border">
+                {list.map((spread, index) => (
+                  <figure
+                    key={`${spread.label || "page"}-${spread.pageNumber}-${index}`}
+                    className="rounded-2xl overflow-hidden bg-muted border border-border"
+                  >
                     <Image
                       src={spread.illustrationUrl}
-                      alt={`${book.title}, page ${spread.pageNumber}`}
+                      alt={`${book.title}, ${spread.label ? spread.label : `page ${spread.pageNumber}`}`}
                       className="w-full aspect-[4/3] object-cover"
                       fittingType="fill"
                     />
                     <figcaption className="px-3 py-2 text-xs font-semibold text-muted-foreground">
-                      Page {spread.pageNumber}
+                      {spread.label || `Page ${spread.pageNumber}`}
                     </figcaption>
                   </figure>
                 ))}
               </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-muted-foreground">
-                  The first three spreads. The full story opens in the reader.
+                  Three sample pages. The full book opens in the reader.
                 </p>
                 <button
                   type="button"

@@ -6,6 +6,8 @@
 // cards. Every image render therefore goes through this ordered lookup instead
 // of naming a field itself.
 
+import { sizedImageUrl } from "@/lib/coverUrl";
+
 const IMAGE_FIELDS = [
   "coverImageUrl",
   "imageUrl",
@@ -20,7 +22,10 @@ export function resolveImage(record) {
   if (!record || typeof record !== "object") return null;
   for (const field of IMAGE_FIELDS) {
     const value = record[field];
-    if (typeof value === "string" && value.trim()) return value.trim();
+    // A file stored in the app's own file store is rewritten to the canonical
+    // media address, so every card asks the image pipeline for the size it
+    // draws instead of downloading the full-size original.
+    if (typeof value === "string" && value.trim()) return sizedImageUrl(value.trim());
   }
   return null;
 }

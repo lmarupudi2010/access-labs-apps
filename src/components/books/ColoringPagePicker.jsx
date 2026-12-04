@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Image } from "@/components/ui/image";
 import { loadColoringPages } from "@/lib/coloringPages";
+import { renderPdfThumbnails } from "@/lib/pdfThumbs";
 import { printColoringBook } from "@/lib/printColoringBook";
 import { printPdfPages } from "@/lib/printColoringPdf";
 
@@ -17,6 +18,7 @@ import { printPdfPages } from "@/lib/printColoringPdf";
 // want, and the system print dialog opens straight away with just those pages.
 export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, title }) {
   const [pages, setPages] = useState([]);
+  const [thumbs, setThumbs] = useState({});
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState([]);
   const [printing, setPrinting] = useState(false);
@@ -47,6 +49,27 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
       cancelled = true;
     };
   }, [open, book?.id, pdfUrl]);
+
+  // The pages of a PDF are drawn into thumbnails one after another, so the
+  // chooser opens at once and fills in with real page pictures.
+  useEffect(() => {
+    if (!open || !pdfUrl || !pages.length) return undefined;
+    if (pages.some((page) => page.imageUrl)) return undefined;
+    let cancelled = false;
+    setThumbs({});
+    renderPdfThumbnails(
+      pdfUrl,
+      pages.map((page) => page.pageNumber),
+      (pageNumber, imageUrl) => {
+        if (!cancelled) setThumbs((current) => ({ ...current, [pageNumber]: imageUrl }));
+      }
+    ).catch(() => {
+      // The numbers stay as the labels; printing still uses the real pages.
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, pdfUrl, pages]);
 
   const toggle = (pageNumber) =>
     setSelected((current) =>
@@ -127,11 +150,12 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
                       on ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-primary/40"
                     }`}
                   >
-                    {page.imageUrl ? (
+                    {page.imageUrl || thumbs[page.pageNumber] ? (
                       <Image
-                        src={page.imageUrl}
+                        src={page.imageUrl || thumbs[page.pageNumber]}
                         alt={`Coloring page ${page.pageNumber}`}
                         fittingType="fit"
+                        loading="lazy"
                         className="h-full w-full"
                       />
                     ) : (

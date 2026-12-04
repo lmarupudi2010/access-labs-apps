@@ -4,6 +4,7 @@ import BookWhatsInside from "@/components/books/BookWhatsInside";
 import BookSeriesBundle from "@/components/books/BookSeriesBundle";
 import LookInsideModal from "@/components/books/LookInsideModal";
 import PrintableInside from "@/components/books/PrintableInside";
+import PrintableSamplePages from "@/components/books/PrintableSamplePages";
 import PrintablePaperback from "@/components/books/PrintablePaperback";
 import { isActivityType, isPrintableType } from "@/lib/bookType";
 
@@ -15,6 +16,7 @@ export default function BookProductDetails({ book }) {
     <div className="mt-10 space-y-8">
       {isActivityType(book) && <PrintablePaperback book={book} />}
       <PrintableInside book={book} />
+      <PrintableSamplePages book={book} />
     </div>
   );
 

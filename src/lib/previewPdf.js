@@ -72,7 +72,13 @@ export async function buildPreviewPdf({ title, spreads }) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(92, 107, 106);
-    doc.text(`Page ${spread.pageNumber} of ${pages.length}`, MARGIN, PAGE_H - 0.28);
+    doc.text(
+      spread.pageNumber > 0
+        ? `Page ${spread.pageNumber} of ${pages.length}`
+        : String(spread.label || "Cover"),
+      MARGIN,
+      PAGE_H - 0.28
+    );
     doc.text("Sample preview", PAGE_W - MARGIN, PAGE_H - 0.28, { align: "right" });
   }
 

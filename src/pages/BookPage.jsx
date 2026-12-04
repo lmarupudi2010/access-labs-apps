@@ -38,6 +38,7 @@ import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import BookGuideLinks from "@/components/books/BookGuideLinks";
 import PrintAndPlayPanel from "@/components/books/PrintAndPlayPanel";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
+import PrintableSamplePages from "@/components/books/PrintableSamplePages";
 import { hasText } from "@/lib/homeUtils";
 import { themeTags } from "@/lib/bookFilters";
 import { editionWorkKey } from "@/lib/bookEditions";
@@ -264,6 +265,9 @@ export default function BookPage() {
                     thinking questions, no sample pages, no placeholder text. */}
                 {activity && <PrintablePaperback book={book} />}
                 <PrintableInside book={book} />
+                {/* The same three sample pages a story shows: three thumbnails,
+                    a look-inside panel and a three-page PDF preview. */}
+                <PrintableSamplePages book={book} className="mt-8" />
                 {/* The printable sheets published for this book, each with its
                     own download. */}
                 <RelatedPrintables bookId={book.id} />

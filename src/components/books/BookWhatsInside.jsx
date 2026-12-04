@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { BookOpen, GraduationCap, Clock, Sparkles, FileText, Loader2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { openPreviewPdf } from "@/lib/previewPdf";
+import useBookSamplePages from "@/hooks/useBookSamplePages";
 import { ageText, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
 import { isTotaBook } from "@/lib/totaEditions";
 
@@ -23,7 +23,11 @@ function Fact({ icon: Icon, label, value }) {
 // from the server preview (art and page numbers, never the story text), and the
 // free first-pages read.
 export default function BookWhatsInside({ book, onPreview }) {
-  const [spreads, setSpreads] = useState(null);
+  // The three sample pages, from the server's own rules — a collection labels
+  // each page with its story, and a printable whose pages live in its PDF shows
+  // three of the PDF's own pages.
+  const { spreads, loading } = useBookSamplePages(book);
+  const list = spreads || [];
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState(false);
 
@@ -33,30 +37,13 @@ export default function BookWhatsInside({ book, onPreview }) {
     setPdfBusy(true);
     setPdfError(false);
     try {
-      await openPreviewPdf({ title: book.title, spreads });
+      await openPreviewPdf({ title: book.title, spreads: list });
     } catch {
       setPdfError(true);
     } finally {
       setPdfBusy(false);
     }
   };
-
-  useEffect(() => {
-    let cancelled = false;
-    setSpreads(null);
-    base44.functions
-      .invoke("getBookPreview", { bookId: book.id })
-      .then((res) => {
-        if (cancelled) return;
-        setSpreads((res?.data?.spreads || []).slice(0, 3));
-      })
-      .catch(() => {
-        if (!cancelled) setSpreads([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [book.id]);
 
   const pages = Number(book.pageCount) > 0 ? `${book.pageCount} pages` : "";
   const ages = ageText(book);
@@ -89,34 +76,34 @@ export default function BookWhatsInside({ book, onPreview }) {
 
       {/* The three sample pages, shown only once the server has really returned
           them — never a line explaining that they are missing. */}
-      {spreads === null ? (
+      {loading ? (
         <div className="mt-5 grid grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => (
             <div key={i} className="aspect-[4/3] animate-pulse rounded-xl bg-muted" />
           ))}
         </div>
-      ) : spreads.length > 0 ? (
+      ) : list.length > 0 ? (
         <div className="mt-5">
           <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
             Three sample pages
           </p>
           <div className="mt-2 grid grid-cols-3 gap-3">
-            {spreads.map((spread) => (
+            {list.map((spread, index) => (
               <button
-                key={spread.pageNumber}
+                key={`${spread.label || "page"}-${spread.pageNumber}-${index}`}
                 type="button"
                 onClick={onPreview}
                 className="overflow-hidden rounded-xl border border-border bg-muted text-left transition-colors hover:border-primary/40"
               >
                 <Image
                   src={spread.illustrationUrl}
-                  alt={`${book.title}, page ${spread.pageNumber}`}
+                  alt={`${book.title}, ${spread.label || `page ${spread.pageNumber}`}`}
                   className="aspect-[4/3] w-full object-cover"
                   fittingType="fill"
                   loading="lazy"
                 />
                 <span className="block px-2 py-1.5 text-[11px] font-semibold text-muted-foreground">
-                  Page {spread.pageNumber}
+                  {spread.label || `Page ${spread.pageNumber}`}
                 </span>
               </button>
             ))}
@@ -132,7 +119,7 @@ export default function BookWhatsInside({ book, onPreview }) {
         >
           <BookOpen className="h-5 w-5" /> Read the first pages free
         </button>
-        {spreads && spreads.length > 0 && (
+        {list.length > 0 && (
           <button
             type="button"
             onClick={viewPdf}

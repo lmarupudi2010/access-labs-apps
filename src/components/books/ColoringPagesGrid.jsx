@@ -1,26 +1,36 @@
 import React, { useEffect, useState } from "react";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Download, Loader2 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { loadColoringPages } from "@/lib/coloringPages";
+import { renderPdfThumbnails } from "@/lib/pdfThumbs";
 
 // The book's printable pages as a grid of thumbnails, right under the Print
 // button: a grown-up ticks the pages they want, and Print sends exactly those to
-// the printer. The pages are reported up so the button knows the count.
+// the printer. A PDF's pages are drawn into their thumbnails one after another,
+// so the grid appears at once and fills in instead of sitting on a spinner. The
+// pages are reported up so the button knows the count.
 export default function ColoringPagesGrid({ book, pdfUrl, noun = "coloring page", selected, onSelectedChange, onPagesLoaded }) {
   const [pages, setPages] = useState([]);
+  const [thumbs, setThumbs] = useState({});
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setFailed(false);
+    setThumbs({});
     loadColoringPages({ book, pdfUrl })
       .then((list) => {
         if (cancelled) return;
         setPages(list);
+        setFailed(!list.length);
         onPagesLoaded?.(list);
       })
       .catch(() => {
-        if (!cancelled) setPages([]);
+        if (cancelled) return;
+        setPages([]);
+        setFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -29,8 +39,27 @@ export default function ColoringPagesGrid({ book, pdfUrl, noun = "coloring page"
       cancelled = true;
     };
     // The callback is called once per load; it is not a dependency of the load.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [book?.id, pdfUrl]);
+
+  // A PDF has no page pictures of its own until they are drawn: each page is
+  // rendered to a small thumbnail in turn.
+  useEffect(() => {
+    const fromPdf = Boolean(pdfUrl) && pages.length > 0 && pages.every((page) => !page.imageUrl);
+    if (!fromPdf) return undefined;
+    let cancelled = false;
+    renderPdfThumbnails(
+      pdfUrl,
+      pages.map((page) => page.pageNumber),
+      (pageNumber, imageUrl) => {
+        if (!cancelled) setThumbs((current) => ({ ...current, [pageNumber]: imageUrl }));
+      }
+    ).catch(() => {
+      if (!cancelled) setFailed(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pages, pdfUrl]);
 
   if (loading) {
     return (
@@ -39,7 +68,25 @@ export default function ColoringPagesGrid({ book, pdfUrl, noun = "coloring page"
       </p>
     );
   }
-  if (!pages.length) return null;
+
+  if (!pages.length) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 p-4">
+        <p className="text-sm font-semibold text-muted-foreground">Sample pages could not load.</p>
+        {pdfUrl && (
+          <a
+            href={pdfUrl}
+            download
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            <Download className="h-4 w-4" /> Download PDF
+          </a>
+        )}
+      </div>
+    );
+  }
 
   const toggle = (pageNumber) =>
     onSelectedChange(
@@ -75,6 +122,7 @@ export default function ColoringPagesGrid({ book, pdfUrl, noun = "coloring page"
       <div className="mt-2 grid max-h-72 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-5 md:grid-cols-6">
         {pages.map((page) => {
           const on = selected.includes(page.pageNumber);
+          const image = page.imageUrl || thumbs[page.pageNumber];
           return (
             <button
               key={page.pageNumber}
@@ -86,11 +134,12 @@ export default function ColoringPagesGrid({ book, pdfUrl, noun = "coloring page"
                 on ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-primary/40"
               }`}
             >
-              {page.imageUrl ? (
+              {image ? (
                 <Image
-                  src={page.imageUrl}
-                  alt={`Coloring page ${page.pageNumber}`}
+                  src={image}
+                  alt={`${noun} ${page.pageNumber}`}
                   fittingType="fit"
+                  loading="lazy"
                   className="h-full w-full"
                 />
               ) : (
@@ -112,7 +161,9 @@ export default function ColoringPagesGrid({ book, pdfUrl, noun = "coloring page"
       </div>
 
       <p className="mt-2 text-xs text-muted-foreground">
-        Tick the pages you want, then press Print. Only the ticked pages go to the printer.
+        {failed && !Object.keys(thumbs).length
+          ? "The page pictures could not be drawn — the Download PDF button above has every page."
+          : "Tick the pages you want, then press Print. Only the ticked pages go to the printer."}
       </p>
     </div>
   );

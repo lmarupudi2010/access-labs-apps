@@ -60,14 +60,13 @@ export function extractParagraphs(html) {
     // A page with no HTML blocks is plain text: split it into real paragraphs,
     // so a long book reads as pages of prose instead of one wall of text (and
     // each paragraph can be tapped to start narration from it).
-    return splitPlainParagraphs(root.textContent || "").map((text) => ({
-      html: `<p>${text}</p>`,
-      text,
-    }));
+    return splitPlainParagraphs(root.textContent || "")
+      .map((text) => ({ html: `<p>${text}</p>`, text }))
+      .filter((p) => !isSiteAddressLine(p.text));
   }
   return blocks
     .map((b) => ({ html: b.outerHTML, text: (b.textContent || "").trim() }))
-    .filter((p) => p.text.length > 0);
+    .filter((p) => p.text.length > 0 && !isSiteAddressLine(p.text));
 }
 
 // Split a paragraph's text into sentences, keeping punctuation.
@@ -76,10 +75,31 @@ export function extractParagraphs(html) {
 // e.g. Spanish "…?»" failed to match and vanished silently, losing text from
 // the page and from the narration. Opening marks («, ¿, ¡, ") are left
 // untouched so the next sentence still opens with them.
+// A web address is one word. Its dots must never end a sentence, or the reader
+// shows — and reads aloud — a stray "com" of its own on the opening page.
+const DOMAIN_TOKEN_RE = /\b(?:https?:\/\/)?(?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}\b/gi;
+const DOT_PLACEHOLDER = "\u0001";
+
 export function splitSentences(text) {
   if (!text) return [];
-  const parts = text.match(/[^.!?…]+[.!?…]+(?:["'”’»›)\]}\s]+|$)|[^.!?…]+$/g) || [];
-  return parts.map((s) => s.trim()).filter(Boolean);
+  const guarded = String(text).replace(DOMAIN_TOKEN_RE, (m) =>
+    m.replace(/\./g, DOT_PLACEHOLDER)
+  );
+  const parts =
+    guarded.match(/[^.!?…]+[.!?…]+(?:["'”’»›)\]}\s]+|$)|[^.!?…]+$/g) || [];
+  return parts
+    .map((s) => s.split(DOT_PLACEHOLDER).join(".").trim())
+    .filter(Boolean);
+}
+
+// A line that is only the site address ("Access Labs Apps · www.accesslabsapps.com")
+// is a printed watermark, not story: it is left out of the page, so it is never
+// shown as a fragment and never narrated.
+const SITE_ADDRESS_LINE_RE =
+  /^(?:access labs apps\s*[·|•\-–—]?\s*)?(?:https?:\/\/)?(?:www\.)?accesslabsapps\.com\.?$/i;
+
+export function isSiteAddressLine(text) {
+  return SITE_ADDRESS_LINE_RE.test(String(text || "").replace(/\s+/g, " ").trim());
 }
 
 export function paragraphsToSentences(paragraphs) {

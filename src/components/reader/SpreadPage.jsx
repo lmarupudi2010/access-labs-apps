@@ -11,8 +11,9 @@ import { Image } from "@/components/ui/image";
 // the story blob), never read out of the picture. Author sits in small caps at
 // the bottom-left of the spread, the page number at the bottom-right.
 //
-// If the page has no illustration of its own, the text is centred full-width
-// instead of being paired with a mismatched image (e.g. the book cover).
+// Every book keeps this model: the left page always carries a picture (the
+// page's own art, or the book's own picture when a page has none yet) and the
+// right page always carries that page's words.
 //
 // Every word is tappable: a tap hands the word and the sentence it sits in back
 // to the reader, which opens the glossary card for it (see WordGlossaryCard).
@@ -34,7 +35,11 @@ function SpreadPage({
   // header and footer rows) instead of sizing itself to a share of the viewport.
   fill = false,
 }) {
-  const illustration = (page && page.ownIllustrationUrl) || null;
+  // Every book uses the same page-flip model: the picture on the left, the
+  // page's text on the right. A page with no art of its own falls back to the
+  // picture its record already carries (the book's cover), so no title ever
+  // drops to a text-only page.
+  const illustration = (page && (page.ownIllustrationUrl || page.illustrationUrl)) || null;
   const hasLeftPage = Boolean(media || illustration);
   // The illustration's alt text is that page's own record; a page whose art has
   // no description yet still names itself and its page number.

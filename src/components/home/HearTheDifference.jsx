@@ -47,7 +47,7 @@ export default function HearTheDifference() {
 
   const toggle = () => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || !ready) return;
     if (playing) {
       audio.pause();
       setPlaying(false);
@@ -58,7 +58,9 @@ export default function HearTheDifference() {
     audio.play().then(() => setPlaying(true)).catch(() => setFailed(true));
   };
 
-  if (samples === null || !sample) return null;
+  // The player is always on the page: the Play button never disappears while the
+  // recordings load, or before the first one has been made.
+  const ready = Boolean(sample && sample.audioUrl);
 
   return (
     <section id="hear-the-difference" className="scroll-mt-24 border-y border-border bg-secondary/40">
@@ -72,15 +74,22 @@ export default function HearTheDifference() {
               Twenty seconds, five voices, three speeds
             </h2>
             <p className="mt-2 text-muted-foreground">
-              A sample from{" "}
-              <Link
-                to={`/books/${sample.bookSlug || sample.bookId}`}
-                className="font-semibold text-primary underline underline-offset-2"
-              >
-                {sample.bookTitle}
-              </Link>
-              , one of our free stories. Press play, then change the voice or the pace — exactly the
-              controls your child gets. No sign-in needed.
+              {sample ? (
+                <>
+                  A sample from{" "}
+                  <Link
+                    to={`/books/${sample.bookSlug || sample.bookId}`}
+                    className="font-semibold text-primary underline underline-offset-2"
+                  >
+                    {sample.bookTitle}
+                  </Link>
+                  , one of our free stories.
+                </>
+              ) : (
+                "A sample from one of our free stories."
+              )}{" "}
+              Press play, then change the voice or the pace — exactly the controls your child gets.
+              No sign-in needed.
             </p>
             <PlainTerm term="word-level narration" className="mt-2" />
           </div>
@@ -92,8 +101,9 @@ export default function HearTheDifference() {
               <button
                 type="button"
                 onClick={toggle}
+                disabled={!ready}
                 aria-label={playing ? "Pause the sample" : "Play the sample"}
-                className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-primary px-5 text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="inline-flex h-14 shrink-0 items-center gap-2 rounded-full bg-primary px-5 text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {playing ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
                 <span className="text-sm font-bold">{playing ? "Pause" : "Play"}</span>
@@ -110,7 +120,7 @@ export default function HearTheDifference() {
 
             <audio
               ref={audioRef}
-              src={sample.audioUrl}
+              src={sample?.audioUrl || undefined}
               preload="none"
               onEnded={() => setPlaying(false)}
               onError={() => { setPlaying(false); setFailed(true); }}

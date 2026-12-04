@@ -2,10 +2,9 @@ import React from "react";
 import SpreadPage from "@/components/reader/SpreadPage";
 
 // One spread of the page-by-page reader: the incoming spread plus, while a
-// turn is animating, the outgoing one cross-fading away above it. Pages
-// without their own art render text-only (SpreadPage handles that). The page
-// number now sits on the page itself, so the old circle under the spread is
-// gone.
+// turn is animating, the outgoing one cross-fading away above it. Every spread
+// keeps the same model — picture left, page text right. The page number now
+// sits on the page itself, so the old circle under the spread is gone.
 export default function ReaderStage({
   page,
   pageIndex,

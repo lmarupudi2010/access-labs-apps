@@ -312,6 +312,31 @@ export default function ReadAlong() {
     };
   }, [book]);
 
+  // The books either side of this one in its series, so the reader's control
+  // panel can offer the next and previous title without leaving the book.
+  const [neighbours, setNeighbours] = useState({ prev: null, next: null });
+  useEffect(() => {
+    setNeighbours({ prev: null, next: null });
+    if (!book?.id || !book?.series) return undefined;
+    let cancelled = false;
+    base44.entities.Book.filter(
+      { isPublished: true, series: book.series },
+      { sort: "series_number", limit: 50 }
+    )
+      .then((page) => {
+        if (cancelled) return;
+        const rows = Array.isArray(page) ? page : page?.items || [];
+        const at = rows.findIndex((row) => row.id === book.id);
+        if (at < 0) return;
+        const pick = (row) => (row ? { id: row.id, title: row.title } : null);
+        setNeighbours({ prev: pick(rows[at - 1]), next: pick(rows[at + 1]) });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [book?.id, book?.series]);
+
   // The reader carries the book's own head — its title, blurb, share card and
   // schema — and points its canonical at the book's page, which is the address
   // that holds the same title for everyone. Re-applied when the edition changes.
@@ -491,6 +516,8 @@ export default function ReadAlong() {
         autoListen={scannedQr}
         notice={passNotice}
         languageSwitch={editionSwitch}
+        prevBook={neighbours.prev}
+        nextBook={neighbours.next}
       />
     </>
   );

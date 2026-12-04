@@ -65,6 +65,10 @@ export default function PageReader({
   notice = null,
   // A way to the other edition of this book, offered in the header.
   languageSwitch = null,
+  // The books either side of this one in its series, offered in the control
+  // panel so a reader can go straight on to the next title.
+  prevBook = null,
+  nextBook = null,
 }) {
   const [mode, setMode] = useState(null); // null = chooser, "readToMe", "readByMyself"
   // The mode this book was last read in, offered again on the chooser.
@@ -961,6 +965,9 @@ export default function PageReader({
 
       {!completed && !showEndCard && longForm && (
         <ReaderLongFormFooter
+          book={book}
+          prevBook={prevBook}
+          nextBook={nextBook}
           page={pagesApi.pageIndex + 1}
           total={totalPages}
           onPrev={handlePrev}
@@ -980,6 +987,9 @@ export default function PageReader({
           so nothing floats over the text. */}
       {!completed && !showEndCard && !longForm && (
         <ReaderFooterBar
+          book={book}
+          prevBook={prevBook}
+          nextBook={nextBook}
           progressPct={progressPct}
           onOpenSettings={() => setShowSettings(true)}
           onOpenCompanion={() => setShowCompanion(true)}

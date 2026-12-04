@@ -49,6 +49,11 @@ export default async function(req) {
             readAlongUrl: result.book.readAlongUrl || "",
             coverImageUrl: result.book.coverImageUrl || "",
             author: result.book.author || "",
+            // The one-line summary the reader's control panel shows.
+            summary:
+              (result.book.short_description || "").trim() ||
+              (result.book.description || "").trim() ||
+              "",
             pageCount: result.book.pageCount || 0,
             category: result.book.category || "",
             // The book's own language, so the reader looks for a voice of that

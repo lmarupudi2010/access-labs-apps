@@ -5,14 +5,13 @@ import {
   awardProfileBadges,
   callProfiles,
   loadProfileOptions,
-  matchesBand,
 } from "@/lib/readerProfiles";
 import ProfileAvatar from "@/components/profiles/ProfileAvatar";
 import ProfileStatsGrid from "@/components/profiles/ProfileStatsGrid";
 import ProfileComprehensionPanel from "@/components/profiles/ProfileComprehensionPanel";
 import ProfileBadgeList from "@/components/profiles/ProfileBadgeList";
 import ProfileNextBooks from "@/components/profiles/ProfileNextBooks";
-import { clampLevel, levelOf } from "@/lib/readingLevels";
+import { suggestForProfile } from "@/lib/profileRecommendations";
 import UpNextManage from "@/components/dashboard/UpNextManage";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -78,24 +77,11 @@ export default function ProfileReadingPanel({ profile }) {
     return { weekCount, minutes, valuesCovered: [...tags] };
   }, [finished, sessions, books, finishedIds, valueList]);
 
-  // Three books for this child: its own age band first, then whichever of those
-  // sits closest to the level the child was placed at. A book with no level is
-  // only used once the levelled ones run out.
-  const suggestions = useMemo(() => {
-    const level = clampLevel(profile.reading_level);
-    const pool = books.filter(
-      (book) => !finishedIds.has(book.id) && matchesBand(book, profile.ageBand)
-    );
-    if (!level) return pool.slice(0, 3);
-    const distance = (book) => {
-      const bookLevel = levelOf(book);
-      return bookLevel ? Math.abs(bookLevel - level) : 99;
-    };
-    return pool
-      .slice()
-      .sort((a, b) => distance(a) - distance(b))
-      .slice(0, 3);
-  }, [books, finishedIds, profile.ageBand, profile.reading_level]);
+  // Three books for this child, from its age band and its placed reading level.
+  const suggestions = useMemo(
+    () => suggestForProfile(books, profile, finishedIds),
+    [books, profile, finishedIds]
+  );
 
   const toggleFavourite = useCallback(
     async (bookId, saved) => {
@@ -160,7 +146,7 @@ export default function ProfileReadingPanel({ profile }) {
 
       <ProfileNextBooks
         books={suggestions}
-        level={profile.reading_level}
+        profile={profile}
         favourites={favourites}
         onToggleFavourite={toggleFavourite}
         busyId={busyBook}

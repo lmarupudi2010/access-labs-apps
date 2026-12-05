@@ -11,6 +11,7 @@ import { readLocalProgress, syncLocalProgress } from "@/lib/localProgress";
 import { rememberProgressEmail } from "@/lib/readerProgress";
 import { applySeo } from "@/lib/seo";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
+import { TOTA_SERIES_NAME } from "@/lib/totaEditions";
 
 // One reading, in the field names the shelf reads. Rows written before this page
 // existed carry the reader's older names, so both are understood.
@@ -131,7 +132,7 @@ export default function MyLibrary() {
         <section className="mt-10 rounded-2xl border border-border bg-secondary/40 p-6">
           <p className="text-xs font-bold uppercase tracking-wide text-primary">New series</p>
           <h2 className="mt-1 font-display text-2xl font-extrabold text-foreground">
-            Ask Tota: But WHY?
+            {TOTA_SERIES_NAME}
           </h2>
           <p className="mt-2 text-muted-foreground">
             Six science and nature why books with Tota the parrot, for ages 3 to 8. Read for Me or

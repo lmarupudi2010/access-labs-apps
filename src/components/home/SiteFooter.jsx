@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 import useAuthorCredit from "@/hooks/useAuthorCredit";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
+import { TOTA_SERIES_NAME } from "@/lib/totaEditions";
 import { showCount } from "@/lib/catalogCounts";
 import { BOOK_COUNT_NOTE } from "@/components/shared/BookCountNote";
 
@@ -22,7 +23,7 @@ const columns = [
       { label: "Stories", to: "/books" },
       { label: "Browse by age", to: "/books#browse-by-age" },
       { label: "Series", to: "/series" },
-      { label: "Ask Tota: But WHY?", to: "/series/ask-tota-but-why" },
+      { label: TOTA_SERIES_NAME, to: "/series/ask-tota-but-why" },
       { label: "Read-Along Library", to: "/read-along-library" },
       { label: "Previews", to: "/readybooks" },
       { label: "Learn to Read · ages 3–7", to: "/learn-to-read" },

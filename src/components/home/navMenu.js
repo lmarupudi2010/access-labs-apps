@@ -7,6 +7,10 @@
 // A group either lists `columns` (the wide Read panel, each column with its own
 // heading) or a flat `links` list (a small dropdown). A group with `to` and no
 // children is a plain link, not a menu.
+// The series title is spelled once, in one module, so the menu, the footer and
+// the pages can never show two versions of it.
+import { TOTA_SERIES_NAME } from "@/lib/totaEditions";
+
 export const navGroups = [
   // The way back to the front page, in the menu itself rather than only through
   // the wordmark. A plain link, first in the row.
@@ -36,7 +40,7 @@ export const navGroups = [
           { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
           { label: "Coloring books", to: "/books?format=printable" },
           { label: "Series", to: "/series" },
-          { label: "Ask Tota: But WHY?", to: "/series/ask-tota-but-why" },
+          { label: TOTA_SERIES_NAME, to: "/series/ask-tota-but-why" },
         ],
       },
       {

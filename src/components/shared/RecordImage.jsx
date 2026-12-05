@@ -8,7 +8,9 @@ import { resolveImage, imageAlt } from "@/lib/recordImage";
 // carrying the record's title instead of an empty box or a broken-image icon.
 //
 // The caller owns the frame (its aspect ratio, rounding and overlays); this
-// renders inside it at full size.
+// renders inside it at full size. A `contain` picture is never cropped by the
+// image pipeline either, so art whose shape differs from its frame — the square
+// Ask Tota covers in the site's portrait book frames — is shown whole.
 export default function RecordImage({
   record,
   src,
@@ -40,7 +42,7 @@ export default function RecordImage({
     <Image
       src={image}
       alt={alt || imageAlt(title, kind)}
-      fittingType="fill"
+      fittingType={fit === "contain" ? "fit" : "fill"}
       quality={90}
       className={`h-full w-full ${fit === "contain" ? "object-contain" : "object-cover"} object-center ${className}`}
       loading={priority ? "eager" : "lazy"}

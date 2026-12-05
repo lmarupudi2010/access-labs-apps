@@ -33,7 +33,7 @@ export default function MembershipSummary() {
           <p className="mt-2 text-muted-foreground">
             Free books stay free for everyone. {reader.name} unlocks the whole narrated library.{" "}
             {familyName} adds every printable pack and kit, the family safety printables and up to
-            six child profiles.
+            four child profiles.
           </p>
           <PlainTerm term="family-plus" className="mt-2" />
         </div>

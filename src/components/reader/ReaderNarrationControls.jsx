@@ -2,10 +2,10 @@ import React from "react";
 import { Repeat, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import RecordingPicker from "@/components/reader/RecordingPicker";
 
-// Secondary narration controls rendered as thin ghost icons inside the
-// floating glass bar: replay, stop, auto-read, and mute/volume. The parent's
-// own recordings picker is shown for logged-in readers. Voice and speed
-// selection live in the settings slide-over, not here.
+// Secondary narration controls inside the floating glass bar: replay, a red
+// stop, auto-read, and mute/volume. Replay, auto-read, and volume stay ghost
+// icons. The parent's own recordings picker is shown for logged-in readers.
+// Voice and speed selection live in the settings slide-over, not here.
 export default function ReaderNarrationControls({
   isPlaying,
   isPaused,
@@ -48,9 +48,9 @@ export default function ReaderNarrationControls({
         onClick={onStop}
         disabled={!isPlaying && !isPaused}
         aria-label="Stop narration"
-        className="reader-ghost w-10 h-10 rounded-full inline-flex items-center justify-center"
+        className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#DC2626] text-white shadow-sm transition-colors hover:bg-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-40"
       >
-        <span className="w-3.5 h-3.5 rounded-[3px] bg-current" />
+        <span className="h-3.5 w-3.5 rounded-[3px] bg-white" />
       </button>
       <button
         type="button"

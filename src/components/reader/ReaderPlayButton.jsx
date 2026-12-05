@@ -2,9 +2,10 @@ import React from "react";
 import { Play, Pause } from "lucide-react";
 
 // The reader's primary narration toggle: a circular button with a thin antique
-// gold progress ring around it showing reading progress. While the page is
-// being narrated it reads Pause; paused it reads Play; stopped it invites a
-// read. The ring fills clockwise with the page-position progress.
+// gold progress ring around it showing reading progress. Play is green. While
+// the page is being narrated the same button turns yellow and reads Pause.
+// Paused or stopped, it is green again and invites a read. The ring fills
+// clockwise with the page-position progress.
 export default function ReaderPlayButton({
   onClick,
   isPlaying = false,
@@ -46,9 +47,21 @@ export default function ReaderPlayButton({
           style={{ transition: "stroke-dashoffset 320ms ease" }}
         />
       </svg>
-      <span className="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-primary-foreground shadow-sm">
+      <span
+        className={`relative inline-flex items-center justify-center w-10 h-10 rounded-full shadow-sm ${
+          isPlaying
+            ? "bg-[#F5C518] text-[#1C2B2B]"
+            : "bg-[#15803D] text-white"
+        }`}
+      >
         {loading ? (
-          <span className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" />
+          <span
+            className={`w-4 h-4 border-2 rounded-full animate-spin ${
+              isPlaying
+                ? "border-[#1C2B2B]/40 border-t-[#1C2B2B]"
+                : "border-white/40 border-t-white"
+            }`}
+          />
         ) : isPlaying ? (
           <Pause className="w-4 h-4" strokeWidth={2} fill="currentColor" />
         ) : (

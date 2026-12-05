@@ -12,7 +12,7 @@ import { applySeo, canonicalUrl } from "@/lib/seo";
 export const FAQS = [
   {
     q: "What is free, and what is Premium?",
-    a: "Free gives you three read-along books free forever, and you can browse the whole library. Premium unlocks every read-along book and every Read for Me edition, with new stories as they release. Family Plus adds every printable pack, including the paid packs and the safety sheets, and up to six child profiles.",
+    a: "Free gives you three read-along books free forever, and you can browse the whole library. Premium unlocks every read-along book and every Read for Me edition, with new stories as they release. Family Plus adds every printable pack, including the paid packs and the safety sheets, and up to four child profiles.",
     link: { to: "/membership", label: "See the plans" },
   },
   {

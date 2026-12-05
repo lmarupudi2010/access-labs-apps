@@ -257,7 +257,7 @@ export default function Shop() {
               <p className="mt-2 text-muted-foreground">
                 {(readerPlan && readerPlan.name) || "Reader"} unlocks the read-along edition of every
                 book. {familyPlan?.name || "Family Plus"} adds every printable pack and kit, the family
-                safety printables, the Just-in-Case Family Planner and up to 6 child profiles.
+                safety printables, the Just-in-Case Family Planner and up to 4 child profiles.
               </p>
               {[readerPlan?.monthlyShort, familyPlan?.monthlyShort].some(Boolean) && (
                 <p className="mt-2 font-semibold text-foreground">

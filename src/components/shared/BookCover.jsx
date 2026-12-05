@@ -16,6 +16,7 @@ export default function BookCover({
   className = "",
   imgClassName = "",
   zoom = false,
+  priority = false,
 }) {
   const resolved = resolveImage(record) || (typeof src === "string" && src.trim() ? src.trim() : null);
 
@@ -38,6 +39,7 @@ export default function BookCover({
         kind="cover"
         fit="contain"
         icon={BookOpen}
+        priority={priority}
         className={`${zoom ? "transition-transform duration-500 group-hover:scale-[1.04]" : ""} ${imgClassName}`}
       />
     </div>

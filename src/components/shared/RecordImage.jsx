@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Image } from "@/components/ui/image";
 import { resolveImage, imageAlt } from "@/lib/recordImage";
+import { sizedImageUrl } from "@/lib/coverUrl";
 
 // One record image, drawn the same way everywhere: the field is resolved rather
 // than named, the frame is filled with object-cover, below-the-fold art is lazy,
@@ -23,7 +24,10 @@ export default function RecordImage({
   priority = false,
 }) {
   const [failed, setFailed] = useState(false);
-  const image = resolveImage(record) || (typeof src === "string" ? src.trim() : null);
+  // A URL handed in directly goes through the same rewrite, so a cover passed as
+  // a raw app file address is sized by the pipeline instead of downloading the
+  // full-size original.
+  const image = resolveImage(record) || sizedImageUrl(typeof src === "string" ? src.trim() : null);
 
   if (!image || failed) {
     return (

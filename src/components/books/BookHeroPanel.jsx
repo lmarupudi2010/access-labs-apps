@@ -31,7 +31,7 @@ export default function BookHeroPanel({ book, editions = [], afterDescription = 
   return (
     <div className="grid md:grid-cols-[300px_1fr] gap-8 md:gap-12 items-start">
       <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[2/3]">
-        <BookCover record={book} title={book.title} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
+        <BookCover record={book} title={book.title} priority alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
       </div>
 
       <div>

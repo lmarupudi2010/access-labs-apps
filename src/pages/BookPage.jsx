@@ -18,6 +18,7 @@ import BookRail from "@/components/books/BookRail";
 import CollectionMembers from "@/components/books/CollectionMembers";
 import AuthorSpotlight from "@/components/books/AuthorSpotlight";
 import MoreInSeries from "@/components/books/MoreInSeries";
+import SeriesNavBar from "@/components/books/SeriesNavBar";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
 import NewsletterBar from "@/components/newsletter/NewsletterBar";
@@ -284,6 +285,13 @@ export default function BookPage() {
                   loading={seriesLoading}
                   onLoadMore={loadMoreSeries}
                 />
+                <SeriesNavBar
+                  books={seriesOrder}
+                  currentBookId={book.id}
+                  seriesName={seriesRow?.name}
+                  seriesPath={seriesPath}
+                  total={storyCount}
+                />
                 <div className="mt-8">
                   <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                     <ArrowLeft className="w-4 h-4" /> Back to the library
@@ -427,6 +435,14 @@ export default function BookPage() {
             {/* A reader who has reached the end of a book is the right person to
                 hear about the next one. */}
             <NewsletterBar source="book-end" className="mt-12" />
+
+            <SeriesNavBar
+              books={seriesOrder}
+              currentBookId={book.id}
+              seriesName={seriesRow?.name}
+              seriesPath={seriesPath}
+              total={storyCount}
+            />
 
             <div className="mt-8">
               <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">

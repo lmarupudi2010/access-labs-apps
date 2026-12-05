@@ -48,9 +48,12 @@ export default function SeriesNavBar({ books, currentBookId, seriesName, seriesP
   return (
     <nav aria-label="Series navigation" className="mt-12 rounded-2xl border border-border bg-card soft-shadow">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 sm:px-5">
-        <p className="inline-flex items-center gap-2 text-sm font-bold text-foreground">
+        <p className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-foreground">
           <Layers className="h-4 w-4 text-primary" />
           {hasText(seriesName) ? seriesName : "This series"}
+          <span className="font-semibold text-muted-foreground">
+            · Book {position + 1} of {count}
+          </span>
         </p>
         {hasText(seriesPath) && (
           <Link to={seriesPath} className="text-sm font-semibold text-primary hover:underline">

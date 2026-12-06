@@ -10,6 +10,9 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
 const MAX_BOOKS = 8;
 const MAX_CHARS = 6000;
+// A description shorter than this reads as a fragment (or OCR junk) rather than
+// a catalogue description, so it is rewritten.
+const MIN_DESCRIPTION = 120;
 
 const stripMarkup = (input) =>
   String(input || '')
@@ -48,7 +51,11 @@ export default async function (req) {
       const slice = books.slice(i, i + 4);
       const settled = await Promise.allSettled(
         slice.map(async (book) => {
-          if (String(book.description || '').trim() || String(book.long_description || '').trim()) {
+          const existing = String(book.description || '').trim();
+          const existingLong = String(book.long_description || '').trim();
+          // Only a book that already has a full description and its longer
+          // version is left alone.
+          if (existing.length >= MIN_DESCRIPTION && existingLong) {
             return { title: book.title, skipped: true };
           }
           const pageRows = await BookPage.filter({ bookId: book.id, pageNumber: { $gt: 0 } }, { sort: 'pageNumber', limit: 40 });
@@ -90,12 +97,17 @@ export default async function (req) {
 
           const description = String((result && result.description) || '').trim();
           const short = String((result && result.short_description) || '').trim();
-          if (description.length < 60) return { title: book.title, error: 'model returned no usable description' };
+          if (description.length < 100) return { title: book.title, error: 'model returned no usable description' };
 
-          const patch = { description, long_description: description };
+          // The book's own existing description is never overwritten once it is
+          // a full one; a fragment is replaced, and the longer version is only
+          // written where the record has none.
+          const patch = {};
+          if (existing.length < MIN_DESCRIPTION) patch.description = description;
+          if (!existingLong) patch.long_description = description;
           if (!String(book.short_description || '').trim() && short) patch.short_description = short;
           await Book.update(book.id, patch);
-          return { title: book.title, description, short_description: patch.short_description || null };
+          return { title: book.title, updated: Object.keys(patch) };
         })
       );
       for (const result of settled) {

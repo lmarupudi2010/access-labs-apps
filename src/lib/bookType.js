@@ -1,10 +1,10 @@
 // What kind of book a Book record is, read from its own `bookType` field.
 //
 // bookType decides the page layout, whether a book counts as a story, whether
-// it prints, and which shelf it sits on. Novels are bookType Novel. Records
-// that still say Storybook and category Fiction are the same novels until that
-// field is updated. Picture books and chapter books stay Storybook and are
-// told apart by category.
+// it prints, and which shelf it sits on. Novels are bookType Novel. The
+// published Fiction books are stored that way (see
+// base44/data/fiction-novels.json). Category stays Fiction. Picture books and
+// chapter books stay Storybook and are told apart by category.
 //
 //   Storybook          a picture book or chapter book: reader, narration, questions
 //   Novel              a fiction novel, separate from picture books and chapter books
@@ -71,9 +71,9 @@ export function isStoryType(book) {
   return STORY_TYPES.includes(bookTypeOf(book));
 }
 
-// A novel is not a picture book. Live records still store bookType "Storybook"
-// and say so in category "Fiction" (Tides of the Past, Boundaries of Power, …).
-// bookType "Novel" is the same fact once a record is updated. Either value counts.
+// A novel is not a picture book. Published Fiction books store bookType Novel.
+// Category Fiction still counts, so a record that has not been updated yet
+// stays on the novel shelf.
 export function isNovel(book) {
   if (bookTypeOf(book) === BOOK_TYPE.NOVEL) return true;
   return String(book?.category || "").trim().toLowerCase() === "fiction";

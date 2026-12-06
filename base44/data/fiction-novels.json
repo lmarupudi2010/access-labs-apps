@@ -1,0 +1,84 @@
+{
+  "category": "Fiction",
+  "bookType": "Novel",
+  "books": [
+    {
+      "id": "6b0722775bc62e4e111ff362",
+      "title": "Boundaries of Power",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6b07226d745c8de5e7849baa",
+      "title": "Echoes Beneath the Veil",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6b07227d7a05b730c3e8147a",
+      "title": "Reunion of Tides",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6b072268a2deae3aa8122b19",
+      "title": "Shadows on the Tide",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6b134c614e89a2670825bfc0",
+      "title": "Shift Lead",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6b0b252e141abcf1224650f6",
+      "title": "The Glass Floor: A Psychological Thriller",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6b133e55e25f85dc0c763877",
+      "title": "The Last Table at June's",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6b008f04c96cce984dabb584",
+      "title": "Tide, Fire and Glass",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6b072273eb09d993288c0f9e",
+      "title": "Tides of the Past",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6afeef4d6e51b2b4f809e44f",
+      "title": "Whispers of Blackwood Bay Complete Collection",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6afeef4d6e51b2b4f809e44d",
+      "title": "Whispers of Blackwood Bay Volume 1, Books 1-3",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6afeef4d6e51b2b4f809e44e",
+      "title": "Whispers of Blackwood Bay Volume 2, Books 4-5",
+      "category": "Fiction",
+      "bookType": "Novel"
+    },
+    {
+      "id": "6b00dd74af73cebe3ffae90a",
+      "title": "అగ్ని, గాజుల అలలు",
+      "category": "Fiction",
+      "bookType": "Novel"
+    }
+  ]
+}

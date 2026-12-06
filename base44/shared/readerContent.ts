@@ -6,6 +6,48 @@
 
 import { estimateTimings, hasWordTimings, ESTIMATED_TIMING_SOURCE } from './timingEstimator.ts';
 import { signPrivateFileRef } from './r2Storage.ts';
+import { parseReadForMeHtml } from './readForMeHtml.ts';
+import { isSafeExternalUrl } from './ssrfGuard.ts';
+
+// An edition file is a few megabytes of HTML; nothing larger is a book.
+const MAX_EDITION_BYTES = 16 * 1024 * 1024;
+
+// A book whose Read for Me edition is an HTML file but which has no BookPage
+// records yet (its edition was never split into pages): read the edition once,
+// split it into pages, and keep them, so the reader opens the title like any
+// other instead of showing a placeholder. The write is what makes this a
+// one-time cost — the next open reads the pages straight from the records.
+async function pagesFromReadAlongEdition(base44, book) {
+  const url = String(book?.readAlongUrl || '').trim();
+  if (!/^https?:\/\//i.test(url) || !isSafeExternalUrl(url)) return [];
+
+  const existing = await base44.asServiceRole.entities.BookPage
+    .filter({ bookId: book.id })
+    .catch(() => []);
+  if (Array.isArray(existing) && existing.length > 0) return existing;
+
+  const res = await fetch(url, { signal: AbortSignal.timeout(60000) }).catch(() => null);
+  if (!res || !res.ok) return [];
+  const html = await res.text();
+  if (!html || html.length > MAX_EDITION_BYTES) return [];
+
+  const parsed = parseReadForMeHtml(html, { title: book.title });
+  if (parsed.length === 0) return [];
+
+  const made = [];
+  for (let i = 0; i < parsed.length; i += 100) {
+    const batch = parsed.slice(i, i + 100).map((page) => ({
+      bookId: book.id,
+      pageNumber: page.pageNumber,
+      pageText: page.pageText,
+      isPublished: true,
+    }));
+    const created = await base44.asServiceRole.entities.BookPage.bulkCreate(batch).catch(() => null);
+    if (Array.isArray(created)) made.push(...created);
+  }
+  console.log('read-for-me edition split into pages', book.id, 'pages', made.length);
+  return made;
+}
 
 export async function fetchReaderContent(base44, book) {
   let pages = [];
@@ -14,6 +56,12 @@ export async function fetchReaderContent(base44, book) {
     pages.sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
   } catch {
     /* no pages yet */
+  }
+  // No pages stored, but the book carries a Read for Me edition: split that
+  // edition into pages now rather than leaving the reader empty.
+  if (pages.length === 0) {
+    pages = await pagesFromReadAlongEdition(base44, book);
+    pages.sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
   }
 
   // Estimate + cache per-word timings for pages that have none. Real

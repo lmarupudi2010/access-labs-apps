@@ -11,8 +11,8 @@ import { applySeo, canonicalUrl } from "@/lib/seo";
 // page it came from. Nothing here is a new claim, a price or a promise.
 export const FAQS = [
   {
-    q: "What is free, and what is Premium?",
-    a: "Free gives you three read-along books free forever, and you can browse the whole library. Premium unlocks every read-along book and every Read for Me edition, with new stories as they release. Family Plus adds every printable pack, including the paid packs and the safety sheets, and up to four child profiles.",
+    q: "What is free, and what is Reader?",
+    a: "Free gives you three read-along books free forever, and you can browse the whole library. Reader unlocks every read-along book and every Read for Me edition, with new stories as they release. Family Plus adds every printable pack, including the paid packs and the safety sheets, and up to four child profiles.",
     link: { to: "/membership", label: "See the plans" },
   },
   {
@@ -67,7 +67,7 @@ export default function Faq() {
     applySeo({
       title: "Frequently asked questions",
       description:
-        "What is free and what is Premium, how the 7-day free trial works, what a Read for Me edition is, which devices work, what a child profile stores, cancelling and refunds, and classroom pricing.",
+        "What is free and what the Reader plan adds, how the 7-day free trial works, what a Read for Me edition is, which devices work, what a child profile stores, cancelling and refunds, and classroom pricing.",
       path: "/faq",
       jsonLd: {
         "@context": "https://schema.org",

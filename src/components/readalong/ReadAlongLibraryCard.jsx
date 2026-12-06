@@ -63,7 +63,7 @@ export default function ReadAlongLibraryCard({ book }) {
             <div className="absolute inset-0 bg-foreground/55 flex items-center justify-center">
               <div className="flex flex-col items-center gap-1.5 text-primary-foreground">
                 <Lock className="w-7 h-7" strokeWidth={2} />
-                <span className="text-xs font-semibold">Premium</span>
+                <span className="text-xs font-semibold">Members</span>
               </div>
             </div>
           )}

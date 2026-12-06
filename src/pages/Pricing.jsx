@@ -61,7 +61,7 @@ export default function Pricing() {
       seo={{
         title: "Book prices and membership plans",
         description:
-          "What a digital story, a paperback, a hardcover and a bundle cost, and what the Free, Premium and Family Plus plans include.",
+          "What a digital story, a paperback, a hardcover and a bundle cost, and what the Free, Reader and Family Plus plans include.",
         path: "/pricing",
       }}
     >
@@ -117,7 +117,7 @@ export default function Pricing() {
           </Link>
         </div>
 
-        {/* Free, Premium and Family Plus side by side: prices, printables and
+        {/* Free, Reader and Family Plus side by side: prices, printables and
             child profiles, every figure read from the plan records. */}
         <PlanComparisonTable plans={plans} />
         <PlainTerm term="family-plus" className="mt-3" />

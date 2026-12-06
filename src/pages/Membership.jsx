@@ -32,7 +32,7 @@ export default function Membership() {
     null;
   const family = plans.find((p) => /family plus/i.test(p.name)) || null;
   const trialDays = Number(reader?.trialDays) || 0;
-  // The tiers this page sells: Free, Premium and Family Plus. A classroom
+  // The tiers this page sells: Free, Reader and Family Plus. A classroom
   // licence is a school purchase, priced and opened from the teachers page.
   const sellablePlans = plans.filter((p) => !p.isSchool);
 
@@ -100,7 +100,7 @@ export default function Membership() {
 
         <PlanComparison plan={reader} trialDays={trialDays} />
 
-        {/* Free, Premium and Family Plus side by side, every figure from the
+        {/* Free, Reader and Family Plus side by side, every figure from the
             plan records themselves. */}
         <PlanComparisonTable plans={sellablePlans} />
 

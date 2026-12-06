@@ -895,7 +895,7 @@ export default function PageReader({
               ? "container-pad mx-auto max-w-4xl py-10 pt-24"
               : longForm
                 ? "flex min-h-full w-full items-stretch justify-center px-3 py-2 sm:px-4 sm:py-3"
-                : "min-h-full w-full flex items-center justify-center px-4 pt-32 pb-64 md:pt-36 md:pb-56"
+                : "min-h-full w-full flex items-center justify-center px-4 pt-32 pb-80 md:pt-36 md:pb-72"
           }
         >
           {completed ? (

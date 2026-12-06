@@ -2,13 +2,12 @@ import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import ReaderPageTracker from "@/components/reader/ReaderPageTracker";
 
-// Large Back / Next Page buttons under the spread, with the page position
-// beside them, so the way forward, the way back and "where am I" are always on
-// screen in both reading modes — never hidden behind the fading chrome. The
-// buttons carry colour so a child can see at once which one turns the page:
-// teal for the way forward, warm cream for the way back, amber for the page
-// position. Big tap targets (well over 44px), plain words, focusable by
-// keyboard; the edge chevrons and arrow keys stay available either way.
+// Back / Next Page sit above the bottom narration bar, with the page position
+// beside them, so they never cover play, pause, or stop. They stay on screen
+// when the rest of the chrome fades. Teal is the way forward, warm cream is
+// the way back, amber is the page position. Tap targets stay at least 44px,
+// with plain words, and they are focusable by keyboard. The edge chevrons and
+// arrow keys stay available either way.
 //
 // In a self-read (classroom) session the controls are a size bigger and the
 // page position becomes a tracker strip, so a child turning the pages alone can
@@ -24,11 +23,11 @@ export default function ReaderPageTurnButtons({
 }) {
   const showPosition = Number.isFinite(page) && Number.isFinite(total) && total > 0;
   const buttonBase = classroom
-    ? "min-h-[64px] rounded-full font-semibold text-lg shadow-md transition-colors"
-    : "min-h-[56px] rounded-full font-semibold text-base shadow-md transition-colors";
+    ? "min-h-12 rounded-full font-semibold text-base shadow-md transition-colors"
+    : "min-h-11 rounded-full font-semibold text-sm shadow-md transition-colors";
 
   return (
-    <div className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-28 z-30 flex flex-col items-center gap-2.5">
+    <div className="fixed left-1/2 -translate-x-1/2 bottom-48 md:bottom-52 z-30 flex flex-col items-center gap-2">
       {showPosition && (
         classroom ? (
           <ReaderPageTracker page={page} total={total} />
@@ -51,7 +50,7 @@ export default function ReaderPageTurnButtons({
             classroom ? "px-7" : "px-6"
           }`}
         >
-          <ChevronLeft className="w-6 h-6" strokeWidth={1.8} /> Back
+          <ChevronLeft className="w-5 h-5" strokeWidth={1.8} /> Back
         </button>
         <button
           type="button"
@@ -61,7 +60,7 @@ export default function ReaderPageTurnButtons({
             classroom ? "px-9" : "px-7"
           }`}
         >
-          {atEnd ? "Finish" : "Next Page"} <ChevronRight className="w-6 h-6" strokeWidth={1.8} />
+          {atEnd ? "Finish" : "Next Page"} <ChevronRight className="w-5 h-5" strokeWidth={1.8} />
         </button>
       </div>
     </div>

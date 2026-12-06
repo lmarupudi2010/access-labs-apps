@@ -1,5 +1,6 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import AgeThemeSelect from "@/components/books/AgeThemeSelect";
 import { Search } from "lucide-react";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
@@ -9,6 +10,7 @@ import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 // as a single row. Sign out is drawn once, at the bottom.
 export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, onLogout }) {
   const { t } = useSiteLanguage();
+  const navigate = useNavigate();
   const row =
     "flex items-center min-h-14 px-4 py-3.5 rounded-xl text-lg font-semibold text-foreground hover:bg-muted hover:text-primary transition-colors";
 
@@ -56,6 +58,17 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
                     </Link>
                   ))}
                 </div>
+                {column.ageThemes && (
+                  <div className="px-4 pt-1 pb-2">
+                    <AgeThemeSelect
+                      id="read-menu-age-theme-mobile"
+                      onChange={(id) => {
+                        navigate(id ? `/books?ageTheme=${encodeURIComponent(id)}` : "/books");
+                        onNavigate();
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             ))}
 

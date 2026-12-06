@@ -7,6 +7,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { applySeo } from "@/lib/seo";
 import { VOICES } from "@/lib/voices";
 import { SPEEDS } from "@/lib/readerSpeeds";
+import ReadForMeTryIt from "@/components/readForMe/ReadForMeTryIt";
 
 // What a Read for Me edition actually is, in plain words: a narrated,
 // illustrated edition where one of five voices reads each page aloud while the
@@ -61,6 +62,8 @@ export default function ReadForMe() {
             </p>
           </div>
         </div>
+
+        <ReadForMeTryIt />
 
         <section className="mt-8 rounded-2xl border border-border bg-secondary/40 p-5">
           <h2 className="font-display text-lg font-extrabold text-foreground">

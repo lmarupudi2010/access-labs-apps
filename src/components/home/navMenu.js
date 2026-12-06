@@ -29,6 +29,7 @@ export const navGroups = [
     columns: [
       {
         title: "By age",
+        ageThemes: true,
         links: [
           { label: "Ages 3–5", to: "/books?age=3-5" },
           { label: "Ages 6–8", to: "/books?age=6-8" },
@@ -53,7 +54,7 @@ export const navGroups = [
       {
         title: "Start here",
         links: [
-          { label: "Free stories", to: "/books?price=free" },
+          { label: "Free half stories", to: "/books?price=free" },
           { label: "New this week", to: "/books?sort=newest" },
           { label: "Bedtime", to: "/books?theme=bedtime" },
           { label: "What is Read for Me?", to: "/read-for-me" },

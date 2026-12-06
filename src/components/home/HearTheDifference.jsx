@@ -83,10 +83,10 @@ export default function HearTheDifference() {
                   >
                     {sample.bookTitle}
                   </Link>
-                  , one of our free stories.
+                  , one of our free half stories.
                 </>
               ) : (
-                "A sample from one of our free stories."
+                "A sample from one of our free half stories."
               )}{" "}
               Press play, then change the voice or the pace — exactly the controls your child gets.
               No sign-in needed.

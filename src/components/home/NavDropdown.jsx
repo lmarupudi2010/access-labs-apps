@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import AgeThemeSelect from "@/components/books/AgeThemeSelect";
 import { ChevronDown, LogOut } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import ReadSearchBar from "@/components/home/ReadSearchBar";
@@ -20,6 +21,7 @@ const ITEM = "w-full min-h-[44px] rounded-lg px-3 py-2.5 flex items-center font-
 // (`columns`); the smaller menus are a plain list (`links`).
 export default function NavDropdown({ group }) {
   const { logout } = useAuth();
+  const navigate = useNavigate();
   // The panel is controlled so the Read tab's search bar can close it once it has
   // sent the reader to the library.
   const [open, setOpen] = useState(false);
@@ -73,6 +75,20 @@ export default function NavDropdown({ group }) {
                   {column.title}
                 </p>
                 <div className="flex flex-col">{(column.links || []).map(renderItem)}</div>
+                {column.ageThemes && (
+                  <div className="mt-2 px-3" onPointerDown={(event) => event.stopPropagation()}>
+                    <p className="pb-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                      Theme
+                    </p>
+                    <AgeThemeSelect
+                      id="read-menu-age-theme"
+                      onChange={(id) => {
+                        navigate(id ? `/books?ageTheme=${encodeURIComponent(id)}` : "/books");
+                        setOpen(false);
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             ))}
           </div>

@@ -69,6 +69,9 @@ export default function PageReader({
   // panel so a reader can go straight on to the next title.
   prevBook = null,
   nextBook = null,
+  // Last page index a guest may open. The next page asks them to sign in.
+  freeUntilIndex = null,
+  onPassHalfway = null,
 }) {
   const [mode, setMode] = useState(null); // null = chooser, "readToMe", "readByMyself"
   // The mode this book was last read in, offered again on the chooser.
@@ -481,6 +484,11 @@ export default function PageReader({
   }, [book?.id, book?.slug, userId, pagesApi.pagesRef, pagesApi.pageIndexRef]);
 
   const goToPage = useCallback((next, { keepPlaying = false } = {}) => {
+    const lastFree = Number.isInteger(freeUntilIndex) ? freeUntilIndex : null;
+    if (lastFree !== null && next > lastFree) {
+      onPassHalfway?.();
+      return;
+    }
     stopAll();
     const clamped = Math.max(0, Math.min(next, (pagesApi.pagesRef.current.length || 1) - 1));
     const from = pagesApi.pageIndexRef.current;
@@ -516,7 +524,7 @@ export default function PageReader({
     if (keepPlaying && mode === "readToMe") {
       setTimeout(() => playCurrentPage(), 60);
     }
-  }, [stopAll, resetHighlights, clearAudioFailed, playCurrentPage, pagesApi.pagesRef, pagesApi.pageIndexRef, pagesApi.setPageIndex, prefs.reducedMotionRef, pdfSignedUrl, book?.id, userId, mode]);
+  }, [stopAll, resetHighlights, clearAudioFailed, playCurrentPage, pagesApi.pagesRef, pagesApi.pageIndexRef, pagesApi.setPageIndex, prefs.reducedMotionRef, pdfSignedUrl, book?.id, userId, mode, freeUntilIndex, onPassHalfway]);
 
   // Give the player the page's own file as soon as the page is on screen, so
   // play has a source to start. A page that is already playing keeps the

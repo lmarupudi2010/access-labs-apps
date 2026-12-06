@@ -3,6 +3,12 @@ import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
 import { fetchReaderContent } from '../../shared/readerContent.ts';
 
+function firstHalfPages(pages) {
+  const story = (pages || []).filter((page) => Number(page?.pageNumber) > 0);
+  const keep = Math.max(story.length ? 1 : 0, Math.ceil(story.length / 2));
+  return story.slice(0, keep);
+}
+
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -13,6 +19,27 @@ export default async function(req) {
     const access = await checkBookAccess(base44, user, bookId, {
       guestPassToken: body.guestPassToken,
     });
+    // A Free half stories sample: a guest may read the first half, and no more.
+    // The rest of the pages, the PDF, and the HTML edition stay on the server.
+    const halfSample = body.sample === "half" && !user;
+    if (halfSample) {
+      if (!access.book || access.reason === "not_found" || access.reason === "read_along_disabled") {
+        return Response.json({ hasAccess: false, reason: access.reason || "not_found" }, { status: 403 });
+      }
+      const full = await fetchReaderContent(base44, access.book);
+      const pages = firstHalfPages(full.pages);
+      return Response.json({
+        hasAccess: true,
+        accessType: "half_preview",
+        halfPreview: true,
+        totalPageCount: (full.pages || []).filter((page) => Number(page?.pageNumber) > 0).length,
+        ...full,
+        readerHtml: null,
+        pdfSignedUrl: null,
+        pages,
+        book: { ...full.book, pageCount: pages.length },
+      });
+    }
     if (!access.hasAccess) {
       return Response.json({ hasAccess: false, reason: access.reason }, { status: 403 });
     }

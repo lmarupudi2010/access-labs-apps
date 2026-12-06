@@ -124,6 +124,9 @@ export function filterSeriesForReader(seriesList, readerAgeGroup) {
   const readerRank = seriesBandRank(readerAgeGroup);
   if (readerRank === null) return seriesList || [];
   return (seriesList || []).filter((series) => {
+    // Amazing Me and Maybe Box stay on the list for every reader. Their books
+    // are still limited to the child's own band.
+    if (isReaderBandSeries(series)) return true;
     const rank = seriesBandRank(series.ageBand);
     if (rank === null) return true;
     return rank <= readerRank;
@@ -167,7 +170,6 @@ function applyReaderBandSplit(seriesList, books, ageGroup) {
       booksInSeries(series, published),
       ageGroup
     ).length;
-    if (count === 0) return [];
     return [{ ...series, publishedCount: count, readerBookBand: band, ageBand: band }];
   });
 }

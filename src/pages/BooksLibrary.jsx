@@ -15,13 +15,16 @@ import JustRightRow from "@/components/books/JustRightRow";
 import LibraryFilterPanel from "@/components/books/LibraryFilterPanel";
 import ReadingLevelFilter from "@/components/books/ReadingLevelFilter";
 import ChildAgeFilter from "@/components/books/ChildAgeFilter";
+import AgeThemeSelect from "@/components/books/AgeThemeSelect";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
 import BrowseShortcuts from "@/components/books/BrowseShortcuts";
 import GenreTabs from "@/components/books/GenreTabs";
 import NonFictionStrip from "@/components/books/NonFictionStrip";
 import JustAddedShelf from "@/components/books/JustAddedShelf";
 import { useToast } from "@/components/ui/use-toast";
-import { BOOK_SORTS, CATEGORY_ORDER, ageBand, ageBandsFor, bookFitsAge, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
+import { BOOK_SORTS, CATEGORY_ORDER, ageBand, ageBandsFor, ageThemeById, bookFitsAge, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
+import { freeHalfStoriesByBand } from "@/lib/freeHalfStories";
+import FreeHalfStories from "@/components/books/FreeHalfStories";
 import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
 import { STAGE_BANDS, stageCounts } from "@/lib/levelBands";
 import { BOOK_COUNT_NOTE } from "@/components/shared/BookCountNote";
@@ -107,7 +110,40 @@ export default function BooksLibrary() {
     query: params.get("q") || "",
     occasion: params.get("occasion") || "",
     childAge: params.get("childAge") || "",
+    ageTheme: params.get("ageTheme") || "",
   };
+
+  // Read → Start here → Free half stories. That address is only ?price=free.
+  // Any other filter keeps the ordinary library grid.
+  const freeHalfView =
+    state.prices.length === 1 &&
+    state.prices[0] === "free" &&
+    !state.query &&
+    !state.occasion &&
+    !state.childAge &&
+    !state.ageTheme &&
+    FILTER_KEYS.every((key) => key === "price" || state[BUCKETS[key]].length === 0);
+  const freeHalfGroups = useMemo(
+    () => (freeHalfView ? freeHalfStoriesByBand(books) : []),
+    [freeHalfView, books]
+  );
+
+  useEffect(() => {
+    if (!freeHalfView) {
+      applySeo({
+        title: "Children's book library & read-along stories",
+        description: `Browse ${bookCount ? `${bookCount} ` : ""}original picture books and chapter books by theme, age, reading level and price, with read-along narration${ageLine ? ` ${ageLine}` : ""}.`,
+        path: "/books",
+      });
+      return;
+    }
+    applySeo({
+      title: "Free half stories",
+      description:
+        "Three stories for each age, a different set every week. The first half is free to read. Sign in to continue.",
+      path: "/books?price=free",
+    });
+  }, [freeHalfView, ageLine, bookCount]);
 
   // The two tabs are the address itself: format=fiction for the children's
   // stories, category=Non-Fiction for the factual ones. A Novel stays off the
@@ -304,7 +340,8 @@ export default function BooksLibrary() {
     FILTER_KEYS.some((k) => state[BUCKETS[k]].length > 0) ||
     state.query.trim() !== "" ||
     state.occasion !== "" ||
-    state.childAge !== "";
+    state.childAge !== "" ||
+    state.ageTheme !== "";
 
   const page = useLibraryPage({
     ids: filtered.map((book) => book.id), sort, active: hasActive,
@@ -345,6 +382,7 @@ export default function BooksLibrary() {
     next.delete("q");
     next.delete("occasion");
     next.delete("childAge");
+    next.delete("ageTheme");
     setParams(next, { replace: true });
 
   };
@@ -393,11 +431,15 @@ export default function BooksLibrary() {
           <span className="text-foreground font-medium">Library</span>
         </nav>
 
-        <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">The Library</h1>
+        <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">
+          {freeHalfView ? "Free half stories" : "The Library"}
+        </h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
-          Every story we publish, with a Read for Me read-along, vocabulary, thinking questions and a note for
-          parents.
+          {freeHalfView
+            ? "Three stories for each age. The set changes every week, and the first half of each story is free. Sign in to read the rest."
+            : "Every story we publish, with a Read for Me read-along, vocabulary, thinking questions and a note for parents."}
         </p>
+        {!freeHalfView && (
         <p className="mt-1 text-sm text-muted-foreground">
           {gridLoading
              ? "Loading…"
@@ -407,6 +449,7 @@ export default function BooksLibrary() {
                   hasActive ? "" : ` — ${BOOK_COUNT_NOTE}`
                 }`}
         </p>
+        )}
         {state.occasion && (
           <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
             {(OCCASIONS.find((o) => o.key === state.occasion) || {}).label || "Occasion"}
@@ -427,13 +470,15 @@ export default function BooksLibrary() {
 
         {/* The newest titles, above the filters, so a returning visitor sees what
             has just been added before the grid. */}
-        <JustAddedShelf className="mt-8" contained={false} />
+        {!freeHalfView && <JustAddedShelf className="mt-8" contained={false} />}
 
         {/* Stories and Non-Fiction, above the filter panel, each with the exact
             number of books behind it. */}
-        <div className="mt-6">
-          <GenreTabs tab={tab} counts={tabCounts} onChange={setTab} />
-        </div>
+        {!freeHalfView && (
+          <div className="mt-6">
+            <GenreTabs tab={tab} counts={tabCounts} onChange={setTab} />
+          </div>
+        )}
 
         <div className="mt-8 grid lg:grid-cols-[260px_1fr] gap-8">
           <aside className="hidden lg:block">
@@ -484,11 +529,34 @@ export default function BooksLibrary() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {/* The child's own age, one tap away from the grid. */}
-                <ChildAgeFilter
-                  value={state.childAge}
-                  ages={ageFitOptions}
-                  onChange={(value) => onSet("childAge", value)}
-                />
+                <div className="flex flex-col gap-2">
+                  <ChildAgeFilter
+                    value={state.childAge}
+                    ages={ageFitOptions}
+                    onChange={(value) => {
+                      const next = new URLSearchParams(params);
+                      next.delete("childAge");
+                      if (value) next.set("childAge", value);
+                      const current = ageThemeById(state.ageTheme);
+                      const year = Number(value);
+                      if (current && value && (year < current.min || year > current.max)) {
+                        next.delete("ageTheme");
+                      }
+                      setParams(next, { replace: true });
+                    }}
+                  />
+                  <AgeThemeSelect
+                    value={state.ageTheme}
+                    childAge={state.childAge}
+                    ageBandId={(state.ages || [])[0] || ""}
+                    onChange={(id) => {
+                      const next = new URLSearchParams(params);
+                      if (id) next.set("ageTheme", id);
+                      else next.delete("ageTheme");
+                      setParams(next, { replace: true });
+                    }}
+                  />
+                </div>
                 {/* Reading level, one tap away from the grid. */}
                 <ReadingLevelFilter
                   value={(state.levels || [])[0] || ""}
@@ -516,7 +584,17 @@ export default function BooksLibrary() {
               </div>
             </div>
 
-            {gridLoading ? (
+            {freeHalfView ? (
+              gridLoading ? (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="h-80 rounded-2xl bg-muted animate-pulse" />
+                  ))}
+                </div>
+              ) : (
+                <FreeHalfStories groups={freeHalfGroups} />
+              )
+            ) : gridLoading ? (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div key={i} className="h-80 rounded-2xl bg-muted animate-pulse" />

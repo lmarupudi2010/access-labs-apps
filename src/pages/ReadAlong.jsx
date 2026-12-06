@@ -47,6 +47,7 @@ export default function ReadAlong() {
   const [book, setBook] = useState(null);
   const [content, setContent] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | checking | ready | locked | notfound
+  const [pastHalf, setPastHalf] = useState(false);
   // A fiction novel stays locked until a grown-up passes the age check on this
   // device; the reader never mounts behind the lock.
   const [fictionOk, setFictionOk] = useState(readFictionUnlock);
@@ -126,6 +127,14 @@ export default function ReadAlong() {
           setStatus("preview");
           return;
         }
+        // Free half stories: a guest gets the first half from the server, then
+        // must sign in. A signed-in reader follows the normal access check.
+        const halfSample =
+          new URLSearchParams(window.location.search).get("sample") === "half" && !isAuthenticated;
+        if (halfSample && data.reason !== "read_along_disabled") {
+          setStatus("checking");
+          return;
+        }
         if (!data.hasAccess) {
           setLockReason(data.reason || "no_access");
           setStatus("locked");
@@ -161,7 +170,7 @@ export default function ReadAlong() {
     return () => {
       cancelled = true;
     };
-  }, [activeId, checkNonce]);
+  }, [activeId, checkNonce, isAuthenticated]);
 
   // A visitor who typed a valid code before signing up gets it applied the
   // moment they come back signed in, so nobody has to enter it twice.
@@ -232,9 +241,12 @@ export default function ReadAlong() {
     (async () => {
       const attempt = async () => {
         try {
+          const halfSample =
+            new URLSearchParams(window.location.search).get("sample") === "half" && !isAuthenticated;
           const r = await base44.functions.invoke("getBookReaderContent", {
             bookId: activeId,
             guestPassToken: promoPassToken(),
+            ...(halfSample ? { sample: "half" } : {}),
           });
           return { data: r.data, status: r.status };
         } catch (e) {
@@ -276,6 +288,10 @@ export default function ReadAlong() {
           }
         }
         if (cancelled) return;
+        if (res.data.halfPreview) {
+          const cap = (res.data.pages || []).length || 1;
+          setInitialPage((page) => Math.min(Math.max(1, page || 1), cap));
+        }
         setContent(res.data);
         setStatus("ready");
       } else {
@@ -415,6 +431,29 @@ export default function ReadAlong() {
     return <TotaEditionReader book={book} userId={user?.id} onExit={backToBook} />;
   }
 
+  if (pastHalf) {
+    const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
+    return (
+      <PageShell setting={setting}>
+        <div className="container-pad mx-auto max-w-xl py-16 text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted text-muted-foreground mb-5">
+            <Lock className="w-8 h-8" strokeWidth={1.5} />
+          </div>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-foreground">Sign in to keep reading</h1>
+          <p className="mt-2 text-muted-foreground">
+            The first half of {book.title} is free. Sign in to continue past the halfway point.
+          </p>
+          <Link
+            to={`/login?returnTo=${returnTo}`}
+            className="mt-6 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold"
+          >
+            Sign in
+          </Link>
+        </div>
+      </PageShell>
+    );
+  }
+
   if (status === "locked") {
     return (
       <PageShell setting={setting}>
@@ -518,6 +557,8 @@ export default function ReadAlong() {
         languageSwitch={editionSwitch}
         prevBook={neighbours.prev}
         nextBook={neighbours.next}
+        freeUntilIndex={content?.halfPreview ? Math.max(0, (content.pages || []).length - 1) : null}
+        onPassHalfway={() => setPastHalf(true)}
       />
     </>
   );

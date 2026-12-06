@@ -323,14 +323,107 @@ export function readingMinutes(book) {
 
 // Canonical theme slugs for a book: stored tags when present, otherwise derived
 // from the free-text themes.
+function rawThemeTags(book) {
+  return Array.isArray(book?.theme_tags) ? book.theme_tags.map((tag) => String(tag)) : [];
+}
+
 export function themeTags(book) {
-  const stored = Array.isArray(book?.theme_tags)
-    ? book.theme_tags.filter((t) => THEME_ORDER.includes(t))
-    : [];
-  if (stored.length) return THEME_ORDER.filter((t) => stored.includes(t));
+  const raw = rawThemeTags(book);
+  const stored = raw.filter((tag) => THEME_ORDER.includes(tag));
+  let tags;
+  if (stored.length) tags = THEME_ORDER.filter((tag) => stored.includes(tag));
+  else {
+    const text = String(book?.themes || "").toLowerCase();
+    tags = text
+      ? THEME_ORDER.filter((slug) => (THEME_KEYWORDS[slug] || []).some((word) => text.includes(word)))
+      : [];
+  }
+  // A bedtime tag counts even when the book also carries another theme.
+  if (raw.some((tag) => tag.toLowerCase().includes("bedtime")) && !tags.includes("bedtime")) {
+    tags = [...tags, "bedtime"];
+  }
+  return tags;
+}
+
+function themeTextMentionsBedtime(book) {
   const text = String(book?.themes || "").toLowerCase();
-  if (!text) return [];
-  return THEME_ORDER.filter((slug) => (THEME_KEYWORDS[slug] || []).some((k) => text.includes(k)));
+  if (!text) return false;
+  return THEME_KEYWORDS.bedtime.some((word) => text.includes(word));
+}
+
+function isPanchatantraBook(book) {
+  const blob = [book?.title, book?.series, book?.seriesName, book?.themes]
+    .map((value) => String(value || "").toLowerCase())
+    .join(" ");
+  return blob.includes("panchatantra");
+}
+
+// New series numbered 620 and up. A book still has to be a bedtime or
+// Panchatantra story; the number alone does not put it on the tab.
+function isSeriesFrom620(book) {
+  const order = Number(book?.sortOrder);
+  const number = Number(book?.series_number);
+  return (Number.isFinite(order) && order >= 620) || (Number.isFinite(number) && number >= 620);
+}
+
+function hasBedtimeSignal(book) {
+  const tags = themeTags(book);
+  const saved = rawThemeTags(book).filter((tag) => THEME_ORDER.includes(tag));
+  if (tags.includes("bedtime")) return true;
+  if (!saved.length && themeTextMentionsBedtime(book)) return true;
+  if (isPanchatantraBook(book)) return true;
+  if (isSeriesFrom620(book) && (tags.includes("bedtime") || isPanchatantraBook(book) || (!saved.length && themeTextMentionsBedtime(book)))) {
+    return true;
+  }
+  return false;
+}
+
+// One theme for each Start here age group. A choice keeps books whose lowest
+// age sits in that group and whose theme tag or theme text matches.
+export const AGE_THEME_SETS = [
+  { id: "0-3-family", label: "Family · ages 0–3", min: 0, max: 3, theme: "family" },
+  { id: "3-5-kindness", label: "Kindness · ages 3–5", min: 3, max: 5, theme: "kindness" },
+  { id: "5-7-courage", label: "Courage · ages 5–7", min: 5, max: 7, theme: "courage" },
+  { id: "7-curiosity", label: "Curiosity · ages 7+", min: 7, max: 99, theme: "curiosity" },
+];
+
+export function ageThemeById(id) {
+  if (!id) return null;
+  return AGE_THEME_SETS.find((set) => set.id === id) || null;
+}
+
+// Themes that still fit the age already chosen. An empty age shows all four.
+export function ageThemesFor({ childAge = "", ageBandId = "" } = {}) {
+  const year = String(childAge ?? "").trim() === "" ? null : Number(childAge);
+  const band = ageBandId ? ageBand(ageBandId) : null;
+  return AGE_THEME_SETS.filter((set) => {
+    if (year != null && Number.isFinite(year) && (year < set.min || year > set.max)) return false;
+    if (band && (band.max < set.min || band.min > set.max)) return false;
+    return true;
+  });
+}
+
+function lowestListedAge(book) {
+  const min = Number(book?.age_min);
+  if (Number.isFinite(min)) return min;
+  const range = recordAgeRange(book);
+  return range ? range[0] : null;
+}
+
+export function bookMatchesAgeTheme(book, set) {
+  if (!set) return true;
+  const low = lowestListedAge(book);
+  if (low == null || low < set.min || low > set.max) return false;
+  return themeTags(book).includes(set.theme);
+}
+
+// Bedtime is for ages 0 through 7, so a book whose lowest age is 0 stays on the tab.
+function bedtimeAgeOk(book) {
+  const min = Number(book?.age_min);
+  if (Number.isFinite(min)) return min >= 0 && min <= 7;
+  const range = recordAgeRange(book);
+  if (!range) return false;
+  return range[0] >= 0 && range[0] <= 7;
 }
 
 export function bookPath(book) {
@@ -375,8 +468,10 @@ export function filterBooks(
     // One exact year a parent is shopping for, e.g. "5", alongside the bands.
     childAge = "",
     query = "",
+    ageTheme = "",
   } = {}
 ) {
+  const chosenAgeTheme = ageThemeById(ageTheme);
   const q = query.trim().toLowerCase();
   const exactAge = String(childAge ?? "").trim() === "" ? null : Number(childAge);
   const selectedAges = ages.map(ageBand).filter(Boolean);
@@ -398,7 +493,10 @@ export function filterBooks(
     if (levels.length && (isColoringBook(book) || !matchesLevelBands(book.reading_level, levels))) return false;
     // Easy / Growing / Confident, worked out from the book's own age band.
     if (stages.length && !matchesStages(book, stages)) return false;
-    if (themes.length && !matchesAny(themeTags(book), themes)) return false;
+    if (themes.length && !themes.some((theme) => (
+      theme === "bedtime" ? hasBedtimeSignal(book) && bedtimeAgeOk(book) : themeTags(book).includes(theme)
+    ))) return false;
+    if (chosenAgeTheme && !bookMatchesAgeTheme(book, chosenAgeTheme)) return false;
     if (selectedSkills.length && !selectedSkills.some((s) => s.match(book))) return false;
     if (selectedFormats.length && !selectedFormats.some((s) => s.match(book))) return false;
     if (languages.length && !languages.some((id) => bookInLanguage(book, id))) return false;

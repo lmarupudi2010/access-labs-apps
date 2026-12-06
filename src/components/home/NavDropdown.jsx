@@ -58,7 +58,7 @@ export default function NavDropdown({ group }) {
       {columns ? (
         <DropdownMenuContent
           align="start"
-          className="w-[660px] max-w-[calc(100vw-2rem)] rounded-2xl p-4"
+          className={`${columns.length > 2 ? "w-[660px]" : "w-[440px]"} max-w-[calc(100vw-2rem)] rounded-2xl p-4`}
         >
           {group.search && (
             <div className="mb-3 rounded-xl border border-border bg-muted/40 p-2.5">
@@ -68,7 +68,7 @@ export default function NavDropdown({ group }) {
               <ReadSearchBar onNavigate={() => setOpen(false)} />
             </div>
           )}
-          <div className="grid grid-cols-3 gap-4">
+          <div className={`grid gap-4 ${columns.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
             {columns.map((column) => (
               <div key={column.title}>
                 <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">

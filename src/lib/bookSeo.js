@@ -32,7 +32,6 @@ const CATEGORY_PAGES = {
   Fiction: "fiction",
   "Non-Fiction": "non-fiction",
   "Coloring Book": "coloring-books",
-  "Book Collection": "story-collections",
   Anthology: "anthologies",
 };
 

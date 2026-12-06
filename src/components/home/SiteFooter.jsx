@@ -20,7 +20,9 @@ const columns = [
   {
     title: "Read",
     links: [
-      { label: "Stories", to: "/books" },
+      { label: "Stories", to: "/books?format=fiction" },
+      { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
+      { label: "Collections", to: "/books?category=Bundle%2FCollection" },
       { label: "Browse by age", to: "/books#browse-by-age" },
       { label: "Series", to: "/series" },
       { label: TOTA_SERIES_NAME, to: "/series/ask-tota-but-why" },

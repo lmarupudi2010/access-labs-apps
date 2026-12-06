@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Search, ArrowLeft, BookOpen, Smartphone, FileText, ShieldCheck, Package } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -22,6 +22,14 @@ import BookCountNote from "@/components/shared/BookCountNote";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
 
 const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
+// The first search still reads 300 published books. Load more asks for the next
+// 300, the same way the library grid asks for its next page.
+const BOOK_BATCH = 300;
+
+function bookPageItems(page) {
+  if (Array.isArray(page)) return page;
+  return page?.items || [];
+}
 
 function AppResultCard({ app }) {
   return (
@@ -80,9 +88,26 @@ export default function SearchResults() {
   const { counts } = useCatalogCounts({ staleTime: 5 * 60 * 1000 });
   const [results, setResults] = useState(EMPTY_RESULTS);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMoreBooks, setHasMoreBooks] = useState(false);
+  const bookCursor = useRef(null);
+  const seriesNames = useRef({});
+  const seenCursors = useRef(new Set());
+  const activeQuery = useRef(q);
+  activeQuery.current = q;
+
+  const withSeries = (rows) =>
+    withoutArchivedDuplicates(rows).map((book) => ({
+      ...book,
+      seriesName: seriesNames.current[book.series] || "",
+    }));
 
   useEffect(() => {
     let cancelled = false;
+    bookCursor.current = null;
+    seenCursors.current = new Set();
+    setHasMoreBooks(false);
+    setLoadingMore(false);
     if (!hasText(q)) {
       setResults(EMPTY_RESULTS);
       setLoading(false);
@@ -92,9 +117,10 @@ export default function SearchResults() {
     (async () => {
       const safe = (p, f) => p.catch(() => f);
       // Every catalogue a visitor can buy or print from is searched, so a term
-      // like "fire" finds a safety sheet as readily as a story.
-      const [books, safetyRows, printables, digital, apps, seriesRows] = await Promise.all([
-        safe(base44.entities.Book.filter({ isPublished: true }, "sortOrder", 300), []),
+      // like "fire" finds a safety sheet as readily as a story. Books stay at
+      // the first 300; the rest arrive only when Load more is pressed.
+      const [bookPage, safetyRows, printables, digital, apps, seriesRows] = await Promise.all([
+        safe(base44.entities.Book.filter({ isPublished: true }, { sort: "sortOrder", limit: BOOK_BATCH }), { items: [] }),
         safe(base44.entities.SafetyPrintable.filter({ status: "published" }, "title", 300), []),
         safe(base44.entities.Printable.filter({ isPublished: true }, "sortOrder", 300), []),
         safe(base44.entities.DigitalProduct.filter({ isPublished: true }, "sortOrder", 300), []),
@@ -104,18 +130,19 @@ export default function SearchResults() {
       if (cancelled) return;
       // A book records its series by id, so the readable name is attached here
       // for the series filter to show.
-      const seriesNames = {};
+      const names = {};
       (seriesRows || []).forEach((s) => {
-        if (s.id) seriesNames[s.id] = s.name || "";
+        if (s.id) names[s.id] = s.name || "";
       });
+      seriesNames.current = names;
+      const nextCursor = !Array.isArray(bookPage) && bookPage?.has_more ? bookPage.next_cursor : null;
+      bookCursor.current = nextCursor || null;
+      if (nextCursor) seenCursors.current.add(nextCursor);
+      setHasMoreBooks(Boolean(nextCursor));
       // The archived copies are published but never listed, so a search finds
       // each title once, at its canonical record.
-      const booksWithSeries = withoutArchivedDuplicates(books).map((b) => ({
-        ...b,
-        seriesName: seriesNames[b.series] || "",
-      }));
       setResults({
-        books: filterByTerm("book", booksWithSeries, q),
+        books: filterByTerm("book", withSeries(bookPageItems(bookPage)), q),
         safety: filterByTerm("safety", safetyRows, q),
         printables: filterByTerm("printable", printables, q),
         digital: filterByTerm("digital", digital, q),
@@ -127,6 +154,40 @@ export default function SearchResults() {
       cancelled = true;
     };
   }, [q]);
+
+  const loadMoreBooks = async () => {
+    const cursor = bookCursor.current;
+    if (!cursor || loadingMore) return;
+    const term = activeQuery.current;
+    setLoadingMore(true);
+    try {
+      const page = await base44.entities.Book.filter({ isPublished: true }, {
+        sort: "sortOrder",
+        limit: BOOK_BATCH,
+        cursor,
+      });
+      if (activeQuery.current !== term) return;
+      const nextCursor = page?.has_more ? page.next_cursor : null;
+      if (nextCursor && seenCursors.current.has(nextCursor)) {
+        bookCursor.current = null;
+        setHasMoreBooks(false);
+        return;
+      }
+      bookCursor.current = nextCursor || null;
+      if (nextCursor) seenCursors.current.add(nextCursor);
+      setHasMoreBooks(Boolean(nextCursor));
+      const added = filterByTerm("book", withSeries(bookPageItems(page)), term);
+      setResults((current) => {
+        const seen = new Set(current.books.map((book) => book.id));
+        return { ...current, books: [...current.books, ...added.filter((book) => !seen.has(book.id))] };
+      });
+    } catch {
+      // The books already on the page stay. The button remains so the next
+      // batch can be tried again.
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   // Format filter: the same four formats the library offers. A story is found
   // whichever way it is sold — read-along only, paperback only, or both — and
@@ -236,7 +297,11 @@ export default function SearchResults() {
 
         {!loading && hasText(q) && total === 0 && (
           <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
-            <p className="text-muted-foreground">Nothing matched “{q}”. Try a theme like “kindness”, a topic like “fire”, or an author’s name.</p>
+            <p className="text-muted-foreground">
+              {hasMoreBooks
+                ? `Nothing in these books matched “${q}”. Load more books to keep searching.`
+                : `Nothing matched “${q}”. Try a theme like “kindness”, a topic like “fire”, or an author’s name.`}
+            </p>
           </div>
         )}
 
@@ -353,6 +418,18 @@ export default function SearchResults() {
                 </div>
               </section>
             )}
+          </div>
+        )}
+        {!loading && hasText(q) && hasMoreBooks && (
+          <div className="mt-10 text-center">
+            <button
+              type="button"
+              onClick={loadMoreBooks}
+              disabled={loadingMore}
+              className="px-6 py-3 rounded-xl bg-card border border-border font-semibold hover:border-primary transition-colors disabled:opacity-60"
+            >
+              {loadingMore ? "Loading…" : "Load more books"}
+            </button>
           </div>
         )}
       </article>

@@ -131,7 +131,6 @@ export default async function (req: Request): Promise<Response> {
       { slug: "picture-books", has: (b) => b?.category === "Picture Book" },
       { slug: "chapter-books", has: (b) => b?.category === "Chapter Book" },
       { slug: "coloring-books", has: (b) => b?.category === "Coloring Book" },
-      { slug: "story-collections", has: (b) => b?.category === "Book Collection" },
       { slug: "anthologies", has: (b) => b?.category === "Anthology" },
     ];
     for (const entry of collections) {

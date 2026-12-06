@@ -85,12 +85,15 @@ export default function BooksLibrary() {
   }, [ageLine, bookCount]);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
-  // A link can ask for an order ("New this week" opens newest first); anything
-  // else falls back to the catalogue's own default.
-  const [sort, setSort] = useState(() => {
-    const wanted = new URLSearchParams(window.location.search).get("sort");
-    return BOOK_SORTS.some((s) => s.id === wanted) ? wanted : "newest";
-  });
+  // The address owns the order, so New (/books?sort=newest) reorders the grid
+  // even when the library is already open. An unknown value stays newest.
+  const wantedSort = params.get("sort");
+  const sort = BOOK_SORTS.some((option) => option.id === wantedSort) ? wantedSort : "newest";
+  const onSort = (value) => {
+    const next = new URLSearchParams(params);
+    next.set("sort", BOOK_SORTS.some((option) => option.id === value) ? value : "newest");
+    setParams(next, { replace: true });
+  };
   const { toast } = useToast();
 
   const state = {
@@ -111,6 +114,9 @@ export default function BooksLibrary() {
     occasion: params.get("occasion") || "",
     childAge: params.get("childAge") || "",
     ageTheme: params.get("ageTheme") || "",
+    storyAge: params.get("storyAge") || "",
+    nfAge: params.get("nfAge") || "",
+    topic: params.get("topic") || "",
   };
 
   // Read → Start here → Free half stories. That address is only ?price=free.
@@ -122,6 +128,9 @@ export default function BooksLibrary() {
     !state.occasion &&
     !state.childAge &&
     !state.ageTheme &&
+    !state.storyAge &&
+    !state.nfAge &&
+    !state.topic &&
     FILTER_KEYS.every((key) => key === "price" || state[BUCKETS[key]].length === 0);
   const freeHalfGroups = useMemo(
     () => (freeHalfView ? freeHalfStoriesByBand(books) : []),
@@ -341,7 +350,10 @@ export default function BooksLibrary() {
     state.query.trim() !== "" ||
     state.occasion !== "" ||
     state.childAge !== "" ||
-    state.ageTheme !== "";
+    state.ageTheme !== "" ||
+    state.storyAge !== "" ||
+    state.nfAge !== "" ||
+    state.topic !== "";
 
   const page = useLibraryPage({
     ids: filtered.map((book) => book.id), sort, active: hasActive,
@@ -383,6 +395,9 @@ export default function BooksLibrary() {
     next.delete("occasion");
     next.delete("childAge");
     next.delete("ageTheme");
+    next.delete("storyAge");
+    next.delete("nfAge");
+    next.delete("topic");
     setParams(next, { replace: true });
 
   };
@@ -569,10 +584,7 @@ export default function BooksLibrary() {
                 <select
                   id="library-sort"
                   value={sort}
-                  onChange={(e) => {
-                    setSort(e.target.value);
-                
-                  }}
+                  onChange={(e) => onSort(e.target.value)}
                   className="px-4 py-2.5 rounded-xl border border-border bg-card text-sm font-medium text-foreground outline-none focus:border-primary cursor-pointer"
                 >
                   {BOOK_SORTS.map((option) => (

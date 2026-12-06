@@ -55,15 +55,60 @@ export const navGroups = [
         title: "Start here",
         links: [
           { label: "Free half stories", to: "/books?price=free" },
-          { label: "New this week", to: "/books?sort=newest" },
+          { label: "Newest books", to: "/books?sort=newest" },
           { label: "Bedtime", to: "/books?theme=bedtime" },
           { label: "What is Read for Me?", to: "/read-for-me" },
         ],
       },
     ],
   },
-  { label: "Stories", to: "/books?format=fiction" },
-  { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
+  {
+    label: "Stories",
+    columns: [
+      {
+        title: "By age",
+        links: [
+          { label: "Ages 0–3", to: "/books?format=fiction&storyAge=0-3" },
+          { label: "Ages 3–5", to: "/books?format=fiction&storyAge=3-5" },
+          { label: "Ages 5–7", to: "/books?format=fiction&storyAge=5-7" },
+          { label: "Ages 7–10", to: "/books?format=fiction&storyAge=7-10" },
+        ],
+      },
+      {
+        title: "Storybooks or collections",
+        links: [
+          { label: "All stories", to: "/books?format=fiction" },
+          { label: "Storybooks", to: "/books?format=fiction&category=Storybook" },
+          { label: "Story collections", to: "/books?format=fiction&category=Bundle%2FCollection" },
+        ],
+      },
+    ],
+  },
+  { label: "Collections", to: "/books?category=Bundle%2FCollection" },
+  {
+    label: "Non-Fiction",
+    columns: [
+      {
+        title: "By age",
+        links: [
+          { label: "Ages 0–3", to: "/books?category=Non-Fiction&nfAge=0-3" },
+          { label: "Ages 3–5", to: "/books?category=Non-Fiction&nfAge=3-5" },
+          { label: "Ages 5–7", to: "/books?category=Non-Fiction&nfAge=5-7" },
+          { label: "Ages 7–10", to: "/books?category=Non-Fiction&nfAge=7-10" },
+        ],
+      },
+      {
+        title: "By topic",
+        links: [
+          { label: "All non-fiction", to: "/books?category=Non-Fiction" },
+          { label: "Science", to: "/books?category=Non-Fiction&topic=science" },
+          { label: "History", to: "/books?category=Non-Fiction&topic=history" },
+          { label: "Animals", to: "/books?category=Non-Fiction&topic=animals" },
+          { label: "Life skills", to: "/books?category=Non-Fiction&topic=life-skills" },
+        ],
+      },
+    ],
+  },
   {
     // The reader's own shelf: every book they have started, and the page they
     // left it on. A plain link, like Pricing.

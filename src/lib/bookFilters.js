@@ -392,6 +392,20 @@ export function ageThemeById(id) {
   return AGE_THEME_SETS.find((set) => set.id === id) || null;
 }
 
+// Stories menu age bands. These are exact lowest-age ranges, not the site's
+// 0–2 / 3–5 / 6–8 bands, so a link for ages 0–3 is not folded into 0–2.
+export const STORY_AGE_BANDS = [
+  { id: "0-3", label: "Ages 0–3", min: 0, max: 3 },
+  { id: "3-5", label: "Ages 3–5", min: 3, max: 5 },
+  { id: "5-7", label: "Ages 5–7", min: 5, max: 7 },
+  { id: "7-10", label: "Ages 7–10", min: 7, max: 10 },
+];
+
+export function storyAgeById(id) {
+  if (!id) return null;
+  return STORY_AGE_BANDS.find((band) => band.id === id) || null;
+}
+
 // Themes that still fit the age already chosen. An empty age shows all four.
 export function ageThemesFor({ childAge = "", ageBandId = "" } = {}) {
   const year = String(childAge ?? "").trim() === "" ? null : Number(childAge);
@@ -415,6 +429,59 @@ export function bookMatchesAgeTheme(book, set) {
   const low = lowestListedAge(book);
   if (low == null || low < set.min || low > set.max) return false;
   return themeTags(book).includes(set.theme);
+}
+
+export function bookMatchesStoryAge(book, band) {
+  if (!band) return true;
+  const low = lowestListedAge(book);
+  return low != null && low >= band.min && low <= band.max;
+}
+
+// Non-fiction menu uses the same lowest-age ranges as Stories, on its own
+// address (`nfAge`), so a story age link and a non-fiction age link stay apart.
+export const NONFICTION_AGE_BANDS = STORY_AGE_BANDS;
+
+export function nonfictionAgeById(id) {
+  return storyAgeById(id);
+}
+
+export const NONFICTION_TOPICS = [
+  { id: "science", label: "Science", words: ["science", "stem", "space", "planet", "experiment", "math", "invention"] },
+  { id: "history", label: "History", words: ["history", "historical", "ancient", "civilization"] },
+  { id: "animals", label: "Animals", words: ["animal", "wildlife", "bird", "creature"] },
+  {
+    id: "life-skills",
+    label: "Life skills",
+    words: ["life skill", "habit", "health", "fitness", "growth", "positive thinking", "brain", "mindset"],
+  },
+];
+
+export function nonfictionTopicById(id) {
+  if (!id) return null;
+  return NONFICTION_TOPICS.find((topic) => topic.id === id) || null;
+}
+
+function nonfictionTopicText(book) {
+  return [
+    book?.title,
+    book?.themes,
+    book?.category,
+    book?.description,
+    book?.short_description,
+    book?.long_description,
+    book?.lesson_learned,
+    Array.isArray(book?.theme_tags) ? book.theme_tags.join(" ") : "",
+    Array.isArray(book?.skill_tags) ? book.skill_tags.join(" ") : "",
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+}
+
+export function bookMatchesNonfictionTopic(book, topic) {
+  if (!topic) return true;
+  const text = nonfictionTopicText(book);
+  return topic.words.some((word) => text.includes(word));
 }
 
 // Bedtime is for ages 0 through 7, so a book whose lowest age is 0 stays on the tab.
@@ -469,9 +536,15 @@ export function filterBooks(
     childAge = "",
     query = "",
     ageTheme = "",
+    storyAge = "",
+    nfAge = "",
+    topic = "",
   } = {}
 ) {
   const chosenAgeTheme = ageThemeById(ageTheme);
+  const chosenStoryAge = storyAgeById(storyAge);
+  const chosenNfAge = nonfictionAgeById(nfAge);
+  const chosenTopic = nonfictionTopicById(topic);
   const q = query.trim().toLowerCase();
   const exactAge = String(childAge ?? "").trim() === "" ? null : Number(childAge);
   const selectedAges = ages.map(ageBand).filter(Boolean);
@@ -497,6 +570,9 @@ export function filterBooks(
       theme === "bedtime" ? hasBedtimeSignal(book) && bedtimeAgeOk(book) : themeTags(book).includes(theme)
     ))) return false;
     if (chosenAgeTheme && !bookMatchesAgeTheme(book, chosenAgeTheme)) return false;
+    if (chosenStoryAge && !bookMatchesStoryAge(book, chosenStoryAge)) return false;
+    if (chosenNfAge && !bookMatchesStoryAge(book, chosenNfAge)) return false;
+    if (chosenTopic && !bookMatchesNonfictionTopic(book, chosenTopic)) return false;
     if (selectedSkills.length && !selectedSkills.some((s) => s.match(book))) return false;
     if (selectedFormats.length && !selectedFormats.some((s) => s.match(book))) return false;
     if (languages.length && !languages.some((id) => bookInLanguage(book, id))) return false;

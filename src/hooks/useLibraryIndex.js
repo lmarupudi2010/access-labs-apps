@@ -5,7 +5,10 @@ import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
 
 // No story text, PDFs or narration. This small metadata index preserves the
 // existing age/theme/skill/standard combinations and recommendation shortcuts.
-const FIELDS = ["id", "isPublished", "title", "slug", "author", "category", "price", "isFree", "series", "coverImageUrl", "created_date", "age_min", "age_max", "ageRange", "readingLevel", "reading_level", "themes", "theme_tags", "skill_tags", "readAlongEnabled", "amazon_url", "kindle_url", "language", "hasSpanishEdition", "hindiPilot", "reading_time_minutes", "description", "short_description", "long_description", "lesson_learned", "character_names", "vocabulary_words", "occasions"];
+// bookType is required: the Fiction tab matches Storybook and Bundle/Collection
+// through it. Leaving it off made every story fail that match, so
+// /books?format=fiction listed 0 books while the tab still quoted the catalogue.
+const FIELDS = ["id", "isPublished", "title", "slug", "author", "category", "bookType", "price", "isFree", "series", "coverImageUrl", "created_date", "age_min", "age_max", "ageRange", "readingLevel", "reading_level", "themes", "theme_tags", "skill_tags", "readAlongEnabled", "amazon_url", "kindle_url", "language", "hasSpanishEdition", "hindiPilot", "reading_time_minutes", "description", "short_description", "long_description", "lesson_learned", "character_names", "vocabulary_words", "occasions"];
 async function readIndex() {
   const books = [];
   // The archived copies stay published, so the index is where they are set

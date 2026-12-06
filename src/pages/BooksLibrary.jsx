@@ -26,7 +26,7 @@ import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
 import { STAGE_BANDS, stageCounts } from "@/lib/levelBands";
 import { BOOK_COUNT_NOTE } from "@/components/shared/BookCountNote";
 import { isColoringBook } from "@/lib/coloringBooks";
-import { bookTypeOf } from "@/lib/bookType";
+import { bookMatchesCategory } from "@/lib/bookType";
 import { bookInLanguage, languageCountsOf } from "@/lib/languages";
 import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
@@ -224,11 +224,14 @@ export default function BooksLibrary() {
   // Lane …), so no series is missing from the filter.
   const seriesOptions = catalogCounts?.seriesOptions || [];
 
-  // Only the book types the grid actually holds, so no filter leads to an empty
-  // page. Each option is a bookType, never a category.
+  // Picture books, chapter books and novels are separate choices. A novel is
+  // category Fiction (or bookType Novel), so it is not offered as a storybook.
   const categoryOptions = useMemo(() => {
-    const present = new Set(books.map((book) => bookTypeOf(book)));
-    return CATEGORY_ORDER.filter((type) => present.has(type));
+    const filing = ["Picture Book", "Chapter Book"].filter((label) =>
+      books.some((book) => bookMatchesCategory(book, label))
+    );
+    const types = CATEGORY_ORDER.filter((type) => books.some((book) => bookMatchesCategory(book, type)));
+    return [...filing, ...types];
   }, [books]);
 
   // A verified teacher can narrow the library by a standard a book has been

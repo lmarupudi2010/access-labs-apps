@@ -12,14 +12,14 @@ import { bookInLanguage, bookLanguages, languageLabel } from "@/lib/languages";
 import { isColoringBook } from "@/lib/coloringBooks";
 import {
   BOOK_TYPE_ORDER,
-  bookTypeOf,
+  bookMatchesCategory,
   isNonFictionType,
   isPrintableType,
   isStoryType,
 } from "@/lib/bookType";
 
 // Fiction and non-fiction, read from the book's own type: only Non-Fiction is
-// factual, and only Storybook and Bundle/Collection are stories. A coloring book
+// factual, and Storybook, Novel and Bundle/Collection are stories. A coloring book
 // or an activity workbook is neither, so it never appears in a fiction listing.
 export const GENRES = [
   { id: "fiction", label: "Fiction" },
@@ -370,7 +370,14 @@ export function filterBooks(
   const exactAge = String(childAge ?? "").trim() === "" ? null : Number(childAge);
   const selectedAges = ages.map(ageBand).filter(Boolean);
   const selectedSkills = skills.map((id) => SKILLS.find((s) => s.id === id)).filter(Boolean);
-  const selectedFormats = formats.map((id) => FORMATS.find((s) => s.id === id)).filter(Boolean);
+  // "fiction" and "non-fiction" are the library tabs, not edition formats. They
+  // must narrow the shelf (AND) rather than being dropped or OR-ed with
+  // paperback / kindle, or the Fiction tab's count and its grid disagree.
+  const shelves = formats.filter((id) => id === "fiction" || id === "non-fiction");
+  const selectedFormats = formats
+    .filter((id) => id !== "fiction" && id !== "non-fiction")
+    .map((id) => FORMATS.find((s) => s.id === id))
+    .filter(Boolean);
   const selectedLengths = lengths
     .map((id) => LENGTH_BANDS.find((b) => b.id === id))
     .filter(Boolean);
@@ -389,9 +396,10 @@ export function filterBooks(
     if (stages.length && !matchesStages(book, stages)) return false;
     if (themes.length && !matchesAny(themeTags(book), themes)) return false;
     if (selectedSkills.length && !selectedSkills.some((s) => s.match(book))) return false;
+    if (shelves.length && !shelves.some((id) => bookInTab(book, id))) return false;
     if (selectedFormats.length && !selectedFormats.some((s) => s.match(book))) return false;
     if (languages.length && !languages.some((id) => bookInLanguage(book, id))) return false;
-    if (categories.length && !categories.includes(bookTypeOf(book))) return false;
+    if (categories.length && !categories.some((value) => bookMatchesCategory(book, value))) return false;
     if (genres.length && !genres.some((id) => bookInGenre(book, id))) return false;
     if (prices.length) {
       const bands = prices.map(priceFilterOf).filter(Boolean);

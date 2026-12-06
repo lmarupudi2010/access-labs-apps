@@ -279,6 +279,8 @@ const AuthenticatedApp = () => {
       <Route path="/readybooks" element={<ReadyBooks />} />
       <Route path="/readybooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />
+      {/* /read is the Read library. /read/{slug} stays the printed QR door. */}
+      <Route path="/read" element={<ReadAlongLibrary />} />
       {/* One membership page only: /membership shows every plan, and the old
           /club address leads straight there. */}
       <Route path="/club" element={<Navigate to="/membership" replace />} />

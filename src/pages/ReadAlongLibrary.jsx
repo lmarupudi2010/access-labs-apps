@@ -1,25 +1,71 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Headphones } from "lucide-react";
+import { BookOpen, ChevronRight, Headphones, Home } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
+import useCatalogCounts from "@/hooks/useCatalogCounts";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import ReadAlongLibraryCard from "@/components/readalong/ReadAlongLibraryCard";
 import ReadAlongFilters from "@/components/readalong/ReadAlongFilters";
 import OfflineDownloadsPanel from "@/components/pwa/OfflineDownloadsPanel";
-import { AGE_BANDS, recordAgeRange, rangeOverlapsBand } from "@/lib/ageBands";
+import BookCover from "@/components/shared/BookCover";
+import { bandForLowestAge } from "@/lib/ageBands";
 import { LEVEL_BANDS, levelOf, matchesLevelBands } from "@/lib/readingLevels";
 import { hasText } from "@/lib/homeUtils";
+import { isStoryType } from "@/lib/bookType";
+import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
+import { readAlongPath } from "@/lib/bookFilters";
+import { storiesReadAlongLabel } from "@/lib/catalogCounts";
 
 const PAGE_SIZE = 12;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-// The site-wide bands, offered only where books actually sit. A book shows in
-// every band its own range overlaps, so a 5–10 title sits in 3–5, 6–8 and 9–12.
-function buildAgeBands(books) {
-  return AGE_BANDS.filter((band) =>
-    books.some((b) => rangeOverlapsBand(recordAgeRange(b), band.id))
-  ).map((band) => ({ key: band.id, label: band.label }));
+// The Read shelf's age chips. Teens is the 13+ band. A book sits in the one band
+// its lowest age falls in, the same rule the library filter uses.
+const AGE_CHIPS = [
+  { key: "all", label: "All" },
+  { key: "3-5", label: "3–5" },
+  { key: "6-8", label: "6–8" },
+  { key: "9-12", label: "9–12" },
+  { key: "13+", label: "Teens" },
+];
+
+// Card fields only. Full records carry story text, which this shelf never shows.
+const STORY_FIELDS = [
+  "id", "title", "slug", "author", "category", "bookType", "price", "isFree",
+  "price_digital_usd", "price_digital_inr", "price_paper_usd", "price_paper_inr",
+  "coverImageUrl", "amazon_url", "kindle_url", "readAlongEnabled", "reading_level",
+  "level_source", "readingLevel", "age_min", "age_max", "ageRange", "themes",
+  "theme_tags", "description", "created_date", "isPublished", "member_book_ids",
+];
+
+// Every published story, past the 200-row cap the old call stopped at. The
+// catalogue's story total is this same set: Storybook and Bundle/Collection,
+// without archived copies.
+async function loadStories() {
+  const books = [];
+  let cursor;
+  do {
+    const page = await base44.entities.Book.filter(
+      { isPublished: true },
+      { fields: STORY_FIELDS, sort: "id", limit: 200, ...(cursor ? { cursor } : {}) }
+    );
+    const items = page?.items || [];
+    books.push(...items);
+    cursor = page?.has_more ? page.next_cursor : null;
+    if (!items.length) break;
+  } while (cursor);
+  return withoutArchivedDuplicates(books).filter((book) => isStoryType(book));
+}
+
+function storiesAddedThisWeek(books, now = Date.now()) {
+  return books
+    .filter((book) => {
+      const created = Date.parse(book.created_date || "");
+      return Number.isFinite(created) && now - created <= WEEK_MS && now >= created;
+    })
+    .sort((a, b) => Date.parse(b.created_date) - Date.parse(a.created_date));
 }
 
 // Book types (Picture Book, Chapter Book, Anthology) present in the library.
@@ -64,7 +110,7 @@ function matchesTopic(book, topic) {
 }
 
 function matchesQuery(book, q) {
-  return [book.title, book.themes, book.description, book.ageRange]
+  return [book.title, book.author, book.category, book.bookType, book.themes, book.description, book.ageRange]
     .join(" ")
     .toLowerCase()
     .includes(q);
@@ -72,9 +118,11 @@ function matchesQuery(book, q) {
 
 export default function ReadAlongLibrary() {
   const { setting, loading: settingLoading } = useSiteSetting();
+  const { counts } = useCatalogCounts();
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeBand, setActiveBand] = useState("all"); // all | free | <ageRange>
+  const [activeBand, setActiveBand] = useState("all");
+  const [freeOnly, setFreeOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeLevel, setActiveLevel] = useState("");
   const [activeTopic, setActiveTopic] = useState("");
@@ -84,11 +132,10 @@ export default function ReadAlongLibrary() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    base44.entities.Book
-      .filter({ readAlongEnabled: true, isPublished: true }, "sortOrder", 200)
+    loadStories()
       .then((rows) => {
         if (!cancelled) {
-          setBooks(rows || []);
+          setBooks(rows);
           setLoading(false);
         }
       })
@@ -101,32 +148,40 @@ export default function ReadAlongLibrary() {
     return () => { cancelled = true; };
   }, []);
 
-  const ageBands = useMemo(() => buildAgeBands(books), [books]);
   const levels = useMemo(() => buildLevels(books), [books]);
   const topics = useMemo(() => buildTopics(books), [books]);
   const categories = useMemo(() => buildCategories(books), [books]);
+  const newThisWeek = useMemo(() => storiesAddedThisWeek(books), [books]);
+  const storyTotal = !loading && books.length ? books.length : counts?.stories;
+  const storyLabel = storiesReadAlongLabel(storyTotal) || "Read-along stories";
+
+  const showAllStories = () => {
+    setActiveBand("all");
+    setFreeOnly(false);
+    setSearchQuery("");
+    setActiveLevel("");
+    setActiveTopic("");
+    setActiveCategory("");
+    setVisible(PAGE_SIZE);
+    document.getElementById("stories")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const band = ageBands.find((b) => b.key === activeBand);
     return books.filter((b) => {
-      if (activeBand === "free" && b.isFree !== true) return false;
-      if (band && !rangeOverlapsBand(recordAgeRange(b), band.key)) return false;
+      if (freeOnly && b.isFree !== true) return false;
+      if (activeBand !== "all" && bandForLowestAge(b) !== activeBand) return false;
       if (activeLevel && !matchesLevelBands(levelOf(b), [activeLevel])) return false;
       if (activeTopic && !matchesTopic(b, activeTopic)) return false;
       if (activeCategory && b.category !== activeCategory) return false;
       if (q && !matchesQuery(b, q)) return false;
       return true;
     });
-  }, [books, ageBands, activeBand, activeLevel, activeTopic, activeCategory, searchQuery]);
+  }, [books, activeBand, freeOnly, activeLevel, activeTopic, activeCategory, searchQuery]);
 
   const shown = filtered.slice(0, visible);
 
-  const filterChips = [
-    { key: "all", label: "All" },
-    { key: "free", label: "Free" },
-    ...ageBands.map((b) => ({ key: b.key, label: b.label })),
-  ];
+  const filterChips = AGE_CHIPS;
 
   const selectBand = (key) => {
     setActiveBand(key);
@@ -148,21 +203,70 @@ export default function ReadAlongLibrary() {
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-foreground font-medium">Read-Along Library</span>
+          <span className="text-foreground font-medium">Read</span>
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+          >
+            <Home className="w-4 h-4" /> Go home
+          </Link>
+          <Link
+            to="/books?format=fiction"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-border bg-card text-sm font-semibold text-foreground hover:border-primary/40 transition-colors"
+          >
+            <BookOpen className="w-4 h-4" /> Books
+          </Link>
+        </div>
+
+        <div className="mt-8 flex items-center gap-3">
           <Headphones className="w-8 h-8 text-accent" strokeWidth={2} />
-          <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">Read-Along Library</h1>
+          <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">Read</h1>
         </div>
         <p className="mt-2 text-muted-foreground">
-          {loading ? "Loading…" : `${books.length} read-along book${books.length === 1 ? "" : "s"}`}
+          {loading ? "Loading…" : storyLabel}
         </p>
+        <button
+          type="button"
+          onClick={showAllStories}
+          className="mt-5 inline-flex items-center px-6 py-3.5 rounded-xl bg-primary text-primary-foreground text-lg font-bold hover:bg-primary/90 transition-colors"
+        >
+          {storyLabel}
+        </button>
+
+        <section id="new-this-week" aria-labelledby="new-this-week-heading" className="mt-10">
+          <h2 id="new-this-week-heading" className="font-display text-2xl font-extrabold text-foreground md:text-3xl">
+            New this week
+          </h2>
+          {newThisWeek.length > 0 && (
+            <div className="hide-scrollbar mt-4 -mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-2">
+              {newThisWeek.map((book) => (
+                <Link
+                  key={book.id}
+                  to={readAlongPath(book)}
+                  className="group w-36 shrink-0 snap-start sm:w-40"
+                >
+                  <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-border bg-muted">
+                    <BookCover record={book} title={book.title} />
+                    <span className="absolute inset-x-2 bottom-2 rounded-lg bg-background/95 px-2 py-1 text-center text-xs font-bold text-primary">
+                      Open the story
+                    </span>
+                  </div>
+                  <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug text-foreground group-hover:text-primary">
+                    {book.title}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* Books kept on this device, with their size and a Remove action. */}
         <OfflineDownloadsPanel />
 
-        {/* Age chips, topic filter, search */}
+        {/* Age chips, Free, search */}
         <ReadAlongFilters
           chips={filterChips}
           activeBand={activeBand}
@@ -190,9 +294,15 @@ export default function ReadAlongLibrary() {
             setActiveCategory(category);
             setVisible(PAGE_SIZE);
           }}
+          freeOnly={freeOnly}
+          onToggleFree={() => {
+            setFreeOnly((value) => !value);
+            setVisible(PAGE_SIZE);
+          }}
         />
 
         {/* Grid */}
+        <div id="stories">
         {loading ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -204,7 +314,7 @@ export default function ReadAlongLibrary() {
             <p className="text-muted-foreground mb-4">No read-along books match your filters.</p>
             <button
               type="button"
-              onClick={() => { setActiveBand("all"); setActiveLevel(""); setActiveTopic(""); setActiveCategory(""); setSearchQuery(""); setVisible(PAGE_SIZE); }}
+              onClick={() => { setActiveBand("all"); setFreeOnly(false); setActiveLevel(""); setActiveTopic(""); setActiveCategory(""); setSearchQuery(""); setVisible(PAGE_SIZE); }}
               className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
             >
               Clear Filters
@@ -230,6 +340,7 @@ export default function ReadAlongLibrary() {
             )}
           </>
         )}
+        </div>
       </div>
     </PageShell>
   );

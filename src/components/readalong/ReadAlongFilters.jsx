@@ -31,6 +31,8 @@ export default function ReadAlongFilters({
   categories,
   activeCategory,
   onCategoryChange,
+  freeOnly = false,
+  onToggleFree,
 }) {
   return (
     <>
@@ -48,7 +50,21 @@ export default function ReadAlongFilters({
           >
             {chip.label}
           </button>
-        ))}
+          ))}
+        {onToggleFree && (
+          <button
+            type="button"
+            aria-pressed={freeOnly}
+            onClick={onToggleFree}
+            className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors border ${
+              freeOnly
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-card text-foreground border-border hover:border-primary hover:text-primary"
+            }`}
+          >
+            Free
+          </button>
+        )}
       </div>
 
       <div className="mt-5 mb-8 flex flex-col sm:flex-row gap-3">
@@ -58,8 +74,8 @@ export default function ReadAlongFilters({
             type="text"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Search title, topic or age…"
-            aria-label="Search read-along books by title, topic or age"
+            placeholder="Title, author or genre…"
+            aria-label="Search by title, author or genre"
             className="w-full pl-11 pr-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </div>

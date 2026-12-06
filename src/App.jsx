@@ -282,6 +282,9 @@ const AuthenticatedApp = () => {
       {/* One membership page only: /membership shows every plan, and the old
           /club address leads straight there. */}
       <Route path="/club" element={<Navigate to="/membership" replace />} />
+      {/* /read with no book slug used to fall through to the missing page.
+          The Read menu's real library is the read-along shelf. */}
+      <Route path="/read" element={<Navigate to="/read-along-library" replace />} />
       <Route path="/read/:slug" element={<ReadShortLink />} />
       {/* The address printed on the book interiors: a public door that resolves
           the same book and hands off to the /read QR flow. One address is shared

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
+import { buildSeriesRegistry } from "@/lib/seriesCatalog";
 
 // No story text, PDFs or narration. bookType is included so a Novel stays on
 // the Fiction shelf and is not counted with the children's stories. This small
@@ -25,7 +26,11 @@ async function readIndex() {
     });
     cursor = page.has_more ? page.next_cursor : null;
   } while (cursor);
-  const { items: seriesNames } = await base44.entities.Series.list({ fields: ["id", "name", "slug"], limit: 500 });
+  const seriesPage = await base44.entities.Series.list({ fields: ["id", "name", "slug"], limit: 500 });
+  const seriesRows = Array.isArray(seriesPage) ? seriesPage : seriesPage.items || [];
+  // Series names that live only on the book join the same list the library uses,
+  // so a series with no Series record is still a series.
+  const seriesNames = buildSeriesRegistry(seriesRows || [], books);
   return { books, archivedIds, seriesNames };
 }
 export default function useLibraryIndex() {

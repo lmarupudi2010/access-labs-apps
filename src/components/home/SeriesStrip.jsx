@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { base44 } from "@/api/base44Client";
 import SectionHeading from "@/components/home/SectionHeading";
 import SeriesCard from "@/components/books/SeriesCard";
-import { withPublishedCounts } from "@/lib/seriesCounts";
+import { loadSeriesRegistry } from "@/lib/seriesCatalog";
 
 // Series strip. Hidden while no Series record has a published book yet — no
 // empty placeholder. Each card opens the series' own page.
@@ -14,13 +13,9 @@ export default function SeriesStrip() {
     (async () => {
       // Only published titles count towards a series here: a series with no
       // published book yet is left out entirely rather than advertised empty.
-      const [rows, published] = await Promise.all([
-        base44.entities.Series.list("order", 12).catch(() => []),
-        base44.entities.Book.filter({ isPublished: true }, null, 500).catch(() => []),
-      ]);
+      const rows = await loadSeriesRegistry().catch(() => []);
       if (cancelled) return;
-      // Each card quotes the books that series has published — one live figure.
-      setSeries(withPublishedCounts(rows, published).filter((s) => s.publishedCount > 0));
+      setSeries(rows);
     })();
     return () => {
       cancelled = true;

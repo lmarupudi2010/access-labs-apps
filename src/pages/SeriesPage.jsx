@@ -12,11 +12,21 @@ import SeriesAgeGuide from "@/components/series/SeriesAgeGuide";
 import { isTotaSeries } from "@/lib/totaEditions";
 import SeriesVolumeGroup from "@/components/series/SeriesVolumeGroup";
 import { hasText } from "@/lib/homeUtils";
-import { sortSeriesBooks } from "@/lib/bookFilters";
 import { seriesStoryCount } from "@/lib/seriesCounts";
-import { loadSeriesBooks } from "@/lib/bookSeries";
+import { loadAllSeriesBooks } from "@/lib/bookSeries";
+import { findSeries } from "@/lib/seriesCatalog";
+import { bandForLowestAge } from "@/lib/ageBands";
 import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
 import NotFoundMeta from "@/components/seo/NotFoundMeta";
+
+// The ages a reader can narrow a series to. A book sits in the one band its
+// lowest age falls in, the same rule the library uses.
+const SERIES_AGES = [
+  { id: "3-5", label: "Ages 3–5" },
+  { id: "6-8", label: "Ages 6–8" },
+  { id: "9-12", label: "Ages 9–12" },
+  { id: "13+", label: "Teens" },
+];
 
 // Public series page at /series/{slug}: series intro plus its books in reading
 // order (series_number, falling back to sortOrder).
@@ -26,29 +36,24 @@ export default function SeriesPage() {
   const [status, setStatus] = useState("loading");
   const [series, setSeries] = useState(null);
   const [books, setBooks] = useState([]);
-  const [bookCount, setBookCount] = useState(0);
-  const [nextCursor, setNextCursor] = useState(null);
-  const [moreLoading, setMoreLoading] = useState(false);
+  const [age, setAge] = useState("");
   const [bundles, setBundles] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       setStatus("loading");
-      const bySlug = await base44.entities.Series.filter({ slug }, null, 1).catch(() => []);
-      let found = bySlug && bySlug[0] ? bySlug[0] : null;
-      if (!found) found = await base44.entities.Series.get(slug).catch(() => null);
+      setAge("");
+      const found = await findSeries(slug);
       if (cancelled) return;
       if (!found) {
         setStatus("notfound");
         return;
       }
       setSeries(found);
-      const page = await loadSeriesBooks(found);
+      const page = await loadAllSeriesBooks(found);
       if (cancelled) return;
       setBooks(page.books);
-      setBookCount(page.total);
-      setNextCursor(page.nextCursor);
       const products = await base44.entities.DigitalProduct.filter(
         { isPublished: true },
         "sort_order",
@@ -83,24 +88,22 @@ export default function SeriesPage() {
     };
   }, [slug]);
 
-  const loadMore = async () => {
-    if (!nextCursor || moreLoading) return;
-    setMoreLoading(true);
-    try {
-      const page = await loadSeriesBooks(series, nextCursor);
-      setBooks((current) => sortSeriesBooks([...current, ...page.books]));
-      setBookCount(page.total);
-      setNextCursor(page.nextCursor);
-    } finally { setMoreLoading(false); }
-  };
-
   if (settingLoading || status === "loading") return <PageLoader />;
+
+  const bookCount = books.length;
+  const shown = age ? books.filter((book) => bandForLowestAge(book) === age) : books;
+  const ageCounts = Object.fromEntries(
+    SERIES_AGES.map((choice) => [
+      choice.id,
+      books.filter((book) => bandForLowestAge(book) === choice.id).length,
+    ])
+  );
 
   // The series page groups its books into volumes; anything without a volume is
   // listed on its own underneath.
   const byVolume = new Map();
   const ungrouped = [];
-  books.forEach((book) => {
+  shown.forEach((book) => {
     const volume = Number(book.volume);
     if (Number.isFinite(volume) && volume > 0) {
       if (!byVolume.has(volume)) byVolume.set(volume, []);
@@ -133,8 +136,8 @@ export default function SeriesPage() {
     if (ungrouped.length > 0) {
       sections.push({ key: "more", title: "More in this series", books: ungrouped, startIndex: position });
     }
-  } else if (books.length > 0) {
-    sections.push({ key: "all", title: "All books in this series", books, startIndex: 0 });
+  } else if (shown.length > 0) {
+    sections.push({ key: "all", title: "All books in this series", books: shown, startIndex: 0 });
   }
 
   return (
@@ -183,9 +186,11 @@ export default function SeriesPage() {
                   ))}
                 {/* seriesCount for this series, from the one shared rule; with no
                     published title the page says "Coming soon" and nothing else. */}
-                {books.length > 0 && (
+                {bookCount > 0 && (
                   <p className="mt-4 text-sm font-semibold text-muted-foreground">
-                    {bookCount} {bookCount === 1 ? "book" : "books"} in this series
+                    {age
+                      ? `${shown.length} of ${bookCount} ${bookCount === 1 ? "book" : "books"} in this series`
+                      : `${bookCount} ${bookCount === 1 ? "book" : "books"} in this series`}
                   </p>
                 )}
                 {volumeStories > bookCount && (
@@ -199,9 +204,44 @@ export default function SeriesPage() {
 
             <SeriesCollections seriesName={series.name} bundles={bundles} />
 
-            {books.length === 0 ? (
+            {bookCount > 0 && (
+              <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter this series by age">
+                <button
+                  type="button"
+                  aria-pressed={age === ""}
+                  onClick={() => setAge("")}
+                  className={`min-h-[44px] rounded-full px-4 text-sm font-semibold border ${
+                    age === "" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-foreground border-border"
+                  }`}
+                >
+                  All ages
+                </button>
+                {SERIES_AGES.map((choice) => (
+                  <button
+                    key={choice.id}
+                    type="button"
+                    aria-pressed={age === choice.id}
+                    disabled={ageCounts[choice.id] === 0}
+                    onClick={() => setAge(choice.id)}
+                    className={`min-h-[44px] rounded-full px-4 text-sm font-semibold border disabled:opacity-40 ${
+                      age === choice.id
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-card text-foreground border-border"
+                    }`}
+                  >
+                    {choice.label} ({ageCounts[choice.id]})
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {bookCount === 0 ? (
               <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-muted-foreground">
                 Coming soon.
+              </div>
+            ) : shown.length === 0 ? (
+              <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center text-muted-foreground">
+                No books in this series for that age.
               </div>
             ) : (
               sections.map((section) => (
@@ -212,13 +252,6 @@ export default function SeriesPage() {
                   startIndex={section.startIndex}
                 />
               ))
-            )}
-
-            {nextCursor && (
-              <button type="button" onClick={loadMore} disabled={moreLoading}
-                className="mt-8 min-h-[44px] rounded-xl border border-border bg-card px-5 py-2.5 font-semibold text-primary hover:bg-muted disabled:opacity-60">
-                {moreLoading ? "Loading…" : "Load more books"}
-              </button>
             )}
             <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3">
               <Link to="/books" className="inline-flex items-center gap-1.5 text-primary font-semibold">

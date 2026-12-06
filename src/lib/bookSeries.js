@@ -23,3 +23,23 @@ export async function loadSeriesBooks(series, cursor) {
     nextCursor: page.has_more ? page.next_cursor : null,
   };
 }
+
+// Every book in the series, not the first page of fifty. The age filter on the
+// series page can only be trusted once the whole series is in hand.
+export async function loadAllSeriesBooks(series) {
+  const books = [];
+  const seen = new Set();
+  let cursor = null;
+  let total = 0;
+  do {
+    if (cursor) {
+      if (seen.has(cursor)) break;
+      seen.add(cursor);
+    }
+    const page = await loadSeriesBooks(series, cursor);
+    books.push(...page.books);
+    total = page.total;
+    cursor = page.books.length ? page.nextCursor : null;
+  } while (cursor);
+  return { books: sortSeriesBooks(books), total: total || books.length };
+}

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ChevronRight, Layers } from "lucide-react";
-import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { withRetry } from "@/lib/visitCache";
 import LoadError from "@/components/shared/LoadError";
@@ -9,7 +8,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import SeriesCard from "@/components/books/SeriesCard";
 import ColoringBooksButton from "@/components/shared/ColoringBooksButton";
-import { withPublishedCounts } from "@/lib/seriesCounts";
+import { loadSeriesRegistry } from "@/lib/seriesCatalog";
 
 const SEO = {
   title: "Book series",
@@ -33,14 +32,9 @@ export default function SeriesList() {
     setLoading(true);
     setLoadFailed(false);
     (async () => {
-      const [rows, published] = await Promise.all([
-        withRetry(() => base44.entities.Series.list("order", 50)).catch(() => null),
-        withRetry(() => base44.entities.Book.filter({ isPublished: true }, null, 500)).catch(
-          () => null
-        ),
-      ]);
+      const rows = await withRetry(() => loadSeriesRegistry()).catch(() => null);
       if (cancelled) return;
-      setSeries(rows ? withPublishedCounts(rows, published || []).filter((s) => s.publishedCount > 0) : []);
+      setSeries(rows || []);
       setLoadFailed(!rows);
       setLoading(false);
     })();

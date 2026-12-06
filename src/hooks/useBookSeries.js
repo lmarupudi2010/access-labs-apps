@@ -19,8 +19,11 @@ export default function useBookSeries(book) {
         const page = await base44.entities.Series.filter(
           { $or: [{ id: value }, { slug: value }, { name: value }] }, { limit: 1 }
         );
-        const row = page.items[0];
-        if (!row || cancelled) return;
+        // A series that has no Series record of its own is named only on its
+        // books. Matching on that name still gives the book its real total, so
+        // a six-book series never reads as a single book.
+        const row = page.items[0] || { id: value, name: value, slug: value };
+        if (cancelled) return;
         const result = await loadSeriesBooks(row);
         if (!cancelled) setData({ row, ...result });
       } finally {

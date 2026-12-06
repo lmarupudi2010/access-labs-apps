@@ -19,10 +19,10 @@ const inCategory = (category) => (book) => String(book?.category || "") === cate
 export const BOOK_COLLECTIONS = [
   {
     slug: "fiction",
-    label: "Fiction",
-    title: "Fiction books for children",
+    label: "Stories",
+    title: "Stories for children",
     description:
-      "Every story in the library: picture books, chapter books and story collections, most with read-along narration.",
+      "Every children's story in the library: picture books, chapter books and story collections, most with read-along narration.",
     match: (book) => bookInGenre(book, "fiction"),
   },
   {

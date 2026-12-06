@@ -136,7 +136,7 @@ export async function fetchCatalogCounts() {
     priceOptions: counts.priceOptions || [],
     types: counts.types || {},
     stories: whole(counts.stories),
-    // The Fiction tab's own total — every story and collection it lists.
+    // The Stories tab's own total — picture books, chapter books and collections.
     fiction: whole(counts.fiction),
     nonFiction: whole(counts.nonFiction),
     illustratedPages: whole(counts.illustratedPages),

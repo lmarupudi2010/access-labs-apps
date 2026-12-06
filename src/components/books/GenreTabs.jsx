@@ -3,18 +3,18 @@ import { BookOpen, BookMarked } from "lucide-react";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
 // The library's two tabs. The selection is the address itself — format=fiction
-// for the story books, category=Non-Fiction for the factual ones — so a reload
-// or a shared link always lands on the same view, and the counts are the exact
-// number of published books behind each tab.
+// for the children's stories, category=Non-Fiction for the factual ones — so a
+// reload or a shared link always lands on the same view, and the counts are the
+// exact number of published books behind each tab. Novels are not on this tab.
 const TABS = [
-  { id: "fiction", label: "Fiction", icon: BookOpen },
+  { id: "fiction", label: "Stories", icon: BookOpen },
   { id: "non-fiction", label: "Non-Fiction", icon: BookMarked },
 ];
 
 export default function GenreTabs({ tab, counts, onChange }) {
   const { t } = useSiteLanguage();
   return (
-    <div role="tablist" aria-label="Fiction or non-fiction" className="flex flex-wrap items-center gap-2">
+    <div role="tablist" aria-label="Stories or non-fiction" className="flex flex-wrap items-center gap-2">
       {TABS.map(({ id, label, icon: Icon }) => {
         const active = tab === id;
         const count = id === "fiction" ? counts.fiction : counts.nonFiction;

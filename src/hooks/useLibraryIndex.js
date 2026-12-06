@@ -3,8 +3,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
 
-// No story text, PDFs or narration. This small metadata index preserves the
-// existing age/theme/skill/standard combinations and recommendation shortcuts.
+// No story text, PDFs or narration. bookType is included so a Novel stays on
+// the Fiction shelf and is not counted with the children's stories. This small
+// metadata index preserves the existing age, theme, skill and recommendation
+// shortcuts.
 const FIELDS = ["id", "isPublished", "title", "slug", "author", "category", "bookType", "price", "isFree", "series", "coverImageUrl", "created_date", "age_min", "age_max", "ageRange", "readingLevel", "reading_level", "themes", "theme_tags", "skill_tags", "readAlongEnabled", "amazon_url", "kindle_url", "language", "hasSpanishEdition", "hindiPilot", "reading_time_minutes", "description", "short_description", "long_description", "lesson_learned", "character_names", "vocabulary_words", "occasions"];
 async function readIndex() {
   const books = [];

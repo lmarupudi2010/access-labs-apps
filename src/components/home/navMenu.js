@@ -1,5 +1,5 @@
 // Grouped navigation config for the shared desktop and mobile menu:
-// Home, Search, FAQ, New, Read, Fiction, Non-Fiction, Bookshelf, Print,
+// Home, Search, FAQ, New, Read, Stories, Non-Fiction, Bookshelf, Print,
 // Family Safety, For Teachers, Blog, Pricing.
 // Shop and checkout sit behind the header's cart icon, never in the menu, and
 // About, Contact and Accessibility live in the footer only. The advisor pages
@@ -42,7 +42,8 @@ export const navGroups = [
           { label: "Read-along", to: "/read-along-library" },
           { label: "Picture books", to: "/books?category=Picture%20Book" },
           { label: "Chapter books", to: "/books?category=Chapter%20Book" },
-          { label: "Fiction", to: "/books?format=fiction" },
+          { label: "Story collections", to: "/books?category=Bundle%2FCollection" },
+          { label: "Fiction", to: "/books?category=Novel" },
           { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
           { label: "Coloring books", to: "/books?category=Coloring%20Book&category=Activity%2FWorkbook" },
           { label: "Series", to: "/series" },
@@ -60,7 +61,7 @@ export const navGroups = [
       },
     ],
   },
-  { label: "Fiction", to: "/books?format=fiction" },
+  { label: "Stories", to: "/books?format=fiction" },
   { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
   {
     // The reader's own shelf: every book they have started, and the page they

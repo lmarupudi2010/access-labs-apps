@@ -18,11 +18,11 @@ import {
   isStoryType,
 } from "@/lib/bookType";
 
-// Fiction and non-fiction, read from the book's own type: only Non-Fiction is
-// factual, and only Storybook and Bundle/Collection are stories. A coloring book
-// or an activity workbook is neither, so it never appears in a fiction listing.
+// Stories and non-fiction, read from the book's own type. The Stories shelf is
+// Storybook and Bundle/Collection only. A Novel is the Fiction shelf (older
+// fiction), and a coloring book or activity workbook is neither.
 export const GENRES = [
-  { id: "fiction", label: "Fiction" },
+  { id: "fiction", label: "Stories" },
   { id: "non-fiction", label: "Non-fiction" },
 ];
 
@@ -46,9 +46,9 @@ export function bookFitsAge(book, age) {
   return range[0] <= age && range[1] >= age;
 }
 
-// The library's two tabs. Fiction is every story the catalogue holds —
-// Storybook and Bundle/Collection — while non-fiction is the Non-Fiction type
-// alone. Coloring books and activity workbooks sit in neither tab.
+// The library's two tabs. Stories is every children's story the catalogue holds
+// — Storybook and Bundle/Collection — while non-fiction is the Non-Fiction type
+// alone. Novels, coloring books and activity workbooks sit in neither tab.
 export const FICTION_TYPES = ["Storybook", "Bundle/Collection"];
 
 export function bookInTab(book, tab) {

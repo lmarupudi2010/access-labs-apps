@@ -109,9 +109,10 @@ export default function BooksLibrary() {
     childAge: params.get("childAge") || "",
   };
 
-  // The two tabs are the address itself: format=fiction for the story books,
-  // category=Non-Fiction for the factual ones. Whichever the address holds is
-  // the tab that shows, so a reload or a shared link never loses the view.
+  // The two tabs are the address itself: format=fiction for the children's
+  // stories, category=Non-Fiction for the factual ones. A Novel stays off the
+  // Stories tab. Whichever the address holds is the tab that shows, so a reload
+  // or a shared link never loses the view.
   const tab =
     params.get("format") === "fiction"
       ? "fiction"
@@ -428,7 +429,7 @@ export default function BooksLibrary() {
             has just been added before the grid. */}
         <JustAddedShelf className="mt-8" contained={false} />
 
-        {/* Fiction and Non-Fiction, above the filter panel, each with the exact
+        {/* Stories and Non-Fiction, above the filter panel, each with the exact
             number of books behind it. */}
         <div className="mt-6">
           <GenreTabs tab={tab} counts={tabCounts} onChange={setTab} />

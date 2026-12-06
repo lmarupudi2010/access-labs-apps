@@ -7,6 +7,7 @@
 //
 //   Storybook          the story layout: reader, narration, vocabulary, questions
 //   Bundle/Collection  the story layout, paperback only
+//   Novel              the Fiction shelf: older novels, not a children's story
 //   Coloring Book      a printable book: Download PDF, Print, no reader
 //   Activity/Workbook  a printable book that also has a paperback edition
 //   Non-Fiction        the factual shelf
@@ -15,6 +16,7 @@ export const BOOK_TYPE = {
   COLORING: "Coloring Book",
   ACTIVITY: "Activity/Workbook",
   BUNDLE: "Bundle/Collection",
+  NOVEL: "Novel",
   NON_FICTION: "Non-Fiction",
 };
 
@@ -22,15 +24,18 @@ export const BOOK_TYPE = {
 export const BOOK_TYPE_ORDER = [
   BOOK_TYPE.STORYBOOK,
   BOOK_TYPE.BUNDLE,
+  BOOK_TYPE.NOVEL,
   BOOK_TYPE.NON_FICTION,
   BOOK_TYPE.COLORING,
   BOOK_TYPE.ACTIVITY,
 ];
 
-// The labels a visitor reads for each type.
+// The labels a visitor reads for each type. Novel is the Fiction menu: the
+// books filed as Fiction, not the children's story shelf.
 export const BOOK_TYPE_LABELS = {
   [BOOK_TYPE.STORYBOOK]: "Storybooks",
   [BOOK_TYPE.BUNDLE]: "Story collections",
+  [BOOK_TYPE.NOVEL]: "Fiction",
   [BOOK_TYPE.NON_FICTION]: "Non-Fiction",
   [BOOK_TYPE.COLORING]: "Coloring books",
   [BOOK_TYPE.ACTIVITY]: "Activity books",
@@ -50,11 +55,12 @@ const BY_KEY = {
   coloringbook: BOOK_TYPE.COLORING,
   activityworkbook: BOOK_TYPE.ACTIVITY,
   bundlecollection: BOOK_TYPE.BUNDLE,
+  novel: BOOK_TYPE.NOVEL,
   nonfiction: BOOK_TYPE.NON_FICTION,
 };
 
-// A book's type, normalised to one of the five stored values ("" when the
-// record carries none).
+// A book's type, normalised to one of the stored values ("" when the record
+// carries none). Novel is recognised and is not a children's story.
 export function bookTypeOf(book) {
   return BY_KEY[KEY(book?.bookType)] || "";
 }

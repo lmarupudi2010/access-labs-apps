@@ -83,7 +83,13 @@ export function buildSeriesRegistry(seriesRows, books) {
   const published = (books || []).map((book) =>
     book.isPublished === undefined ? { ...book, isPublished: true } : book
   );
-  const records = (seriesRows || []).map((series) => ({ ...series, publishedCount: 0 }));
+  // Drop the series record's stored book-id list. It is a snapshot and undercounts
+  // (Amazing Me's list is a fraction of the books whose series field names it).
+  const records = (seriesRows || []).map((series) => {
+    const rest = { ...(series || {}) };
+    delete rest.books;
+    return { ...rest, publishedCount: 0 };
+  });
   const byKey = new Map();
   records.forEach((series) => {
     [series.id, series.slug, series.name].filter(Boolean).forEach((key) => {

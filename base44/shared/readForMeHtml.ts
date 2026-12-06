@@ -260,7 +260,22 @@ export function parseReadForMeHtml(html: string, options?: { title?: string }): 
   const titleKey = normaliseForMatch(options?.title || "");
   const content = blocks.filter((block) => !isFurniture(block, titleKey, repeats));
 
-  const pages = paginate(content);
+  // A chapter's kicker is printed twice in some editions — the line "DEDICATION"
+  // followed by the heading "Dedication". The heading is the one that stays, so
+  // the page neither shows nor speaks the same word twice.
+  const isHeadingBlock = (b: Block | undefined) => !!b && /^h[1-4]$/.test(b.tag);
+  const deduped: Block[] = [];
+  for (let i = 0; i < content.length; i += 1) {
+    const block = content[i];
+    const next = content[i + 1];
+    if (next && block.tag === "p" && isHeadingBlock(next) && block.text.length <= 48) {
+      const line = normaliseForMatch(block.text);
+      if (line && line === normaliseForMatch(next.text)) continue;
+    }
+    deduped.push(block);
+  }
+
+  const pages = paginate(deduped);
   return pages
     .map((pageText, index) => ({ pageNumber: index + 1, pageText }))
     .filter((page) => plainText(page.pageText).length > 0);

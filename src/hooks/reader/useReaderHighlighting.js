@@ -77,7 +77,10 @@ export default function useReaderHighlighting({
     // server-generated estimates (timingSource/source 'estimated_proportional')
     // is not read-along timing: narration plays with no highlighting, and no
     // proportional pacing is invented for it.
-    if (!hasRealWordTimings(page)) {
+    // An edition split into pages is paced from the page's own words against the
+    // real audio duration, which keeps the highlight in step with the narration.
+    const editionPaced = page.timingSource === "edition_proportional";
+    if (!hasRealWordTimings(page) && !editionPaced) {
       estimatedTimingsRef.current = null;
       setTimingsReady(false);
       return;
@@ -98,7 +101,7 @@ export default function useReaderHighlighting({
     // Only skip when the page already holds real (non-estimated) timings — a page
     // carrying server estimates still gets a chance to load real cached read-along
     // timing. A lookup that already ran is not repeated for the same page.
-    if (hasRealWordTimings(page) || page.timingLookupDone) return;
+    if (hasRealWordTimings(page) || page.timingSource === "edition_proportional" || page.timingLookupDone) return;
     const audioSrc = recordingTracks[page.pageNumber] || page.audioUrl || narrationAudioUrl;
     if (!audioSrc) return;
     let cancelled = false;

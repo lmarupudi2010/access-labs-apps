@@ -12,6 +12,11 @@ import { isSafeExternalUrl } from './ssrfGuard.ts';
 // An edition file is a few megabytes of HTML; nothing larger is a book.
 const MAX_EDITION_BYTES = 16 * 1024 * 1024;
 
+// Pacing written onto the pages an edition was split into. It is proportional,
+// not a recorded read-along timing, but the reader rescales it to the real audio
+// duration, so the words highlight in step with the narration.
+const EDITION_PACING_SOURCE = 'edition_proportional';
+
 // A book whose Read for Me edition is an HTML file but which has no BookPage
 // records yet (its edition was never split into pages): read the edition once,
 // split it into pages, and keep them, so the reader opens the title like any
@@ -40,6 +45,10 @@ async function pagesFromReadAlongEdition(base44, book) {
       bookId: book.id,
       pageNumber: page.pageNumber,
       pageText: page.pageText,
+      // These pages are paced against the audio as it plays (proportional to the
+      // page's own words), so Read for Me highlights as it speaks without
+      // shipping a timing blob for every one of a few hundred pages.
+      timingSource: EDITION_PACING_SOURCE,
       isPublished: true,
     }));
     const created = await base44.asServiceRole.entities.BookPage.bulkCreate(batch).catch(() => null);
@@ -86,7 +95,9 @@ export async function fetchReaderContent(base44, book) {
     // data lives in its own entity) — so the marker is set once, and the reader
     // knows not to karaoke-highlight an estimate.
     if (hasWordTimings(p)) {
-      if (p.timingSource !== ESTIMATED_TIMING_SOURCE) {
+      // Only a page with no provenance at all is stamped as an estimate; a page
+      // that carries its own pacing (an edition split into pages) keeps it.
+      if (!p.timingSource) {
         p.timingSource = ESTIMATED_TIMING_SOURCE;
         timingUpdates.push({ id: p.id, timingSource: ESTIMATED_TIMING_SOURCE });
       }

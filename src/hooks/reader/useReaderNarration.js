@@ -827,11 +827,21 @@ export default function useReaderNarration({
     scheduleAdvance();
   }, [highlightSentence, highlightWord, autoReadRef, setNarrationAudioUrl, narrationAudioUrlRef, scheduleAdvance]);
 
+  // A page whose audio file will not load must not leave the reader silent: the
+  // device's own voice reads it instead, and only a device with no voice at all
+  // is shown the "not available" line.
   const onAudioError = useCallback(() => {
+    const page = pagesRef.current[pageIndexRef.current];
+    if (page && canSpeakLocally(languageRef.current)) {
+      setAudioFailed(false);
+      engineRef.current = "speech";
+      speakPage(page, { fromChar: 0 });
+      return;
+    }
     setAudioFailed(true);
     setIsPlaying(false);
     playingRef.current = false;
-  }, []);
+  }, [canSpeakLocally, languageRef, pagesRef, pageIndexRef, speakPage]);
 
   const clearAudioFailed = useCallback(() => setAudioFailed(false), []);
   const clearMissingVoiceFor = useCallback(() => setMissingVoiceFor(null), []);

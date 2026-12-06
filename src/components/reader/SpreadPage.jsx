@@ -194,10 +194,9 @@ function SpreadPage({
         )}
         <div className="mt-auto shrink-0 px-10 md:px-16 pb-5 pt-1 flex items-center justify-between">
           <span className="reader-meta text-[#5C6B6A]">
-            {/* The opening page carries the site address in place of the printed
-                watermark line, so it reads "Accesslabsapps.com" and is never
-                spoken by the narration. */}
-            {pageIndex === 0 ? "Accesslabsapps.com" : !hasLeftPage && author ? author : ""}
+            {/* The page footer carries the author's name only: a printed
+                watermark or site address is page furniture, never book text. */}
+            {!hasLeftPage && author ? author : ""}
           </span>
           <span className="reader-meta normal-case text-[#5C6B6A]">Page {pageIndex + 1}</span>
         </div>

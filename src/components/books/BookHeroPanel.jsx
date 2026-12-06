@@ -4,7 +4,7 @@ import { Clock, FileText, GraduationCap, Headphones } from "lucide-react";
 import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, readAlongPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
-import PaperbackButton from "@/components/shared/PaperbackButton";
+import AmazonBuyButtons from "@/components/books/AmazonBuyButtons";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isActivityType, isPrintableType } from "@/lib/bookType";
 import { categoryLabel } from "@/lib/categoryLabels";
@@ -156,11 +156,7 @@ export default function BookHeroPanel({
               >
                 <Headphones className="w-5 h-5" /> Read for Me
               </Link>
-              <PaperbackButton
-                book={book}
-                withPrice
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
-              />
+              <AmazonBuyButtons book={book} />
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
               Read for Me opens the full-screen reader with narration; titles with read-along timing also highlight the words as they are read.

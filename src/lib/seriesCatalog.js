@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { booksInSeries } from "@/lib/seriesCounts";
+import { getActiveProfileId, listProfiles } from "@/lib/readerProfiles";
 
 // A URL slug for a series name that has no Series record of its own.
 // Apostrophes are dropped so "Bunny's Calm Corner" stays bunnys-calm-corner.
@@ -59,6 +60,76 @@ export async function listEveryPublishedBook(fields) {
   return books;
 }
 
+// Younger readers do not see a series written for an older band. Same band and
+// every band below it stay. "above" is the band past 9–12.
+const SERIES_AGE_BANDS = ["3-5", "6-8", "9-12", "above"];
+
+function seriesBandRank(value) {
+  // Child profiles store "Ages 3–5". Settings stores "3-5". Both become one key.
+  const compact = String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "")
+    .replace(/[–—]/g, "-")
+    .replace(/^ages/, "")
+    .replace(/^age/, "");
+  if (!compact) return null;
+  if (compact === "above" || compact === "13+" || compact === "13" || compact === "teens") {
+    return SERIES_AGE_BANDS.indexOf("above");
+  }
+  if (compact === "0-2") return -1;
+  const index = SERIES_AGE_BANDS.indexOf(compact);
+  return index === -1 ? null : index;
+}
+
+function bandForAge(age) {
+  const n = Number(age);
+  if (!Number.isFinite(n) || n < 3) return null;
+  if (n <= 5) return "3-5";
+  if (n <= 8) return "6-8";
+  if (n <= 12) return "9-12";
+  return "above";
+}
+
+function seriesAgeBand(series, published) {
+  let lowest = Infinity;
+  booksInSeries(series, published).forEach((book) => {
+    const age = Number(book.age_min);
+    if (Number.isFinite(age) && age < lowest) lowest = age;
+  });
+  return bandForAge(lowest);
+}
+
+// Drop series aimed above the child's band. The same band and every younger
+// band stay. No band at all means the full list, and a series with no age stays.
+export function filterSeriesForReader(seriesList, readerAgeGroup) {
+  const readerRank = seriesBandRank(readerAgeGroup);
+  if (readerRank === null) return seriesList || [];
+  return (seriesList || []).filter((series) => {
+    const rank = seriesBandRank(series.ageBand);
+    if (rank === null) return true;
+    return rank <= readerRank;
+  });
+}
+
+// The selected child's band, then the parent's Settings age group. A stored
+// child id only counts when it is still one of this parent's profiles.
+async function readerAgeGroup() {
+  const user = await base44.auth.me().catch(() => null);
+  if (!user || !user.id) return "";
+  const selectedId = getActiveProfileId();
+  const [profiles, parentRows] = await Promise.all([
+    selectedId ? listProfiles().catch(() => []) : Promise.resolve([]),
+    base44.entities.UserProfile.filter({ userId: user.id }, null, 1).catch(() => []),
+  ]);
+  const child = selectedId
+    ? (profiles || []).find((profile) => profile.id === selectedId)
+    : null;
+  if (child && String(child.ageBand || "").trim()) return child.ageBand;
+  const parent = Array.isArray(parentRows) ? parentRows[0] : null;
+  return (parent && parent.ageGroup) || "";
+}
+
 // One record per series the catalog actually holds: the Series records, plus a
 // record for every series name written on a book that has no Series record.
 export function buildSeriesRegistry(seriesRows, books) {
@@ -99,10 +170,12 @@ export function buildSeriesRegistry(seriesRows, books) {
     if (seen.has(series)) return;
     seen.add(series);
     series.publishedCount = booksInSeries(series, published).length;
+    series.ageBand = seriesAgeBand(series, published);
     if (series.publishedCount > 0) listed.push(series);
   });
   extras.forEach((series) => {
     series.publishedCount = booksInSeries(series, published).length;
+    series.ageBand = seriesAgeBand(series, published);
     if (series.publishedCount > 0 && !listed.some((row) => row.slug === series.slug)) {
       listed.push(series);
     }
@@ -117,11 +190,12 @@ export function buildSeriesRegistry(seriesRows, books) {
 }
 
 export async function loadSeriesRegistry() {
-  const [rows, books] = await Promise.all([
+  const [rows, books, ageGroup] = await Promise.all([
     listEverySeries(),
-    listEveryPublishedBook(["id", "isPublished", "series", "slug", "coverImageUrl"]),
+    listEveryPublishedBook(["id", "isPublished", "series", "slug", "coverImageUrl", "age_min"]),
+    readerAgeGroup(),
   ]);
-  return buildSeriesRegistry(rows, books);
+  return filterSeriesForReader(buildSeriesRegistry(rows, books), ageGroup);
 }
 
 // The series page for a name that was never given its own Series record.

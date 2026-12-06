@@ -161,8 +161,8 @@ export default function SeriesPage() {
           </div>
         ) : (
           <>
-            <header className="rounded-3xl bg-secondary/50 border border-border p-6 md:p-10 grid md:grid-cols-[220px_1fr] gap-8 items-center">
-              <div className="rounded-2xl overflow-hidden bg-card soft-shadow h-56 md:h-64">
+            <header className="rounded-3xl bg-secondary/50 border border-border p-6 md:p-10 grid md:grid-cols-[280px_1fr] gap-8 items-center">
+              <div className="rounded-2xl bg-muted soft-shadow aspect-square w-full">
                 <RecordImage record={series} title={series.name} kind="cover" icon={Layers} fit="contain" />
               </div>
               <div>

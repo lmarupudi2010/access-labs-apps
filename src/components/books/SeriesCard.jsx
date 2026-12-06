@@ -18,13 +18,13 @@ export default function SeriesCard({ series, publishedCount }) {
       to={to}
       className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col hover:-translate-y-1 transition-transform duration-300"
     >
-      <div className="h-40 bg-muted overflow-hidden">
+      <div className="aspect-square bg-muted">
         <RecordImage
           record={series}
           title={series.name}
           kind="cover"
           icon={Layers}
-          className="group-hover:scale-105 transition-transform duration-500"
+          fit="contain"
         />
       </div>
       <div className="p-5 flex flex-col flex-1">

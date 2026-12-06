@@ -121,6 +121,8 @@ const AdminTestimonials = lazy(() => import('./pages/admin/AdminTestimonials'));
 const AdminSearchConsole = lazy(() => import('./pages/admin/AdminSearchConsole'));
 const AdminNarrationCoverage = lazy(() => import('./pages/admin/AdminNarrationCoverage'));
 const AdminPdfImport = lazy(() => import('./pages/admin/AdminPdfImport'));
+// Mass intake: many local story PDFs at once, each becoming its own book.
+const AdminMassIntake = lazy(() => import('./pages/admin/AdminMassIntake'));
 const AdminPdfReview = lazy(() => import('./pages/admin/AdminPdfReview'));
 const AdminDriveSync = lazy(() => import('./pages/admin/AdminDriveSync'));
 const AdminProduction = lazy(() => import('./pages/admin/AdminProduction'));
@@ -388,6 +390,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/narrationcoverage" element={<AdminNarrationCoverage />} />
           <Route path="/admin/site" element={<AdminSite />} />
           <Route path="/admin/pdfimport" element={<AdminPdfImport />} />
+          <Route path="/admin/massintake" element={<AdminMassIntake />} />
           <Route path="/admin/pdfreview/:bookId" element={<AdminPdfReview />} />
           <Route path="/admin/drivesync" element={<AdminDriveSync />} />
           <Route path="/admin/production" element={<AdminProduction />} />

@@ -1,8 +1,11 @@
 // Grouped navigation config for the shared desktop and mobile menu:
-// Home, Read, Fiction, Non-Fiction, Bookshelf, Print, Family Safety, For Teachers, Pricing.
+// Home, Search, Read, New, Fiction, Non-Fiction, Bookshelf, Print, Family Safety,
+// For Teachers, Blog, FAQ, Pricing.
 // Shop and checkout sit behind the header's cart icon, never in the menu, and
 // About, Contact and Accessibility live in the footer only. The advisor pages
 // are not linked anywhere: they stay on disk but are unpublished.
+// Nutri Plan 360, Health Plan 360 and SafeCircle stay on the apps page as
+// coming soon. They are not menu items and they are not for sale.
 //
 // A group either lists `columns` (the wide Read panel, each column with its own
 // heading) or a flat `links` list (a small dropdown). A group with `to` and no
@@ -15,11 +18,11 @@ export const navGroups = [
   // The way back to the front page, in the menu itself rather than only through
   // the wordmark. A plain link, first in the row.
   { label: "Home", to: "/" },
+  // Search used to sit inside the Read panel ("Search books"). It is a top-bar
+  // link so a family can open /search without opening Read first.
+  { label: "Search", to: "/search" },
   {
     label: "Read",
-    // A search door at the top of the Read panel: one click, and the search page
-    // opens with its field ready for a title, an author, a genre or an age.
-    search: { to: "/search", label: "Search books", hint: "title, author, genre or age" },
     columns: [
       {
         title: "By age",
@@ -54,6 +57,9 @@ export const navGroups = [
       },
     ],
   },
+  // The same shelf as "New this week" under Read: newest first, which is where
+  // the festival books for ages 3 to 7 show up. A short top-bar label.
+  { label: "New", to: "/books?sort=newest" },
   { label: "Fiction", to: "/books?category=Fiction" },
   { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
   {
@@ -88,9 +94,12 @@ export const navGroups = [
     links: [
       { label: "Teachers hub & classroom licence", to: "/teachers" },
       { label: "Parent & teacher guides", to: "/guides" },
-      { label: "Blog", to: "/blogs" },
     ],
   },
+  // Blog used to live only under For Teachers. Families reach it from the bar.
+  { label: "Blog", to: "/blogs" },
+  // FAQ stays in the footer as well. The bar uses the same page.
+  { label: "FAQ", to: "/faq" },
   { label: "Pricing", to: "/membership" },
 ];
 

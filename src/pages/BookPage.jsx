@@ -209,6 +209,10 @@ export default function BookPage() {
   const activity = book ? isActivityType(book) : false;
   // Announced but not yet on sale: no price, no buy button, no reader.
   const comingSoon = book ? book.coming_soon === true : false;
+  // No retail listing on the record: the Digital price then carries the site's
+  // own edition, and says so.
+  const noRetailListing =
+    !String(book?.amazon_url || "").trim() && !String(book?.kindle_url || "").trim();
   const seriesPath = seriesRow ? `/series/${seriesRow.slug || seriesRow.id}` : null;
   const author = book ? authorProfile(book.author) : null;
 
@@ -327,7 +331,12 @@ export default function BookPage() {
               )}
               {!coloring && !comingSoon && (
                 <div className="flex flex-wrap items-center gap-4">
-                  <BookPriceBlock book={book} compact digitalHref={digitalEditionPath(book)} />
+                  <BookPriceBlock
+                    book={book}
+                    compact
+                    digitalHref={digitalEditionPath(book)}
+                    digitalLabel={noRetailListing ? "Digital edition on this site" : ""}
+                  />
                   <ReadAlongAccess book={book} pending={checkoutPending} />
                 </div>
               )}

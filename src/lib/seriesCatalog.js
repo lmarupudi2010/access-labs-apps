@@ -24,7 +24,7 @@ export async function listEverySeries() {
       seen.add(cursor);
     }
     const page = await base44.entities.Series.list({
-      fields: ["id", "name", "slug", "description", "cover_image", "order", "books"],
+      fields: ["id", "name", "slug", "description", "cover_image", "order"],
       sort: "order",
       limit: 100,
       ...(cursor ? { cursor } : {}),
@@ -59,22 +59,6 @@ export async function listEveryPublishedBook(fields) {
   return books;
 }
 
-// A series whose record carries the owner's own hand-kept book list is counted
-// from that list, exactly as the record says — never from a sweep of every book
-// whose series field points here, even when the list is shorter. The list stays
-// the source of truth until the owner updates it.
-const RECORD_LIST_SERIES = new Set(["amazing-me"]);
-
-function countForSeries(series, published) {
-  const slug = String(series.slug || seriesSlug(series.name || "")).trim();
-  const ownList = Array.isArray(series.books) ? series.books.filter(Boolean) : [];
-  if (RECORD_LIST_SERIES.has(slug) && ownList.length) {
-    const publishedIds = new Set(published.map((book) => book.id));
-    return ownList.filter((id) => publishedIds.has(id)).length;
-  }
-  return booksInSeries(series, published).length;
-}
-
 // One record per series the catalog actually holds: the Series records, plus a
 // record for every series name written on a book that has no Series record.
 export function buildSeriesRegistry(seriesRows, books) {
@@ -83,13 +67,7 @@ export function buildSeriesRegistry(seriesRows, books) {
   const published = (books || []).map((book) =>
     book.isPublished === undefined ? { ...book, isPublished: true } : book
   );
-  // Drop the series record's stored book-id list. It is a snapshot and undercounts
-  // (Amazing Me's list is a fraction of the books whose series field names it).
-  const records = (seriesRows || []).map((series) => {
-    const rest = { ...(series || {}) };
-    delete rest.books;
-    return { ...rest, publishedCount: 0 };
-  });
+  const records = (seriesRows || []).map((series) => ({ ...series, publishedCount: 0 }));
   const byKey = new Map();
   records.forEach((series) => {
     [series.id, series.slug, series.name].filter(Boolean).forEach((key) => {
@@ -120,7 +98,7 @@ export function buildSeriesRegistry(seriesRows, books) {
   records.forEach((series) => {
     if (seen.has(series)) return;
     seen.add(series);
-    series.publishedCount = countForSeries(series, published);
+    series.publishedCount = booksInSeries(series, published).length;
     if (series.publishedCount > 0) listed.push(series);
   });
   extras.forEach((series) => {

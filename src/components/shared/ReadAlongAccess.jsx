@@ -140,7 +140,8 @@ export default function ReadAlongAccess({ book, pending = false }) {
         )}
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
-        One purchase unlocks this story's Read-Along on your account — nothing to activate.
+        <strong className="font-bold text-foreground">Digital Read-Along Only</strong> — one purchase
+        unlocks this story's Read-Along on your account, nothing to activate.
       </p>
     </div>
   );

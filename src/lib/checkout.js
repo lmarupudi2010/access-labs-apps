@@ -68,7 +68,7 @@ export async function loadCheckoutItem(request) {
       // The same digital price the book's card shows, so the summary and the
       // card agree; the server charges from that field too.
       const amount = digitalPrice(book).usd;
-      return { title: book.title, subtitle: "eBook + Read-Along", amount: amount > 0 ? `$${amount.toFixed(2)}` : "" };
+      return { title: book.title, subtitle: "Digital Read-Along Only", amount: amount > 0 ? `$${amount.toFixed(2)}` : "" };
     }
     const plan = await base44.entities.Plans.get(request.id);
     const amount = Number(plan[TERM_FIELDS[request.term] || TERM_FIELDS.monthly]);

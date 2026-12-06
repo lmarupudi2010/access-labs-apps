@@ -518,6 +518,22 @@ export default function PageReader({
     }
   }, [stopAll, resetHighlights, clearAudioFailed, playCurrentPage, pagesApi.pagesRef, pagesApi.pageIndexRef, pagesApi.setPageIndex, prefs.reducedMotionRef, pdfSignedUrl, book?.id, userId, mode]);
 
+  // Give the player the page's own file as soon as the page is on screen, so
+  // play has a source to start. A page that is already playing keeps the
+  // source the narration engine just assigned.
+  useEffect(() => {
+    const audio = audioRef.current;
+    const src = page?.audioUrl;
+    if (!audio || !src || narration.isPlaying || narration.isPaused) return;
+    let absolute = src;
+    try {
+      absolute = new URL(src, window.location.href).href;
+    } catch {}
+    if (audio.src === absolute) return;
+    audio.preload = "auto";
+    audio.src = src;
+  }, [page?.audioUrl, pagesApi.pageIndex, mode, narration.isPlaying, narration.isPaused, audioRef]);
+
   const advancePage = useCallback((auto) => {
     const next = pagesApi.pageIndexRef.current + 1;
     if (next >= pagesApi.pagesRef.current.length) {

@@ -13,11 +13,11 @@ import { sentenceGapMs, speedRate } from "@/lib/readerSpeeds";
 import { promoPassToken } from "@/lib/promoPass";
 import { DEFAULT_VOICE } from "@/lib/voices";
 
-// The reader's narration engine for one page at a time: the device's own voice
-// speaks the page by default (free, and the voice's word boundaries drive the
-// live highlight). A parent's own recording wins over it, and pre-recorded /
-// cached backend narration stays as the fallback for a device without speech —
-// plus the play/pause/stop controls, pace, mute/volume and the voice picker.
+// The reader's narration engine for one page at a time. Play loads the page's
+// own audio into the shared audio element and starts it: a parent's recording,
+// the page file, a warmed file, or narration fetched for this page. The
+// device's own voice is only the fallback when no audio file can be loaded.
+// Pause, stop, pace, mute, volume and the voice picker sit on that same element.
 //
 // Word highlighting is driven by the highlighting hook: device speech reports
 // each word as it is spoken, and audio playback reports its position through
@@ -96,6 +96,10 @@ export default function useReaderNarration({
   // The pause before an automatic page turn, held so a stop or a manual turn
   // cancels it instead of the page moving on after the reader stopped it.
   const advanceTimerRef = useRef(null);
+  // Play can be asked for before the audio element is on the page (Read for Me
+  // starts during the click that mounts it). The source waits here and plays
+  // once the element exists, instead of leaving the player with no source.
+  const pendingPlaybackRef = useRef(null);
 
   const ttsSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
@@ -246,6 +250,7 @@ export default function useReaderNarration({
 
   const stopAll = useCallback(() => {
     cancelPendingPlayback();
+    pendingPlaybackRef.current = null;
     setNarrationAudioUrl(null);
     narrationAudioUrlRef.current = null;
     const audio = audioRef.current;
@@ -498,24 +503,44 @@ export default function useReaderNarration({
   // browser speech (never for a parent's own recording).
   const playAudioSource = useCallback((src, page, { ttsFallback }) => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!src) return;
+    // The element is mounted with the reader, one paint after Read for Me is
+    // chosen. Hold the source and play it from the effect below.
+    if (!audio) {
+      pendingPlaybackRef.current = { src, page, ttsFallback };
+      return;
+    }
+    pendingPlaybackRef.current = null;
     engineRef.current = "audio";
     audio.src = src;
     audio.muted = muted;
     audio.volume = volume;
-    audio.currentTime = 0;
+    try {
+      audio.currentTime = 0;
+    } catch {}
     paceAudio(audio);
-    audio.play().catch(() => {
-      setAudioFailed(true);
-      if (ttsFallback && canSpeakLocally(languageRef.current)) {
-        engineRef.current = "speech";
-        speakPage(page);
-      } else {
-        setIsPlaying(false);
-        playingRef.current = false;
-      }
-    });
+    const started = audio.play();
+    if (started && typeof started.catch === "function") {
+      started.catch((err) => {
+        if (err && err.name === "AbortError") return;
+        setAudioFailed(true);
+        if (ttsFallback && canSpeakLocally(languageRef.current)) {
+          engineRef.current = "speech";
+          speakPage(page);
+        } else {
+          setIsPlaying(false);
+          playingRef.current = false;
+        }
+      });
+    }
   }, [audioRef, muted, volume, canSpeakLocally, languageRef, speakPage, paceAudio]);
+
+  // Play a source that was requested before the audio element was mounted.
+  useEffect(() => {
+    const pending = pendingPlaybackRef.current;
+    if (!pending || !audioRef.current) return;
+    playAudioSource(pending.src, pending.page, { ttsFallback: pending.ttsFallback });
+  });
 
   // Warm the next page while this one is on screen, so a turn starts straight
   // away. A page whose narration is already ingested is merely fetched by an
@@ -609,19 +634,11 @@ export default function useReaderNarration({
       null;
     const ingestedSrc = ownAudio || warmedUrl || null;
     const audioSrc = recSrc || ingestedSrc;
-    // Device narration leads: the reader's own voice speaks the page and reports
-    // each word as it is spoken, so there is nothing to fetch and no server
-    // cost. A parent's own recording still wins, and a device without speech
-    // falls through to the recorded/ingested audio below exactly as before.
-    // A page that carries the book's own narration plays that recording: it is
-    // the book's voice, identical on every device. Only a page without one is
-    // read by the device's own voice.
-    // Even a language the narration server is not expected to speak falls
-    // through to it: the server now voices some of them itself, so a page with
-    // no recording and no device voice still gets narration instead of a play
-    // button that does nothing. A device that can speak the page itself is
-    // caught by the branch below and never asks the server.
-    if (!recSrc && !ownAudio && canSpeakLocally(languageRef.current)) {
+    // The page file plays in the audio element. Device speech is only used
+    // when this language has no server voice, or when no file can be loaded.
+    // Skipping the file left the player with an empty source, so play did
+    // nothing a listener could hear.
+    if (!audioSrc && preferDeviceVoice && canSpeakLocally(languageRef.current)) {
       engineRef.current = "speech";
       speakPage(page);
       return;
@@ -747,10 +764,16 @@ export default function useReaderNarration({
       return;
     }
     if (isPausedRef.current) {
-      if (audioRef.current) audioRef.current.play().catch(() => {});
-      isPausedRef.current = false;
-      setIsPaused(false);
-      setIsPlaying(true);
+      const audio = audioRef.current;
+      // A pause with no file loaded is not a resume: load the page and play it.
+      if (audio && audio.src) {
+        audio.play().catch(() => {});
+        isPausedRef.current = false;
+        setIsPaused(false);
+        setIsPlaying(true);
+        return;
+      }
+      playCurrentPage();
       return;
     }
     playCurrentPage();

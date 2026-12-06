@@ -136,6 +136,9 @@ export async function fetchCatalogCounts() {
     priceOptions: counts.priceOptions || [],
     types: counts.types || {},
     stories: whole(counts.stories),
+    // The Read for Me editions on their own: published books whose record holds
+    // a read-along edition. Never the story total, which claims something else.
+    readAlongEditions: whole(counts.readAlongEditions),
     // The Stories tab's own total — picture books, chapter books and collections.
     fiction: whole(counts.fiction),
     nonFiction: whole(counts.nonFiction),

@@ -18,7 +18,7 @@ export default function PillarsBundle() {
     {
       Icon: BookOpen,
       title: "Stories",
-      line: withCount(counts?.stories, "read-along story", "read-along stories"),
+      line: withCount(counts?.stories, "illustrated story", "illustrated stories"),
       to: "/books",
       cta: "Browse",
       tint: "bg-primary/10 text-primary",

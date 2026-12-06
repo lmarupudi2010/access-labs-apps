@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Check, Minus } from "lucide-react";
 
-// Free, Premium and Family Plus, side by side. Every figure is read from the
+// Free, the paid read-along plan and Family Plus, side by side. Every figure is read from the
 // plan records themselves: the prices, what each tier says it includes, how
 // many child profiles it allows and whether it opens the printables. A tier the
 // settings do not price says "Price shown at checkout" rather than quoting a
@@ -57,19 +57,18 @@ function RowLabel({ children }) {
 
 export default function PlanComparisonTable({ plans = [], className = "" }) {
   const free = plans.find((p) => p.isFree) || null;
-  const premium =
-    plans.find((p) => /premium/i.test(p.name) && !/ultra/i.test(p.name)) ||
-    plans.find((p) => !p.isFree && !p.isSchool) ||
-    null;
+  const reader = plans.find((p) => !p.isFree && !p.isSchool) || null;
   const family = plans.find((p) => /family\s*plus/i.test(p.name)) || null;
 
+  // Each column is titled by its own plan record, so a renamed tier never keeps
+  // an old name here.
   const columns = [
-    { key: "free", plan: free, title: "Free" },
-    { key: "premium", plan: premium, title: "Premium" },
-    { key: "family", plan: family, title: "Family Plus" },
+    { key: "free", plan: free, title: free?.name || "Free" },
+    { key: "reader", plan: reader, title: reader?.name || "Reader" },
+    { key: "family", plan: family, title: family?.name || "Family Plus" },
   ];
 
-  const saving = savingPercent(premium?.monthly, premium?.yearly);
+  const saving = savingPercent(reader?.monthly, reader?.yearly);
   const features = (plan) => (plan?.features || []).slice(0, 6);
 
   return (
@@ -78,7 +77,7 @@ export default function PlanComparisonTable({ plans = [], className = "" }) {
         Compare the plans
       </h2>
       <p className="mt-2 max-w-2xl text-muted-foreground">
-        Free reading forever, Premium for the whole narrated library, Family Plus for the
+        Free reading forever, {columns[1].title} for the whole narrated library, {columns[2].title} for the
         printables and more child profiles. Every figure below is read from the live plan
         settings.
       </p>
@@ -123,7 +122,7 @@ export default function PlanComparisonTable({ plans = [], className = "" }) {
                   ) : (
                     <Price plan={plan} term="yearly" />
                   )}
-                  {key === "premium" && saving && (
+                  {key === "reader" && saving && (
                     <p className="mt-1 text-xs font-semibold text-primary">
                       Save about {saving}% against paying monthly
                     </p>

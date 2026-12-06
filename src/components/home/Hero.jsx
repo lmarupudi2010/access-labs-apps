@@ -49,7 +49,7 @@ export default function Hero({
   const storyCount = showCount(counts?.stories);
   const subText = `${
     storyCount ? `${storyCount} original illustrated stories ` : "Original illustrated stories "
-  }your child can read along with, plus printable activities and family safety guides.`;
+  }your child can read, plus printable activities and family safety guides.`;
 
   return (
     <section id="top" className="container-pad mx-auto max-w-pad lg:max-w-[1600px] pt-12 md:pt-20 lg:pt-6 pb-16 md:pb-24 lg:pb-8">

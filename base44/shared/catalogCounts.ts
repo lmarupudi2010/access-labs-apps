@@ -33,7 +33,7 @@ export async function readCatalogCounts(base44) {
   // Paginate only public metadata to build the totals and the two catalog
   // facets instead.
   const [metadata, seriesRecords] = await Promise.all([
-    readPages(Book, PUBLISHED_BOOKS, ["id", "slug", "category", "bookType", "series", "price", "isFree", "age_min", "age_max"]),
+    readPages(Book, PUBLISHED_BOOKS, ["id", "slug", "category", "bookType", "series", "price", "isFree", "age_min", "age_max", "readAlongUrl"]),
     readPages(base44.entities.Series, {}, ["id", "name", "slug"]),
   ]);
   // An archived copy is published but is not a book of its own, so no total and
@@ -51,6 +51,9 @@ export async function readCatalogCounts(base44) {
   const fiction = stories;
   const nonFiction = ofType(NON_FICTION_TYPE);
   const freeBooks = canonical.filter((book) => book.isFree === true).length;
+  // The Read for Me editions: published books whose record carries a read-along
+  // edition of its own. Never the whole story total, which is a different claim.
+  const readAlongEditions = canonical.filter((book) => String(book.readAlongUrl || "").trim()).length;
   const aliases = new Map();
   for (const record of seriesRecords) {
     const value = String(record.slug || record.name || record.id).trim();
@@ -76,5 +79,5 @@ export async function readCatalogCounts(base44) {
     ...(freeBooks > 0 ? [{ id: "free", label: "Free" }] : []),
     ...[...prices].sort((a, b) => a - b).map((price) => ({ id: `price-${price.toFixed(2)}`, label: `$${price.toFixed(2)}` })),
   ];
-  return { counts: { books, publishedBooks: books, stories, fiction, nonFiction, collections, coloringBooks, activityBooks, freeBooks, digitalProducts, series: seriesOptions.length, seriesOptions, priceOptions, types }, metadata };
+  return { counts: { books, publishedBooks: books, stories, fiction, nonFiction, collections, coloringBooks, activityBooks, freeBooks, readAlongEditions, digitalProducts, series: seriesOptions.length, seriesOptions, priceOptions, types }, metadata };
 }

@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { BookMarked, BookOpen, Layers, Palette, Printer, Sparkles } from "lucide-react";
+import { BookMarked, BookOpen, Headphones, Layers, Palette, Printer, Sparkles } from "lucide-react";
 import { showCount } from "@/lib/catalogCounts";
 import { BOOK_TYPE } from "@/lib/bookType";
 
@@ -37,6 +37,14 @@ export default function LibraryCountStrip({ counts = null }) {
       Icon: Palette,
     },
     { to: "/free-printables", label: "printables", value: showCount(counts?.printables), Icon: Printer },
+    {
+      // How many published books really have a Read for Me edition of their own
+      // — a separate figure from the story total, which is not a read-along count.
+      to: "/read-for-me",
+      label: "Read for Me editions",
+      value: showCount(counts?.readAlongEditions),
+      Icon: Headphones,
+    },
   ].filter((item) => item.value !== "");
 
   if (items.length === 0) return null;

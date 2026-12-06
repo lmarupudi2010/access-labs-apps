@@ -24,7 +24,7 @@ export async function listEverySeries() {
       seen.add(cursor);
     }
     const page = await base44.entities.Series.list({
-      fields: ["id", "name", "slug", "description", "cover_image", "order"],
+      fields: ["id", "name", "slug", "description", "cover_image", "order", "books"],
       sort: "order",
       limit: 100,
       ...(cursor ? { cursor } : {}),
@@ -57,6 +57,22 @@ export async function listEveryPublishedBook(fields) {
     cursor = page.has_more ? page.next_cursor : null;
   } while (cursor);
   return books;
+}
+
+// A series whose record carries the owner's own hand-kept book list is counted
+// from that list, exactly as the record says — never from a sweep of every book
+// whose series field points here, even when the list is shorter. The list stays
+// the source of truth until the owner updates it.
+const RECORD_LIST_SERIES = new Set(["amazing-me"]);
+
+function countForSeries(series, published) {
+  const slug = String(series.slug || seriesSlug(series.name || "")).trim();
+  const ownList = Array.isArray(series.books) ? series.books.filter(Boolean) : [];
+  if (RECORD_LIST_SERIES.has(slug) && ownList.length) {
+    const publishedIds = new Set(published.map((book) => book.id));
+    return ownList.filter((id) => publishedIds.has(id)).length;
+  }
+  return booksInSeries(series, published).length;
 }
 
 // One record per series the catalog actually holds: the Series records, plus a
@@ -98,7 +114,7 @@ export function buildSeriesRegistry(seriesRows, books) {
   records.forEach((series) => {
     if (seen.has(series)) return;
     seen.add(series);
-    series.publishedCount = booksInSeries(series, published).length;
+    series.publishedCount = countForSeries(series, published);
     if (series.publishedCount > 0) listed.push(series);
   });
   extras.forEach((series) => {

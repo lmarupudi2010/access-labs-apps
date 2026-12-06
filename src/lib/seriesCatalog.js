@@ -1,6 +1,12 @@
 import { base44 } from "@/api/base44Client";
+import { bandForLowestAge } from "@/lib/ageBands";
 import { booksInSeries } from "@/lib/seriesCounts";
 import { getActiveProfileId, listProfiles } from "@/lib/readerProfiles";
+
+// These series span several ages. A selected child sees only the books in that
+// child's own band, not the whole series.
+const READER_BAND_SLUGS = new Set(["amazing-me", "maybe-box"]);
+const READER_BOOK_BANDS = ["0-2", "3-5", "6-8", "9-12", "13+"];
 
 // A URL slug for a series name that has no Series record of its own.
 // Apostrophes are dropped so "Bunny's Calm Corner" stays bunnys-calm-corner.
@@ -64,9 +70,11 @@ export async function listEveryPublishedBook(fields) {
 // every band below it stay. "above" is the band past 9–12.
 const SERIES_AGE_BANDS = ["3-5", "6-8", "9-12", "above"];
 const SERIES_AGE_LABELS = {
+  "0-2": "Ages 0–2",
   "3-5": "Ages 3–5",
   "6-8": "Ages 6–8",
   "9-12": "Ages 9–12",
+  "13+": "Ages 13+",
   above: "Ages 13+",
 };
 
@@ -119,6 +127,48 @@ export function filterSeriesForReader(seriesList, readerAgeGroup) {
     const rank = seriesBandRank(series.ageBand);
     if (rank === null) return true;
     return rank <= readerRank;
+  });
+}
+
+export function isReaderBandSeries(series) {
+  const keys = [series?.slug, series?.name, series?.id].filter(Boolean);
+  return keys.some((key) => READER_BAND_SLUGS.has(seriesSlug(key)));
+}
+
+// Blank when no child and no parent age is set, so the full series stays.
+export function readerBookBand(ageGroup) {
+  const rank = seriesBandRank(ageGroup);
+  if (rank === null) return null;
+  return READER_BOOK_BANDS[rank + 1] || null;
+}
+
+// Keep every book when no reader band is set. Otherwise keep the one band.
+export function filterBooksForReaderBand(series, books, ageGroup) {
+  if (!isReaderBandSeries(series)) return books || [];
+  const band = readerBookBand(ageGroup);
+  if (!band) return books || [];
+  return (books || []).filter((book) => bandForLowestAge(book) === band);
+}
+
+export async function booksInReaderBand(series, books) {
+  return filterBooksForReaderBand(series, books, await readerAgeGroup());
+}
+
+function applyReaderBandSplit(seriesList, books, ageGroup) {
+  const band = readerBookBand(ageGroup);
+  if (!band) return seriesList || [];
+  const published = (books || []).map((book) =>
+    book.isPublished === undefined ? { ...book, isPublished: true } : book
+  );
+  return (seriesList || []).flatMap((series) => {
+    if (!isReaderBandSeries(series)) return [series];
+    const count = filterBooksForReaderBand(
+      series,
+      booksInSeries(series, published),
+      ageGroup
+    ).length;
+    if (count === 0) return [];
+    return [{ ...series, publishedCount: count, readerBookBand: band, ageBand: band }];
   });
 }
 
@@ -202,10 +252,20 @@ export function buildSeriesRegistry(seriesRows, books) {
 export async function loadSeriesRegistry() {
   const [rows, books, ageGroup] = await Promise.all([
     listEverySeries(),
-    listEveryPublishedBook(["id", "isPublished", "series", "slug", "coverImageUrl", "age_min"]),
+    listEveryPublishedBook([
+      "id",
+      "isPublished",
+      "series",
+      "slug",
+      "coverImageUrl",
+      "age_min",
+      "age_max",
+      "ageRange",
+      "age_band",
+    ]),
     readerAgeGroup(),
   ]);
-  return filterSeriesForReader(buildSeriesRegistry(rows, books), ageGroup);
+  return applyReaderBandSplit(filterSeriesForReader(buildSeriesRegistry(rows, books), ageGroup), books, ageGroup);
 }
 
 // The series page only opens a series the reader is allowed to see. A direct

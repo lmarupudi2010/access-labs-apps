@@ -1,6 +1,7 @@
 import { base44 } from "@/api/base44Client";
 import { sortSeriesBooks } from "@/lib/bookFilters";
 import { ARCHIVED_DUPLICATE_SUFFIX } from "@/lib/archivedDuplicates";
+import { booksInReaderBand } from "@/lib/seriesCatalog";
 
 // Query this series, never a truncated page of the entire book catalog.
 export async function loadSeriesBooks(series, cursor) {
@@ -30,7 +31,6 @@ export async function loadAllSeriesBooks(series) {
   const books = [];
   const seen = new Set();
   let cursor = null;
-  let total = 0;
   do {
     if (cursor) {
       if (seen.has(cursor)) break;
@@ -38,8 +38,10 @@ export async function loadAllSeriesBooks(series) {
     }
     const page = await loadSeriesBooks(series, cursor);
     books.push(...page.books);
-    total = page.total;
     cursor = page.books.length ? page.nextCursor : null;
   } while (cursor);
-  return { books: sortSeriesBooks(books), total: total || books.length };
+  const sorted = sortSeriesBooks(books);
+  // Amazing Me and Maybe Box keep only the selected child's band.
+  const visible = await booksInReaderBand(series, sorted);
+  return { books: visible, total: visible.length };
 }

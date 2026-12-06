@@ -10,6 +10,7 @@ import { isActivityType, isPrintableType } from "@/lib/bookType";
 import { categoryLabel } from "@/lib/categoryLabels";
 import AuthorLink from "@/components/shared/AuthorLink";
 import BookEditionSwitch from "@/components/books/BookEditionSwitch";
+import SeriesPositionLabel from "@/components/books/SeriesPositionLabel";
 
 // The label a printable book wears: its own type, in the words the page uses.
 const printableLabel = (book) => (isActivityType(book) ? "Activity workbook" : "Coloring book");
@@ -19,7 +20,13 @@ const printableLabel = (book) => (isActivityType(book) ? "Activity workbook" : "
 // Coloring Book or Activity/Workbook — shows only its cover, title, ages, page
 // count and the Download PDF / Print controls: no reader, no narration, no
 // themes, and never the word "story".
-export default function BookHeroPanel({ book, editions = [], afterDescription = null }) {
+export default function BookHeroPanel({
+  book,
+  editions = [],
+  afterDescription = null,
+  seriesOrder = [],
+  seriesTotal = null,
+}) {
   const printable = isPrintableType(book);
   const tags = printable ? [] : themeTags(book);
   const minutes = printable ? 0 : readingMinutes(book);
@@ -35,17 +42,21 @@ export default function BookHeroPanel({ book, editions = [], afterDescription = 
       </div>
 
       <div>
-        {printable ? (
-          <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
-            {printableLabel(book)}
-          </span>
-        ) : (
-          hasText(book.category) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {printable ? (
             <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
-              {categoryLabel(book.category)}
+              {printableLabel(book)}
             </span>
-          )
-        )}
+          ) : (
+            hasText(book.category) && (
+              <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
+                {categoryLabel(book.category)}
+              </span>
+            )
+          )}
+          {/* Where this title sits in its own series, beside its type badge. */}
+          <SeriesPositionLabel book={book} seriesOrder={seriesOrder} total={seriesTotal} />
+        </div>
         <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight text-balance">
           {book.title}
         </h1>

@@ -254,6 +254,8 @@ export default function BookPage() {
               book={book}
               editions={editions}
               afterDescription={<ThoughtForTheDay book={book} />}
+              seriesOrder={seriesOrder}
+              seriesTotal={storyCount}
             />
 
             {coloring ? (

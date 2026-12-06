@@ -34,6 +34,21 @@ export function printableAgeLabel(printable) {
   return range ? formatAgeRange(range[0], range[1]) : String(printable?.ageRange || "");
 }
 
+// Colouring and Coloring are the same skill. The stored value is "colouring";
+// the coloring links say "Colouring". A coloring page filed only by category
+// still belongs on that shelf.
+export function matchesPrintableSkill(printable, skill) {
+  const wanted = String(skill || "").trim().toLowerCase();
+  if (!wanted) return true;
+  const compact = wanted.replace(/[^a-z]/g, "");
+  const stored = String(printable?.skill || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+  const category = String(printable?.category || "").trim().toLowerCase();
+  if (compact === "colouring" || compact === "coloring") {
+    return stored === "colouring" || stored === "coloring" || category === "coloring pages";
+  }
+  return String(printable?.skill || "").trim().toLowerCase() === wanted;
+}
+
 // Inclusive overlap between the printable's age span and a band.
 export function matchesAgeBand(printable, bandSlug) {
   const band = PRINTABLE_AGE_BANDS.find((b) => b.slug === bandSlug);

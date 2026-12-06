@@ -1238,4 +1238,34 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
     break-after: auto;
     page-break-after: auto;
   }
+  /* A coloring page and the QR that opens its canvas share one sheet. */
+  body.coloring-printing .print-sheet .coloring-print-page {
+    position: relative;
+    display: block !important;
+    height: 96vh;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+  }
+  body.coloring-printing .print-sheet .coloring-print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  body.coloring-printing .print-sheet .coloring-print-page img {
+    height: auto;
+    max-height: 96vh;
+    break-after: auto;
+    page-break-after: auto;
+  }
+  body.coloring-printing .print-sheet .coloring-print-page img.qr {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 18mm;
+    height: 18mm;
+    max-height: 18mm;
+    padding: 1mm;
+    background: #fff;
+    object-fit: contain;
+  }
 }

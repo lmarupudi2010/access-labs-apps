@@ -12,7 +12,6 @@ import { hasText } from "@/lib/homeUtils";
 import { ageRangeLabel } from "@/lib/seo";
 import { BOOK_COLLECTIONS, booksInCollection, collectionBySlug } from "@/lib/bookCollections";
 import FictionLock from "@/components/books/FictionLock";
-import ColoringTrackerCard from "@/components/books/ColoringTrackerCard";
 import {
   RESTRICTED_SECTIONS,
   readFictionUnlock,
@@ -85,9 +84,6 @@ export default function BookCollection() {
         <p className="mt-1 text-sm text-muted-foreground">
           {items.length} {items.length === 1 ? "book" : "books"}
         </p>
-
-        {/* The coloring shelf offers the printable tracker that goes with it. */}
-        {collection.slug === "coloring-books" && <ColoringTrackerCard />}
 
         {items.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">

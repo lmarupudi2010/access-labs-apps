@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { coloringShortUrl } from "@/lib/coloringQr";
 import { firstActivityPage, printPageImages, printPdfPages } from "@/lib/printColoringPdf";
 
 // Print a coloring book. `pageNumbers` prints exactly those pages (the ones
@@ -6,7 +7,11 @@ import { firstActivityPage, printPageImages, printPdfPages } from "@/lib/printCo
 // first colouring page, or the book's own page pictures do.
 export async function printColoringBook(book, pdfUrl, onProgress, pageNumbers) {
   if (pdfUrl) {
-    return printPdfPages(pdfUrl, { pages: pageNumbers, onProgress });
+    return printPdfPages(pdfUrl, {
+      pages: pageNumbers,
+      onProgress,
+      qrForPage: (pageNumber) => coloringShortUrl(book, pageNumber),
+    });
   }
 
   let pages = [];

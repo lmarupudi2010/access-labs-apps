@@ -3,8 +3,7 @@ import { Link } from "react-router-dom";
 import { Palette } from "lucide-react";
 import { categoryLabel } from "@/lib/categoryLabels";
 
-// The coloring books live in the free printables catalogue under the Colouring
-// skill, so this one link reaches them from wherever the books and guides are.
+// Opens the free printables shelf filtered to the colouring skill.
 export const COLORING_BOOKS_PATH = "/free-printables?skill=Colouring";
 
 export default function ColoringBooksButton({ className = "" }) {

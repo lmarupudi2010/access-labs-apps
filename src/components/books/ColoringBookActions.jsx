@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, Printer, HelpCircle, Loader2 } from "lucide-react";
+import { Download, Printer, HelpCircle, Loader2, Palette } from "lucide-react";
+import { coloringPagePath } from "@/lib/coloringPageId";
+import ColoringPageQr from "@/components/coloring/qr/ColoringPageQr";
 import useColoringBookPdf from "@/hooks/useColoringBookPdf";
 import ColoringPagePicker from "@/components/books/ColoringPagePicker";
 import ColoringPagesGrid from "@/components/books/ColoringPagesGrid";
@@ -48,9 +50,9 @@ export default function ColoringBookActions({ book, compact = false }) {
     ? compact || !progress
       ? "Preparing…"
       : `${progress.page}/${progress.total}`
-    : loaded
-      ? `Print ${selected.length} ${noun}${selected.length === 1 ? "" : "s"}`
-      : "Print";
+    : isActivityType(book)
+      ? "Print"
+      : "Print coloring";
 
   return (
     <div className="space-y-2">
@@ -82,12 +84,22 @@ export default function ColoringBookActions({ book, compact = false }) {
           {printLabel}
         </button>
         <Link
+          to={coloringPagePath(book.id, pages[0]?.pageNumber || 1)}
+          className={`${base} bg-accent text-accent-foreground hover:bg-accent/90`}
+        >
+          <Palette className={icon} /> Color online
+        </Link>
+        <Link
           to="/printing-help"
           className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline underline-offset-4 hover:no-underline"
         >
           <HelpCircle className="h-4 w-4" aria-hidden="true" /> Printing help
         </Link>
       </div>
+
+      {!compact && (
+        <ColoringPageQr book={book} pageNumber={pages[0]?.pageNumber || 1} />
+      )}
 
       {error && <p role="alert" className="text-sm text-destructive">The PDF could not be loaded. Refresh this page to try again.</p>}
 

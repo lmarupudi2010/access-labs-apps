@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ChevronRight, Printer } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -8,7 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import LoadError from "@/components/shared/LoadError";
 import FreePrintableCard from "@/components/printables/FreePrintableCard";
 import FreePrintablesFilters from "@/components/printables/FreePrintablesFilters";
-import { matchesAgeBand } from "@/lib/printableFilters";
+import { matchesAgeBand, matchesPrintableSkill } from "@/lib/printableFilters";
 import { loadPrintableCovers } from "@/lib/printableCovers";
 import { loadShelfBooks, shelfCards } from "@/lib/printableShelf";
 import { hasText } from "@/lib/homeUtils";
@@ -18,7 +18,10 @@ import { hasText } from "@/lib/homeUtils";
 // site's age bands.
 export default function FreePrintables() {
   const { setting, loading: settingLoading } = useSiteSetting();
-  const [items, setItems] = useState([]);
+  const [params, setParams] = useSearchParams();
+  // Every shelf file, before the one-card-per-book choice. A skill link has to
+  // see the coloring file even when that book also has a guide.
+  const [rows, setRows] = useState([]);
   // Each sheet's own picture, or its book's cover when it has none.
   const [covers, setCovers] = useState(new Map());
   // The published book behind each card, for the card's link to its book page.
@@ -46,7 +49,7 @@ export default function FreePrintables() {
         // one card per book: its Parents and Teachers Guide, else its Worksheets
         // and Answer Key, else the single flagged file. A sheet with no book is a
         // card of its own.
-        const rows = [];
+        const loaded = [];
         let cursor;
         do {
           const page = await base44.entities.Printable.filter(
@@ -54,26 +57,34 @@ export default function FreePrintables() {
             { sort: "sortOrder", limit: 200, ...(cursor ? { cursor } : {}) }
           );
           const pageRows = Array.isArray(page) ? page : page?.items || [];
-          rows.push(...pageRows);
+          loaded.push(...pageRows);
           cursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
         } while (cursor && !cancelled);
         if (cancelled) return;
-        const cards = shelfCards(rows.filter((r) => hasText(r.downloadUrl)));
-        setItems(cards);
-        setCovers(await loadPrintableCovers(cards));
+        const files = loaded.filter((r) => hasText(r.downloadUrl));
+        setRows(files);
+        setCovers(await loadPrintableCovers(files));
         if (cancelled) return;
-        setBooks(await loadShelfBooks(cards));
+        setBooks(await loadShelfBooks(files));
         if (cancelled) return;
         setLoading(false);
       } catch {
         if (cancelled) return;
-        setItems([]);
+        setRows([]);
         setFailed(true);
         setLoading(false);
       }
     })();
     return () => { cancelled = true; };
   }, [reloadKey]);
+
+  const activeSkill = params.get("skill") || "";
+  // No skill: one card per book, as before. A skill link keeps only the files
+  // of that skill, so Colouring does not collapse into a guide for the same book.
+  const items = useMemo(() => {
+    const pool = activeSkill ? rows.filter((item) => matchesPrintableSkill(item, activeSkill)) : rows;
+    return shelfCards(pool);
+  }, [rows, activeSkill]);
 
   const categories = useMemo(() => {
     const set = new Set();
@@ -145,7 +156,15 @@ export default function FreePrintables() {
             <p className="text-muted-foreground mb-4">No printables match your filters.</p>
             <button
               type="button"
-              onClick={() => { setActiveCategory(""); setActiveAge(""); }}
+              onClick={() => {
+                setActiveCategory("");
+                setActiveAge("");
+                if (params.get("skill")) {
+                  const next = new URLSearchParams(params);
+                  next.delete("skill");
+                  setParams(next, { replace: true });
+                }
+              }}
               className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
             >
               Clear Filters

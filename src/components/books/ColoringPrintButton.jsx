@@ -18,7 +18,7 @@ export default function ColoringPrintButton({ book, className = "" }) {
         className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/15 transition-colors ${className}`}
       >
         <Printer className="w-4 h-4" aria-hidden="true" />
-        Print
+        Print coloring
       </button>
       <ColoringPagePicker
         open={pickerOpen}

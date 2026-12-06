@@ -1,0 +1,33 @@
+import React from "react";
+import { QrCode } from "lucide-react";
+import { coloringQrImageUrl, coloringShortUrl } from "@/lib/coloringQr";
+
+// The scan door for one coloring page, shown beside Color online.
+// Scanning opens /color/{slug}/{page}, which hands off to the canvas.
+export default function ColoringPageQr({ book, pageNumber }) {
+  if (!book?.id || !pageNumber) return null;
+  const url = coloringShortUrl(book, pageNumber);
+  const src = coloringQrImageUrl(url, 280);
+
+  return (
+    <section className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4">
+      <img
+        src={src}
+        alt={`QR code that opens page ${pageNumber} of ${book.title} for coloring`}
+        width="120"
+        height="120"
+        className="h-[120px] w-[120px] rounded-xl border border-border bg-white p-1.5"
+      />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-2 font-bold text-foreground">
+          <QrCode className="h-4 w-4 text-primary" aria-hidden="true" />
+          Scan to color page {pageNumber}
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          The same code is printed on this page. A phone or tablet opens the coloring canvas for this page.
+        </p>
+        <p className="mt-2 break-all text-xs text-muted-foreground">{url}</p>
+      </div>
+    </section>
+  );
+}

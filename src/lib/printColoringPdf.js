@@ -1,4 +1,5 @@
 import * as pdfjsLib from "pdfjs-dist";
+import { coloringQrImageUrl } from "@/lib/coloringQr";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
@@ -100,7 +101,7 @@ function clearSheet(root) {
 // Print the printable PDF, one page per sheet. `pages` prints exactly the page
 // numbers chosen (in that order); with no list the front matter is skipped and
 // every colouring page after it is printed.
-export async function printPdfPages(url, { pages, startPage, onProgress } = {}) {
+export async function printPdfPages(url, { pages, startPage, onProgress, qrForPage } = {}) {
   if (!url) throw new Error("No printable PDF for this book.");
   const root = printSheet();
   try {
@@ -133,9 +134,20 @@ export async function printPdfPages(url, { pages, startPage, onProgress } = {}) 
       await page.render({ canvasContext: ctx, viewport }).promise;
 
       const img = document.createElement("img");
+      img.className = "page";
       img.src = canvas.toDataURL("image/jpeg", 0.9);
       img.alt = `Coloring page ${i}`;
-      root.appendChild(img);
+      const sheet = document.createElement("div");
+      sheet.className = "coloring-print-page";
+      sheet.appendChild(img);
+      if (qrForPage) {
+        const qr = document.createElement("img");
+        qr.className = "qr";
+        qr.alt = "";
+        qr.src = coloringQrImageUrl(qrForPage(i), 180);
+        sheet.appendChild(qr);
+      }
+      root.appendChild(sheet);
 
       // Release this page's bitmap before the next one is drawn.
       canvas.width = 0;

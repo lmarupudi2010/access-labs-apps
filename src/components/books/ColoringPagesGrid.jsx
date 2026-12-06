@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Check, Download, Loader2 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { loadColoringPages } from "@/lib/coloringPages";
+import { coloringPagePath } from "@/lib/coloringPageId";
 import { renderPdfThumbnails } from "@/lib/pdfThumbs";
 
 // The book's printable pages as a grid of thumbnails, right under the Print
@@ -124,38 +126,50 @@ export default function ColoringPagesGrid({ book, pdfUrl, noun = "coloring page"
           const on = selected.includes(page.pageNumber);
           const image = page.imageUrl || thumbs[page.pageNumber];
           return (
-            <button
+            <div
               key={page.pageNumber}
-              type="button"
-              onClick={() => toggle(page.pageNumber)}
-              aria-pressed={on}
-              aria-label={`Page ${page.pageNumber}${on ? ", selected" : ""}`}
-              className={`relative aspect-[3/4] overflow-hidden rounded-lg border-2 bg-card transition ${
-                on ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-primary/40"
+              className={`relative aspect-[3/4] overflow-hidden rounded-lg border-2 bg-card ${
+                on ? "border-primary ring-2 ring-primary/25" : "border-border"
               }`}
             >
-              {image ? (
-                <Image
-                  src={image}
-                  alt={`${noun} ${page.pageNumber}`}
-                  fittingType="fit"
-                  loading="lazy"
-                  className="h-full w-full"
-                />
-              ) : (
-                <span className="flex h-full w-full items-center justify-center text-sm font-bold text-muted-foreground">
-                  {page.pageNumber}
-                </span>
-              )}
-              <span className="absolute bottom-0.5 left-0.5 rounded bg-card/90 px-1 text-[10px] font-semibold text-foreground">
+              <button
+                type="button"
+                onClick={() => toggle(page.pageNumber)}
+                aria-pressed={on}
+                aria-label={`Page ${page.pageNumber}${on ? ", selected" : ""}`}
+                className="absolute inset-0"
+              >
+                {image ? (
+                  <Image
+                    src={image}
+                    alt={`${noun} ${page.pageNumber}`}
+                    fittingType="fit"
+                    loading="lazy"
+                    className="h-full w-full"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center text-sm font-bold text-muted-foreground">
+                    {page.pageNumber}
+                  </span>
+                )}
+              </button>
+              <span className="pointer-events-none absolute bottom-0.5 left-0.5 rounded bg-card/90 px-1 text-[10px] font-semibold text-foreground">
                 {page.pageNumber}
               </span>
+              {book?.id && (
+                <Link
+                  to={coloringPagePath(book.id, page.pageNumber)}
+                  className="absolute right-0.5 top-0.5 z-10 rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground"
+                >
+                  Color
+                </Link>
+              )}
               {on && (
-                <span className="absolute right-0.5 top-0.5 rounded-full bg-primary p-0.5 text-primary-foreground">
+                <span className="pointer-events-none absolute left-0.5 top-0.5 rounded-full bg-primary p-0.5 text-primary-foreground">
                   <Check className="h-3 w-3" aria-hidden="true" />
                 </span>
               )}
-            </button>
+            </div>
           );
         })}
       </div>

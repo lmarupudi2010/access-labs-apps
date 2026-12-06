@@ -4,6 +4,7 @@ import { BookOpen, Layers } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 import { seriesCountLabel } from "@/lib/catalogCounts";
+import { seriesAgeLabel } from "@/lib/seriesCatalog";
 
 // One series card — shared by the home strip and the all-series page. It opens
 // the series' own page, where its books sit in reading order.
@@ -29,6 +30,9 @@ export default function SeriesCard({ series, publishedCount }) {
       </div>
       <div className="p-5 flex flex-col flex-1">
         <h3 className="text-lg font-bold text-foreground leading-tight">{series.name}</h3>
+        {seriesAgeLabel(series.ageBand) && (
+          <p className="mt-2 text-xs font-bold text-coral">{seriesAgeLabel(series.ageBand)}</p>
+        )}
         {hasText(series.description) && (
           <p className="mt-2 text-sm text-muted-foreground line-clamp-2 flex-1">{series.description}</p>
         )}

@@ -63,6 +63,16 @@ export async function listEveryPublishedBook(fields) {
 // Younger readers do not see a series written for an older band. Same band and
 // every band below it stay. "above" is the band past 9–12.
 const SERIES_AGE_BANDS = ["3-5", "6-8", "9-12", "above"];
+const SERIES_AGE_LABELS = {
+  "3-5": "Ages 3–5",
+  "6-8": "Ages 6–8",
+  "9-12": "Ages 9–12",
+  above: "Ages 13+",
+};
+
+export function seriesAgeLabel(band) {
+  return SERIES_AGE_LABELS[band] || "";
+}
 
 function seriesBandRank(value) {
   // Child profiles store "Ages 3–5". Settings stores "3-5". Both become one key.
@@ -198,13 +208,14 @@ export async function loadSeriesRegistry() {
   return filterSeriesForReader(buildSeriesRegistry(rows, books), ageGroup);
 }
 
-// The series page for a name that was never given its own Series record.
+// The series page only opens a series the reader is allowed to see. A direct
+// address for an older series is the same as a series that does not exist.
 export async function findSeries(slug) {
   const raw = String(slug || "").trim();
-  const bySlug = await base44.entities.Series.filter({ slug: raw }, null, 1).catch(() => []);
-  if (bySlug && bySlug[0]) return bySlug[0];
-  const byId = await base44.entities.Series.get(raw).catch(() => null);
-  if (byId && byId.id) return byId;
   const registry = await loadSeriesRegistry();
-  return registry.find((series) => series.slug === raw || series.slug === seriesSlug(raw)) || null;
+  return (
+    registry.find(
+      (series) => series.id === raw || series.slug === raw || series.slug === seriesSlug(raw)
+    ) || null
+  );
 }

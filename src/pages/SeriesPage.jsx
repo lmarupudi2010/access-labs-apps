@@ -14,7 +14,7 @@ import SeriesVolumeGroup from "@/components/series/SeriesVolumeGroup";
 import { hasText } from "@/lib/homeUtils";
 import { seriesStoryCount } from "@/lib/seriesCounts";
 import { loadAllSeriesBooks } from "@/lib/bookSeries";
-import { findSeries } from "@/lib/seriesCatalog";
+import { findSeries, seriesAgeLabel } from "@/lib/seriesCatalog";
 import { bandForLowestAge } from "@/lib/ageBands";
 import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
 import NotFoundMeta from "@/components/seo/NotFoundMeta";
@@ -169,8 +169,15 @@ export default function SeriesPage() {
                 <RecordImage record={series} title={series.name} kind="cover" icon={Layers} fit="contain" />
               </div>
               <div>
-                <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">
-                  Series
+                <span className="inline-flex items-center gap-2">
+                  <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">
+                    Series
+                  </span>
+                  {seriesAgeLabel(series.ageBand) && (
+                    <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">
+                      {seriesAgeLabel(series.ageBand)}
+                    </span>
+                  )}
                 </span>
                 <h1 className="mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
                   {series.name}

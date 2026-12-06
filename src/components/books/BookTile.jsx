@@ -75,7 +75,7 @@ export default function BookTile({ book }) {
         {/* The formats this book offers, at a glance, then each price. */}
         <BookFormatBadges book={book} className="mt-3" />
         <div className="mt-2">
-          <BookFormatPrices book={book} />
+          <BookFormatPrices book={book} digitalLabel="Digital Read-Along Only" />
         </div>
 
         {tags.length > 0 && (

@@ -32,7 +32,7 @@ function useBundleSaving(book) {
 // Every price a book shows, one format per line: Digital $6.99, Paperback
 // $14.99, Hardcover $22.99. A format with no stored price is left out; a book
 // with none says so. `variant` is "card" for grids and "detail" for book pages.
-export default function BookFormatPrices({ book, variant = "card", className = "", showAmazon = true }) {
+export default function BookFormatPrices({ book, variant = "card", className = "", showAmazon = true, digitalLabel = "" }) {
   const storeBuild = useStoreBuild();
   const saving = useBundleSaving(book);
 
@@ -53,6 +53,8 @@ export default function BookFormatPrices({ book, variant = "card", className = "
         // On the book page the Hardcover line carries the hardcover front, so
         // the buyer sees which edition the price belongs to.
         const hardcoverArt = detail && format.key === "hardcover" ? book.hardcover_cover_url : "";
+        // A card may word the digital line its own way ("Digital Read-Along Only").
+        const label = format.key === "digital" && digitalLabel ? digitalLabel : format.label;
         return (
           <div key={format.key} className="flex items-center gap-2">
             {hardcoverArt && (
@@ -70,7 +72,7 @@ export default function BookFormatPrices({ book, variant = "card", className = "
                     : "text-xs font-semibold text-muted-foreground"
                 }
               >
-                {format.label}
+                {label}
               </span>
               <span
                 className={

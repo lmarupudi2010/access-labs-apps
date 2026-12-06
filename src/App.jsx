@@ -246,6 +246,9 @@ const AuthenticatedApp = () => {
           The English address above is unchanged. */}
       <Route path="/es/:slug" element={<EsBookPage />} />
       <Route path="/series" element={<SeriesList />} />
+      {/* The Ashford World series was renamed Marupudi's World; its old address
+          keeps working and leads to the new one. */}
+      <Route path="/series/ashford-world" element={<Navigate to="/series/marupudis-world" replace />} />
       <Route path="/series/:slug" element={<SeriesPage />} />
       {/* Short printed URL for the Amazing Me series — one implementation, the series page. */}
       <Route path="/amazing-me" element={<Navigate to="/series/amazing-me" replace />} />

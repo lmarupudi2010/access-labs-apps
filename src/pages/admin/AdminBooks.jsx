@@ -1,5 +1,6 @@
 import React from "react";
 import EntityManager from "@/components/admin/EntityManager";
+import BookPrintableFiles from "@/components/admin/BookPrintableFiles";
 import { base44 } from "@/api/base44Client";
 
 const columns = [
@@ -83,6 +84,8 @@ export default function AdminBooks() {
         columns={columns}
         fields={fields}
         sortBy="catalogNumber"
+        // A book's published PDFs, each with its own printables-shelf switch.
+        editorExtra={(book) => <BookPrintableFiles bookId={book.id} />}
         // A new book takes the next free number in its category, once.
         afterCreate={async (book) => {
           await base44.functions.invoke("catalogNumbers", { action: "assign", entity: "Book", id: book.id });

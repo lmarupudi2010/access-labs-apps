@@ -133,6 +133,11 @@
       "type": "boolean",
       "default": true
     },
+    "show_on_printables_shelf": {
+      "type": "boolean",
+      "default": false,
+      "description": "True puts this file on the Free Printables shelf. The shelf shows one card per book, so when several of a book's files carry the flag it uses the Parents and Teachers Guide, then the Worksheets and Answer Key. Set from the book editor's PDF list."
+    },
     "status": {
       "type": "string",
       "enum": [

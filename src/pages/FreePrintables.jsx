@@ -10,6 +10,7 @@ import FreePrintableCard from "@/components/printables/FreePrintableCard";
 import FreePrintablesFilters from "@/components/printables/FreePrintablesFilters";
 import { matchesAgeBand } from "@/lib/printableFilters";
 import { loadPrintableCovers } from "@/lib/printableCovers";
+import { loadShelfBooks, shelfCards } from "@/lib/printableShelf";
 import { hasText } from "@/lib/homeUtils";
 
 // Every free printable PDF in one clean gallery: each sheet on its own parchment
@@ -20,6 +21,8 @@ export default function FreePrintables() {
   const [items, setItems] = useState([]);
   // Each sheet's own picture, or its book's cover when it has none.
   const [covers, setCovers] = useState(new Map());
+  // The published book behind each card, for the card's link to its book page.
+  const [books, setBooks] = useState(new Map());
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   // A link from the old printables catalogue carries its filters across.
@@ -39,14 +42,15 @@ export default function FreePrintables() {
     setFailed(false);
     (async () => {
       try {
-        // Every published sheet that carries a file, read to the last page, so
-        // this page's own total is the whole set — the same rule the site-wide
-        // printables count applies. The two can never drift apart.
+        // Only the files flagged for the shelf, read to the last page, and then
+        // one card per book: its Parents and Teachers Guide, else its Worksheets
+        // and Answer Key, else the single flagged file. A sheet with no book is a
+        // card of its own.
         const rows = [];
         let cursor;
         do {
           const page = await base44.entities.Printable.filter(
-            { isPublished: true },
+            { isPublished: true, show_on_printables_shelf: true },
             { sort: "sortOrder", limit: 200, ...(cursor ? { cursor } : {}) }
           );
           const pageRows = Array.isArray(page) ? page : page?.items || [];
@@ -54,9 +58,11 @@ export default function FreePrintables() {
           cursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
         } while (cursor && !cancelled);
         if (cancelled) return;
-        const withFile = rows.filter((r) => hasText(r.downloadUrl));
-        setItems(withFile);
-        setCovers(await loadPrintableCovers(withFile));
+        const cards = shelfCards(rows.filter((r) => hasText(r.downloadUrl)));
+        setItems(cards);
+        setCovers(await loadPrintableCovers(cards));
+        if (cancelled) return;
+        setBooks(await loadShelfBooks(cards));
         if (cancelled) return;
         setLoading(false);
       } catch {
@@ -178,7 +184,12 @@ export default function FreePrintables() {
             </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filtered.map((item) => (
-                <FreePrintableCard key={item.id} item={item} coverUrl={covers.get(item.id)} />
+                <FreePrintableCard
+                  key={item.id}
+                  item={item}
+                  coverUrl={covers.get(item.id)}
+                  book={books.get(item.related_book)}
+                />
               ))}
             </div>
           </>

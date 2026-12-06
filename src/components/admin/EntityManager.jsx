@@ -18,7 +18,7 @@ import EntityForm from "@/components/admin/EntityForm";
 // unpublishing it, and a page is hidden, so both stay recoverable forever.
 const NEVER_DELETE = new Set(["Book", "BookPage"]);
 
-export default function EntityManager({ entityName, title, columns, fields, defaultValues, sortBy, afterCreate }) {
+export default function EntityManager({ entityName, title, columns, fields, defaultValues, sortBy, afterCreate, editorExtra }) {
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -166,13 +166,18 @@ export default function EntityManager({ entityName, title, columns, fields, defa
             <DialogTitle>{editing?.id ? `Edit ${singular}` : `New ${singular}`}</DialogTitle>
           </DialogHeader>
           {editing && (
-            <EntityForm
-              fields={fields}
-              initialValues={editing}
-              onSubmit={save}
-              onCancel={() => { setOpen(false); setEditing(null); }}
-              submitting={submitting}
-            />
+            <>
+              <EntityForm
+                fields={fields}
+                initialValues={editing}
+                onSubmit={save}
+                onCancel={() => { setOpen(false); setEditing(null); }}
+                submitting={submitting}
+              />
+              {/* A record's own extra panel, below the form and outside it, so
+                  its controls never submit the form. Only on saved records. */}
+              {editing.id && editorExtra ? editorExtra(editing) : null}
+            </>
           )}
         </DialogContent>
       </Dialog>

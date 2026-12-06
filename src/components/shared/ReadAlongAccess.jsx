@@ -119,7 +119,8 @@ export default function ReadAlongAccess({ book, pending = false }) {
             data-testid="buy-button"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
           >
-            <CreditCard className="w-4 h-4" /> Buy this book{priceLabel ? ` – ${priceLabel}` : ""}
+            <CreditCard className="w-4 h-4" /> Buy Digital Read-Along Only
+            {priceLabel ? ` · ${priceLabel}` : ""}
           </Link>
         )}
         {book.subscriptionEligible !== false && !expired && (
@@ -140,8 +141,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
         )}
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
-        <strong className="font-bold text-foreground">Digital Read-Along Only</strong> — one purchase
-        unlocks this story's Read-Along on your account, nothing to activate.
+        One purchase unlocks this story's Read-Along on your account — nothing to activate.
       </p>
     </div>
   );

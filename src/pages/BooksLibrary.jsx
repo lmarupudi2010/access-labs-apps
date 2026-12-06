@@ -21,7 +21,7 @@ import GenreTabs from "@/components/books/GenreTabs";
 import NonFictionStrip from "@/components/books/NonFictionStrip";
 import JustAddedShelf from "@/components/books/JustAddedShelf";
 import { useToast } from "@/components/ui/use-toast";
-import { BOOK_SORTS, CATEGORY_ORDER, ageBandsFor, bookFitsAge, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
+import { BOOK_SORTS, CATEGORY_ORDER, ageBand, ageBandsFor, bookFitsAge, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
 import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
 import { STAGE_BANDS, stageCounts } from "@/lib/levelBands";
 import { BOOK_COUNT_NOTE } from "@/components/shared/BookCountNote";
@@ -91,7 +91,7 @@ export default function BooksLibrary() {
   const { toast } = useToast();
 
   const state = {
-    ages: params.getAll("age"),
+    ages: params.getAll("age").map((value) => ageBand(value)?.id || value),
     themes: params.getAll("theme"),
     skills: params.getAll("skill"),
     formats: params.getAll("format"),

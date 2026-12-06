@@ -33,7 +33,7 @@ export const navGroups = [
           { label: "Ages 3–5", to: "/books?age=3-5" },
           { label: "Ages 6–8", to: "/books?age=6-8" },
           { label: "Ages 9–12", to: "/books?age=9-12" },
-          { label: "Teens", to: "/books?age=13+" },
+          { label: "Teens", to: "/books?age=13%2B" },
         ],
       },
       {
@@ -42,9 +42,9 @@ export const navGroups = [
           { label: "Read-along", to: "/read-along-library" },
           { label: "Picture books", to: "/books?category=Picture%20Book" },
           { label: "Chapter books", to: "/books?category=Chapter%20Book" },
-          { label: "Fiction", to: "/books?category=Fiction" },
+          { label: "Fiction", to: "/books?format=fiction" },
           { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
-          { label: "Coloring books", to: "/books?format=printable" },
+          { label: "Coloring books", to: "/books?category=Coloring%20Book&category=Activity%2FWorkbook" },
           { label: "Series", to: "/series" },
           { label: TOTA_SERIES_NAME, to: "/series/ask-tota-but-why" },
         ],
@@ -60,7 +60,7 @@ export const navGroups = [
       },
     ],
   },
-  { label: "Fiction", to: "/books?category=Fiction" },
+  { label: "Fiction", to: "/books?format=fiction" },
   { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
   {
     // The reader's own shelf: every book they have started, and the page they

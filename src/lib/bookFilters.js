@@ -345,6 +345,17 @@ function matchesAny(list, ids) {
   return ids.length === 0 || ids.some((id) => list.includes(id));
 }
 
+// A library link names either a book type (Non-Fiction, Coloring Book,
+// Activity/Workbook) or the filing label on the record (Picture Book, Chapter
+// Book). Both have to match, or a type link opens an empty grid.
+function matchesCategoryChoice(book, choice) {
+  const wanted = String(choice || "").trim();
+  if (!wanted) return false;
+  if (bookTypeOf(book) === wanted) return true;
+  if (String(book.bookType || "").trim() === wanted) return true;
+  return String(book.category || "").trim() === wanted;
+}
+
 // Filter a list of books. Empty selections mean "no restriction".
 export function filterBooks(
   books,
@@ -391,7 +402,7 @@ export function filterBooks(
     if (selectedSkills.length && !selectedSkills.some((s) => s.match(book))) return false;
     if (selectedFormats.length && !selectedFormats.some((s) => s.match(book))) return false;
     if (languages.length && !languages.some((id) => bookInLanguage(book, id))) return false;
-    if (categories.length && !categories.includes(bookTypeOf(book))) return false;
+    if (categories.length && !categories.some((choice) => matchesCategoryChoice(book, choice))) return false;
     if (genres.length && !genres.some((id) => bookInGenre(book, id))) return false;
     if (prices.length) {
       const bands = prices.map(priceFilterOf).filter(Boolean);

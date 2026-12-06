@@ -48,8 +48,13 @@ const LEGACY_BANDS = {
 };
 
 export function bandById(id) {
-  if (!id) return null;
-  const key = LEGACY_BANDS[id] || id;
+  if (id == null || id === "") return null;
+  // A "+" in a query string is read as a space, so age=13+ arrives as "13".
+  // That is the open 13+ band. Leaving it unmatched dropped the filter and
+  // showed the whole library.
+  const compact = String(id).trim().replace(/\s+/g, "");
+  if (!compact) return null;
+  const key = compact === "13" ? "13+" : LEGACY_BANDS[compact] || compact;
   return AGE_BANDS.find((band) => band.id === key) || null;
 }
 

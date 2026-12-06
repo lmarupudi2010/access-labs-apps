@@ -21,6 +21,7 @@ import MoreInSeries from "@/components/books/MoreInSeries";
 import SeriesNavBar from "@/components/books/SeriesNavBar";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
+import { digitalEditionPath } from "@/lib/digitalEdition";
 import NewsletterBar from "@/components/newsletter/NewsletterBar";
 import AmazonPaperbackLine from "@/components/books/AmazonPaperbackLine";
 import GiftBookButton from "@/components/books/GiftBookButton";
@@ -326,7 +327,7 @@ export default function BookPage() {
               )}
               {!coloring && !comingSoon && (
                 <div className="flex flex-wrap items-center gap-4">
-                  <BookPriceBlock book={book} compact />
+                  <BookPriceBlock book={book} compact digitalHref={digitalEditionPath(book)} />
                   <ReadAlongAccess book={book} pending={checkoutPending} />
                 </div>
               )}

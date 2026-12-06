@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import {
   amazonLinkFor,
@@ -32,7 +33,7 @@ function useBundleSaving(book) {
 // Every price a book shows, one format per line: Digital $6.99, Paperback
 // $14.99, Hardcover $22.99. A format with no stored price is left out; a book
 // with none says so. `variant` is "card" for grids and "detail" for book pages.
-export default function BookFormatPrices({ book, variant = "card", className = "", showAmazon = true, digitalLabel = "" }) {
+export default function BookFormatPrices({ book, variant = "card", className = "", showAmazon = true, digitalLabel = "", digitalHref = "" }) {
   const storeBuild = useStoreBuild();
   const saving = useBundleSaving(book);
 
@@ -55,6 +56,30 @@ export default function BookFormatPrices({ book, variant = "card", className = "
         const hardcoverArt = detail && format.key === "hardcover" ? book.hardcover_cover_url : "";
         // A card may word the digital line its own way ("Digital Read-Along Only").
         const label = format.key === "digital" && digitalLabel ? digitalLabel : format.label;
+        const row = (
+          <div className="flex items-baseline gap-2">
+            <span
+              className={
+                detail
+                  ? "w-24 shrink-0 text-sm font-semibold text-muted-foreground"
+                  : "text-xs font-semibold text-muted-foreground"
+              }
+            >
+              {label}
+            </span>
+            <span
+              className={
+                detail
+                  ? "text-2xl font-extrabold text-foreground"
+                  : "text-sm font-bold text-foreground"
+              }
+            >
+              {formatUsd(format.amount)}
+            </span>
+          </div>
+        );
+        // The digital line opens this book's own digital edition on this site.
+        const digitalLink = format.key === "digital" && digitalHref ? digitalHref : "";
         return (
           <div key={format.key} className="flex items-center gap-2">
             {hardcoverArt && (
@@ -64,26 +89,19 @@ export default function BookFormatPrices({ book, variant = "card", className = "
                 className="h-14 w-11 shrink-0 rounded border border-border bg-muted"
               />
             )}
-            <div className="flex items-baseline gap-2">
-              <span
-                className={
-                  detail
-                    ? "w-24 shrink-0 text-sm font-semibold text-muted-foreground"
-                    : "text-xs font-semibold text-muted-foreground"
-                }
-              >
-                {label}
-              </span>
-              <span
-                className={
-                  detail
-                    ? "text-2xl font-extrabold text-foreground"
-                    : "text-sm font-bold text-foreground"
-                }
-              >
-                {formatUsd(format.amount)}
-              </span>
-            </div>
+            {digitalLink ? (
+              /^https?:\/\//i.test(digitalLink) ? (
+                <a href={digitalLink} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                  {row}
+                </a>
+              ) : (
+                <Link to={digitalLink} className="hover:underline">
+                  {row}
+                </Link>
+              )
+            ) : (
+              row
+            )}
           </div>
         );
       })}

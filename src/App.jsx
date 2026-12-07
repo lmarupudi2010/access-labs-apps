@@ -245,7 +245,8 @@ const AuthenticatedApp = () => {
       <Route path="/books" element={<BooksLibrary />} />
       <Route path="/books/:slug" element={<BookPage />} />
       <Route path="/coloring-packs" element={<ColoringPacksPage />} />
-      <Route path="/coloring-packs/:picture" element={<ColoringPacksPage />} />
+      <Route path="/coloring-packs/:book" element={<ColoringPacksPage />} />
+      <Route path="/coloring-packs/:book/:picture" element={<ColoringPacksPage />} />
       <Route path="/coloring/:pageId" element={<ColoringCanvasPage />} />
       {/* Printed on each coloring page. Resolves the book, then opens that page's canvas. */}
       <Route path="/color/:slug/:page" element={<ColoringShortLink />} />

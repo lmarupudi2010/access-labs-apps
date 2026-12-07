@@ -1,8 +1,5 @@
-// On-screen pilot for Print → Coloring packs.
-// My First Colors is one of the published coloring books (catalog ST-0558,
-// ages 3–7). These eight pictures are the first coloring pages of its
-// print PDF, with the cover, title page, and blank backs left out.
-// The files live in public/ so a phone can color them with no download
+// On-screen books for Print → Coloring packs.
+// Pictures live in public/ so a phone can color them with no download
 // and no catalogue request.
 
 export const COLORING_PACKS_PATH = "/coloring-packs";
@@ -11,27 +8,117 @@ export const COLORING_PACKS_PATH = "/coloring-packs";
 // can still reach the other packs.
 export const COLORING_PACKS_CATALOG = "/catalog/digital?category=Coloring%20Book";
 
-export const COLORING_PILOT = {
-  title: "My First Colors Coloring Book",
-  ages: "Ages 3–7",
-  catalogNumber: "ST-0558",
-  pages: [
-    { number: 1, title: "Apple", src: "/coloring/my-first-colors/01.png" },
-    { number: 2, title: "Strawberry", src: "/coloring/my-first-colors/02.png" },
-    { number: 3, title: "Fire truck", src: "/coloring/my-first-colors/03.png" },
-    { number: 4, title: "Ladybug", src: "/coloring/my-first-colors/04.png" },
-    { number: 5, title: "Heart", src: "/coloring/my-first-colors/05.png" },
-    { number: 6, title: "Orange", src: "/coloring/my-first-colors/06.png" },
-    { number: 7, title: "Carrot", src: "/coloring/my-first-colors/07.png" },
-    { number: 8, title: "Pumpkin", src: "/coloring/my-first-colors/08.png" },
-  ],
-};
+const MANDALA_TITLES = [
+  "Lion",
+  "Elephant",
+  "Butterfly",
+  "Owl",
+  "Peacock",
+  "Turtle",
+  "Fish",
+  "Dragonfly",
+  "Cat",
+  "Dog",
+  "Rabbit",
+  "Bird in flight",
+  "Fox",
+  "Horse",
+  "Bee",
+  "Swan",
+  "Octopus",
+  "Snail",
+  "Parrot",
+  "Giraffe",
+  "Sunflower",
+  "Lotus",
+  "Daisy",
+  "Rose",
+  "Tulip",
+  "Leaf circle",
+  "Tree of life",
+  "Sun and rays",
+  "Moon and stars",
+  "Snowflake",
+  "Rainbow rings",
+  "Shell",
+  "Waves",
+  "Mountain and sun",
+  "Garden blooms",
+  "Feather",
+  "Heart pattern",
+  "Star pattern",
+  "Flower of petals",
+  "Paisley pattern",
+  "Geometric squares",
+  "Circles in circles",
+  "Zigzag ring",
+  "Diamond ring",
+  "Wheel of flowers",
+  "Spiral",
+  "Simple petals",
+  "Bubbles",
+  "Clouds and raindrops",
+  "Happy sun face",
+];
 
-export function coloringPackPagePath(number) {
-  return `${COLORING_PACKS_PATH}/${number}`;
+function pages(folder, titles) {
+  return titles.map((title, index) => {
+    const number = index + 1;
+    const file = String(number).padStart(2, "0");
+    return { number, title, src: `/coloring/${folder}/${file}.png` };
+  });
+}
+
+export const COLORING_BOOKS = [
+  {
+    slug: "my-first-colors",
+    title: "My First Colors Coloring Book",
+    ages: "Ages 3–7",
+    catalogNumber: "ST-0558",
+    // First coloring pages of the print PDF. Cover, title page, and blank
+    // backs are left out.
+    pages: pages("my-first-colors", [
+      "Apple",
+      "Strawberry",
+      "Fire truck",
+      "Ladybug",
+      "Heart",
+      "Orange",
+      "Carrot",
+      "Pumpkin",
+    ]),
+  },
+  {
+    slug: "kids-mandala",
+    title: "Kids Mandala Coloring Book",
+    bookNumber: "558",
+    // Page pictures from book 558. The painted front and back covers are
+    // not coloring pages.
+    pages: pages("kids-mandala", MANDALA_TITLES),
+  },
+];
+
+// The first pilot book. Kept so older imports still resolve.
+export const COLORING_PILOT = COLORING_BOOKS[0];
+
+export function coloringBookPath(slug) {
+  return `${COLORING_PACKS_PATH}/${slug}`;
+}
+
+export function coloringPackPagePath(slug, number) {
+  return `${COLORING_PACKS_PATH}/${slug}/${number}`;
+}
+
+export function findColoringBook(slug) {
+  return COLORING_BOOKS.find((book) => book.slug === slug) || null;
+}
+
+export function findColoringPage(book, number) {
+  const n = Number(number);
+  if (!book || !Number.isFinite(n)) return null;
+  return book.pages.find((page) => page.number === n) || null;
 }
 
 export function findPilotPage(number) {
-  const n = Number(number);
-  return COLORING_PILOT.pages.find((page) => page.number === n) || null;
+  return findColoringPage(COLORING_PILOT, number);
 }

@@ -4,7 +4,7 @@ import { Clock, FileText, GraduationCap, Headphones } from "lucide-react";
 import BookCover from "@/components/shared/BookCover";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
-import { ageText, readAlongPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
+import { ageText, hasReadAlong, readAlongPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
 import AmazonBuyButtons from "@/components/books/AmazonBuyButtons";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isActivityType, isPrintableType } from "@/lib/bookType";
@@ -168,18 +168,25 @@ export default function BookHeroPanel({
           </div>
         ) : (
           <>
+            {/* Read for Me is offered only for a title whose record carries the
+                read-along edition URL; without it there is no reader to open, so
+                no button is shown. */}
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link
-                to={readAlongPath(book)}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
-              >
-                <Headphones className="w-5 h-5" /> Read for Me
-              </Link>
+              {hasReadAlong(book) && (
+                <Link
+                  to={readAlongPath(book)}
+                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
+                >
+                  <Headphones className="w-5 h-5" /> Read for Me
+                </Link>
+              )}
               <AmazonBuyButtons book={book} />
             </div>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Read for Me opens the full-screen reader with narration; titles with read-along timing also highlight the words as they are read.
-            </p>
+            {hasReadAlong(book) && (
+              <p className="mt-3 text-sm text-muted-foreground">
+                Read for Me opens the full-screen reader with narration; titles with read-along timing also highlight the words as they are read.
+              </p>
+            )}
           </>
         )}
       </div>

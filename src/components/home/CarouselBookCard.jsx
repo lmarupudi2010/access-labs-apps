@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { BookOpen } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
 import BookFormatPrices from "@/components/books/BookFormatPrices";
+import { hasReadAlong } from "@/lib/bookFilters";
 
 // One card in the hand-picked featured carousel: cover, title, and a single
 // primary action — Buy when the book has its own buy link, otherwise Read for
@@ -19,7 +20,7 @@ export default function CarouselBookCard({ book }) {
     >
       Buy
     </a>
-  ) : book.readAlongEnabled === true ? (
+  ) : hasReadAlong(book) ? (
     <Link
       to={`/read-along/${book.id}`}
       className="inline-flex items-center justify-center w-full px-4 py-2.5 rounded-xl bg-accent/15 text-accent-foreground text-sm font-semibold border border-accent/30 hover:bg-accent/25 transition-colors"

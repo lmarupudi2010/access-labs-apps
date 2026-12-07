@@ -4,7 +4,7 @@ import { BookOpen, Clock, Headphones } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
-import { ageText, bookPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
+import { ageText, bookPath, hasReadAlong, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import LookInsideModal from "@/components/books/LookInsideModal";
 import { isColoringBook } from "@/lib/coloringBooks";
@@ -94,14 +94,14 @@ export default function BookTile({ book }) {
         <div className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-3">
           {isColoringBook(book) ? (
             <ColoringBookActions book={book} compact />
-          ) : (
+          ) : hasReadAlong(book) ? (
             <Link
               to={bookPath(book)}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
             >
               <Headphones className="w-4 h-4" /> Read for Me
             </Link>
-          )}
+          ) : null}
           <button
             type="button"
             onClick={() => setLookInside(true)}

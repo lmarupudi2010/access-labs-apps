@@ -5,7 +5,7 @@ import { base44 } from "@/api/base44Client";
 import useAmazonStore from "@/hooks/useAmazonStore";
 import { AMAZON_STORES, AMAZON_STORE_KEYS, amazonListing, amazonMarketplace } from "@/lib/bookPricing";
 import { digitalPriceOf, formatUsd, paperbackPriceOf } from "@/lib/bookPrices";
-import { readAlongPath } from "@/lib/bookFilters";
+import { hasReadAlong, readAlongPath } from "@/lib/bookFilters";
 import { isStoryType } from "@/lib/bookType";
 import PaperbackOffer from "@/components/books/PaperbackOffer";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
@@ -83,7 +83,9 @@ export default function BookFormats({ book }) {
 
   const rows = [];
 
-  if (story) {
+  // The site's own read-along row is listed only for a title that carries the
+  // read-along edition URL — never for one that only carries the flag.
+  if (story && hasReadAlong(book)) {
     const digital = digitalPriceOf(book);
     rows.push(
       <Row

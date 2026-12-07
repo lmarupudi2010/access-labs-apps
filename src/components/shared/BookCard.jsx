@@ -9,7 +9,7 @@ import BookPriceBlock from "@/components/books/BookPriceBlock";
 import BookFormatBadges from "@/components/books/BookFormatBadges";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { ageText } from "@/lib/ageBands";
-import { bookPath } from "@/lib/bookFilters";
+import { bookPath, hasReadAlong } from "@/lib/bookFilters";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
 import CardRating from "@/components/reviews/CardRating";
@@ -49,7 +49,7 @@ export default function BookCard({ book }) {
           <BookPriceBlock book={book} compact />
           <BookCardPurchase book={book} />
         </div>
-        {!isColoringBook(book) && (
+        {!isColoringBook(book) && hasReadAlong(book) && (
           <div className="mt-3">
             <ReadAlongButton bookId={book.id} compact />
           </div>

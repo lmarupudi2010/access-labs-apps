@@ -14,7 +14,7 @@ import { categoryLabel } from "@/lib/categoryLabels";
 import { appSlug } from "@/lib/addressSlugs";
 import { filterByTerm } from "@/lib/searchCatalog";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
-import { FORMATS, filterBooks, readAlongPath } from "@/lib/bookFilters";
+import { FORMATS, filterBooks, hasReadAlong, readAlongPath } from "@/lib/bookFilters";
 import { ageText } from "@/lib/ageBands";
 import { levelBadgeText, levelOf } from "@/lib/readingLevels";
 import SearchBookFilters from "@/components/search/SearchBookFilters";
@@ -368,14 +368,16 @@ export default function SearchResults() {
                           {[ageText(b), levelBadgeText(levelOf(b))].filter(Boolean).join(" · ")}
                         </p>
                       )}
-                      {/* Every story has pages, so every result can be opened
-                          in the reader — never a dead end at a buy button. */}
-                      <Link
-                        to={readAlongPath(b)}
-                        className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
-                      >
-                        Read this story
-                      </Link>
+                      {/* Only a title with a read-along edition of its own gets
+                          the read action, so a result never opens an empty one. */}
+                      {hasReadAlong(b) && (
+                        <Link
+                          to={readAlongPath(b)}
+                          className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+                        >
+                          Read this story
+                        </Link>
+                      )}
                     </div>
                   ))}
                 </div>

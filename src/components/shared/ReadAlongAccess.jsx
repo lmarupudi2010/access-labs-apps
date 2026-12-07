@@ -7,6 +7,7 @@ import { digitalPriceOf, formatUsd } from "@/lib/bookPrices";
 import { usePreviewCountry } from "@/lib/previewMode";
 import useClubMembership from "@/hooks/useClubMembership";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
+import { hasReadAlong } from "@/lib/bookFilters";
 
 // Read-Along access control for the book detail page. Checks entitlement server-side via
 // verifyBookAccess and shows the right state:
@@ -71,6 +72,9 @@ export default function ReadAlongAccess({ book, pending = false }) {
   }
 
   if (state === "accessible" && !membershipLost) {
+    // A book with no read-along edition on its record opens nothing, so no read
+    // button is shown rather than a dead one.
+    if (!hasReadAlong(book)) return null;
     return (
       <Link
         to={`/read-along/${book.id}`}

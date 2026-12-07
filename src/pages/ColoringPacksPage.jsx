@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import PageShell from "@/components/layout/PageShell";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import ColoringCanvas from "@/components/coloring/ColoringCanvas";
+import ColoringPageQr from "@/components/coloring/qr/ColoringPageQr";
 import {
   COLORING_BOOKS,
   COLORING_PACKS_CATALOG,
@@ -19,6 +20,11 @@ function bookLine(book) {
   const count = `${book.pages.length} pictures`;
   if (book.ages) return `${book.ages} · ${count}`;
   return count;
+}
+
+// ColoringPageQr needs an id, and the printed address uses the slug.
+function qrBook(book) {
+  return { id: book.slug, slug: book.slug, title: book.title };
 }
 
 // Print → Coloring packs. The shelf lists the books that color on screen.
@@ -131,6 +137,7 @@ export default function ColoringPacksPage() {
           <p className="mt-2 max-w-xl text-muted-foreground">
             {bookLine(book)}. Pick a picture, pick a color, and tap to fill. The lines stay put. Nothing downloads.
           </p>
+          <ColoringPageQr book={qrBook(book)} pageNumber={1} />
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {book.pages.map((item) => (
@@ -174,6 +181,7 @@ export default function ColoringPacksPage() {
         <p className="mt-2 max-w-xl text-muted-foreground">
           Pick a book, then a picture. Pick a color and tap to fill. The lines stay put. Nothing downloads.
         </p>
+        <ColoringPageQr book={qrBook(COLORING_PILOT)} pageNumber={1} />
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {COLORING_BOOKS.map((item) => (

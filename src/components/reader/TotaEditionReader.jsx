@@ -26,39 +26,233 @@ main{padding:8px}
 }
 `;
 
-// Take the edition's styles and its two data arrays out of the file's own script.
-function parseEdition(text) {
-  const styles = [...String(text).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)]
-    .map((match) => match[1])
-    .join("\n");
-  const pagesAt = text.indexOf("const PAGES = ");
-  const imgsAt = text.indexOf("const IMGS = ");
-  if (pagesAt < 0 || imgsAt < 0) throw new Error("This edition has no pages to read.");
-  const pages = JSON.parse(
-    text.slice(pagesAt + "const PAGES = ".length, imgsAt).trim().replace(/;+$/, "")
-  );
-  const imgsEnd = text.indexOf("];", imgsAt);
-  const imgs = JSON.parse(text.slice(imgsAt + "const IMGS = ".length, imgsEnd + 1));
-  return { styles, pages, imgs };
+// Take the edition's styles and its page data out of the file's own script. Three
+// shapes exist in the catalogue, and each becomes the same list of pages so the
+// reader opens any of them:
+//  • the Ask Tota books: `const PAGES = […]` plus `const IMGS = […]`;
+//  • the newer builds: `const SP = […spreads…]` plus `const IMG = {…}`, where a
+//    spread is [left page html, right page html, …, label] and its artwork is
+//    named by a `#role:KEY` placeholder resolved against IMG;
+//  • the scroll-format novels: no page blocks at all, only prose in the body.
+
+// The literal that starts at `from` — its own brackets only, ignoring any
+// bracket that sits inside a string.
+function sliceLiteral(text, from) {
+  const open = text[from];
+  if (open !== "[" && open !== "{") return "";
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = from; i < text.length; i += 1) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "[" || ch === "{") depth += 1;
+    else if (ch === "]" || ch === "}") {
+      depth -= 1;
+      if (depth === 0) return text.slice(from, i + 1);
+    }
+  }
+  return "";
 }
 
-// One spread as its own little document: the picture on the left page, the words
-// on the right, both in the author's own styling.
-function pageDocument({ styles, img, html, alt, cover }) {
+function readLiteral(text, name) {
+  const match = new RegExp(`const\\s+${name}\\s*=`).exec(String(text || ""));
+  if (!match) return null;
+  let i = match.index + match[0].length;
+  while (i < text.length && /\s/.test(text[i])) i += 1;
+  const raw = sliceLiteral(text, i);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+// A line that is page furniture, never book: a scene marker, a page label
+// ("1 of 84"), a folio, the publisher line, or the printed watermark.
+const FURNITURE_TEXT = [
+  /^scene\s+\d+(\s*(?:of|\/)\s*\d+)?$/i,
+  /^\d+\s*(?:of|\/)\s*\d+$/i,
+  /^(?:page\s*)?\d{1,4}$/i,
+  /^access labs apps\.?$/i,
+  /accesslabsapps\.com/i,
+];
+
+function isFurnitureText(text) {
+  const value = String(text || "").replace(/\s+/g, " ").trim();
+  return !!value && FURNITURE_TEXT.some((re) => re.test(value));
+}
+
+// The words of a page, with the folio, the page label, the scene marker and the
+// watermark taken out — so they are neither shown nor narrated.
+function cleanHtml(html) {
+  const holder = document.createElement("div");
+  holder.innerHTML = String(html || "");
+  holder.querySelectorAll(".num").forEach((el) => el.remove());
+  [...holder.querySelectorAll("*")].reverse().forEach((el) => {
+    if (el.querySelector("img")) return;
+    if (isFurnitureText(el.textContent)) el.remove();
+  });
+  [...holder.childNodes].forEach((node) => {
+    if (node.nodeType === 3 && isFurnitureText(node.textContent)) node.remove();
+  });
+  const walker = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((node) => {
+    node.nodeValue = node.nodeValue
+      .replace(/\bSCENE\s+\d+(\s+OF\s+\d+)?\b/gi, "")
+      .replace(/[ \t]{2,}/g, " ");
+  });
+  return holder.innerHTML;
+}
+
+// `#role:KEY` is how a build names its artwork; the file resolves it against
+// IMG, and so does the reader.
+function resolveRoles(html, imgs) {
+  return String(html || "").replace(/#role:(\w+)/g, (match, key) => imgs[key] || "");
+}
+
+function firstRole(html) {
+  const match = /#role:(\w+)/.exec(String(html || ""));
+  return match ? match[1] : "";
+}
+
+// One reader page per spread: the picture named by the left half (the right half
+// when the left carries none), the right half's words, the spread's own label.
+function pagesFromSpreads(spreads, imgs) {
+  const pages = [];
+  spreads.forEach((spread) => {
+    if (!Array.isArray(spread)) return;
+    const left = resolveRoles(spread[0], imgs);
+    const right = cleanHtml(resolveRoles(spread[1], imgs));
+    if (!plainText(right) && !left) return;
+    pages.push({
+      left,
+      html: right,
+      label: String(spread[4] || "").trim(),
+      img: firstRole(spread[0]) || firstRole(spread[1]),
+    });
+  });
+  return pages;
+}
+
+// A file with no page blocks at all (the scroll-format novels): one page per
+// paragraph of its own prose, so Read for Me still opens and narrates.
+function pagesFromProse(text) {
+  const doc = new DOMParser().parseFromString(String(text || ""), "text/html");
+  doc
+    .querySelectorAll("script,style,noscript,header,footer,nav,select,figure,svg")
+    .forEach((el) => el.remove());
+  const blocks = [...(doc.body ? doc.body.querySelectorAll("p, h1, h2, h3, h4, li, blockquote") : [])]
+    .map((el) => el.outerHTML);
+  const pieces = blocks.length
+    ? blocks
+    : String(doc.body ? doc.body.textContent : "")
+        .split(/\n\s*\n/)
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .map((part) => `<p>${part}</p>`);
+  return pieces
+    .map((html) => cleanHtml(html))
+    .filter((html) => plainText(html))
+    .map((html) => ({ img: "", html, label: "", left: "" }));
+}
+
+function parseEdition(text) {
+  const source = String(text || "");
+  const styles = [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)]
+    .map((match) => match[1])
+    .join("\n");
+
+  const pages = readLiteral(source, "PAGES");
+  const imgs = readLiteral(source, "IMGS");
+  if (Array.isArray(pages) && pages.length) {
+    return { styles, shape: "pages", pages, imgs: imgs || {} };
+  }
+
+  const spreads = readLiteral(source, "SP");
+  const imgMap = readLiteral(source, "IMG");
+  if (Array.isArray(spreads) && spreads.length) {
+    const built = pagesFromSpreads(spreads, imgMap || {});
+    if (built.length) return { styles, shape: "spreads", pages: built, imgs: imgMap || {} };
+  }
+
+  const prose = pagesFromProse(source);
+  if (!prose.length) throw new Error("This edition has no pages to read.");
+  return { styles, shape: "prose", pages: prose, imgs: {} };
+}
+
+// The newer builds lay out both halves of a spread themselves, so the spread is
+// shown exactly as the file draws it: two container-query pages side by side.
+const SPREAD_LAYOUT = `
+html,body{margin:0;height:100%}
+main{display:flex;align-items:center;justify-content:center;height:100vh;padding:8px;box-sizing:border-box}
+.book{width:min(100%,calc((100vh - 16px) * 2),1600px)}
+@media (max-width:820px){
+  main{height:auto;min-height:100vh;align-items:stretch;padding:0}
+  .book{grid-template-columns:1fr;grid-template-rows:auto auto;width:100%;height:auto;aspect-ratio:auto;border-radius:0}
+  .book::after{display:none}
+  .side{aspect-ratio:1/1;height:auto}
+}
+`;
+
+// A scroll-format file has no spreads: its prose reads as one column.
+const PROSE_LAYOUT = `
+html,body{margin:0}
+main{max-width:44rem;margin:0 auto;padding:28px 20px 48px}
+#words{font:400 19px/1.7 Georgia,"Times New Roman",serif;color:#1c2b2b}
+#words p{margin:0 0 1em}
+`;
+
+const KEY_TURNS = `document.addEventListener("keydown",function(e){if(e.key==="ArrowRight")parent.postMessage({tota:"next"},"*");if(e.key==="ArrowLeft")parent.postMessage({tota:"prev"},"*");});`;
+
+// A build shrinks a page's type until its words fit the printed frame. The reader
+// shows that same frame, so it runs the same fit.
+const FIT = `function fit(){document.querySelectorAll(".inner").forEach(function(inn){var c=inn.querySelector(".cont");if(!c)return;var z=1;c.style.removeProperty("--tz");var g=0;while(inn.scrollHeight>inn.clientHeight+1&&z>0.5&&g<60){z-=0.02;c.style.setProperty("--tz",z.toFixed(3));g++;}});}`;
+
+// One spread as its own little document, in the author's own styling: the newer
+// builds carry both halves complete, the Ask Tota books carry a picture and its
+// words, and a scroll-format file carries prose alone.
+function pageDocument({ styles, shape, img, html, left, alt, cover }) {
   // A page's own HTML can hold "</" (a closing tag); escaping it keeps the
   // injected script from being closed early.
   const json = (value) => JSON.stringify(value || "").replace(/<\//g, "<\\/");
+  const head = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="${FONTS}"><style>${styles}</style>`;
+
+  if (shape === "spreads") {
+    const script = [
+      `document.getElementById("L").innerHTML=${json(left)};`,
+      `document.getElementById("R").innerHTML=${json(html)};`,
+      FIT,
+      "fit();",
+      KEY_TURNS,
+    ].join("");
+    return `${head}<style>${SPREAD_LAYOUT}</style></head><body><main><div class="book" id="book"><div class="side" id="L"></div><div class="side" id="R"></div></div></main><script>${script}</script></body></html>`;
+  }
+
+  if (shape === "prose") {
+    const script = [`document.getElementById("words").innerHTML=${json(html)};`, KEY_TURNS].join("");
+    return `${head}<style>${PROSE_LAYOUT}</style></head><body><main><article id="words"></article></main><script>${script}</script></body></html>`;
+  }
+
   const script = [
     `document.getElementById("pic").src=${json(img)};`,
     `document.getElementById("pic").alt=${json(alt)};`,
     `document.getElementById("words").innerHTML=${json(html)};`,
-    `document.addEventListener("keydown",function(e){`,
-    `if(e.key==="ArrowRight")parent.postMessage({tota:"next"},"*");`,
-    `if(e.key==="ArrowLeft")parent.postMessage({tota:"prev"},"*");});`,
+    FIT,
+    "fit();",
+    KEY_TURNS,
   ].join("");
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="${FONTS}">
-<style>${styles}</style><style>${LAYOUT}</style></head>
+  return `${head}<style>${LAYOUT}</style></head>
 <body><main><div class="book" id="book"><div class="lp"><img id="pic" alt=""></div><div class="rp"><div class="frame"><section class="words${
     cover ? " c" : ""
   }" id="words"></section></div></div></div></main>
@@ -78,7 +272,12 @@ export default function TotaEditionReader({ book, userId, onExit }) {
   // it ever asks for the file.
   const editions = useMemo(() => {
     const { readForMe, readToMyself } = totaEditions(book);
-    return { read: readForMe, myself: readToMyself };
+    return {
+      read: readForMe,
+      // A book that carries its second edition on the record itself, with no
+      // link in its specs, still offers the switch.
+      myself: readToMyself || String(book?.readToMyselfUrl || "").trim(),
+    };
   }, [book]);
   const [edition, setEdition] = useState(() =>
     new URLSearchParams(window.location.search).get("edition") === "myself" ? "myself" : "read"
@@ -204,8 +403,10 @@ export default function TotaEditionReader({ book, userId, onExit }) {
     const current = source.pages[page] || {};
     return pageDocument({
       styles: source.styles,
+      shape: source.shape,
       img: source.imgs[current.img] || "",
       html: current.html || "",
+      left: current.left || "",
       alt: current.label || "",
       cover: page === 0,
     });
@@ -263,6 +464,8 @@ export default function TotaEditionReader({ book, userId, onExit }) {
             {edition === "read" ? "Read for Me" : "Read to Myself"} · page {page + 1} of {total}
           </p>
         </div>
+        {/* The switch only appears when the book really has both editions. */}
+        {editions.read && editions.myself && (
         <div className="flex shrink-0 rounded-full bg-white/10 p-0.5 text-[11px] font-bold sm:text-xs">
           <button
             type="button"
@@ -283,6 +486,7 @@ export default function TotaEditionReader({ book, userId, onExit }) {
             Read to Myself
           </button>
         </div>
+        )}
       </div>
 
       <iframe

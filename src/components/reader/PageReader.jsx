@@ -32,7 +32,7 @@ import ReaderCompletion from "@/components/reader/ReaderCompletion";
 import ReaderPdfPane from "@/components/reader/ReaderPdfPane";
 import ReaderLoadingScreen from "@/components/reader/ReaderLoadingScreen";
 import ReaderEmptyScreen from "@/components/reader/ReaderEmptyScreen";
-import ReaderEditionFallback from "@/components/reader/ReaderEditionFallback";
+import TotaEditionReader from "@/components/reader/TotaEditionReader";
 import WordGlossaryCard from "@/components/reader/WordGlossaryCard";
 import AudioModeOverlay from "@/components/reader/AudioModeOverlay";
 import OfflineReaderNotice from "@/components/reader/OfflineReaderNotice";
@@ -738,9 +738,9 @@ export default function PageReader({
 
   if (pagesApi.pages.length === 0) {
     // A book that carries a Read for Me edition is never shown a placeholder:
-    // the edition file itself opens in the reader instead.
+    // the edition file is parsed into pages and read in the reader itself.
     if (/^https?:\/\//i.test(String(book?.readAlongUrl || "").trim())) {
-      return <ReaderEditionFallback book={book} onExit={onExit} />;
+      return <TotaEditionReader book={book} userId={userId} onExit={onExit} />;
     }
     return <ReaderEmptyScreen book={book} onExit={onExit} />;
   }

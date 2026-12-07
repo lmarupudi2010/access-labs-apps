@@ -349,6 +349,17 @@
         }
       }
     },
+    "sourceFolder": {
+      "type": "string",
+      "description": "The intake folder this title's production files were delivered in, e.g. '007_Bunnys-Calm-Pillow'. Provenance only; no page reads it."
+    },
+    "sourceFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Every production file delivered for this title, as paths inside sourceFolder. Provenance only; no page reads it."
+    },
     "importStatus": {
       "type": "string",
       "enum": [

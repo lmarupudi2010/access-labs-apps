@@ -56,6 +56,16 @@ export default async function(req) {
               "",
             pageCount: result.book.pageCount || 0,
             category: result.book.category || "",
+            // What the page head needs to describe this book exactly as its own
+            // page does: its kind, its age band, its blurb and its ISBN. Reading
+            // copy only — nothing here takes part in the access decision.
+            bookType: result.book.bookType || "",
+            ageRange: result.book.ageRange || "",
+            age_min: result.book.age_min ?? null,
+            age_max: result.book.age_max ?? null,
+            isbn: result.book.isbn || "",
+            long_description: result.book.long_description || "",
+            description: result.book.description || "",
             // The book's own language, so the reader looks for a voice of that
             // language instead of reading it with an English one.
             language: result.book.language || "en",

@@ -43,7 +43,15 @@ export function bookBlurb(book, limit = DESCRIPTION_LIMIT) {
   if (raw.length <= limit) return raw;
   const cut = raw.slice(0, limit);
   const space = cut.lastIndexOf(" ");
-  return (space > 60 ? cut.slice(0, space) : cut).replace(/[,;:\u2013-]+$/, "").trim();
+  // Cut on a word boundary, then drop a dangling connector the cut left behind
+  // ("… keep him warm when"), so the blurb ends on a real word.
+  return (space > 60 ? cut.slice(0, space) : cut)
+    .replace(/[,;:\u2013-]+$/, "")
+    .replace(
+      /\s+(?:and|or|plus|with|for|but|to|of|in|at|by|from|into|than|as|about|the|a|an|that|which|who|when|where|while)$/i,
+      ""
+    )
+    .trim();
 }
 
 // The book's own cover, on the public media address so a scraper can fetch it.

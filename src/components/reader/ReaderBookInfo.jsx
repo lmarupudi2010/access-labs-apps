@@ -45,7 +45,7 @@ export default function ReaderBookInfo({ book, prevBook = null, nextBook = null,
     <div className={`flex items-start gap-3 ${className}`}>
       <div className="min-w-0 flex-1">
         <p className="reader-display truncate text-[15px] font-semibold text-[#1C2B2B]">{title}</p>
-        {author && <p className="reader-meta mt-0.5 truncate text-[#A8842F]">by {author}</p>}
+        {author && <p className="reader-meta mt-0.5 truncate text-[#A8842F]">{author}</p>}
         {summary && (
           <p className="mt-1 line-clamp-2 text-[12px] leading-snug text-[#5C6B6A]">{summary}</p>
         )}

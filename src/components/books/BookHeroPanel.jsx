@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Clock, FileText, GraduationCap, Headphones } from "lucide-react";
 import BookCover from "@/components/shared/BookCover";
+import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, readAlongPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
 import AmazonBuyButtons from "@/components/books/AmazonBuyButtons";
@@ -34,11 +35,26 @@ export default function BookHeroPanel({
   const description = printable
     ? String(book.long_description || book.description || "").trim()
     : "";
+  // A coloring or activity book that has a back cover shows both, side by side.
+  // Every other book keeps the single cover exactly as it was.
+  const backCover = printable && hasText(book.backCoverImageUrl) ? String(book.backCoverImageUrl).trim() : "";
 
   return (
     <div className="grid md:grid-cols-[300px_1fr] gap-8 md:gap-12 items-start">
-      <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[2/3]">
-        <BookCover record={book} title={book.title} priority alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
+      <div className={backCover ? "grid grid-cols-2 gap-3 items-start" : ""}>
+        <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[2/3]">
+          <BookCover record={book} title={book.title} priority alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
+        </div>
+        {backCover && (
+          <figure className="m-0">
+            <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[2/3]">
+              <Image src={backCover} alt={`Back cover of ${book.title}`} className="w-full h-full object-cover" />
+            </div>
+            <figcaption className="mt-1.5 text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              Back cover
+            </figcaption>
+          </figure>
+        )}
       </div>
 
       <div>

@@ -151,6 +151,10 @@
       "type": "string",
       "description": "Public URL of the book's back cover image, kept alongside the front cover. Empty when the title has no back cover artwork yet."
     },
+    "coverWrapPdfUrl": {
+      "type": "string",
+      "description": "Public URL of the book's full print cover file (front and back in one wrap PDF), kept beside the front cover image. Empty when the title has no wrap cover yet."
+    },
     "hardcover_cover_url": {
       "type": "string",
       "description": "Public URL of the hardcover front cover, shown beside the Hardcover price on the book page. Empty when the title has no hardcover artwork."

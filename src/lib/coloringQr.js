@@ -13,6 +13,12 @@ export function coloringShortUrl(book, pageNumber) {
   return `${COLORING_PUBLIC_ORIGIN}${coloringShortPath(book, pageNumber)}`;
 }
 
+// The on-screen pack pages are not catalogue books, so /color/{slug} cannot
+// open them. This is the address that loads the pack canvas.
+export function coloringPackPageUrl(slug, pageNumber) {
+  return `https://accesslabsapps.com/coloring-packs/${encodeURIComponent(slug)}/${pageNumber}`;
+}
+
 export function coloringQrImageUrl(targetUrl, size = 280) {
   return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=8&ecc=M&data=${encodeURIComponent(
     targetUrl

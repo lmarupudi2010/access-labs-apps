@@ -5,6 +5,7 @@ import PageShell from "@/components/layout/PageShell";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import ColoringCanvas from "@/components/coloring/ColoringCanvas";
 import ColoringPageQr from "@/components/coloring/qr/ColoringPageQr";
+import { coloringPackPageUrl } from "@/lib/coloringQr";
 import {
   COLORING_BOOKS,
   COLORING_PACKS_CATALOG,
@@ -137,7 +138,7 @@ export default function ColoringPacksPage() {
           <p className="mt-2 max-w-xl text-muted-foreground">
             {bookLine(book)}. Pick a picture, pick a color, and tap to fill. The lines stay put. Nothing downloads.
           </p>
-          <ColoringPageQr book={qrBook(book)} pageNumber={1} />
+          <ColoringPageQr book={qrBook(book)} pageNumber={1} url={coloringPackPageUrl(book.slug, 1)} />
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {book.pages.map((item) => (
@@ -181,7 +182,7 @@ export default function ColoringPacksPage() {
         <p className="mt-2 max-w-xl text-muted-foreground">
           Pick a book, then a picture. Pick a color and tap to fill. The lines stay put. Nothing downloads.
         </p>
-        <ColoringPageQr book={qrBook(COLORING_PILOT)} pageNumber={1} />
+        <ColoringPageQr book={qrBook(COLORING_PILOT)} pageNumber={1} url={coloringPackPageUrl(COLORING_PILOT.slug, 1)} />
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {COLORING_BOOKS.map((item) => (

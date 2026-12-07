@@ -3,10 +3,12 @@ import { QrCode } from "lucide-react";
 import { coloringQrImageUrl, coloringShortUrl } from "@/lib/coloringQr";
 
 // The scan door for one coloring page, shown beside Color online.
-// Scanning opens /color/{slug}/{page}, which hands off to the canvas.
-export default function ColoringPageQr({ book, pageNumber }) {
-  if (!book?.id || !pageNumber) return null;
-  const url = coloringShortUrl(book, pageNumber);
+// A catalogue book opens through /color/{slug}/{page}. A coloring pack passes
+// its own url, because those pictures are not catalogue books.
+export default function ColoringPageQr({ book, pageNumber, url: pageUrl }) {
+  const url = pageUrl || (book ? coloringShortUrl(book, pageNumber) : "");
+  if (!url || !pageNumber) return null;
+  if (!pageUrl && !book?.id) return null;
   const src = coloringQrImageUrl(url, 280);
 
   return (

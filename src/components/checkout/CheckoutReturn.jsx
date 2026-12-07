@@ -17,6 +17,28 @@ import CheckoutStarterOptIn from "@/components/newsletter/CheckoutStarterOptIn";
 const POLL_MS = 3000;
 const MAX_TRIES = 12;
 
+// One purchase is counted once, even if the buyer refreshes the return page or
+// the poll confirms it twice.
+function trackPurchase(purchaseKey, row) {
+  const storageKey = `accesslabs-purchase-counted:${purchaseKey}`;
+  try {
+    if (localStorage.getItem(storageKey)) return;
+    localStorage.setItem(storageKey, "1");
+  } catch {
+    /* storage blocked — the purchase still counts, it may just repeat */
+  }
+  try {
+    base44.analytics?.track({
+      eventName: "purchase_completed",
+      properties: {
+        purchase_key: purchaseKey,
+        amount: Number(row?.amount) || null,
+        currency: row?.currency || "",
+      },
+    });
+  } catch {}
+}
+
 const LINK = "inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold transition-colors";
 
 function retryHref(dest) {
@@ -57,6 +79,8 @@ export default function CheckoutReturn({ status, purchaseKey }) {
           if (!stopped) {
             setBuyerEmail(row.buyerEmail || "");
             setState("paid");
+            // The server has confirmed the payment, so this is a real purchase.
+            trackPurchase(purchaseKey, row);
           }
           return true;
         }

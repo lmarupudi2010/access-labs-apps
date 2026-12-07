@@ -128,6 +128,16 @@ export default function BookPage() {
       setStatus("found");
       if (found.slug && found.slug !== slug) setRedirectTo(`/books/${found.slug}`);
 
+      // Record the book view on the page families actually open (/books/{slug}).
+      // Same event name and properties as the old id-based page, so the existing
+      // analytics card keeps counting one stream of views.
+      try {
+        base44.analytics?.track({
+          eventName: "book_view",
+          properties: { book_id: found.id, title: found.title, category: found.category || "" },
+        });
+      } catch {}
+
       // A book's own address is canonical for its edition. A Telugu edition
       // announces itself as Telugu (never as an English or Spanish alternate);
       // a book with a Spanish view announces both versions plus x-default.

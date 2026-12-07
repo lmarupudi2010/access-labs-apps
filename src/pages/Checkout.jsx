@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Lock, Loader2 } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
@@ -59,6 +60,14 @@ export default function Checkout() {
           setProblem("We couldn't start checkout. Please try again.");
           return;
         }
+        // The session exists, so the buyer really started a checkout. Recorded
+        // before the redirect; the payment page itself is outside the app.
+        try {
+          base44.analytics?.track({
+            eventName: "checkout_started",
+            properties: { kind: request.kind, item_id: request.id, purchase_key: request.key },
+          });
+        } catch {}
         window.location.assign(redirectUrl);
       } catch (error) {
         if (!cancelled) setProblem(checkoutErrorMessage(error));

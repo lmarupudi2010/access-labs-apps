@@ -1,30 +1,31 @@
 // What kind of book a Book record is, read from its own `bookType` field.
 //
-// One field decides every visitor-facing question about a book: which page
-// layout it gets, whether it counts as a story, whether it prints, and which
-// shelf it sits on. Nothing on the site infers a book's kind from its category
-// any more — category stays the book's own filing label.
+// bookType decides the page layout, whether a book counts as a story, whether
+// it prints, and which shelf it sits on. Novels are bookType Novel. The
+// published Fiction books are stored that way (see
+// base44/data/fiction-novels.json). Category stays Fiction. Picture books and
+// chapter books stay Storybook and are told apart by category.
 //
-//   Storybook          the story layout: reader, narration, vocabulary, questions
+//   Storybook          a picture book or chapter book: reader, narration, questions
+//   Novel              a fiction novel, separate from picture books and chapter books
 //   Bundle/Collection  the story layout, paperback only
-//   Novel              the Fiction shelf: older novels, not a children's story
 //   Coloring Book      a printable book: Download PDF, Print, no reader
 //   Activity/Workbook  a printable book that also has a paperback edition
 //   Non-Fiction        the factual shelf
 export const BOOK_TYPE = {
   STORYBOOK: "Storybook",
+  NOVEL: "Novel",
   COLORING: "Coloring Book",
   ACTIVITY: "Activity/Workbook",
   BUNDLE: "Bundle/Collection",
-  NOVEL: "Novel",
   NON_FICTION: "Non-Fiction",
 };
 
 // The order the type filter lists them in.
 export const BOOK_TYPE_ORDER = [
   BOOK_TYPE.STORYBOOK,
-  BOOK_TYPE.BUNDLE,
   BOOK_TYPE.NOVEL,
+  BOOK_TYPE.BUNDLE,
   BOOK_TYPE.NON_FICTION,
   BOOK_TYPE.COLORING,
   BOOK_TYPE.ACTIVITY,
@@ -45,17 +46,19 @@ export const BOOK_TYPE_LABELS = {
 // story to read and nothing to narrate.
 export const PRINTABLE_TYPES = [BOOK_TYPE.COLORING, BOOK_TYPE.ACTIVITY];
 
-// The two types that are stories, and the only ones the stories count holds.
-export const STORY_TYPES = [BOOK_TYPE.STORYBOOK, BOOK_TYPE.BUNDLE];
+// Stories the Fiction shelf counts: picture books, chapter books, novels and
+// collections. A novel is still a story, so it stays in that total, and it is
+// never counted as a picture book.
+export const STORY_TYPES = [BOOK_TYPE.STORYBOOK, BOOK_TYPE.NOVEL, BOOK_TYPE.BUNDLE];
 
 const KEY = (value) => String(value || "").trim().toLowerCase().replace(/[^a-z]/g, "");
 
 const BY_KEY = {
   storybook: BOOK_TYPE.STORYBOOK,
+  novel: BOOK_TYPE.NOVEL,
   coloringbook: BOOK_TYPE.COLORING,
   activityworkbook: BOOK_TYPE.ACTIVITY,
   bundlecollection: BOOK_TYPE.BUNDLE,
-  novel: BOOK_TYPE.NOVEL,
   nonfiction: BOOK_TYPE.NON_FICTION,
 };
 
@@ -67,6 +70,28 @@ export function bookTypeOf(book) {
 
 export function isStoryType(book) {
   return STORY_TYPES.includes(bookTypeOf(book));
+}
+
+// A novel is not a picture book. Published Fiction books store bookType Novel.
+// Category Fiction still counts, so a record that has not been updated yet
+// stays on the novel shelf.
+export function isNovel(book) {
+  if (bookTypeOf(book) === BOOK_TYPE.NOVEL) return true;
+  return String(book?.category || "").trim().toLowerCase() === "fiction";
+}
+
+// Picture books and chapter books are filing labels on category. Novels answer
+// "Fiction" or bookType "Novel", and they are left out of the Storybook choice
+// so the two shelves cannot list the same title.
+const FILING_CATEGORIES = ["Picture Book", "Chapter Book", "Anthology", "Guide", "Book Collection"];
+
+export function bookMatchesCategory(book, value) {
+  const wanted = String(value || "").trim();
+  if (!wanted) return false;
+  if (wanted === "Fiction" || wanted === BOOK_TYPE.NOVEL) return isNovel(book);
+  if (wanted === BOOK_TYPE.STORYBOOK) return isStorybookType(book) && !isNovel(book);
+  if (FILING_CATEGORIES.includes(wanted)) return String(book?.category || "").trim() === wanted;
+  return bookTypeOf(book) === wanted;
 }
 
 export function isStorybookType(book) {

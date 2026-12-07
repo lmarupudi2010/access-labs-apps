@@ -196,21 +196,21 @@
       "type": "string",
       "enum": [
         "Storybook",
+        "Novel",
         "Coloring Book",
         "Activity/Workbook",
         "Bundle/Collection",
-        "Non-Fiction",
-        "Novel"
+        "Non-Fiction"
       ],
       "enumColors": [
         "blue",
+        "orange",
         "pink",
         "purple",
         "green",
-        "yellow",
-        "gray"
+        "yellow"
       ],
-      "description": "What kind of book this is. Every page reads this field: Storybook and Bundle/Collection keep the story layout and count as stories; Coloring Book and Activity/Workbook are printable books (Download PDF, Print, no reader, no narration) and share the Coloring Activity Workbooks shelf; Non-Fiction is the factual shelf; Novel is a full-length fiction title for older readers. The category field stays as the book's own filing label and never decides any of this."
+      "description": "What kind of book this is. Storybook is a picture book or chapter book. Novel is a fiction novel and is never a picture book. The published books whose category is Fiction are bookType Novel; their category stays Fiction. Picture books and chapter books stay Storybook. Storybook, Novel and Bundle/Collection keep the story layout and count as stories. Coloring Book and Activity/Workbook are printable books (Download PDF, Print, no reader, no narration). Non-Fiction is the factual shelf."
     },
     "catalogNumber": {
       "type": "string",

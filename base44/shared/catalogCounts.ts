@@ -8,8 +8,9 @@ export const PUBLISHED_BOOKS = { isPublished: true };
 // story total: Storybook and Bundle/Collection. Coloring Book and
 // Activity/Workbook are printable books, not stories, so no story total counts
 // them; they share the one coloring-and-activity total instead. Non-Fiction is
-// the factual shelf on its own.
-export const STORY_TYPES = ["Storybook", "Bundle/Collection"];
+// the factual shelf on its own. Novel stays in the story total and off the
+// picture-book shelf.
+export const STORY_TYPES = ["Storybook", "Novel", "Bundle/Collection"];
 export const PRINTABLE_TYPES = ["Coloring Book", "Activity/Workbook"];
 export const NON_FICTION_TYPE = "Non-Fiction";
 export const STORY_BOOKS = { ...PUBLISHED_BOOKS, bookType: { $in: STORY_TYPES } };

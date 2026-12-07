@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from "../../shared/internalError.ts";
+import { checkCallerRateLimit } from "../../shared/callerRateLimit.ts";
 
 // Verifies a membership member key.
 //
@@ -24,18 +25,29 @@ export default async function (req) {
     }
     const lastChecked = new Date().toISOString();
 
-    // (1) A key this app issued when the subscription was paid. Binding it to the signed-in
-    // member's email is what makes the key theirs.
+    // A key is a credential: a caller may only try a handful in a short window, so a
+    // script cannot guess the key space from one account.
+    const allowed = await checkCallerRateLimit(base44, user.id, {
+      prefix: 'verify_club_key',
+      windowMs: 10 * 60 * 1000,
+      max: 12,
+    });
+    if (!allowed) {
+      return Response.json({ error: 'too_many_requests', reason: 'too_many_requests' }, { status: 429 });
+    }
+
+    // (1) A key this app issued when the subscription was paid. The key belongs to the
+    // account it was issued to: presenting it proves nothing on its own, so it is never
+    // re-bound to another account. A key someone else holds is answered exactly like an
+    // unknown key, which gives a guesser no way to tell a real key from a made-up one.
     const issued = await base44.asServiceRole.entities.ClubMember.filter({ license_key: licenseKey });
     const issuedRow = (issued || [])[0];
-    if (issuedRow) {
+    const ownerEmail = String(issuedRow?.user_email || '').trim().toLowerCase();
+    if (issuedRow && ownerEmail && ownerEmail === String(user.email || '').trim().toLowerCase()) {
       const active = issuedRow.status === 'active';
-      if (active && issuedRow.user_email !== user.email) {
-        await base44.asServiceRole.entities.ClubMember.update(issuedRow.id, {
-          user_email: user.email,
-          last_checked: lastChecked,
-        });
-      }
+      await base44.asServiceRole.entities.ClubMember
+        .update(issuedRow.id, { last_checked: lastChecked })
+        .catch(() => null);
       console.log('verifyClubKey: issued key user=' + user.email + ' status=' + (active ? 'active' : 'inactive'));
       return Response.json({
         active,

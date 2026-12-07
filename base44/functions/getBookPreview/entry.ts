@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from "../../shared/internalError.ts";
 import { signPrivateFileRef } from "../../shared/r2Storage.ts";
+import { checkBookAccess } from "../../shared/entitlements.ts";
 import {
   bundleSpreads,
   pictureSpreads,
@@ -39,10 +40,15 @@ function publicFileUrl(url: string): string {
 // The book's Complete PDF, as a link the browser can open: the book's own file
 // (signed, because it is stored privately), else the linked printable's PDF,
 // else the colouring product that carries the same title.
-async function completePdfUrl(base44: any, book: any): Promise<string | null> {
-  const ref = String(book?.sourcePdfUrl || "").trim();
+//
+// The book's own interior PDF is the whole book, so its signed link is handed
+// only to a caller the server has confirmed is entitled to read it (a free book,
+// a purchase, a membership or an admin). Anyone else gets no private link from
+// here: the preview never becomes a way to read a paid book for free.
+async function completePdfUrl(base44: any, book: any, entitled: boolean): Promise<string | null> {
+  const ref = entitled ? String(book?.sourcePdfUrl || "").trim() : "";
   if (ref) {
-    const signed = await signPrivateFileRef(base44, ref, 3600).catch(() => null);
+    const signed = await signPrivateFileRef(base44, ref, 300).catch(() => null);
     if (signed) return signed;
   }
   const printable = await base44.asServiceRole.entities.Printable
@@ -66,6 +72,9 @@ export default async function (req: Request): Promise<Response> {
     if (!bookId) return Response.json({ error: "bookId is required" }, { status: 400 });
 
     const base44 = createClientFromRequest(req);
+    // The preview itself is public; the caller's identity only decides whether a
+    // private file may be linked (see completePdfUrl).
+    const user = await base44.auth.me().catch(() => null);
 
     const book = await base44.asServiceRole.entities.Book
       .get(bookId)
@@ -80,7 +89,8 @@ export default async function (req: Request): Promise<Response> {
     // A page picture that does not exist: the book's own Complete PDF answers
     // instead, so the strip still shows three real pages of the book.
     const fromPdf = async () => {
-      const pdfUrl = await completePdfUrl(base44, book);
+      const access = await checkBookAccess(base44, user, book.id).catch(() => ({ hasAccess: false }));
+      const pdfUrl = await completePdfUrl(base44, book, access?.hasAccess === true);
       return pdfUrl
         ? Response.json({ title, spreads: [], needsPdf: true, pdfUrl })
         : Response.json({ title, spreads: [] });

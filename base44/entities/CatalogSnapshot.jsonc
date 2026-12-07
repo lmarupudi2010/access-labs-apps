@@ -1,0 +1,44 @@
+{
+  "name": "CatalogSnapshot",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "description": "Which lookup this snapshot holds: catalogCounts or bookAuthors. One record per key."
+    },
+    "payload": {
+      "type": "object",
+      "description": "The last complete, successful response body of that lookup. Served as it is while it is fresh, and served instead of an error when the live read fails."
+    },
+    "savedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the last successful write."
+    }
+  },
+  "required": [
+    "key",
+    "payload"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

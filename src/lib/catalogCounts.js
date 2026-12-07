@@ -1,6 +1,7 @@
 import { base44 } from "@/api/base44Client";
 import { reviewSummary } from "@/lib/reviewStats";
 import { booksInSeries } from "@/lib/seriesCounts";
+import { recallLastGood, rememberLastGood } from "@/lib/lastGood";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // THE one definition of every visitor-facing count.
@@ -118,8 +119,21 @@ export function seriesCount(series, publishedBooks) {
 }
 
 // The live figures, read from getCatalogCounts. A key the server did not return
-// stays null, so its page shows nothing rather than zero.
+// stays null, so its page shows nothing rather than zero. The last good answer
+// is kept on this device, so a failed request still shows the figures.
 export async function fetchCatalogCounts() {
+  try {
+    const counts = await readCounts();
+    rememberLastGood("catalogCounts", counts);
+    return counts;
+  } catch (error) {
+    const lastGood = recallLastGood("catalogCounts");
+    if (lastGood) return lastGood;
+    throw error;
+  }
+}
+
+async function readCounts() {
   const [response, reviews] = await Promise.all([
     base44.functions.invoke("getCatalogCounts"),
     base44.entities.Review.filter({ status: "approved" }, null, 200).catch(() => []),

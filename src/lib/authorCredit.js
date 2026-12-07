@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { loadOnce } from "@/lib/visitCache";
+import { recallLastGood, rememberLastGood } from "@/lib/lastGood";
 
 // The author credit the site prints: the authors who actually have published
 // books, joined the way a sentence reads. "Rao Marupudi", "A and B",
@@ -12,11 +13,20 @@ export function joinAuthorNames(names) {
   return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
 }
 
-// Read once per visit and shared by every credit line on the page.
+// Read once per visit and shared by every credit line on the page. The last good
+// list is kept on this device, so a failed lookup still prints the credit.
 export function fetchPublishedAuthors() {
   return loadOnce("publishedAuthors", async () => {
-    const response = await base44.functions.invoke("bookAuthors");
-    const authors = response?.data?.authors;
-    return Array.isArray(authors) ? authors.filter(Boolean) : [];
+    try {
+      const response = await base44.functions.invoke("bookAuthors");
+      const authors = response?.data?.authors;
+      const list = Array.isArray(authors) ? authors.filter(Boolean) : [];
+      if (list.length > 0) rememberLastGood("publishedAuthors", list);
+      return list;
+    } catch (error) {
+      const lastGood = recallLastGood("publishedAuthors");
+      if (Array.isArray(lastGood) && lastGood.length > 0) return lastGood;
+      throw error;
+    }
   });
 }

@@ -48,6 +48,7 @@ import { editionWorkKey } from "@/lib/bookEditions";
 import { applyDocumentLanguage, readSiteLanguage } from "@/lib/siteLanguage";
 import useBookSeries from "@/hooks/useBookSeries";
 import { recordAgeRange } from "@/lib/ageBands";
+import { recordView } from "@/lib/recommendations";
 import { authorProfile } from "@/lib/authors";
 import { isActivityType, isPrintableType } from "@/lib/bookType";
 import { canonicalSlug, isArchivedDuplicate, withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
@@ -126,6 +127,7 @@ export default function BookPage() {
       }
       setBook(found);
       setStatus("found");
+      recordView("Book", found.id, found.themes);
       if (found.slug && found.slug !== slug) setRedirectTo(`/books/${found.slug}`);
 
       // Record the book view on the page families actually open (/books/{slug}).

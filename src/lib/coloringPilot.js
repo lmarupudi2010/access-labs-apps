@@ -113,6 +113,22 @@ export function findColoringBook(slug) {
   return COLORING_BOOKS.find((book) => book.slug === slug) || null;
 }
 
+// Site search looks here because these packs are not catalogue book records.
+export function searchColoringPacks(term) {
+  const words = String(term || "")
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!words.length) return [];
+  return COLORING_BOOKS.filter((book) => {
+    const text = [book.title, book.slug, ...(book.pages || []).map((page) => page.title)]
+      .join(" ")
+      .toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}
+
 export function findColoringPage(book, number) {
   const n = Number(number);
   if (!book || !Number.isFinite(n)) return null;

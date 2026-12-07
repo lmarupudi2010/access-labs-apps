@@ -47,17 +47,17 @@ export default function FeaturedBooksCarousel() {
   };
 
   return (
-    <section className="container-pad mx-auto max-w-pad py-16">
+    <section className="container-pad mx-auto max-w-pad overflow-x-hidden py-16">
       <SectionHeading
         title="Featured stories"
         viewAllLabel="Browse the library"
         viewAllTo="/books"
       />
 
-      <div className="relative">
+      <div className="relative min-w-0 max-w-full">
         <div
           ref={scroller}
-          className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-2 hide-scrollbar"
+          className="flex min-w-0 max-w-full gap-5 overflow-x-auto snap-x snap-mandatory pb-2 hide-scrollbar"
         >
           {books.map((book) => (
             <CarouselBookCard key={book.id} book={book} />

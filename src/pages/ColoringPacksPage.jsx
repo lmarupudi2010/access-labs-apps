@@ -129,9 +129,9 @@ export default function ColoringPacksPage() {
               <ArrowLeft className="h-4 w-4" /> {book.title}
             </Link>
             <div className="flex flex-wrap items-center gap-3">
-              <p className="text-sm font-semibold text-muted-foreground">
-                Picture {page.number} · {page.title}
-              </p>
+              <h1 className="text-sm font-semibold text-muted-foreground">
+                {book.title}, picture {page.number}
+              </h1>
               <PackPrintButton book={book} pages={[page]} label="Print this page" />
             </div>
           </div>

@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { BookOpen, Headphones } from "lucide-react";
+import { Link, Navigate } from "react-router-dom";
+import { Headphones } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { hasText } from "@/lib/homeUtils";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookCover from "@/components/shared/BookCover";
-import { Image } from "@/components/ui/image";
 
 export default function ReadyBooks() {
   const { setting, loading } = useSiteSetting();
@@ -53,10 +52,7 @@ export default function ReadyBooks() {
         {error ? (
           <p className="mt-10 text-muted-foreground">Couldn't load previews right now. Please try again later.</p>
         ) : books.length === 0 ? (
-          <div className="mt-12 text-center text-muted-foreground">
-            <BookOpen className="w-12 h-12 mx-auto mb-3 opacity-40" strokeWidth={1.5} />
-            <p>No books are ready to publish yet. Check back soon.</p>
-          </div>
+          <Navigate to="/books" replace />
         ) : (
           <div className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
             {books.map((b) => (

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Search, ArrowLeft, BookOpen, Smartphone, FileText, ShieldCheck, Package } from "lucide-react";
+import { Search, ArrowLeft, BookOpen, Smartphone, FileText, ShieldCheck, Package, Palette } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -20,6 +20,7 @@ import { levelBadgeText, levelOf } from "@/lib/readingLevels";
 import SearchBookFilters from "@/components/search/SearchBookFilters";
 import BookCountNote from "@/components/shared/BookCountNote";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
+import { coloringBookPath, searchColoringPacks } from "@/lib/coloringPilot";
 
 const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
 // The first search still reads 300 published books. Load more asks for the next
@@ -233,8 +234,10 @@ export default function SearchResults() {
     setParams(next);
   };
 
+  const coloringPacks = searchColoringPacks(q);
   const total =
     bookResults.length +
+    coloringPacks.length +
     results.safety.length +
     results.printables.length +
     results.digital.length +
@@ -266,7 +269,7 @@ export default function SearchResults() {
           {loading
             ? "Searching…"
             : hasText(q)
-              ? `${total} ${total === 1 ? "result" : "results"} across books, safety printables, printables, downloads and apps`
+              ? `${total} ${total === 1 ? "result" : "results"} across books, coloring packs, safety printables, printables, downloads and apps`
               : "Enter a search term to find books, printables, downloads or apps."}
         </p>
         <BookCountNote counts={counts} className="mt-1" />
@@ -374,6 +377,27 @@ export default function SearchResults() {
                         Read this story
                       </Link>
                     </div>
+                  ))}
+                </div>
+              </section>
+            )}
+            {coloringPacks.length > 0 && (
+              <section>
+                <h2 className="flex items-center gap-2 text-lg font-bold text-foreground mb-4">
+                  <Palette className="w-5 h-5 text-primary" /> Coloring packs ({coloringPacks.length})
+                </h2>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {coloringPacks.map((pack) => (
+                    <Link
+                      key={pack.slug}
+                      to={coloringBookPath(pack.slug)}
+                      className="rounded-2xl border border-border bg-card p-4 soft-shadow hover:-translate-y-0.5 transition-transform"
+                    >
+                      <h3 className="font-bold text-foreground">{pack.title}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {pack.pages.length} pictures · color on the screen
+                      </p>
+                    </Link>
                   ))}
                 </div>
               </section>

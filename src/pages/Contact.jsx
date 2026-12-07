@@ -19,7 +19,7 @@ export default function Contact() {
   return (
     <PageShell setting={setting}>
       <div className="pt-6">
-        <ContactSection setting={setting} />
+        <ContactSection setting={setting} asPage />
       </div>
     </PageShell>
   );

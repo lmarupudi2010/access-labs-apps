@@ -46,7 +46,7 @@ export function hasInteractions() {
   return read().views.length > 0;
 }
 
-function getViewedIds(type) {
+export function viewedIds(type) {
   return new Set(read().views.filter((v) => v.type === type).map((v) => v.id));
 }
 
@@ -81,8 +81,8 @@ export function getRecommendations(books, printables, limit = 4) {
   const topThemes = getTopThemes();
   if (topThemes.length === 0) return [];
 
-  const viewedBooks = getViewedIds("Book");
-  const viewedPrintables = getViewedIds("Printable");
+  const viewedBooks = viewedIds("Book");
+  const viewedPrintables = viewedIds("Printable");
 
   const bookHits = (books || [])
     .filter((b) => b.isPublished !== false)

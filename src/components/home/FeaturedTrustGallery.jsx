@@ -18,7 +18,7 @@ const rows = (page) => (Array.isArray(page) ? page : page?.items || []);
 // Sideways on a phone, a grid from the small breakpoint up: six tall cards
 // stacked would push everything under this section far below the fold.
 const RAIL =
-  "-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-1 hide-scrollbar sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0";
+  "w-full max-w-full min-w-0 -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-1 hide-scrollbar sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0";
 const RAIL_ITEM = "w-[64%] shrink-0 snap-start sm:w-auto";
 
 function Tile({ to, record, label, title, meta, icon }) {
@@ -202,8 +202,8 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
   const reviewedBooks = books.filter((entry) => entry.count > 0).length;
 
   return (
-    <section id="top-rated" className="bg-secondary/40 border-y border-border scroll-mt-24">
-      <div className="container-pad mx-auto max-w-pad py-12 md:py-20">
+    <section id="top-rated" className="overflow-x-hidden bg-secondary/40 border-y border-border scroll-mt-24">
+      <div className="container-pad mx-auto max-w-pad overflow-x-hidden py-12 md:py-20">
         <div className="max-w-2xl">
           <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-coral">
             <Library className="w-3.5 h-3.5" aria-hidden="true" /> From our shelves
@@ -225,9 +225,9 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
             hasTestimonials ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""
           }`}
         >
-          <div className="space-y-8">
+          <div className="min-w-0 max-w-full space-y-8">
             {books.length > 0 && (
-              <div>
+              <div className="min-w-0 max-w-full">
                 <GroupHeading
                   title={reviewedBooks > 0 ? "Books families reviewed" : "Newest stories"}
                   links={[
@@ -264,7 +264,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
             )}
 
             {printables.length > 0 && (
-              <div>
+              <div className="min-w-0 max-w-full">
                 <GroupHeading
                   title="Most downloaded printables"
                   links={[

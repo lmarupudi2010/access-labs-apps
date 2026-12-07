@@ -14,10 +14,18 @@ export default function JustAddedShelf({
   title = "Just added",
   // False when the shelf sits inside a page that already has the page margins.
   contained = true,
+  // When the library is filtered, this is the newest matching books. Left
+  // unset, the shelf reads the twelve newest published books itself.
+  books: givenBooks,
 }) {
   const [books, setBooks] = useState([]);
+  const provided = Array.isArray(givenBooks);
 
   useEffect(() => {
+    if (provided) {
+      setBooks(givenBooks.filter((book) => book && book.isPublished !== false).slice(0, 12));
+      return undefined;
+    }
     let cancelled = false;
     base44.entities.Book
       .filter({ isPublished: true }, "-created_date", 12)
@@ -32,7 +40,7 @@ export default function JustAddedShelf({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [provided, givenBooks]);
 
   if (books.length === 0) return null;
 

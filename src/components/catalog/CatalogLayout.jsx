@@ -55,6 +55,7 @@ export default function CatalogLayout({
   topSlot,
   headerSlot,
   listFooter,
+  describeCount,
 }) {
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -227,7 +228,9 @@ export default function CatalogLayout({
           ? "Loading…"
           : loadFailed
             ? "This didn't load. Try again."
-            : `${records.length} ${records.length === 1 ? itemNoun.replace(/s$/, "") : itemNoun} available`}
+            : describeCount
+              ? describeCount(records)
+              : `${records.length} ${records.length === 1 ? itemNoun.replace(/s$/, "") : itemNoun} available`}
       </p>
 
       {typeof headerSlot === "function" &&

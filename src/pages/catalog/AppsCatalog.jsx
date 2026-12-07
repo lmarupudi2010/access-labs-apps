@@ -8,6 +8,7 @@ import { APP_BANDS, APP_BANDS_USD } from "@/components/catalog/FilterSidebar";
 import { AppCard } from "@/components/catalog/CatalogCards";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import AppMembershipNote from "@/components/apps/AppMembershipNote";
+import { appIsOpen } from "@/lib/appPricing";
 
 export default function AppsCatalog() {
   React.useEffect(() => {
@@ -41,6 +42,14 @@ export default function AppsCatalog() {
           { key: "theme", label: "Theme", accessor: (a) => a.themes, splitOn: "," },
         ]}
         renderCard={(a) => <AppCard app={a} />}
+        describeCount={(records) => {
+          const open = records.filter(appIsOpen).length;
+          if (open === 0) {
+            const count = records.length;
+            return count === 0 ? "No apps yet" : `${count} ${count === 1 ? "app" : "apps"} coming soon`;
+          }
+          return `${open} ${open === 1 ? "app" : "apps"} available`;
+        }}
         headerSlot={() => <AppMembershipNote className="mt-4 max-w-2xl" />}
       />
     </PageShell>

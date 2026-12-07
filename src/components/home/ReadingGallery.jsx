@@ -60,7 +60,7 @@ export default function ReadingGallery() {
 
   return (
     <section id="reading-gallery" className="bg-secondary/40 border-y border-border scroll-mt-24">
-      <div className="container-pad mx-auto max-w-pad py-16 md:py-20">
+      <div className="container-pad mx-auto max-w-pad overflow-x-hidden py-16 md:py-20">
         <h2 className="text-3xl md:text-4xl font-extrabold text-foreground text-balance mb-2">
           Reading Together
         </h2>
@@ -68,14 +68,14 @@ export default function ReadingGallery() {
           A peek inside the stories families read here — a different illustration from a different book in every frame.
         </p>
 
-        <div className="relative">
+        <div className="relative min-w-0 max-w-full">
           {/* Edge fade hints */}
           <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-secondary/80 to-transparent z-10 hidden md:block" />
           <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-secondary/80 to-transparent z-10 hidden md:block" />
 
           <div
             ref={scrollRef}
-            className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 hide-scrollbar"
+            className="flex min-w-0 max-w-full gap-4 overflow-x-auto snap-x snap-mandatory pb-2 hide-scrollbar"
           >
             {tiles.map((item) => (
               <figure key={item.bookId} className="snap-start shrink-0 w-36 sm:w-44 md:w-48 m-0">

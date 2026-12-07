@@ -23,6 +23,8 @@ import NonFictionStrip from "@/components/books/NonFictionStrip";
 import JustAddedShelf from "@/components/books/JustAddedShelf";
 import { useToast } from "@/components/ui/use-toast";
 import { BOOK_SORTS, CATEGORY_ORDER, ageBand, ageBandsFor, ageThemeById, bookFitsAge, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
+import { viewedIds } from "@/lib/recommendations";
+import { readLocalProgress } from "@/lib/localProgress";
 import { freeHalfStoriesByBand } from "@/lib/freeHalfStories";
 import FreeHalfStories from "@/components/books/FreeHalfStories";
 import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
@@ -330,19 +332,40 @@ export default function BooksLibrary() {
     return booksWithSeries.filter((book) => allowed.has(book.id));
   }, [booksWithSeries, booksByCode, state.standards.join(",")]);
 
+  // History lists books opened on this device. The Non-Fiction category on
+  // that menu link does not hide a story the visitor has already opened.
+  const historyView = state.topic === "history";
+  const openedIds = useMemo(() => {
+    const ids = viewedIds("Book");
+    readLocalProgress().forEach((row) => {
+      if (row.book_id) ids.add(row.book_id);
+    });
+    return ids;
+  }, [params.toString()]);
+
   const filtered = useMemo(
+    () => {
+      const base = standardScoped.filter((book) => bookInTab(book, tab));
+      if (historyView) {
+        const pool = standardScoped.filter((book) => openedIds.has(book.id));
+        const rest = {
+          ...state,
+          topic: "",
+          categories: state.categories.filter((choice) => choice !== "Non-Fiction"),
+        };
+        return booksForOccasion(sortBooks(filterBooks(pool, rest), sort), state.occasion);
+      }
+      return booksForOccasion(sortBooks(filterBooks(base, state), sort), state.occasion);
+    },
+    [standardScoped, sort, tab, params.toString(), historyView, openedIds]
+  );
+
+  const justAdded = useMemo(
     () =>
-      booksForOccasion(
-        sortBooks(
-          filterBooks(
-            standardScoped.filter((book) => bookInTab(book, tab)),
-            state
-          ),
-          sort
-        ),
-        state.occasion
-      ),
-    [standardScoped, sort, tab, params.toString()]
+      [...filtered]
+        .sort((a, b) => String(b.created_date || "").localeCompare(String(a.created_date || "")))
+        .slice(0, 12),
+    [filtered]
   );
 
   const hasActive =
@@ -447,14 +470,16 @@ export default function BooksLibrary() {
         </nav>
 
         <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">
-          {freeHalfView ? "Free half stories" : "The Library"}
+          {historyView ? "History" : freeHalfView ? "Free half stories" : "The Library"}
         </h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
-          {freeHalfView
-            ? "Three stories for each age. The set changes every week, and the first half of each story is free. Sign in to read the rest."
-            : "Every story we publish, with a Read for Me read-along, vocabulary, thinking questions and a note for parents."}
+          {historyView
+            ? "Books you have opened on this device."
+            : freeHalfView
+              ? "Three stories for each age. The set changes every week, and the first half of each story is free. Sign in to read the rest."
+              : "Every story we publish, with a Read for Me read-along, vocabulary, thinking questions and a note for parents."}
         </p>
-        {!freeHalfView && (
+        {!freeHalfView && !(historyView && !page.total) && (
         <p className="mt-1 text-sm text-muted-foreground">
           {gridLoading
              ? "Loading…"
@@ -485,7 +510,7 @@ export default function BooksLibrary() {
 
         {/* The newest titles, above the filters, so a returning visitor sees what
             has just been added before the grid. */}
-        {!freeHalfView && <JustAddedShelf className="mt-8" contained={false} />}
+        {!freeHalfView && <JustAddedShelf className="mt-8" contained={false} books={justAdded} />}
 
         {/* Stories and Non-Fiction, above the filter panel, each with the exact
             number of books behind it. */}
@@ -619,9 +644,11 @@ export default function BooksLibrary() {
                 <BookOpen className="w-8 h-8 text-muted-foreground/50 mx-auto mb-3" strokeWidth={1.5} />
                 {/* "No results" only when a filter is really switched on. */}
                 <p className="text-muted-foreground mb-4">
-                  {Object.values(state).some((v) => (Array.isArray(v) ? v.length > 0 : !!v))
-                    ? "No books match these filters yet."
-                    : "No books are listed in the library yet."}
+                  {historyView
+                    ? "Open a book and it will appear here."
+                    : Object.values(state).some((v) => (Array.isArray(v) ? v.length > 0 : !!v))
+                      ? "No books match these filters yet."
+                      : "No books are listed in the library yet."}
                 </p>
                 {Object.values(state).some((v) => (Array.isArray(v) ? v.length > 0 : !!v)) && (
                   <button

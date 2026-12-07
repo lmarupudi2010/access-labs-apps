@@ -27,7 +27,7 @@ function InfoCard({ Icon, label, value, href }) {
   );
 }
 
-export default function ContactSection({ setting }) {
+export default function ContactSection({ setting, asPage = false }) {
   const s = setting || {};
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [errors, setErrors] = useState({});
@@ -101,7 +101,11 @@ export default function ContactSection({ setting }) {
         <div className="grid lg:grid-cols-2 gap-10 lg:gap-14">
           {/* Left: info */}
           <div>
-            <h2 className="text-3xl md:text-4xl font-extrabold text-foreground">Get in Touch</h2>
+            {asPage ? (
+              <h1 className="text-3xl md:text-4xl font-extrabold text-foreground">Get in Touch</h1>
+            ) : (
+              <h2 className="text-3xl md:text-4xl font-extrabold text-foreground">Get in Touch</h2>
+            )}
             <p className="mt-3 text-muted-foreground max-w-md">
               Questions about our apps, books, or printables? We'd love to hear from you.
             </p>

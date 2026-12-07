@@ -15,7 +15,9 @@ const TABS = [
 // Vocabulary · Thinking Questions · Parents' Note · What We Learn. Only the tabs
 // this book really has content for are offered — a tab is never shown empty, so
 // no visitor ever reads a note about something still being written. Thinking
-// questions fall back to the book's existing discussionQuestions.
+// questions fall back to the book's existing discussionQuestions, and What We
+// Learn needs a lesson_learned line of its own (theme tags alone never open it).
+// When every tab is empty the whole section is left out.
 export default function BookInfoTabs({ book }) {
   const [selected, setSelected] = useState(null);
   if (isPrintableType(book)) return null;
@@ -31,7 +33,7 @@ export default function BookInfoTabs({ book }) {
     vocabulary: vocabulary.length > 0,
     questions: questions.length > 0,
     parents: !!parentsNote,
-    learn: !!lesson || tags.length > 0,
+    learn: !!lesson,
   };
   const available = TABS.filter((tab) => has[tab.id]);
   if (available.length === 0) return null;

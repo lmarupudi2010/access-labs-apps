@@ -10,6 +10,12 @@ import { sanitizeHtml } from "@/lib/sanitize";
 // The first three theme values the record really holds: its own tags, else the
 // free-text themes split on commas. Empty when the record carries neither.
 function firstThemes(book) {
+  // A short hand-written values line wins over the long search keywords.
+  const own = String(book?.values_taught || "")
+    .split("·")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (own.length) return own.slice(0, 3);
   const tags = Array.isArray(book?.theme_tags)
     ? book.theme_tags.map((tag) => String(tag).trim()).filter(Boolean)
     : [];

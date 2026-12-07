@@ -3,8 +3,24 @@ import { BookOpen, GraduationCap, Clock, Sparkles, FileText, Loader2 } from "luc
 import { Image } from "@/components/ui/image";
 import { openPreviewPdf } from "@/lib/previewPdf";
 import useBookSamplePages from "@/hooks/useBookSamplePages";
-import { ageText, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
-import { isTotaBook } from "@/lib/totaEditions";
+import { ageText } from "@/lib/bookFilters";
+import { hasText } from "@/lib/homeUtils";
+import { sanitizeHtml } from "@/lib/sanitize";
+
+// The first three theme values the record really holds: its own tags, else the
+// free-text themes split on commas. Empty when the record carries neither.
+function firstThemes(book) {
+  const tags = Array.isArray(book?.theme_tags)
+    ? book.theme_tags.map((tag) => String(tag).trim()).filter(Boolean)
+    : [];
+  const list = tags.length
+    ? tags
+    : String(book?.themes || "")
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+  return list.slice(0, 3);
+}
 
 // One fact the record really holds. A fact the record does not carry is never
 // rendered, so the block never shows a placeholder.
@@ -47,15 +63,18 @@ export default function BookWhatsInside({ book, onPreview }) {
 
   const pages = Number(book.pageCount) > 0 ? `${book.pageCount} pages` : "";
   const ages = ageText(book);
-  const minutes = readingMinutes(book);
-  // An Ask Tota book shows its themes in the Values taught tile; every other
-  // title keeps lesson_learned, which the What We Learn tab also uses.
-  const themes =
-    String(book.themes || "").trim() ||
-    themeTags(book).map(themeLabel).join(" · ");
-  const values = isTotaBook(book)
-    ? themes
-    : String(book.lesson_learned || "").trim() || themes;
+  // Read-aloud time: the record's own figure, else its word count at a family
+  // pace of 150 words a minute. With neither, the line is left out entirely.
+  const storedMinutes = Number(book.reading_time_minutes);
+  const words = Number(book.word_count);
+  const minutes =
+    Number.isFinite(storedMinutes) && storedMinutes > 0
+      ? Math.round(storedMinutes)
+      : Number.isFinite(words) && words > 0
+        ? Math.round(words / 150)
+        : 0;
+  // The first three theme values the record really holds.
+  const values = firstThemes(book).join(" · ");
 
   return (
     <section aria-labelledby="inside-heading" className="rounded-2xl border border-border bg-card p-5 soft-shadow sm:p-6">
@@ -73,6 +92,15 @@ export default function BookWhatsInside({ book, onPreview }) {
         )}
         {values && <Fact icon={Sparkles} label="Values taught" value={values} />}
       </div>
+
+      {/* The record's own Full Specs (publisher, prices, version note), shown
+          under the facts exactly as it is stored, when it has any. */}
+      {hasText(book.specs) && (
+        <div
+          className="rich-body mt-5 border-t border-border pt-5 text-sm"
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(book.specs) }}
+        />
+      )}
 
       {/* The three sample pages, shown only once the server has really returned
           them — never a line explaining that they are missing. */}

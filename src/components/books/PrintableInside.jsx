@@ -2,6 +2,8 @@ import React from "react";
 import { FileText, GraduationCap } from "lucide-react";
 import { ageText } from "@/lib/bookFilters";
 import { isActivityType } from "@/lib/bookType";
+import { hasText } from "@/lib/homeUtils";
+import { sanitizeHtml } from "@/lib/sanitize";
 
 // "What's inside" for a printable book — a Coloring Book or an Activity/Workbook.
 // Only the two facts the record really holds are shown: how many pages there are
@@ -11,7 +13,7 @@ export default function PrintableInside({ book }) {
   const pageCount = Number(book.pageCount);
   const pages = Number.isFinite(pageCount) && pageCount > 0 ? `${pageCount} pages` : "";
   const ages = ageText(book);
-  if (!pages && !ages) return null;
+  if (!pages && !ages && !hasText(book.specs)) return null;
 
   const pageLabel = isActivityType(book) ? "Activity pages" : "Coloring pages";
 
@@ -38,6 +40,14 @@ export default function PrintableInside({ book }) {
           </div>
         )}
       </div>
+
+      {/* The record's own Full Specs, shown under the facts as it is stored. */}
+      {hasText(book.specs) && (
+        <div
+          className="rich-body mt-5 border-t border-border pt-5 text-sm"
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(book.specs) }}
+        />
+      )}
     </section>
   );
 }

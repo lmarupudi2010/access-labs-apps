@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { RotateCcw } from "lucide-react";
 import { themeTags } from "@/lib/bookFilters";
 import { hasText } from "@/lib/homeUtils";
-import { loadDiscussionAnswers, saveDiscussionAnswers } from "@/lib/discussionAnswers";
+import { countAnswers, loadDiscussionAnswers, saveDiscussionAnswers } from "@/lib/discussionAnswers";
 import DiscussionQuestionCard from "@/components/books/DiscussionQuestionCard";
 
 const EMPTY = { text: "", checked: false, matched: null };
@@ -65,8 +65,7 @@ export default function DiscussionQuiz({ book, questions }) {
     setAnswers({});
   };
 
-  const answered = questions.filter((_, index) => hasText(entry(index).text)).length;
-  const checked = questions.filter((_, index) => entry(index).checked).length;
+  const { answered, checked } = countAnswers(answers, questions.length);
 
   return (
     <div>

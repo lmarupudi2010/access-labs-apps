@@ -7,6 +7,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import MyLibraryRow from "@/components/library/MyLibraryRow";
+import DiscussionProgressSection from "@/components/library/DiscussionProgressSection";
 import { readLocalProgress, syncLocalProgress } from "@/lib/localProgress";
 import { rememberProgressEmail } from "@/lib/readerProgress";
 import { applySeo } from "@/lib/seo";
@@ -126,6 +127,10 @@ export default function MyLibrary() {
             ))}
           </ul>
         )}
+
+        {/* Answers to each book's thinking questions are kept on the reader's
+            account, so their progress is here on any device. */}
+        {isAuthenticated && <DiscussionProgressSection userId={user?.id} />}
 
         {/* A shelf worth reaching from here: the newest series, all six books in
             one place, so a family can start the next one without searching. */}

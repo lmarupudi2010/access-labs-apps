@@ -33,6 +33,28 @@ function writeLocal(bookId, answers) {
   }
 }
 
+function clearLocal(bookId) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(localKey(bookId));
+  } catch {
+    // Nothing to clear when the browser refuses storage.
+  }
+}
+
+export const parseAnswers = parse;
+
+// How much of a book's questions this reader has worked through. Used by the
+// quiz and by the reader's progress list, so both count the same way.
+export function countAnswers(answers, total) {
+  const entries = Object.values(answers || {});
+  return {
+    answered: entries.filter((entry) => String(entry?.text || "").trim()).length,
+    checked: entries.filter((entry) => entry?.checked).length,
+    total,
+  };
+}
+
 async function findRow(bookId, userId) {
   const page = await base44.entities.DiscussionAnswer.filter(
     { bookId, userId },
@@ -45,7 +67,18 @@ async function findRow(bookId, userId) {
 export async function loadDiscussionAnswers(bookId, userId) {
   if (!userId) return readLocal(bookId);
   const row = await findRow(bookId, userId);
-  return parse(row?.answers);
+  if (row) return parse(row.answers);
+
+  // The account has no answers for this book yet. Anything written in this
+  // browser before signing in becomes the reader's own record, so their work
+  // is kept in the database from then on rather than stranded on one device.
+  const local = readLocal(bookId);
+  if (Object.keys(local).length) {
+    await saveDiscussionAnswers(bookId, userId, local).catch(() => {});
+    clearLocal(bookId);
+    return local;
+  }
+  return {};
 }
 
 export async function saveDiscussionAnswers(bookId, userId, answers) {

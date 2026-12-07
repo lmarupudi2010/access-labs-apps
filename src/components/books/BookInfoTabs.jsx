@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { BookOpen, Lightbulb, Heart, Sparkles } from "lucide-react";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { hasText } from "@/lib/homeUtils";
@@ -23,6 +23,19 @@ const TABS = [
 // When every tab is empty the whole section is left out.
 export default function BookInfoTabs({ book }) {
   const [selected, setSelected] = useState(null);
+
+  // A link from the reader's progress list arrives as #questions, so the tab
+  // they came for is already open and in view.
+  useEffect(() => {
+    const hash = String(window.location.hash || "").replace("#", "");
+    if (!TABS.some((tab) => tab.id === hash)) return;
+    setSelected(hash);
+    const timer = setTimeout(() => {
+      document.getElementById("book-details")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, []);
+
   if (isPrintableType(book)) return null;
 
   const vocabulary = (Array.isArray(book.vocabulary_words) ? book.vocabulary_words : []).filter(hasText);
@@ -44,7 +57,7 @@ export default function BookInfoTabs({ book }) {
   const active = available.some((tab) => tab.id === selected) ? selected : available[0].id;
 
   return (
-    <section className="mt-14">
+    <section id="book-details" className="mt-14 scroll-mt-24">
       <div
         role="tablist"
         aria-label="Book details"

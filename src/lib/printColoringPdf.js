@@ -82,6 +82,27 @@ function printSheet() {
   return root;
 }
 
+// The QR is a remote image. The print dialog waits until it has loaded, or
+// failed, so the sheet is not opened while that picture is still missing.
+function whenImageSettled(img) {
+  if (img.complete) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      img.removeEventListener("load", done);
+      img.removeEventListener("error", done);
+      resolve();
+    };
+    const timer = setTimeout(done, 8000);
+    img.addEventListener("load", done);
+    img.addEventListener("error", done);
+  });
+}
+
+async function waitForSheetImages(root) {
+  await Promise.all([...root.querySelectorAll("img")].map(whenImageSettled));
+}
+
 function sendToPrinter(root) {
   document.body.classList.add("coloring-printing");
   const finish = () => {
@@ -155,6 +176,7 @@ export async function printPdfPages(url, { pages, startPage, onProgress, qrForPa
       page.cleanup();
     }
 
+    await waitForSheetImages(root);
     sendToPrinter(root);
   } catch (error) {
     clearSheet(root);

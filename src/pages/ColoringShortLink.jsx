@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { coloringPagePath } from "@/lib/coloringPageId";
-import { isPrintableType } from "@/lib/bookType";
+import { resolveReadBook } from "@/lib/readBookResolve";
 
 // The address printed in a coloring-page QR code: /color/{slug}/{page}.
 // It only resolves the book and opens that page's canvas. It does not draw.
@@ -23,11 +22,9 @@ export default function ColoringShortLink() {
       return undefined;
     }
     (async () => {
-      const bySlug = await base44.entities.Book.filter({ slug }, null, 1).catch(() => []);
-      let found = bySlug && bySlug[0] ? bySlug[0] : null;
-      if (!found) found = await base44.entities.Book.get(slug).catch(() => null);
+      const found = await resolveReadBook(slug).catch(() => null);
       if (cancelled) return;
-      if (!found || found.isPublished === false || !isPrintableType(found)) {
+      if (!found) {
         setStatus("missing");
         return;
       }

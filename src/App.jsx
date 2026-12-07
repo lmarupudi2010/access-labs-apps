@@ -45,6 +45,7 @@ const BookDetail = lazy(() => import('./pages/BookDetail'));
 const ReadAlong = lazy(() => import('./pages/ReadAlong'));
 const ColoringCanvasPage = lazy(() => import('./pages/ColoringCanvasPage'));
 const ColoringShortLink = lazy(() => import('./pages/ColoringShortLink'));
+const BookChoicesPage = lazy(() => import('./pages/BookChoicesPage'));
 const Progress = lazy(() => import('./pages/Progress'));
 const Library = lazy(() => import('./pages/Library'));
 const MyLibrary = lazy(() => import('./pages/MyLibrary'));
@@ -245,6 +246,8 @@ const AuthenticatedApp = () => {
       <Route path="/coloring/:pageId" element={<ColoringCanvasPage />} />
       {/* Printed on each coloring page. Resolves the book, then opens that page's canvas. */}
       <Route path="/color/:slug/:page" element={<ColoringShortLink />} />
+      {/* Master QR on a story back cover. Lists Read for Me, Read Myself, Kindle, and Coloring. */}
+      <Route path="/choices/:slug" element={<BookChoicesPage />} />
       {/* One clean, indexable address per category of the library
           (/collections/picture-books, /collections/ages-3-5 …), listed in the
           sitemap. */}

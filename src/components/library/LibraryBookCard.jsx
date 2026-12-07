@@ -48,7 +48,7 @@ export default function LibraryBookCard({
           <h3 className="font-bold text-foreground leading-tight line-clamp-2">{book.title}</h3>
           {badge}
         </div>
-        {hasText(book.author) && <p className="text-xs text-muted-foreground mt-1">by {book.author}</p>}
+        {hasText(book.author) && <p className="text-xs text-muted-foreground mt-1">{book.author}</p>}
         <div className="mt-2">
           <ReadingLevelBadge book={book} />
         </div>

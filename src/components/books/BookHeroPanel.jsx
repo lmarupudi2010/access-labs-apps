@@ -43,7 +43,7 @@ export default function BookHeroPanel({
     <div className="grid md:grid-cols-[300px_1fr] gap-8 md:gap-12 items-start">
       <div className={backCover ? "grid grid-cols-2 gap-3 items-start" : ""}>
         <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[2/3]">
-          <BookCover record={book} title={book.title} priority alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
+          <BookCover record={book} title={book.title} priority alt={`Cover of ${book.title}${book.author ? `, ${book.author}` : ""}`} />
         </div>
         {backCover && (
           <figure className="m-0">
@@ -86,9 +86,12 @@ export default function BookHeroPanel({
             <span className="font-semibold tracking-wide">{book.catalogNumber}</span>
           </p>
         )}
+        {/* The credit is printed exactly as the record stores it. The author field
+            can itself read "Recreated by Rao Marupudi", so no "by" and no "Author"
+            label is ever added in front of it. */}
         {hasText(book.author) && (
           <p className="mt-2 text-muted-foreground">
-            by <AuthorLink name={book.author} />
+            <AuthorLink name={book.author} />
           </p>
         )}
 

@@ -6,6 +6,7 @@ import {
   breadcrumbJsonLd,
   canonicalUrl,
   faqJsonLd,
+  resetSeo,
 } from "@/lib/seo";
 
 // Everything a book's <head> carries: the title, the blurb, the canonical, the
@@ -23,16 +24,9 @@ const DESCRIPTION_LIMIT = 155;
 // the node left behind by the previous page is always the one that is replaced.
 const JSONLD_ID = "page-jsonld";
 
-// The category page a book's own category is browsed under. A category with no
-// page of its own (a guide) is left out of the trail rather than pointed at the
-// library twice.
-const CATEGORY_PAGES = {
-  "Picture Book": "picture-books",
-  "Chapter Book": "chapter-books",
-  Fiction: "fiction",
-  "Non-Fiction": "non-fiction",
-  Anthology: "anthologies",
-};
+// How long a book's cover may take to report its own size before the share card
+// is written without one. A scraper never waits, so the tags are set either way.
+const MEASURE_TIMEOUT_MS = 4000;
 
 function tidy(text) {
   return String(text || "")
@@ -56,6 +50,30 @@ export function bookBlurb(book, limit = DESCRIPTION_LIMIT) {
 function coverOf(book) {
   const cover = String(book?.coverImageUrl || "").trim();
   return cover ? sizedImageUrl(cover) : "";
+}
+
+// The cover's own pixel size, read from the image itself — never an assumed
+// 1200x630. Resolves null when the image cannot be measured (offline, or the
+// host refuses the request), in which case the share card simply carries no size.
+function measureImage(url) {
+  return new Promise((resolve) => {
+    if (!url || typeof Image === "undefined") {
+      resolve(null);
+      return;
+    }
+    let settled = false;
+    const done = (size) => {
+      if (settled) return;
+      settled = true;
+      resolve(size);
+    };
+    const probe = new Image();
+    probe.onload = () =>
+      done({ width: probe.naturalWidth, height: probe.naturalHeight });
+    probe.onerror = () => done(null);
+    probe.src = url;
+    setTimeout(() => done(null), MEASURE_TIMEOUT_MS);
+  });
 }
 
 function pageCountOf(book) {
@@ -109,22 +127,22 @@ export function bookSchema(book, url) {
   });
 }
 
-// Home > Library > {Category} > {Title}, in the trail the page shows.
+// Home > Library > {Title}, in the trail the page shows.
 export function bookBreadcrumbSchema(book, path) {
-  const items = [
+  return breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Library", path: "/books" },
-  ];
-  const collection = CATEGORY_PAGES[String(book?.category || "").trim()];
-  if (collection) items.push({ name: book.category, path: `/collections/${collection}` });
-  items.push({ name: book?.title || "Book", path: path || "/books" });
-  return breadcrumbJsonLd(items);
+    { name: book?.title || "Book", path: path || "/books" },
+  ]);
 }
 
 // Writes the book's head tags and schema, and returns a cleanup that takes the
 // schema back off the document when the page closes.
 export function applyBookHead(book, { path, faq } = {}) {
   if (typeof document === "undefined" || !book) return () => {};
+  // False once this book's head has been replaced, so a measurement that lands
+  // late can never write the previous cover's size onto the next book.
+  let live = true;
 
   const bookPath = path || `/books/${book.slug || book.id}`;
   const url = canonicalUrl(bookPath);
@@ -144,6 +162,18 @@ export function applyBookHead(book, { path, faq } = {}) {
   // A book with no cover on its record shares without an image, never with the
   // previous book's cover left behind in the head.
   setMeta('meta[property="og:image"]', { property: "og:image" }, cover);
+  // The cover's own pixel size, read from the image itself. Cleared first, so a
+  // title with no cover — or one whose cover will not load — never keeps the
+  // dimensions of the book opened before it.
+  setMeta('meta[property="og:image:width"]', { property: "og:image:width" }, "");
+  setMeta('meta[property="og:image:height"]', { property: "og:image:height" }, "");
+  if (cover) {
+    measureImage(cover).then((size) => {
+      if (!live || !size || !size.width || !size.height) return;
+      setMeta('meta[property="og:image:width"]', { property: "og:image:width" }, String(size.width));
+      setMeta('meta[property="og:image:height"]', { property: "og:image:height" }, String(size.height));
+    });
+  }
 
   setMeta('meta[name="twitter:card"]', { name: "twitter:card" }, "summary_large_image");
   setMeta('meta[name="twitter:title"]', { name: "twitter:title" }, title);
@@ -177,7 +207,11 @@ export function applyBookHead(book, { path, faq } = {}) {
   }
 
   return () => {
+    live = false;
     const script = document.getElementById(JSONLD_ID);
     if (script) script.remove();
+    // Put the head back to the site defaults, so the page that follows this book
+    // never carries its title, blurb, cover or cover size in its own share card.
+    resetSeo();
   };
 }

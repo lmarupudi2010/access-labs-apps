@@ -1,5 +1,6 @@
 import { digitalPrice, isBookFree, paperPrice } from "@/lib/bookPricing";
 import { postalAddressFrom } from "@/lib/usStates";
+import { BOOK_TYPE, bookTypeOf } from "@/lib/bookType";
 
 // Per-page titles, descriptions, Open Graph tags and schema.org JSON-LD.
 // index.html is served as-is, so these are applied to the document head at
@@ -10,12 +11,22 @@ const SITE_NAME = "Access Labs Apps";
 // platform host (e.g. safe-haven-labs.base44.app) when the site is reached
 // through it. Never derive this from window.location.origin.
 const SITE_URL = "https://www.accesslabsapps.com";
+// The site's own share card: the brand's cover-style artwork (never the bare
+// logo). Its pixel size is the file's real one, declared alongside it so a
+// scraper lays the card out without waiting for the image.
 const DEFAULT_IMAGE =
-  "https://static.wixstatic.com/media/12d367_4f26ccd17f8f4e3a8958306ea08c2332~mv2.png";
+  "https://media.base44.com/images/public/6aac5b702d3cebcc19353126/62b8eee5a_generated_image.png";
+const DEFAULT_IMAGE_WIDTH = 1024;
+const DEFAULT_IMAGE_HEIGHT = 1024;
+// The site's own title and description, used when a page has none of its own and
+// restored whenever a page with its own head (a book) closes. Kept in step with
+// index.html, which serves them before React mounts.
+export const SITE_DEFAULT_TITLE =
+  "Access Labs Apps — Family Safety, Books & Free Printables";
 // Used when a page has no description of its own, so a client-side route change
 // never leaves the previous page's description in the document head.
 const DEFAULT_DESCRIPTION =
-  "Family safety tools, picture books and printable activities for the modern home, with read-along narration for ages 3 to 12.";
+  "Picture books with read-along narration, free printables and family safety tools for ages 3 to 12.";
 
 // Every meta description is kept under 155 characters — longer text is cut
 // short by search engines anyway. The cut lands on a word boundary so it never
@@ -177,7 +188,17 @@ export function applyCanonical(path) {
 // `fullTitle` pages pass a title that already carries the brand suffix (book
 // pages do, in the "Title – Read-Along Story for Ages 3–5 | Access Labs Apps"
 // shape); every other page gets " · Access Labs Apps" appended.
-export function applySeo({ title, description, image, path, type = "website", jsonLd, fullTitle = false } = {}) {
+export function applySeo({
+  title,
+  description,
+  image,
+  imageWidth,
+  imageHeight,
+  path,
+  type = "website",
+  jsonLd,
+  fullTitle = false,
+} = {}) {
   if (typeof document === "undefined") return;
   const pageTitle = !title ? SITE_NAME : fullTitle ? title : `${title} · ${SITE_NAME}`;
   const url = canonicalUrl(path || window.location.pathname);
@@ -193,6 +214,21 @@ export function applySeo({ title, description, image, path, type = "website", js
   upsertMeta('meta[property="og:type"]', { property: "og:type", content: type });
   upsertMeta('meta[property="og:url"]', { property: "og:url", content: url });
   upsertMeta('meta[property="og:image"]', { property: "og:image", content: img });
+  // The share card's real pixel size, so a scraper lays the card out before it
+  // has fetched the image. Removed when the page does not know it, so the last
+  // page's cover size is never left behind.
+  const width = Number(imageWidth);
+  const height = Number(imageHeight);
+  setMetaContent(
+    'meta[property="og:image:width"]',
+    { property: "og:image:width" },
+    Number.isFinite(width) && width > 0 ? String(Math.round(width)) : ""
+  );
+  setMetaContent(
+    'meta[property="og:image:height"]',
+    { property: "og:image:height" },
+    Number.isFinite(height) && height > 0 ? String(Math.round(height)) : ""
+  );
   upsertMeta('meta[property="og:site_name"]', { property: "og:site_name", content: SITE_NAME });
   upsertMeta('meta[name="twitter:card"]', { name: "twitter:card", content: "summary_large_image" });
   upsertMeta('meta[name="twitter:title"]', { name: "twitter:title", content: pageTitle });
@@ -218,6 +254,37 @@ export function applySeo({ title, description, image, path, type = "website", js
     );
     document.head.appendChild(script);
   }
+}
+
+// Write a meta tag's content, creating the tag when it is missing and taking it
+// out of the head when the page has no value for it — so a tag never survives
+// from the page before.
+function setMetaContent(selector, attrs, content) {
+  const existing = document.head.querySelector(selector);
+  if (!content) {
+    if (existing) existing.remove();
+    return;
+  }
+  const el = existing || document.head.appendChild(document.createElement("meta"));
+  Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+  el.setAttribute("content", content);
+}
+
+// Put the head back to the site's own defaults — its title, description,
+// canonical, share card and no page schema. Called when a page that owned the
+// head (a book page or the reader) closes, so the next page never shares the
+// previous book's title, blurb or cover.
+export function resetSeo() {
+  if (typeof document === "undefined") return;
+  applySeo({
+    title: SITE_DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    image: DEFAULT_IMAGE,
+    path: "/",
+    fullTitle: true,
+    imageWidth: DEFAULT_IMAGE_WIDTH,
+    imageHeight: DEFAULT_IMAGE_HEIGHT,
+  });
 }
 
 // schema.org Book — author, audience age range, language, cover and ISBN, plus
@@ -320,26 +387,44 @@ const BOOK_DESCRIPTION_NOUN = {
 // The format words a page title uses, read from the record's own category. A
 // fiction novel is never called a picture book, and a picture book is named as
 // one; the last entry is the fallback for a record with no category.
-const BOOK_TITLE_KIND = {
-  fiction: "Fiction Novel",
-  "non-fiction": "Non-Fiction Book",
-  "coloring book": "Coloring Book",
-  "book collection": "Book Collection",
-  "chapter book": "Chapter Book",
-  "picture book": "Picture Book",
-  anthology: "Story Collection",
+// The format words a page title uses, read from the record's own bookType: a
+// story is a read-along story, a printable is a coloring activity workbook, a
+// collection of separate stories is a book collection.
+const BOOK_TITLE_KIND_BY_TYPE = {
+  [BOOK_TYPE.STORYBOOK]: "Read-Along Story",
+  [BOOK_TYPE.BUNDLE]: "Book Collection",
+  [BOOK_TYPE.COLORING]: "Coloring Activity Workbook",
+  [BOOK_TYPE.ACTIVITY]: "Coloring Activity Workbook",
+  [BOOK_TYPE.NON_FICTION]: "Non-Fiction Book",
+  [BOOK_TYPE.NOVEL]: "Fiction Novel",
 };
 
-// "{Title} by {author} – {kind} for Ages {x–y} | Access Labs Apps". A book with no
-// age on its record gets a title without an age band rather than an invented one.
+// The same wording for a record filed before bookType existed, read from its
+// category, so an older title is never described as the wrong kind of book.
+const BOOK_TITLE_KIND_BY_CATEGORY = {
+  "picture book": "Read-Along Story",
+  "chapter book": "Chapter Story",
+  anthology: "Story Collection",
+  "book collection": "Book Collection",
+  "coloring book": "Coloring Activity Workbook",
+  "non-fiction": "Non-Fiction Book",
+  fiction: "Fiction Novel",
+};
+
+// "{Title} – {kind} for Ages {x–y} | Access Labs Apps": the book, what kind of
+// book it is, and the age band it is written for. A record with no age on it gets
+// a title without an age band rather than an invented one.
 export function bookSeoTitle(book) {
   const ages = ageRangeLabel(book);
-  const kind = BOOK_TITLE_KIND[String(book?.category || "").trim().toLowerCase()] || "Picture Book";
+  const kind =
+    BOOK_TITLE_KIND_BY_TYPE[bookTypeOf(book)] ||
+    BOOK_TITLE_KIND_BY_CATEGORY[String(book?.category || "").trim().toLowerCase()] ||
+    "Read-Along Story";
   const middle = `${kind}${ages ? ` for Ages ${ages}` : ""}`;
-  // The author comes from the book's own record, so a page title can never
-  // credit a story to the other author.
-  const by = book?.author ? ` by ${book.author}` : "";
-  return `${book?.title || "Book"}${by} \u2013 ${middle} | ${SITE_NAME}`;
+  // The credit is never part of the title: the record's own author field can
+  // already read "Recreated by Rao Marupudi", and prefixing it would print "by"
+  // twice. The credit is printed on the page exactly as stored instead.
+  return `${book?.title || "Book"} \u2013 ${middle} | ${SITE_NAME}`;
 }
 
 // Cut a blurb at the last whole sentence that fits inside the 155-character

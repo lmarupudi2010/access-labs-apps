@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Eraser, PaintBucket, Pencil } from "lucide-react";
+import { Eraser, PaintBucket, Pencil, RotateCcw, Undo2 } from "lucide-react";
 import { BRUSH_SIZES, COLORING_COLORS } from "@/components/coloring/palette";
 
 const TOOLS = [
-  { id: "brush", label: "Brush", Icon: Pencil },
   { id: "fill", label: "Fill", Icon: PaintBucket },
+  { id: "brush", label: "Brush", Icon: Pencil },
   { id: "eraser", label: "Eraser", Icon: Eraser },
 ];
+
+const MAX_UNDO = 5;
 
 function hexToRgb(hex) {
   const value = hex.replace("#", "");
@@ -17,22 +19,28 @@ function hexToRgb(hex) {
   ];
 }
 
-function isWall(data, index) {
-  const i = index * 4;
-  const r = data[i];
-  const g = data[i + 1];
-  const b = data[i + 2];
-  const a = data[i + 3];
-  if (a < 20) return false;
-  return r + g + b < 520;
-}
-
-function sameColor(data, index, rgb) {
-  const i = index * 4;
-  return Math.abs(data[i] - rgb[0]) < 12
-    && Math.abs(data[i + 1] - rgb[1]) < 12
-    && Math.abs(data[i + 2] - rgb[2]) < 12
-    && data[i + 3] > 200;
+// Paper is nearly white. Lines, the page frame, and the gray edge of a
+// stroke count as walls so a tap stays inside the shape.
+function buildWalls(imageData) {
+  const { width, height, data } = imageData;
+  const dark = new Uint8Array(width * height);
+  for (let i = 0; i < dark.length; i += 1) {
+    const o = i * 4;
+    if (data[o + 3] < 20) continue;
+    if (data[o] + data[o + 1] + data[o + 2] < 690) dark[i] = 1;
+  }
+  const walls = new Uint8Array(dark);
+  for (let y = 0; y < height; y += 1) {
+    const row = y * width;
+    for (let x = 0; x < width; x += 1) {
+      if (!dark[row + x]) continue;
+      if (x > 0) walls[row + x - 1] = 1;
+      if (x < width - 1) walls[row + x + 1] = 1;
+      if (y > 0) walls[row - width + x] = 1;
+      if (y < height - 1) walls[row + width + x] = 1;
+    }
+  }
+  return walls;
 }
 
 function floodFill(colorCtx, walls, x, y, hex) {
@@ -43,12 +51,20 @@ function floodFill(colorCtx, walls, x, y, hex) {
   const sy = Math.floor(y);
   if (sx < 0 || sy < 0 || sx >= w || sy >= h) return;
   const start = sy * w + sx;
-  if (isWall(walls, start)) return;
+  if (walls[start]) return;
   const img = colorCtx.getImageData(0, 0, w, h);
   const data = img.data;
   const fill = hexToRgb(hex);
-  if (sameColor(data, start, fill)) return;
-  const origin = [data[start * 4], data[start * 4 + 1], data[start * 4 + 2], data[start * 4 + 3]];
+  const oi = start * 4;
+  const origin = [data[oi], data[oi + 1], data[oi + 2], data[oi + 3]];
+  if (
+    Math.abs(origin[0] - fill[0]) < 12
+    && Math.abs(origin[1] - fill[1]) < 12
+    && Math.abs(origin[2] - fill[2]) < 12
+    && origin[3] > 200
+  ) {
+    return;
+  }
   const matches = (index) => {
     const i = index * 4;
     return Math.abs(data[i] - origin[0]) < 18
@@ -58,11 +74,9 @@ function floodFill(colorCtx, walls, x, y, hex) {
   };
   const stack = [start];
   const seen = new Uint8Array(w * h);
-  let steps = 0;
-  while (stack.length && steps < w * h) {
+  while (stack.length) {
     const index = stack.pop();
-    steps += 1;
-    if (seen[index] || isWall(walls, index) || !matches(index)) continue;
+    if (seen[index] || walls[index] || !matches(index)) continue;
     seen[index] = 1;
     const i = index * 4;
     data[i] = fill[0];
@@ -79,23 +93,37 @@ function floodFill(colorCtx, walls, x, y, hex) {
   colorCtx.putImageData(img, 0, 0);
 }
 
-// A coloring page: line art stays on top, and color goes on the layer under it.
-// Touch and mouse both use pointer events. Fill stops at the dark lines.
+// Line art stays on top. Color goes on the layer under it, so a fill
+// cannot paint over the lines. Touch and mouse both use pointer events.
 export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) {
   const frameRef = useRef(null);
   const colorRef = useRef(null);
   const artRef = useRef(null);
   const wallsRef = useRef(null);
+  const historyRef = useRef([]);
   const drawing = useRef(false);
   const last = useRef(null);
-  const [tool, setTool] = useState("brush");
-  const [color, setColor] = useState(COLORING_COLORS[0]);
+  const [tool, setTool] = useState("fill");
+  const [color, setColor] = useState(COLORING_COLORS[0].hex);
   const [size, setSize] = useState(BRUSH_SIZES[1].px);
   const [ready, setReady] = useState(false);
+  const [canUndo, setCanUndo] = useState(false);
+
+  const remember = () => {
+    const canvas = colorRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    historyRef.current.push(snap);
+    if (historyRef.current.length > MAX_UNDO) historyRef.current.shift();
+    setCanUndo(true);
+  };
 
   useEffect(() => {
     let cancelled = false;
     setReady(false);
+    setCanUndo(false);
+    historyRef.current = [];
     const image = new Image();
     image.onload = () => {
       if (cancelled) return;
@@ -103,21 +131,39 @@ export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) 
       const colorCanvas = colorRef.current;
       const artCanvas = artRef.current;
       if (!frame || !colorCanvas || !artCanvas) return;
-      const maxWidth = Math.min(frame.clientWidth || 720, 900);
-      const scale = maxWidth / image.width;
-      const width = Math.max(1, Math.round(image.width * scale));
-      const height = Math.max(1, Math.round(image.height * scale));
+      const maxWidth = Math.min(frame.clientWidth || window.innerWidth - 32, 900);
+      const top = frame.getBoundingClientRect().top;
+      const narrow = window.innerWidth < 768;
+      const reserved = (narrow ? 56 : 0) + 148;
+      const maxHeight = Math.max(280, window.innerHeight - top - reserved);
+      const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
+      const cssWidth = Math.max(1, Math.round(image.width * scale));
+      const cssHeight = Math.max(1, Math.round(image.height * scale));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let width = Math.min(image.width, Math.round(cssWidth * dpr));
+      let height = Math.min(image.height, Math.round(cssHeight * dpr));
+      const longest = Math.max(width, height);
+      if (longest > 1100) {
+        const fit = 1100 / longest;
+        width = Math.max(1, Math.round(width * fit));
+        height = Math.max(1, Math.round(height * fit));
+      }
       colorCanvas.width = width;
       colorCanvas.height = height;
       artCanvas.width = width;
       artCanvas.height = height;
-      const colorCtx = colorCanvas.getContext("2d");
+      colorCanvas.style.width = `${cssWidth}px`;
+      colorCanvas.style.height = `${cssHeight}px`;
+      const colorCtx = colorCanvas.getContext("2d", { willReadFrequently: true });
       colorCtx.clearRect(0, 0, width, height);
-      const artCtx = artCanvas.getContext("2d");
+      const artCtx = artCanvas.getContext("2d", { willReadFrequently: true });
       artCtx.clearRect(0, 0, width, height);
       artCtx.drawImage(image, 0, 0, width, height);
-      wallsRef.current = artCtx.getImageData(0, 0, width, height).data;
+      wallsRef.current = buildWalls(artCtx.getImageData(0, 0, width, height));
       setReady(true);
+    };
+    image.onerror = () => {
+      if (!cancelled) setReady(false);
     };
     image.src = lineArtUrl;
     return () => {
@@ -135,11 +181,13 @@ export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) 
   };
 
   const stroke = (from, to) => {
-    const ctx = colorRef.current.getContext("2d");
+    const canvas = colorRef.current;
+    const rect = canvas.getBoundingClientRect();
+    const ctx = canvas.getContext("2d");
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    ctx.lineWidth = size;
+    ctx.lineWidth = size * (rect.width ? canvas.width / rect.width : 1);
     if (tool === "eraser") {
       ctx.globalCompositeOperation = "destination-out";
       ctx.strokeStyle = "rgba(0,0,0,1)";
@@ -155,11 +203,13 @@ export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) 
   };
 
   const onPointerDown = (event) => {
-    if (!ready) return;
+    if (!ready || !wallsRef.current) return;
+    event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     const at = point(event);
+    remember();
     if (tool === "fill") {
-      floodFill(colorRef.current.getContext("2d"), wallsRef.current, at.x, at.y, color);
+      floodFill(colorRef.current.getContext("2d", { willReadFrequently: true }), wallsRef.current, at.x, at.y, color);
       return;
     }
     drawing.current = true;
@@ -179,61 +229,84 @@ export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) 
     last.current = null;
   };
 
+  const undo = () => {
+    const snap = historyRef.current.pop();
+    const canvas = colorRef.current;
+    if (!snap || !canvas) return;
+    canvas.getContext("2d").putImageData(snap, 0, 0);
+    setCanUndo(historyRef.current.length > 0);
+  };
+
+  const clearColors = () => {
+    const canvas = colorRef.current;
+    if (!canvas || !ready) return;
+    remember();
+    canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  };
+
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div
-        ref={frameRef}
-        className="relative mx-auto w-full max-w-[900px] overflow-hidden rounded-2xl border border-border bg-white shadow-sm"
-        style={{ touchAction: "none" }}
-      >
-        <canvas ref={colorRef} className="block h-auto w-full" aria-label={title} />
-        <canvas
-          ref={artRef}
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          style={{ mixBlendMode: "multiply" }}
-          aria-hidden="true"
-        />
+    <div className="pb-44 md:pb-40">
+      <div ref={frameRef} className="mx-auto w-full max-w-[900px]">
         <div
-          className="absolute inset-0"
-          style={{ touchAction: "none" }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-        />
+          className="relative mx-auto w-fit overflow-hidden rounded-2xl border border-border bg-white shadow-sm"
+          style={{ touchAction: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}
+        >
+          <canvas ref={colorRef} className="block max-w-full" aria-label={title} />
+          <canvas
+            ref={artRef}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            style={{ mixBlendMode: "multiply" }}
+            aria-hidden="true"
+          />
+          <div
+            className="absolute inset-0"
+            style={{ touchAction: "none" }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onContextMenu={(event) => event.preventDefault()}
+          />
+          {!ready && (
+            <p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
+              Opening the page…
+            </p>
+          )}
+        </div>
       </div>
 
-      <div className="flex flex-col gap-4 lg:w-56">
-        <div className="flex gap-2" role="group" aria-label="Tools">
-          {TOOLS.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={tool === id}
-              onClick={() => setTool(id)}
-              className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border px-2 text-sm font-semibold ${
-                tool === id
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-card text-foreground"
-              }`}
-            >
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Brush size</p>
-          <div className="mt-2 flex gap-2" role="group" aria-label="Brush size">
+      <div
+        className="fixed inset-x-0 z-30 border-t border-border bg-background/95 px-3 pt-2 backdrop-blur bottom-[calc(3.5rem+env(safe-area-inset-bottom))] md:bottom-0 md:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="mx-auto flex max-w-[900px] flex-col gap-2 pb-2">
+          <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Tools">
+            {TOOLS.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={tool === id}
+                onClick={() => setTool(id)}
+                className={`inline-flex h-12 min-w-[4.5rem] shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-semibold ${
+                  tool === id
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground"
+                }`}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+                {label}
+              </button>
+            ))}
             {BRUSH_SIZES.map((option) => (
               <button
                 key={option.id}
                 type="button"
                 aria-pressed={size === option.px}
-                onClick={() => setSize(option.px)}
-                className={`min-h-11 flex-1 rounded-xl border text-sm font-semibold ${
-                  size === option.px
+                onClick={() => {
+                  setSize(option.px);
+                  setTool((current) => (current === "fill" ? "brush" : current));
+                }}
+                className={`inline-flex h-12 min-w-12 shrink-0 items-center justify-center rounded-xl border px-3 text-sm font-semibold ${
+                  size === option.px && tool !== "fill"
                     ? "border-primary bg-primary/10 text-primary"
                     : "border-border bg-card text-foreground"
                 }`}
@@ -241,24 +314,38 @@ export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) 
                 {option.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={undo}
+              disabled={!canUndo}
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground disabled:opacity-40"
+            >
+              <Undo2 className="h-5 w-5" aria-hidden="true" />
+              Undo
+            </button>
+            <button
+              type="button"
+              onClick={clearColors}
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground"
+            >
+              <RotateCcw className="h-5 w-5" aria-hidden="true" />
+              Clear
+            </button>
           </div>
-        </div>
 
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Colors</p>
-          <div className="mt-2 flex flex-wrap gap-2" role="listbox" aria-label="Colors">
+          <div className="flex gap-2 overflow-x-auto pb-1" role="listbox" aria-label="Colors">
             {COLORING_COLORS.map((swatch) => (
               <button
-                key={swatch}
+                key={swatch.hex}
                 type="button"
                 role="option"
-                aria-selected={color === swatch}
-                aria-label={swatch}
-                onClick={() => setColor(swatch)}
-                className={`h-11 w-11 rounded-full border-2 ${
-                  color === swatch ? "border-foreground" : "border-white"
+                aria-selected={color === swatch.hex}
+                aria-label={swatch.name}
+                onClick={() => setColor(swatch.hex)}
+                className={`h-12 w-12 shrink-0 rounded-full border-2 ${
+                  color === swatch.hex ? "border-foreground ring-2 ring-foreground ring-offset-2" : "border-white"
                 }`}
-                style={{ backgroundColor: swatch }}
+                style={{ backgroundColor: swatch.hex }}
               />
             ))}
           </div>

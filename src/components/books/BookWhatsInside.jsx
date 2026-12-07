@@ -3,7 +3,7 @@ import { BookOpen, GraduationCap, Clock, Sparkles, FileText, Loader2 } from "luc
 import { Image } from "@/components/ui/image";
 import { openPreviewPdf } from "@/lib/previewPdf";
 import useBookSamplePages from "@/hooks/useBookSamplePages";
-import { ageText } from "@/lib/bookFilters";
+import { ageText, readingMinutes } from "@/lib/bookFilters";
 import { hasText } from "@/lib/homeUtils";
 import { sanitizeHtml } from "@/lib/sanitize";
 
@@ -63,16 +63,10 @@ export default function BookWhatsInside({ book, onPreview }) {
 
   const pages = Number(book.pageCount) > 0 ? `${book.pageCount} pages` : "";
   const ages = ageText(book);
-  // Read-aloud time: the record's own figure, else its word count at a family
-  // pace of 150 words a minute. With neither, the line is left out entirely.
-  const storedMinutes = Number(book.reading_time_minutes);
-  const words = Number(book.word_count);
-  const minutes =
-    Number.isFinite(storedMinutes) && storedMinutes > 0
-      ? Math.round(storedMinutes)
-      : Number.isFinite(words) && words > 0
-        ? Math.round(words / 150)
-        : 0;
+  // Read-aloud time through the one shared helper: the record's own figure,
+  // else its word count at 150 words a minute. Zero when it has neither, and
+  // the chip is then left out entirely.
+  const minutes = readingMinutes(book);
   // The first three theme values the record really holds.
   const values = firstThemes(book).join(" · ");
 

@@ -316,9 +316,14 @@ export function themeLabel(slug) {
 
 export const ageRangeOf = recordAgeRange;
 
+// Read-aloud time in minutes: the record's own figure when it has one,
+// otherwise its word count at a family pace of 150 words a minute. Zero when
+// the record carries neither, and every chip that shows it is then left out.
 export function readingMinutes(book) {
   const n = Number(book?.reading_time_minutes);
-  return Number.isFinite(n) && n > 0 ? n : 0;
+  if (Number.isFinite(n) && n > 0) return Math.round(n);
+  const words = Number(book?.word_count);
+  return Number.isFinite(words) && words > 0 ? Math.round(words / 150) : 0;
 }
 
 // Canonical theme slugs for a book: stored tags when present, otherwise derived

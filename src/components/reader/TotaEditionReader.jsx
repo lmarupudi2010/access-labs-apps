@@ -115,13 +115,14 @@ function cleanHtml(html) {
 }
 
 // `#role:KEY` is how a build names its artwork; the file resolves it against
-// IMG, and so does the reader.
+// IMG, and so does the reader. A key may carry a hyphen (e.g. img_479_Colour-Page),
+// so the whole key is taken, not just its first word.
 function resolveRoles(html, imgs) {
-  return String(html || "").replace(/#role:(\w+)/g, (match, key) => imgs[key] || "");
+  return String(html || "").replace(/#role:([\w-]+)/g, (match, key) => imgs[key] || "");
 }
 
 function firstRole(html) {
-  const match = /#role:(\w+)/.exec(String(html || ""));
+  const match = /#role:([\w-]+)/.exec(String(html || ""));
   return match ? match[1] : "";
 }
 

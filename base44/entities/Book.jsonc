@@ -195,16 +195,18 @@
         "Coloring Book",
         "Activity/Workbook",
         "Bundle/Collection",
-        "Non-Fiction"
+        "Non-Fiction",
+        "Novel"
       ],
       "enumColors": [
         "blue",
         "pink",
         "purple",
         "green",
-        "yellow"
+        "yellow",
+        "gray"
       ],
-      "description": "What kind of book this is. Every page reads this field: Storybook and Bundle/Collection keep the story layout and count as stories; Coloring Book and Activity/Workbook are printable books (Download PDF, Print, no reader, no narration) and share the Coloring Activity Workbooks shelf; Non-Fiction is the factual shelf. The category field stays as the book's own filing label and never decides any of this."
+      "description": "What kind of book this is. Every page reads this field: Storybook and Bundle/Collection keep the story layout and count as stories; Coloring Book and Activity/Workbook are printable books (Download PDF, Print, no reader, no narration) and share the Coloring Activity Workbooks shelf; Non-Fiction is the factual shelf; Novel is a full-length fiction title for older readers. The category field stays as the book's own filing label and never decides any of this."
     },
     "catalogNumber": {
       "type": "string",
@@ -281,6 +283,14 @@
     },
     "readAlongUrl": {
       "type": "string"
+    },
+    "readToMyselfUrl": {
+      "type": "string",
+      "description": "Public URL of this title's Read to Myself edition, the same book without narration. Shown as a link on the book page; empty when the title has no such edition."
+    },
+    "completePdfUrl": {
+      "type": "string",
+      "description": "Public URL of the complete book PDF for this title. Shown as a download link on the book page; empty when the title has no complete PDF."
     },
     "specs": {
       "type": "string",

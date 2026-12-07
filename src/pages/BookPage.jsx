@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import BookHeroPanel from "@/components/books/BookHeroPanel";
+import BookEditionLinks from "@/components/books/BookEditionLinks";
 import PrintableInside from "@/components/books/PrintableInside";
 import PrintablePaperback from "@/components/books/PrintablePaperback";
 import BookInfoTabs from "@/components/books/BookInfoTabs";
@@ -340,6 +341,7 @@ export default function BookPage() {
                   <ReadAlongAccess book={book} pending={checkoutPending} />
                 </div>
               )}
+              {!coloring && !comingSoon && <BookEditionLinks book={book} />}
               {!coloring && !comingSoon && (
                 <p className="mt-2 text-sm">
                   <Link to="/read-for-me" className="font-semibold text-primary hover:underline">

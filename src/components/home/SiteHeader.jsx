@@ -81,23 +81,23 @@ export default function SiteHeader() {
         <div className="flex items-center gap-2 lg:gap-2.5 shrink-0">
           <PreviewModeToggle />
 
-          <form onSubmit={submitSearch} className="hidden lg:flex items-center relative w-[208px]">
-            <Search className="w-4 h-4 absolute left-3 text-muted-foreground pointer-events-none" />
+          <form onSubmit={submitSearch} className="hidden lg:flex items-center relative w-52">
+            <Search className="w-5 h-5 absolute left-3 text-muted-foreground pointer-events-none" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("Search…")}
               aria-label={t("Search books, apps, printables")}
-              className="w-full h-11 pl-9 pr-3 rounded-lg border border-border bg-card text-sm outline-none focus:border-primary transition-colors"
+              className="w-full h-11 pl-10 pr-3 rounded-lg border border-border bg-card text-sm font-medium outline-none focus:border-primary transition-colors"
             />
           </form>
 
-          {/* Tablet: the search box becomes its own door. */}
+          {/* Tablet: the search box becomes its own door, the same height as the nav links. */}
           <Link
             to="/search"
             aria-label={t("Search")}
-            className="hidden md:flex lg:hidden w-10 h-10 rounded-xl bg-muted items-center justify-center text-foreground hover:bg-muted/70 transition-colors"
+            className="hidden md:flex lg:hidden w-11 h-11 rounded-xl bg-muted items-center justify-center text-foreground hover:bg-muted/70 transition-colors"
           >
             <Search className="w-5 h-5" strokeWidth={1.9} />
           </Link>

@@ -1,9 +1,11 @@
 // Grouped navigation config for the shared desktop and mobile menu:
-// Home, Search, FAQ, New, Read, Stories, Non-Fiction, Bookshelf, Print,
-// Family Safety, For Teachers, Blog, Pricing.
+// Home, Search, Read, New, Fiction, Non-Fiction, Bookshelf, Print, Family Safety,
+// For Teachers, Blog, FAQ, Pricing.
 // Shop and checkout sit behind the header's cart icon, never in the menu, and
 // About, Contact and Accessibility live in the footer only. The advisor pages
 // are not linked anywhere: they stay on disk but are unpublished.
+// Nutri Plan 360, Health Plan 360 and SafeCircle stay on the apps page as
+// coming soon. They are not menu items and they are not for sale.
 //
 // A group either lists `columns` (the wide Read panel, each column with its own
 // heading) or a flat `links` list (a small dropdown). A group with `to` and no
@@ -16,16 +18,11 @@ export const navGroups = [
   // The way back to the front page, in the menu itself rather than only through
   // the wordmark. A plain link, first in the row.
   { label: "Home", to: "/" },
-  // Search, FAQ, and New sit on the bar itself. They used to be buried
-  // inside the Read menu.
+  // Search used to sit inside the Read panel ("Search books"). It is a top-bar
+  // link so a family can open /search without opening Read first.
   { label: "Search", to: "/search" },
-  { label: "FAQ", to: "/faq" },
-  { label: "New", to: "/books?sort=newest" },
   {
     label: "Read",
-    // A search door at the top of the Read panel: one click, and the search page
-    // opens with its field ready for a title, an author, a genre or an age.
-    search: { to: "/search", label: "Search books", hint: "title, author, genre or age" },
     columns: [
       {
         title: "By age",
@@ -62,53 +59,11 @@ export const navGroups = [
       },
     ],
   },
-  {
-    label: "Stories",
-    columns: [
-      {
-        title: "By age",
-        links: [
-          { label: "Ages 0–3", to: "/books?format=fiction&storyAge=0-3" },
-          { label: "Ages 3–5", to: "/books?format=fiction&storyAge=3-5" },
-          { label: "Ages 5–7", to: "/books?format=fiction&storyAge=5-7" },
-          { label: "Ages 7–10", to: "/books?format=fiction&storyAge=7-10" },
-        ],
-      },
-      {
-        title: "Storybooks or collections",
-        links: [
-          { label: "All stories", to: "/books?format=fiction" },
-          { label: "Storybooks", to: "/books?format=fiction&category=Storybook" },
-          { label: "Story collections", to: "/books?format=fiction&category=Bundle%2FCollection" },
-        ],
-      },
-    ],
-  },
-  { label: "Collections", to: "/books?category=Bundle%2FCollection" },
-  {
-    label: "Non-Fiction",
-    columns: [
-      {
-        title: "By age",
-        links: [
-          { label: "Ages 0–3", to: "/books?category=Non-Fiction&nfAge=0-3" },
-          { label: "Ages 3–5", to: "/books?category=Non-Fiction&nfAge=3-5" },
-          { label: "Ages 5–7", to: "/books?category=Non-Fiction&nfAge=5-7" },
-          { label: "Ages 7–10", to: "/books?category=Non-Fiction&nfAge=7-10" },
-        ],
-      },
-      {
-        title: "By topic",
-        links: [
-          { label: "All non-fiction", to: "/books?category=Non-Fiction" },
-          { label: "Science", to: "/books?category=Non-Fiction&topic=science" },
-          { label: "History", to: "/books?category=Non-Fiction&topic=history" },
-          { label: "Animals", to: "/books?category=Non-Fiction&topic=animals" },
-          { label: "Life skills", to: "/books?category=Non-Fiction&topic=life-skills" },
-        ],
-      },
-    ],
-  },
+  // The same shelf as "New this week" under Read: newest first, which is where
+  // the festival books for ages 3 to 7 show up. A short top-bar label.
+  { label: "New", to: "/books?sort=newest" },
+  { label: "Fiction", to: "/books?category=Fiction" },
+  { label: "Non-Fiction", to: "/books?category=Non-Fiction" },
   {
     // The reader's own shelf: every book they have started, and the page they
     // left it on. A plain link, like Pricing.
@@ -143,8 +98,10 @@ export const navGroups = [
       { label: "Parent & teacher guides", to: "/guides" },
     ],
   },
-  // Blog is its own door on the bar, not a link inside For Teachers.
+  // Blog used to live only under For Teachers. Families reach it from the bar.
   { label: "Blog", to: "/blogs" },
+  // FAQ stays in the footer as well. The bar uses the same page.
+  { label: "FAQ", to: "/faq" },
   { label: "Pricing", to: "/membership" },
 ];
 

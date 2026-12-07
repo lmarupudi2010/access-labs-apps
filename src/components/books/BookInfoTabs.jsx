@@ -4,6 +4,7 @@ import { sanitizeHtml } from "@/lib/sanitize";
 import { hasText } from "@/lib/homeUtils";
 import { themeLabel, themeTags } from "@/lib/bookFilters";
 import { isPrintableType } from "@/lib/bookType";
+import DiscussionQuiz from "@/components/books/DiscussionQuiz";
 
 const TABS = [
   { id: "vocabulary", label: "Vocabulary", Icon: BookOpen },
@@ -15,8 +16,10 @@ const TABS = [
 // Vocabulary · Thinking Questions · Parents' Note · What We Learn. Only the tabs
 // this book really has content for are offered — a tab is never shown empty, so
 // no visitor ever reads a note about something still being written. Thinking
-// questions fall back to the book's existing discussionQuestions, and What We
-// Learn needs a lesson_learned line of its own (theme tags alone never open it).
+// Questions is the interactive quiz (DiscussionQuiz): the reader writes an answer
+// to each prompt and can check it against the story's themes. It falls back to the
+// book's existing discussionQuestions, and What We Learn needs a lesson_learned
+// line of its own (theme tags alone never open it).
 // When every tab is empty the whole section is left out.
 export default function BookInfoTabs({ book }) {
   const [selected, setSelected] = useState(null);
@@ -79,18 +82,7 @@ export default function BookInfoTabs({ book }) {
           </ul>
         )}
 
-        {active === "questions" && (
-          <ol className="space-y-4">
-            {questions.map((q, i) => (
-              <li key={i} className="flex gap-3 text-foreground/85 leading-relaxed">
-                <span className="shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center">
-                  {i + 1}
-                </span>
-                <span>{q}</span>
-              </li>
-            ))}
-          </ol>
-        )}
+        {active === "questions" && <DiscussionQuiz book={book} questions={questions} />}
 
         {active === "parents" && (
           <div className="rich-body max-w-3xl" dangerouslySetInnerHTML={{ __html: parentsNote }} />

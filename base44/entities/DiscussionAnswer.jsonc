@@ -1,0 +1,68 @@
+{
+  "name": "DiscussionAnswer",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "string",
+      "description": "The Book whose thinking questions these answers belong to. One record per reader per book."
+    },
+    "userId": {
+      "type": "string",
+      "description": "The signed-in reader who wrote the answers (mirrors created_by_id). A guest's answers stay on their own device and are never stored here."
+    },
+    "answers": {
+      "type": "string",
+      "format": "long",
+      "description": "JSON object keyed by question index: {text, checked, matched}. text is the reader's own words, checked is true once they compared it with the story, matched is true/false for how they judged the comparison (null while unjudged)."
+    },
+    "updatedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the last time the reader changed an answer."
+    }
+  },
+  "required": [
+    "bookId",
+    "userId"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.userId": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

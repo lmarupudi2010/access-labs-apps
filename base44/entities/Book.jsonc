@@ -5,6 +5,10 @@
     "title": {
       "type": "string"
     },
+    "subtitle": {
+      "type": "string",
+      "description": "Optional subtitle printed under the title, e.g. 'A Panchatantra Tale Retold for Little Readers'."
+    },
     "slug": {
       "type": "string",
       "description": "URL slug for the public book page at /books/{slug}. Derived from the title; unique per book."

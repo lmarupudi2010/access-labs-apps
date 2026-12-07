@@ -1268,4 +1268,16 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
     background: #fff;
     object-fit: contain;
   }
+  body.coloring-printing .print-sheet .coloring-print-page .qr-label {
+    position: absolute;
+    right: 0;
+    bottom: 20mm;
+    width: 42mm;
+    margin: 0;
+    padding: 1mm 1.5mm;
+    background: #fff;
+    color: #111;
+    font: 700 9pt/1.2 sans-serif;
+    text-align: center;
+  }
 }

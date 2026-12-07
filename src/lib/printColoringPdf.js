@@ -184,6 +184,50 @@ export async function printPdfPages(url, { pages, startPage, onProgress, qrForPa
   }
 }
 
+// Print pack pictures that are not a catalogue PDF. Each sheet is the picture,
+// the QR that opens that picture, and the label printed beside the code.
+export async function printPackSheets(sheets, { onProgress } = {}) {
+  const list = (sheets || []).filter((sheet) => sheet?.imageUrl);
+  if (!list.length) throw new Error("No printable pages for this book.");
+  const root = printSheet();
+  try {
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      onProgress?.(i + 1, list.length);
+      const img = document.createElement("img");
+      img.className = "page";
+      img.alt = item.label || `Coloring page ${i + 1}`;
+      await new Promise((resolve) => {
+        img.onload = resolve;
+        img.onerror = resolve;
+        img.src = item.imageUrl;
+      });
+      const sheet = document.createElement("div");
+      sheet.className = "coloring-print-page";
+      sheet.appendChild(img);
+      if (item.qrUrl) {
+        const qr = document.createElement("img");
+        qr.className = "qr";
+        qr.alt = "";
+        qr.src = coloringQrImageUrl(item.qrUrl, 180);
+        sheet.appendChild(qr);
+      }
+      if (item.label) {
+        const caption = document.createElement("p");
+        caption.className = "qr-label";
+        caption.textContent = item.label;
+        sheet.appendChild(caption);
+      }
+      root.appendChild(sheet);
+    }
+    await waitForSheetImages(root);
+    sendToPrinter(root);
+  } catch (error) {
+    clearSheet(root);
+    throw error;
+  }
+}
+
 // Print the book's own page pictures — used for a title that has no printable
 // PDF yet, so its pages can still be printed.
 export async function printPageImages(urls, { onProgress } = {}) {

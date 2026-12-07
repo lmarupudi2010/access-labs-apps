@@ -1,11 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2, Printer } from "lucide-react";
 import PageShell from "@/components/layout/PageShell";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import ColoringCanvas from "@/components/coloring/ColoringCanvas";
 import ColoringPageQr from "@/components/coloring/qr/ColoringPageQr";
-import { coloringPackPageUrl } from "@/lib/coloringQr";
+import { coloringPackPageUrl, coloringPackPrintLabel } from "@/lib/coloringQr";
+import { printPackSheets } from "@/lib/printColoringPdf";
 import {
   COLORING_BOOKS,
   COLORING_PACKS_CATALOG,
@@ -26,6 +27,51 @@ function bookLine(book) {
 // ColoringPageQr needs an id, and the printed address uses the slug.
 function qrBook(book) {
   return { id: book.slug, slug: book.slug, title: book.title };
+}
+
+function packSheets(book, pages) {
+  return pages.map((item) => ({
+    imageUrl: item.src,
+    qrUrl: coloringPackPageUrl(book.slug, item.number),
+    label: coloringPackPrintLabel(book, item.number),
+  }));
+}
+
+function PackPrintButton({ book, pages, label }) {
+  const [printing, setPrinting] = useState(false);
+  const [progress, setProgress] = useState(null);
+
+  const handlePrint = async () => {
+    if (printing || !pages.length) return;
+    setPrinting(true);
+    setProgress(null);
+    try {
+      await printPackSheets(packSheets(book, pages), {
+        onProgress: (page, total) => setProgress({ page, total }),
+      });
+    } finally {
+      setPrinting(false);
+      setProgress(null);
+    }
+  };
+
+  const text = printing
+    ? progress
+      ? `${progress.page}/${progress.total}`
+      : "Preparing…"
+    : label;
+
+  return (
+    <button
+      type="button"
+      onClick={handlePrint}
+      disabled={printing || !pages.length}
+      className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:border-primary/40 disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {printing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Printer className="h-4 w-4" aria-hidden="true" />}
+      {text}
+    </button>
+  );
 }
 
 // Print → Coloring packs. The shelf lists the books that color on screen.
@@ -82,9 +128,12 @@ export default function ColoringPacksPage() {
             >
               <ArrowLeft className="h-4 w-4" /> {book.title}
             </Link>
-            <p className="text-sm font-semibold text-muted-foreground">
-              Picture {page.number} · {page.title}
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-sm font-semibold text-muted-foreground">
+                Picture {page.number} · {page.title}
+              </p>
+              <PackPrintButton book={book} pages={[page]} label="Print this page" />
+            </div>
           </div>
           <div className="mt-3 flex gap-2 overflow-x-auto pb-1" aria-label="Pictures in this pack">
             {book.pages.map((item) => (
@@ -138,7 +187,15 @@ export default function ColoringPacksPage() {
           <p className="mt-2 max-w-xl text-muted-foreground">
             {bookLine(book)}. Pick a picture, pick a color, and tap to fill. The lines stay put. Nothing downloads.
           </p>
-          <ColoringPageQr book={qrBook(book)} pageNumber={1} url={coloringPackPageUrl(book.slug, 1)} />
+          <ColoringPageQr
+            book={qrBook(book)}
+            pageNumber={1}
+            url={coloringPackPageUrl(book.slug, 1)}
+            label={coloringPackPrintLabel(book, 1)}
+          />
+          <div className="mt-4">
+            <PackPrintButton book={book} pages={book.pages} label="Print coloring" />
+          </div>
 
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {book.pages.map((item) => (
@@ -182,7 +239,12 @@ export default function ColoringPacksPage() {
         <p className="mt-2 max-w-xl text-muted-foreground">
           Pick a book, then a picture. Pick a color and tap to fill. The lines stay put. Nothing downloads.
         </p>
-        <ColoringPageQr book={qrBook(COLORING_PILOT)} pageNumber={1} url={coloringPackPageUrl(COLORING_PILOT.slug, 1)} />
+        <ColoringPageQr
+          book={qrBook(COLORING_PILOT)}
+          pageNumber={1}
+          url={coloringPackPageUrl(COLORING_PILOT.slug, 1)}
+          label={coloringPackPrintLabel(COLORING_PILOT, 1)}
+        />
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {COLORING_BOOKS.map((item) => (

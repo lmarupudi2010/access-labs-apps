@@ -19,6 +19,12 @@ export function coloringPackPageUrl(slug, pageNumber) {
   return `https://accesslabsapps.com/coloring-packs/${encodeURIComponent(slug)}/${pageNumber}`;
 }
 
+// The words printed beside a pack QR: "My First Colors Page 1".
+export function coloringPackPrintLabel(book, pageNumber) {
+  const name = String(book?.title || "").replace(/\s+Coloring Book$/i, "").trim() || "Coloring";
+  return `${name} Page ${pageNumber}`;
+}
+
 export function coloringQrImageUrl(targetUrl, size = 280) {
   return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=8&ecc=M&data=${encodeURIComponent(
     targetUrl

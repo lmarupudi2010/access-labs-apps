@@ -1,5 +1,5 @@
 import * as pdfjsLib from "pdfjs-dist";
-import { detectStartPage } from "@/lib/printColoringPdf";
+import { pickSamplePages } from "@/lib/printColoringPdf";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
@@ -22,24 +22,14 @@ async function drawPage(pdf, pageNumber, width) {
   return url;
 }
 
-// Three sample pages spread through the book — about 15, 50 and 80 percent of
-// the way in — so the first sample is past the cover, the title page and the
-// belongs-to page even when the PDF carries no text to read them from.
+// Three sample pages spread through the book: the first page to colour, one about
+// half way through and one near the end. The first sample starts at the first
+// page after the front matter, so the cover, title and belongs-to pages are never
+// picked even when the PDF carries no text to read them from.
 export async function renderPdfSamples(url, { count = 3, width = 900 } = {}) {
   const pdf = await pdfjsLib.getDocument({ url }).promise;
   try {
-    const start = await detectStartPage(pdf);
-    const span = pdf.numPages - start;
-    const fractions = [0.15, 0.5, 0.8];
-    const numbers = [];
-    for (let i = 0; i < count; i += 1) {
-      const fraction = fractions[i] ?? 0.5;
-      const pageNumber = Math.min(pdf.numPages, start + Math.round(span * fraction));
-      if (pageNumber >= start && !numbers.includes(pageNumber)) numbers.push(pageNumber);
-    }
-    for (let n = start; numbers.length < count && n <= pdf.numPages; n += 1) {
-      if (!numbers.includes(n)) numbers.push(n);
-    }
+    const numbers = await pickSamplePages(pdf, count);
     const pages = [];
     for (const pageNumber of numbers.slice(0, count)) {
       pages.push({ pageNumber, illustrationUrl: await drawPage(pdf, pageNumber, width) });

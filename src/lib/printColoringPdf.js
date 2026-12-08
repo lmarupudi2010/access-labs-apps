@@ -49,6 +49,82 @@ export function firstActivityPage(pages) {
   return sorted[0].pageNumber;
 }
 
+// The pages that close a coloring book: tips, the note for grown-ups, the talk
+// about it page, the award and the list of other books. They are never a sample.
+const BACK_MATTER = [
+  /coloring tips/i,
+  /colouring tips/i,
+  /color tips/i,
+  /note for parents/i,
+  /notes for parents/i,
+  /note to parents/i,
+  /parents and teachers/i,
+  /for parents and teachers/i,
+  /talk time/i,
+  /questions to share/i,
+  /more books/i,
+  /more coloring books/i,
+  /more colouring books/i,
+  /coloring star/i,
+  /colouring star/i,
+  /also by/i,
+  /about the author/i,
+  /about the publisher/i,
+  /all rights reserved/i,
+  /isbn/i,
+  /award/i,
+  /certificate/i,
+];
+
+// A practice page carries nothing but its own prompt, so it would look blank in a
+// thumbnail. Coloring books put one after most pictures.
+const PRACTICE_ONLY = /^try your colou?rs here\.?$/i;
+
+async function readPageText(pdf, pageNumber) {
+  const page = await pdf.getPage(pageNumber);
+  const content = await page.getTextContent();
+  const text = (content.items || [])
+    .map((item) => (typeof item.str === "string" ? item.str : ""))
+    .join(" ");
+  page.cleanup();
+  return text.replace(/\s+/g, " ").trim();
+}
+
+// The last page to colour: the book read from its end, skipping the closing pages
+// and any trailing practice page.
+export async function detectEndPage(pdf) {
+  const floor = Math.max(1, pdf.numPages - 10);
+  for (let n = pdf.numPages; n >= floor; n -= 1) {
+    const text = await readPageText(pdf, n);
+    if (!BACK_MATTER.some((re) => re.test(text)) && !PRACTICE_ONLY.test(text)) return n;
+  }
+  return pdf.numPages;
+}
+
+// Three picture pages spread across the book: the first page to colour, one about
+// half way through and the last one. Front matter, practice pages and back matter
+// are never chosen, so every sample shows a real picture and none repeats.
+export async function pickSamplePages(pdf, count = 3) {
+  const start = await detectStartPage(pdf);
+  const end = Math.max(start, await detectEndPage(pdf));
+  const span = end - start;
+  const fractions = [0, 0.5, 1];
+  const chosen = [];
+  for (let i = 0; i < count; i += 1) {
+    const fraction = fractions[i] ?? 0.5;
+    let n = Math.min(end, start + Math.round(span * fraction));
+    // A practice page sits beside the picture it follows: step back to the picture.
+    for (let step = 0; step < 4 && n > start && PRACTICE_ONLY.test(await readPageText(pdf, n)); step += 1) {
+      n -= 1;
+    }
+    if (n >= start && !chosen.includes(n)) chosen.push(n);
+  }
+  for (let n = start; chosen.length < count && n <= end; n += 1) {
+    if (!chosen.includes(n)) chosen.push(n);
+  }
+  return chosen.slice(0, count);
+}
+
 // The same rule read straight from the PDF's own text, for a printable PDF that
 // is not tied to a book record (a coloring pack in the catalogue, say).
 export async function detectStartPage(pdf) {

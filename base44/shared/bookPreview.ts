@@ -35,6 +35,7 @@ const SKIP_PAGE = [
   /all rights reserved/i,
   /isbn/i,
   /title page/i,
+  /^try your colou?rs here\.?$/i,
 ];
 
 const sameTitle = (text: string, title: string) => {
@@ -106,7 +107,7 @@ export function pickPicturePages(book: any, pages: any[]): any[] {
     const text = plain(page.pageText);
     return !SKIP_PAGE.some((re) => re.test(text));
   });
-  return pickAt(pictures.length >= 3 ? pictures : list, [0.15, 0.5, 0.8]);
+  return pickAt(pictures.length >= 3 ? pictures : list, [0.05, 0.5, 0.95]);
 }
 
 export function coverSpread(book: any): Spread | null {

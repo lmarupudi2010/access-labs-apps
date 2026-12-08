@@ -121,8 +121,8 @@ export default function LookInsideModal({ book, spreads: givenSpreads, onClose }
                     <Image
                       src={spread.illustrationUrl}
                       alt={`${book.title}, ${spread.label ? spread.label : `page ${spread.pageNumber}`}`}
-                      className="w-full aspect-[4/3] object-cover"
-                      fittingType="fill"
+                      className="w-full max-h-[60vh] bg-card object-contain"
+                      fittingType="fit"
                     />
                     <figcaption className="px-3 py-2 text-xs font-semibold text-muted-foreground">
                       {spread.label || `Page ${spread.pageNumber}`}

@@ -58,25 +58,47 @@ export default function PrintableSamplePages({ book, className = "" }) {
         </div>
       ) : list.length ? (
         <div className="mt-4 grid grid-cols-3 gap-3">
-          {list.map((spread, index) => (
-            <button
-              key={`${spread.pageNumber}-${index}`}
-              type="button"
-              onClick={() => setOpen(true)}
-              className="overflow-hidden rounded-xl border border-border bg-muted text-left transition-colors hover:border-primary/40"
-            >
-              <Image
-                src={spread.illustrationUrl}
-                alt={`${book.title}, ${spread.label || `page ${spread.pageNumber}`}`}
-                className="aspect-[4/3] w-full object-cover"
-                fittingType="fill"
-                loading="lazy"
-              />
-              <span className="block px-2 py-1.5 text-[11px] font-semibold text-muted-foreground">
-                {spread.label || `Page ${spread.pageNumber}`}
-              </span>
-            </button>
-          ))}
+          {list.map((spread, index) => {
+            const shell =
+              "block overflow-hidden rounded-xl border border-border bg-muted text-left transition-colors hover:border-primary/40";
+            const inner = (
+              <>
+                <Image
+                  src={spread.illustrationUrl}
+                  alt={`${book.title}, ${spread.label || `page ${spread.pageNumber}`}`}
+                  className="aspect-[4/3] w-full object-cover"
+                  fittingType="fill"
+                  loading="lazy"
+                />
+                <span className="block px-2 py-1.5 text-[11px] font-semibold text-muted-foreground">
+                  {spread.label || `Page ${spread.pageNumber}`}
+                </span>
+              </>
+            );
+            // A hand-chosen sample opens the full-size picture in its own tab;
+            // a server-picked page opens the Look inside panel, as before.
+            return manual.length ? (
+              <a
+                key={`${spread.pageNumber}-${index}`}
+                href={spread.illustrationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={shell}
+                aria-label={`Open sample ${index + 1} full size`}
+              >
+                {inner}
+              </a>
+            ) : (
+              <button
+                key={`${spread.pageNumber}-${index}`}
+                type="button"
+                onClick={() => setOpen(true)}
+                className={shell}
+              >
+                {inner}
+              </button>
+            );
+          })}
         </div>
       ) : (
         <p className="mt-4 text-sm font-semibold text-muted-foreground">
@@ -123,7 +145,13 @@ export default function PrintableSamplePages({ book, className = "" }) {
         </p>
       )}
 
-      {open && <LookInsideModal book={book} onClose={() => setOpen(false)} />}
+      {open && (
+        <LookInsideModal
+          book={book}
+          spreads={manual.length ? list : undefined}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </section>
   );
 }

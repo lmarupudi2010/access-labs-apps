@@ -10,10 +10,13 @@ import { printableKind } from "@/lib/printableShelf";
 // One tile of the Free Printables gallery: the sheet itself mounted on warm
 // paper, like a print laid on a page. The card opens the printable's own page,
 // where the full-size sheet and its download sit, and carries a link to the book
-// the sheet belongs to. A worksheets card is marked as such.
+// the sheet belongs to. The kind — Parent Guide, worksheets, activity sheets,
+// checklists and every other type — sits under the cover, in the card's own
+// flow, so it never covers the title printed on the artwork.
 export default function FreePrintableCard({ item, coverUrl, book }) {
   const to = `/printables/${item.slug || item.id}`;
   const worksheets = printableKind(item) === "worksheets";
+  const category = hasText(item.category) ? categoryLabel(item.category) : "";
 
   return (
     <div className="printable-card group">
@@ -26,19 +29,23 @@ export default function FreePrintableCard({ item, coverUrl, book }) {
             icon={FileText}
             className="transition-transform duration-500 group-hover:scale-[1.03]"
           />
-          {hasText(item.category) && (
-            <span className="absolute left-2.5 top-2.5 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-bold text-primary backdrop-blur">
-              {categoryLabel(item.category)}
-            </span>
-          )}
-          {worksheets && (
-            <span className="absolute right-2.5 top-2.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">
-              Free worksheets
-            </span>
-          )}
         </div>
 
         <div className="relative flex flex-1 flex-col px-1.5 pb-1.5 pt-3">
+          {(category || worksheets) && (
+            <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+              {category && (
+                <span className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-bold text-primary">
+                  {category}
+                </span>
+              )}
+              {worksheets && (
+                <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">
+                  Free worksheets
+                </span>
+              )}
+            </div>
+          )}
           <h3 className="font-serif text-lg font-semibold leading-snug text-foreground">
             {item.title}
           </h3>

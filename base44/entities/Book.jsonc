@@ -306,6 +306,11 @@
         "type": "string"
       }
     },
+    "manualSamples": {
+      "type": "boolean",
+      "default": false,
+      "description": "True makes the book's own galleryImages the three sample pages on the book page and in 'Look inside', instead of the three pages the server picks from its pages. Off for every book whose samples are chosen automatically."
+    },
     "pageCount": {
       "type": "number"
     },

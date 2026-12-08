@@ -51,13 +51,13 @@ export default function PrintableSamplePages({ book, className = "" }) {
             >
               <Image
                 src={spread.illustrationUrl}
-                alt={`${book.title}, page ${spread.pageNumber}`}
+                alt={`${book.title}, ${spread.label || `page ${spread.pageNumber}`}`}
                 className="aspect-[4/3] w-full object-cover"
                 fittingType="fill"
                 loading="lazy"
               />
               <span className="block px-2 py-1.5 text-[11px] font-semibold text-muted-foreground">
-                Page {spread.pageNumber}
+                {spread.label || `Page ${spread.pageNumber}`}
               </span>
             </button>
           ))}

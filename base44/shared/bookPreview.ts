@@ -140,7 +140,24 @@ export function storySpreads(book: any, pages: any[]): Spread[] {
   return withCoverFallback(book, picked);
 }
 
+// A book whose samples are hand-picked (manualSamples) shows its own
+// galleryImages, in that order, instead of pages chosen for it. Every other book
+// keeps the automatic choice.
 export function pictureSpreads(book: any, pages: any[]): Spread[] {
+  const manual =
+    book?.manualSamples && Array.isArray(book?.galleryImages)
+      ? book.galleryImages
+          .map((url: any) => String(url || "").trim())
+          .filter(Boolean)
+          .slice(0, 3)
+      : [];
+  if (manual.length) {
+    return manual.map((url: string, index: number) => ({
+      pageNumber: index + 1,
+      illustrationUrl: url,
+      label: `Sample ${index + 1}`,
+    }));
+  }
   const own = usablePages(pages);
   const picked = pickPicturePages(book, own).map(toSpread);
   return withCoverFallback(book, picked);

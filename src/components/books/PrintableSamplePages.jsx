@@ -75,7 +75,7 @@ export default function PrintableSamplePages({ book, className = "" }) {
             );
             // A hand-chosen sample opens the full-size picture in its own tab;
             // a server-picked page opens the Look inside panel, as before.
-            return manual.length ? (
+            return chosen.length ? (
               <a
                 key={`${spread.pageNumber}-${index}`}
                 href={spread.illustrationUrl}
@@ -146,7 +146,7 @@ export default function PrintableSamplePages({ book, className = "" }) {
       {open && (
         <LookInsideModal
           book={book}
-          spreads={manual.length ? list : undefined}
+          spreads={chosen.length ? list : undefined}
           onClose={() => setOpen(false)}
         />
       )}

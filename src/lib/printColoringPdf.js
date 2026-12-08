@@ -133,12 +133,10 @@ export async function pickSamplePages(pdf, count = 3, { title = "" } = {}) {
     if (FRONT_MATTER.some((re) => re.test(text))) return true;
     if (name.length < 4) return false;
     if (text.includes(name)) return true;
-    // The same title set over two lines ("DINOSAURS / Lined Style Coloring Book"):
-    // a short line made of nothing but the book's own words is its title page.
-    const words = text.split(/[^a-z0-9']+/).filter(Boolean);
-    if (!words.length || words.length > 14) return false;
-    const shared = words.filter((word) => nameWords.includes(word)).length;
-    return shared / words.length >= 0.6;
+    // The same title followed by its own blurb ("DINOSAURS Lined Style Coloring
+    // Book 12 detailed dinosaur scenes to color"): still the title page.
+    if (nameWords.length > 1 && text.startsWith(nameWords.slice(0, 2).join(" "))) return true;
+    return false;
   };
   let start = await detectStartPage(pdf);
   for (let guard = 0; guard < 6 && start < end; guard += 1) {

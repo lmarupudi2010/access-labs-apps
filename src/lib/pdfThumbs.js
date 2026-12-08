@@ -26,10 +26,10 @@ async function drawPage(pdf, pageNumber, width) {
 // half way through and one near the end. The first sample starts at the first
 // page after the front matter, so the cover, title and belongs-to pages are never
 // picked even when the PDF carries no text to read them from.
-export async function renderPdfSamples(url, { count = 3, width = 900 } = {}) {
+export async function renderPdfSamples(url, { count = 3, width = 900, title = "" } = {}) {
   const pdf = await pdfjsLib.getDocument({ url }).promise;
   try {
-    const numbers = await pickSamplePages(pdf, count);
+    const numbers = await pickSamplePages(pdf, count, { title });
     const pages = [];
     for (const pageNumber of numbers.slice(0, count)) {
       pages.push({ pageNumber, illustrationUrl: await drawPage(pdf, pageNumber, width) });

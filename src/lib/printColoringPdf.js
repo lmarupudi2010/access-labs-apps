@@ -40,9 +40,11 @@ export function firstActivityPage(pages) {
   if (!sorted.length) return 1;
   for (let i = 0; i < sorted.length; i++) {
     const text = plain(sorted[i].pageText);
-    // The first page is the cover when it carries words; a page that is only
-    // artwork is a colouring page and is kept.
-    const isCover = i === 0 && text.length > 0;
+    // The first page is the cover when it carries words, or when it is a page of
+    // artwork followed by a page of words (a cover printed with no text on it). A
+    // book that opens straight onto its pictures keeps page one.
+    const isCover =
+      i === 0 && (text.length > 0 || plain(sorted[1]?.pageText).length > 0);
     if (isCover || FRONT_MATTER.some((re) => re.test(text))) continue;
     return sorted[i].pageNumber;
   }
@@ -96,7 +98,18 @@ export async function detectEndPage(pdf) {
   const floor = Math.max(1, pdf.numPages - 10);
   for (let n = pdf.numPages; n >= floor; n -= 1) {
     const text = await readPageText(pdf, n);
+    // A blank page (the back cover) carries no words at all.
+    if (!text) continue;
     if (!BACK_MATTER.some((re) => re.test(text)) && !PRACTICE_ONLY.test(text)) return n;
+  }
+  return pdf.numPages;
+}
+
+// The last page that carries anything: a coloring book closes with its back cover,
+// a blank page, which is never listed as a page to colour.
+export async function detectLastPage(pdf, start = 1) {
+  for (let n = pdf.numPages; n > start; n -= 1) {
+    if (await readPageText(pdf, n)) return n;
   }
   return pdf.numPages;
 }
@@ -104,9 +117,19 @@ export async function detectEndPage(pdf) {
 // Three picture pages spread across the book: the first page to colour, one about
 // half way through and the last one. Front matter, practice pages and back matter
 // are never chosen, so every sample shows a real picture and none repeats.
-export async function pickSamplePages(pdf, count = 3) {
-  const start = await detectStartPage(pdf);
-  const end = Math.max(start, await detectEndPage(pdf));
+export async function pickSamplePages(pdf, count = 3, { title = "" } = {}) {
+  const end = Math.max(1, await detectEndPage(pdf));
+  const name = plain(title).toLowerCase();
+  let start = await detectStartPage(pdf);
+  // The title page and the credit pages repeat the book's own name: they open the
+  // book, they are not pictures, so the first sample starts after them.
+  for (let guard = 0; guard < 6 && start < end; guard += 1) {
+    const text = (await readPageText(pdf, start)).toLowerCase();
+    const frontMatter =
+      FRONT_MATTER.some((re) => re.test(text)) || (name.length > 3 && text.includes(name));
+    if (!frontMatter) break;
+    start += 1;
+  }
   const span = end - start;
   const fractions = [0, 0.5, 1];
   const chosen = [];

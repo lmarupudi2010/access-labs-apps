@@ -11,23 +11,21 @@ import { openPreviewPdf } from "@/lib/previewPdf";
 // opens the same "Look inside" panel, and Preview as PDF saves the same three.
 export default function PrintableSamplePages({ book, className = "" }) {
   const { spreads, loading: serverLoading, error, pdfUrl } = useBookSamplePages(book);
-  // A book whose samples were chosen by hand shows its own gallery images, in
-  // the order they were entered, straight from its record. Every other book
-  // keeps the three pages the server picks for it.
-  const manual = book?.manualSamples
-    ? (Array.isArray(book.galleryImages) ? book.galleryImages : [])
-        .map((url) => String(url || "").trim())
-        .filter(Boolean)
-        .slice(0, 3)
-    : [];
-  const list = manual.length
-    ? manual.map((url, index) => ({
+  // When the book record carries three or more gallery images, those first three
+  // are the sample pages, in the order they were entered. A book with fewer than
+  // three keeps the three pages the server picks for it.
+  const gallery = (Array.isArray(book?.galleryImages) ? book.galleryImages : [])
+    .map((url) => String(url || "").trim())
+    .filter(Boolean);
+  const chosen = gallery.length >= 3 ? gallery.slice(0, 3) : [];
+  const list = chosen.length
+    ? chosen.map((url, index) => ({
         pageNumber: index + 1,
         illustrationUrl: url,
         label: `Sample ${index + 1}`,
       }))
     : spreads || [];
-  const loading = manual.length ? false : serverLoading;
+  const loading = chosen.length ? false : serverLoading;
   const [open, setOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState(false);

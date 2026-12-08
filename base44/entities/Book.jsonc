@@ -306,6 +306,10 @@
         "type": "string"
       }
     },
+    "lookInsideCoverUrl": {
+      "type": "string",
+      "description": "Public URL of the picture the 'Look inside' panel shows as its cover. Empty shows the book's own front cover."
+    },
     "manualSamples": {
       "type": "boolean",
       "default": false,

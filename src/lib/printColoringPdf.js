@@ -76,6 +76,11 @@ const BACK_MATTER = [
   /isbn/i,
   /award/i,
   /certificate/i,
+  /great job/i,
+  /finished this book/i,
+  /finished the book/i,
+  /coloring award/i,
+  /colouring award/i,
 ];
 
 // A practice page carries nothing but its own prompt, so it would look blank in a
@@ -120,14 +125,29 @@ export async function detectLastPage(pdf, start = 1) {
 export async function pickSamplePages(pdf, count = 3, { title = "" } = {}) {
   const end = Math.max(1, await detectEndPage(pdf));
   const name = plain(title).toLowerCase();
-  let start = await detectStartPage(pdf);
+  const nameWords = name.split(/[^a-z0-9']+/).filter(Boolean);
   // The title page and the credit pages repeat the book's own name: they open the
   // book, they are not pictures, so the first sample starts after them.
+  const opensTheBook = (raw) => {
+    const text = plain(raw).toLowerCase();
+    if (FRONT_MATTER.some((re) => re.test(text))) return true;
+    if (name.length < 4) return false;
+    if (text.includes(name)) return true;
+    // The same title set over two lines ("DINOSAURS / Lined Style Coloring Book"):
+    // a short line made of nothing but the book's own words is its title page.
+    const words = text.split(/[^a-z0-9']+/).filter(Boolean);
+    if (!words.length || words.length > 14) return false;
+    const shared = words.filter((word) => nameWords.includes(word)).length;
+    return shared / words.length >= 0.6;
+  };
+  let start = await detectStartPage(pdf);
   for (let guard = 0; guard < 6 && start < end; guard += 1) {
-    const text = (await readPageText(pdf, start)).toLowerCase();
-    const frontMatter =
-      FRONT_MATTER.some((re) => re.test(text)) || (name.length > 3 && text.includes(name));
-    if (!frontMatter) break;
+    if (!opensTheBook(await readPageText(pdf, start))) break;
+    start += 1;
+  }
+  // A practice page can open the pictures: the first sample starts on a picture.
+  for (let guard = 0; guard < 4 && start < end; guard += 1) {
+    if (!PRACTICE_ONLY.test(await readPageText(pdf, start))) break;
     start += 1;
   }
   const span = end - start;

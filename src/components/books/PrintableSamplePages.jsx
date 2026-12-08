@@ -18,13 +18,21 @@ export default function PrintableSamplePages({ book, className = "" }) {
     .map((url) => String(url || "").trim())
     .filter(Boolean);
   const chosen = gallery.length >= 3 ? gallery.slice(0, 3) : [];
-  const list = chosen.length
+  const picked = chosen.length
     ? chosen.map((url, index) => ({
         pageNumber: index + 1,
         illustrationUrl: url,
         label: `Sample ${index + 1}`,
       }))
     : spreads || [];
+  // A book whose pages cannot be picked at all still shows its Look inside
+  // picture in the strip, so the block is never blank and never loses its
+  // Look inside button.
+  const previewUrl = String(book?.lookInsideCoverUrl || "").trim();
+  const list =
+    picked.length || !previewUrl
+      ? picked
+      : [{ pageNumber: 1, illustrationUrl: previewUrl, label: "Sample page" }];
   const loading = chosen.length ? false : serverLoading;
   const [open, setOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);

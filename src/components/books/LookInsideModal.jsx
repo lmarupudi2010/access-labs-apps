@@ -16,7 +16,11 @@ export default function LookInsideModal({ book, spreads: givenSpreads, onClose }
   // exactly those; every other book reads the pages the server picks for it.
   const list = givenSpreads || spreads || [];
   const loading = givenSpreads ? false : serverLoading;
-  const coverUrl = givenSpreads ? String(book?.coverImageUrl || "").trim() : "";
+  // The book's own Look inside picture leads the panel; a book without one shows
+  // its front cover when its samples were chosen by hand.
+  const coverUrl =
+    String(book?.lookInsideCoverUrl || "").trim() ||
+    (givenSpreads ? String(book?.coverImageUrl || "").trim() : "");
 
   const viewPdf = async () => {
     setPdfBusy(true);
@@ -78,7 +82,7 @@ export default function LookInsideModal({ book, spreads: givenSpreads, onClose }
             </div>
           )}
 
-          {!loading && (error || !list.length) && (
+          {!loading && (error || !list.length) && !coverUrl && (
             <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center">
               <BookOpen className="w-8 h-8 text-muted-foreground/50 mx-auto mb-3" strokeWidth={1.5} />
               <p className="text-muted-foreground">

@@ -63,7 +63,7 @@
       "items": {
         "type": "string"
       },
-      "description": "The names of the characters this story is about, e.g. ['Barnaby']. Used only by the book search box, so a parent can find a story by the character a child asks for. Leave empty when the book has no named character."
+      "description": "The names of the characters this story is about, e.g. ['Barnaby']. Used only by the book search box, so a parent can find a story by the character the child asks for. Leave empty when the book has no named character."
     },
     "occasions": {
       "type": "array",
@@ -173,7 +173,7 @@
     },
     "kindle_url": {
       "type": "string",
-      "description": "Amazon listing URL for this book's Kindle edition. Shown in the format chooser on the book page as 'Sold on Amazon'; when empty the chooser says no Kindle edition is listed yet."
+      "description": "Amazon / KDP listing URL for this book's Kindle edition. Shown in the format chooser on the book page as 'Sold on Amazon'; when empty the chooser says no Kindle edition is listed yet."
     },
     "hardcover_url": {
       "type": "string",
@@ -308,6 +308,36 @@
     },
     "pageCount": {
       "type": "number"
+    },
+    "parts": {
+      "type": "array",
+      "default": [],
+      "description": "For a collection sold in parts: one entry per part, in reading order. Each part carries its label, the books it contains, how many pages it runs to, its cover image and its own PDF. Empty for every other book.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "The part's own label, e.g. 'Part 1 of 3'."
+          },
+          "books": {
+            "type": "string",
+            "description": "The books this part contains, in plain words."
+          },
+          "pages": {
+            "type": "number",
+            "description": "How many pages this part runs to."
+          },
+          "coverImageUrl": {
+            "type": "string",
+            "description": "Public URL of this part's cover image."
+          },
+          "pdfUrl": {
+            "type": "string",
+            "description": "Public URL of this part's own PDF, opened by the part's Download Part PDF button."
+          }
+        }
+      }
     },
     "subscriptionEligible": {
       "type": "boolean",

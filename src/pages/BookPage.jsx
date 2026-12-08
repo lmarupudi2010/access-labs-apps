@@ -21,6 +21,7 @@ import AuthorSpotlight from "@/components/books/AuthorSpotlight";
 import MoreInSeries from "@/components/books/MoreInSeries";
 import SeriesNavBar from "@/components/books/SeriesNavBar";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
+import BookParts from "@/components/books/BookParts";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
 import { digitalEditionPath } from "@/lib/digitalEdition";
 import NewsletterBar from "@/components/newsletter/NewsletterBar";
@@ -419,6 +420,11 @@ export default function BookPage() {
                 <p className="text-foreground/80 leading-relaxed text-lg whitespace-pre-line">{description}</p>
               </section>
             )}
+
+            {/* A collection sold in parts: each part's own cover, contents,
+                page count and PDF, under the description. Renders nothing when
+                the record has no parts. */}
+            <BookParts parts={book.parts} />
 
             {/* A Book Collection lists the stories it contains, in its own
                 reading order, straight under the description. */}

@@ -10,8 +10,24 @@ import { openPreviewPdf } from "@/lib/previewPdf";
 // when it has no page records, so the block is never an empty box. A thumbnail
 // opens the same "Look inside" panel, and Preview as PDF saves the same three.
 export default function PrintableSamplePages({ book, className = "" }) {
-  const { spreads, loading, error, pdfUrl } = useBookSamplePages(book);
-  const list = spreads || [];
+  const { spreads, loading: serverLoading, error, pdfUrl } = useBookSamplePages(book);
+  // A book whose samples were chosen by hand shows its own gallery images, in
+  // the order they were entered, straight from its record. Every other book
+  // keeps the three pages the server picks for it.
+  const manual = book?.manualSamples
+    ? (Array.isArray(book.galleryImages) ? book.galleryImages : [])
+        .map((url) => String(url || "").trim())
+        .filter(Boolean)
+        .slice(0, 3)
+    : [];
+  const list = manual.length
+    ? manual.map((url, index) => ({
+        pageNumber: index + 1,
+        illustrationUrl: url,
+        label: `Sample ${index + 1}`,
+      }))
+    : spreads || [];
+  const loading = manual.length ? false : serverLoading;
   const [open, setOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState(false);

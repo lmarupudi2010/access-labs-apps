@@ -508,9 +508,11 @@ export default function ReadAlong() {
   // ready — page-by-page reader with mode selection, word-by-word highlighting,
   // and browser Web Speech narration. The embedded HTML reader is bypassed so
   // all books use the new-generation read-along experience.
-  // A printed QR scan asks the reader to start on audio rather than the chooser.
+  // A printed QR scan, or a cover clicked on the home page, asks the reader to
+  // start on audio rather than the chooser.
+  const readerParams = new URLSearchParams(window.location.search);
   const scannedQr =
-    new URLSearchParams(window.location.search).get("source") === "qr";
+    readerParams.get("source") === "qr" || readerParams.get("mode") === "readToMe";
   // What opened the book, in plain words: a free week, with the way to see what
   // comes after it. The reader lays this out in its own flow, so it never covers
   // the page on a long book.

@@ -33,10 +33,10 @@ const hasCover = (book) =>
 // One pass over a query, keeping the books a slide can be drawn from: published,
 // not an archived copy, a story rather than a printable or a collection, and
 // with artwork of its own.
-async function readStoryCovers(query) {
+async function readStoryCovers(query, limit = Infinity) {
   const books = [];
   let cursor;
-  for (let page = 0; page < 8; page += 1) {
+  for (let page = 0; page < 8 && books.length < limit; page += 1) {
     const result = await base44.entities.Book.filter(query, {
       sort: "-updated_date",
       limit: HERO_PAGE,
@@ -55,10 +55,19 @@ async function readStoryCovers(query) {
   return books;
 }
 
-// Read only the published featured selection at load time. Never fill the
-// carousel with unfeatured books, even when the featured selection is empty.
+// How many further covers the strip takes from the shelf, past the featured ones.
+const HERO_EXTRA = 200;
+
+// The published featured selection leads the strip; the rest of the rotation is
+// filled from the library's own covers, so the hero keeps turning through titles
+// rather than repeating the same few.
 async function loadHeroBooks() {
-  return readStoryCovers({ isPublished: true, featured: true });
+  const featured = await readStoryCovers({ isPublished: true, featured: true });
+  const seen = new Set(featured.map((book) => book.id));
+  const extra = (await readStoryCovers({ isPublished: true }, HERO_EXTRA + featured.length))
+    .filter((book) => !seen.has(book.id))
+    .slice(0, HERO_EXTRA);
+  return { featured, books: featured.concat(extra) };
 }
 
 // The cover the hero shows for a book: the artwork the scheduled Drive refresh
@@ -78,6 +87,7 @@ export function useHomeData() {
   const [state, setState] = useState({
     setting: null,
     books: [],
+    heroBookIds: [],
     freeBook: null,
 
   });
@@ -88,12 +98,12 @@ export function useHomeData() {
     let cancelled = false;
     const safe = (p, fallback) => p.catch(() => fallback);
     (async () => {
-      const [setting, freeBooks, heroBooks] = await Promise.all([
+      const [setting, freeBooks, hero] = await Promise.all([
         safe(base44.entities.SiteSetting.list().then((settings) => settings[0] || null), null),
         // The free-reading button still opens the catalogue's own free title.
         safe(base44.entities.Book.filter({ isFree: true, isPublished: true }, "sortOrder", 10), []),
         // The hero's own query — see loadHeroBooks above.
-        safe(loadHeroBooks(), []),
+        safe(loadHeroBooks(), { featured: [], books: [] }),
       ]);
       if (cancelled) return;
       const freeList = Array.isArray(freeBooks) ? freeBooks : [];
@@ -101,7 +111,10 @@ export function useHomeData() {
         freeList.find((b) => b.readAlongEnabled !== false) || freeList[0] || null;
       setState({
         setting,
-        books: withHeroCovers(heroBooks, setting?.heroBookImages),
+        books: withHeroCovers(hero.books, setting?.heroBookImages),
+        // Only the featured titles are kept out of the gallery below the hero;
+        // the rest of the strip is simply more of the same shelf.
+        heroBookIds: hero.featured.map((book) => book.id),
         freeBook,
 
       });

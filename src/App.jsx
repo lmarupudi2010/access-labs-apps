@@ -45,6 +45,8 @@ const BookDetail = lazy(() => import('./pages/BookDetail'));
 const ReadAlong = lazy(() => import('./pages/ReadAlong'));
 const ColoringCanvasPage = lazy(() => import('./pages/ColoringCanvasPage'));
 const ColoringPacksPage = lazy(() => import('./pages/ColoringPacksPage'));
+const ActivityPacks = lazy(() => import('./pages/ActivityPacks'));
+const StorybookPrintables = lazy(() => import('./pages/StorybookPrintables'));
 const ColoringShortLink = lazy(() => import('./pages/ColoringShortLink'));
 const BookChoicesPage = lazy(() => import('./pages/BookChoicesPage'));
 const Progress = lazy(() => import('./pages/Progress'));
@@ -88,7 +90,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import ConfirmSubscription from './pages/ConfirmSubscription';
 import Unsubscribe from './pages/Unsubscribe';
-// ── Route-split pages ────────────────────────────────────────────────────────
+// ?? Route-split pages ????????????????????????????????????????????????????????
 // The reader, the classroom tools, the printables workspace and the whole admin
 // area are fetched only when a visitor opens them, so the first bundle a family
 // downloads carries the page they land on and little else. Behaviour is
@@ -168,17 +170,11 @@ import { installConsentGuard } from '@/lib/consent';
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
 
-  // Show loading spinner while checking app public settings or auth
-  if (isLoadingPublicSettings || isLoadingAuth) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
-      </div>
-    );
-  }
-
-  // Handle authentication errors
-  if (authError) {
+  // Public pages, including the homepage, render while the settings and auth
+  // checks are still in flight. Waiting on those requests left a full-screen
+  // spinner in place of the page, and a request that never settled left it
+  // there. Protected routes keep their own check.
+  if (!isLoadingPublicSettings && !isLoadingAuth && authError) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
@@ -246,6 +242,8 @@ const AuthenticatedApp = () => {
       <Route path="/catalog/books/:id" element={<BookIdRedirect />} />
       <Route path="/books" element={<BooksLibrary />} />
       <Route path="/books/:slug" element={<BookPage />} />
+      <Route path="/activity-packs" element={<ActivityPacks />} />
+      <Route path="/storybook-printables" element={<StorybookPrintables />} />
       <Route path="/coloring-packs" element={<ColoringPacksPage />} />
       <Route path="/coloring-packs/:book" element={<ColoringPacksPage />} />
       <Route path="/coloring-packs/:book/:picture" element={<ColoringPacksPage />} />
@@ -255,7 +253,7 @@ const AuthenticatedApp = () => {
       {/* Master QR on a story back cover. Lists Read for Me, Read Myself, Kindle, and Coloring. */}
       <Route path="/choices/:slug" element={<BookChoicesPage />} />
       {/* One clean, indexable address per category of the library
-          (/collections/picture-books, /collections/ages-3-5 …), listed in the
+          (/collections/picture-books, /collections/ages-3-5 .), listed in the
           sitemap. */}
       <Route path="/collections/:slug" element={<BookCollection />} />
       {/* Spanish pilot view of the same book, alongside the English page.
@@ -266,9 +264,9 @@ const AuthenticatedApp = () => {
           keeps working and leads to the new one. */}
       <Route path="/series/ashford-world" element={<Navigate to="/series/marupudis-world" replace />} />
       <Route path="/series/:slug" element={<SeriesPage />} />
-      {/* Short printed URL for the Amazing Me series — one implementation, the series page. */}
+      {/* Short printed URL for the Amazing Me series - one implementation, the series page. */}
       <Route path="/amazing-me" element={<Navigate to="/series/amazing-me" replace />} />
-      {/* The advisor pages are withdrawn — no named advisors are listed — so
+      {/* The advisor pages are withdrawn - no named advisors are listed - so
           their addresses stay live and lead to the catalogue each one helped
           with. The page files remain on disk. */}
       <Route path="/StoryAdvisor" element={<Navigate to="/books" replace />} />
@@ -277,7 +275,7 @@ const AuthenticatedApp = () => {
       <Route path="/guides" element={<GuidesList />} />
       {/* The Parent Guides Collection was withdrawn: every guide it packaged is
           free on this site, so its old product address now opens the free
-          guides. No record is deleted — the product is unpublished. */}
+          guides. No record is deleted - the product is unpublished. */}
       <Route
         path="/catalog/digital/6ad6675eabf9e65b5b71f656"
         element={<Navigate to="/guides" replace />}
@@ -377,7 +375,7 @@ const AuthenticatedApp = () => {
         {/* Translator dashboard: original and translation side by side, with
             edits and review. Admins and flagged reviewers only. */}
         <Route path="/translate" element={<TranslationStudio />} />
-        {/* The site's own interface labels — for admins and the translator role. */}
+        {/* The site's own interface labels - for admins and the translator role. */}
         <Route path="/translate/labels" element={<SiteLabels />} />
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminDashboard />} />
@@ -459,10 +457,10 @@ function App() {
             <OfflineSyncManager />
             <StoreModeProvider>
               <SiteLanguageProvider>
+                <ConsentBanner />
                 <OfferBanner />
                 <PendingAccessCodeSync />
                 <AuthenticatedApp />
-                <ConsentBanner />
               </SiteLanguageProvider>
             </StoreModeProvider>
           </Router>

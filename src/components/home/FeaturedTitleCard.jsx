@@ -28,16 +28,16 @@ export default function FeaturedTitleCard({ to, record, title, meta, author, ave
           fit="contain"
           className="transition-transform duration-500 group-hover:scale-[1.03]"
         />
-        {average > 0 && (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-bold text-primary backdrop-blur">
-            <Star className="w-3 h-3 fill-current" aria-hidden="true" />
-            {average.toFixed(1)}
-            {count > 1 && <span className="font-semibold text-muted-foreground">({count})</span>}
-          </span>
-        )}
       </Link>
 
       <div className="flex flex-1 flex-col p-4">
+        {average > 0 && (
+          <p className="mb-2 inline-flex items-center gap-1 text-[11px] font-bold text-primary">
+            <Star className="w-3 h-3 fill-current" aria-hidden="true" />
+            {average.toFixed(1)}
+            {count > 1 && <span className="font-semibold text-muted-foreground">({count})</span>}
+          </p>
+        )}
         <h4 className="text-sm font-bold leading-snug text-foreground line-clamp-2">
           <Link
             to={to}

@@ -1,5 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import App from '@/App.jsx'
 import '@/index.css'
 import '@/styles/parchment.css'
@@ -33,18 +34,26 @@ if (currentHost && currentHost !== CANONICAL_HOST && currentHost.endsWith('.base
   if (ogUrl) ogUrl.setAttribute('content', canonicalUrl)
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <App />
-)
-
-// Fade the launch surface out once React has painted its first frame, so an
-// installed launch goes straight from the brand splash into the app.
+// The launch splash is a fixed overlay. It used to be dismissed inside
+// requestAnimationFrame, which does not run until a frame is produced — and the
+// load event fires before that frame, so the splash was still the visible page
+// when the document finished loading. A hidden document never produces that
+// frame, so the overlay stayed up over the app. Commit the tree, then remove
+// the splash in this same turn.
+const rootEl = document.getElementById('root')
 const splash = document.getElementById('app-splash')
-if (splash) {
-  requestAnimationFrame(() => {
-    splash.classList.add('is-hidden')
-    window.setTimeout(() => splash.remove(), 320)
-  })
+function dismissSplash() {
+  if (splash && splash.isConnected) splash.remove()
+}
+try {
+  if (rootEl) {
+    const root = ReactDOM.createRoot(rootEl)
+    flushSync(() => {
+      root.render(<App />)
+    })
+  }
+} finally {
+  dismissSplash()
 }
 
 registerServiceWorker()

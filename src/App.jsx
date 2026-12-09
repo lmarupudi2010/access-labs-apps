@@ -168,17 +168,11 @@ import { installConsentGuard } from '@/lib/consent';
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
 
-  // Show loading spinner while checking app public settings or auth
-  if (isLoadingPublicSettings || isLoadingAuth) {
-    return (
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
-      </div>
-    );
-  }
-
-  // Handle authentication errors
-  if (authError) {
+  // Public pages, including the homepage, render while the settings and auth
+  // checks are still in flight. Waiting on those requests left a full-screen
+  // spinner in place of the page, and a request that never settled left it
+  // there. Protected routes keep their own check.
+  if (!isLoadingPublicSettings && !isLoadingAuth && authError) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
@@ -444,10 +438,10 @@ function App() {
             <OfflineSyncManager />
             <StoreModeProvider>
               <SiteLanguageProvider>
+                <ConsentBanner />
                 <OfferBanner />
                 <PendingAccessCodeSync />
                 <AuthenticatedApp />
-                <ConsentBanner />
               </SiteLanguageProvider>
             </StoreModeProvider>
           </Router>

@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, BookOpen } from "lucide-react";
 import { resolveImage } from "@/lib/recordImage";
 import { hasText } from "@/lib/homeUtils";
 import { booksLabel } from "@/lib/catalogCounts";
@@ -36,7 +36,7 @@ export default function HeroBookSlideshow({ books = [] }) {
   // visitor clicks is exactly the cover they are looking at.
   const [browsing, setBrowsing] = useState(false);
   const touchStart = useRef(null);
-  const { current: book, currentIndex, previous, layers, ready, select, markLoaded } = useHeroBookSlideshow(
+  const { current: book, currentIndex, previous, layers, select, markLoaded } = useHeroBookSlideshow(
     list,
     paused || browsing || reducedMotion
   );
@@ -81,10 +81,10 @@ export default function HeroBookSlideshow({ books = [] }) {
         }}
       >
         {/* The cover stage. The cover on screen links straight to its own book
-            page, and the arrows are its siblings, so neither swallows the
-            other. Capped on a phone so the sample player and the pillars stay
-            close to the top of the page; the cover is contained, never
-            cropped. */}
+            page. Turning controls sit below the artwork, so a button never
+            covers the cover. Capped on a phone so the sample player and the
+            pillars stay close to the top of the page; the cover is contained,
+            never cropped. */}
         <div
           className={STAGE}
           onTouchStart={(event) => {
@@ -116,27 +116,6 @@ export default function HeroBookSlideshow({ books = [] }) {
               onReady={markLoaded}
             />
           ))}
-          {!ready && <div role="status" className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-muted"><span className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" /><span className="sr-only">Loading book cover…</span></div>}
-          {list.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={() => select(currentIndex - 1)}
-                aria-label="Previous book"
-                className="absolute left-3 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground soft-shadow transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => select(currentIndex + 1)}
-                aria-label="Next book"
-                className="absolute right-3 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-border bg-card/90 text-foreground soft-shadow transition-colors hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            </>
-          )}
         </div>
         <Link
           to={href}

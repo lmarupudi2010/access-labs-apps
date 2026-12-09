@@ -27,7 +27,7 @@ export default function ConsentBanner() {
   if (storeBuild || !open) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[9999] p-3 sm:p-4">
+    <div className="relative z-30 border-b border-border bg-card px-3 py-3 sm:px-4">
       <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-card text-foreground shadow-2xl p-4 sm:p-5">
         <div className="flex items-start gap-3">
           <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">

@@ -34,13 +34,9 @@ function Tile({ to, record, label, title, meta, icon }) {
           icon={icon}
           className="group-hover:scale-105 transition-transform duration-500"
         />
-        {label && (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-bold text-primary backdrop-blur">
-            {label}
-          </span>
-        )}
       </div>
       <div className="flex flex-1 flex-col p-4">
+        {label && <p className="mb-1 text-[11px] font-bold text-primary">{label}</p>}
         <h4 className="text-sm font-bold leading-snug text-foreground line-clamp-2">{title}</h4>
         {hasText(meta) && <p className="mt-1 text-xs text-muted-foreground line-clamp-1">{meta}</p>}
       </div>

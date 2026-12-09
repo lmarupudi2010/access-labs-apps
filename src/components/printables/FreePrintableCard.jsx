@@ -12,7 +12,8 @@ import { printableKind } from "@/lib/printableShelf";
 // where the full-size sheet and its download sit, and carries a link to the book
 // the sheet belongs to. The kind — Parent Guide, worksheets, activity sheets,
 // checklists and every other type — sits under the cover, in the card's own
-// flow, so it never covers the title printed on the artwork.
+// flow, so it never covers the title printed on the artwork. The cover is shown
+// whole: most shelf art is square, and a 3:4 center crop was cutting that title.
 export default function FreePrintableCard({ item, coverUrl, book }) {
   const to = `/printables/${item.slug || item.id}`;
   const worksheets = printableKind(item) === "worksheets";
@@ -27,11 +28,12 @@ export default function FreePrintableCard({ item, coverUrl, book }) {
             src={coverUrl}
             title={item.title}
             icon={FileText}
+            fit="contain"
             className="transition-transform duration-500 group-hover:scale-[1.03]"
           />
         </div>
 
-        <div className="relative flex flex-1 flex-col px-1.5 pb-1.5 pt-3">
+        <div className="relative flex min-w-0 flex-1 flex-col px-1.5 pb-1.5 pt-3">
           {(category || worksheets) && (
             <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
               {category && (
@@ -46,7 +48,7 @@ export default function FreePrintableCard({ item, coverUrl, book }) {
               )}
             </div>
           )}
-          <h3 className="font-serif text-lg font-semibold leading-snug text-foreground">
+          <h3 className="break-words font-serif text-lg font-semibold leading-snug text-foreground">
             {item.title}
           </h3>
           <DownloadCount count={item.download_count} className="pt-1.5" />

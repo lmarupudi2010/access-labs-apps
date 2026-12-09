@@ -54,6 +54,33 @@ const BUCKETS = {
 };
 const FILTER_KEYS = Object.keys(BUCKETS);
 
+// The combined shelf lives in the address, beside the two older links.
+// shelf=both shows stories and non-fiction together. format=fiction and
+// category=Non-Fiction still open just one of those sets.
+const READING_SHELF = "both";
+
+function withoutReadingMarkers(params) {
+  const draft = new URLSearchParams(params);
+  const formats = draft.getAll("format").filter((value) => value !== "fiction");
+  const categories = draft.getAll("category").filter((value) => value !== "Non-Fiction");
+  draft.delete("format");
+  draft.delete("category");
+  draft.delete("shelf");
+  formats.forEach((value) => draft.append("format", value));
+  categories.forEach((value) => draft.append("category", value));
+  return draft;
+}
+
+function readingSelection(params) {
+  const fiction = params.getAll("format").includes("fiction");
+  const nonFiction = params.getAll("category").includes("Non-Fiction");
+  const both = params.get("shelf") === READING_SHELF;
+  if (fiction && !nonFiction) return { open: true, focus: "fiction" };
+  if (nonFiction && !fiction) return { open: true, focus: "non-fiction" };
+  if (both || (fiction && nonFiction)) return { open: true, focus: "all" };
+  return { open: false, focus: "all" };
+}
+
 // The public book library: every published title, searchable as you type and
 // filterable by age, category, price, theme, reading length and series, with a
 // sort control for the grid. Active filters live in the URL so a filtered view
@@ -133,6 +160,7 @@ export default function BooksLibrary() {
     !state.storyAge &&
     !state.nfAge &&
     !state.topic &&
+    params.get("shelf") !== READING_SHELF &&
     FILTER_KEYS.every((key) => key === "price" || state[BUCKETS[key]].length === 0);
   const freeHalfGroups = useMemo(
     () => (freeHalfView ? freeHalfStoriesByBand(books) : []),
@@ -156,29 +184,23 @@ export default function BooksLibrary() {
     });
   }, [freeHalfView, ageLine, bookCount]);
 
-  // The two tabs are the address itself: format=fiction for storybooks and
-  // novels, category=Non-Fiction for the factual ones. Collections stay on
-  // their own filter. Whichever the address holds is the tab that shows, so a
-  // reload or a shared link never loses the view.
-  const tab =
-    params.get("format") === "fiction"
-      ? "fiction"
-      : params.getAll("category").includes("Non-Fiction")
-        ? "non-fiction"
-        : "";
+  // One shelf, not two tabs. Opening it shows stories and non-fiction together.
+  // The switch inside keeps each set on its old address, so a shared link still
+  // lands on the same books. Collections stay on their own filter.
+  const selection = readingSelection(params);
+  const tab = !selection.open ? "" : selection.focus === "all" ? "both" : selection.focus;
 
-  // Switching tabs replaces the other tab's marker only, so every other filter
-  // the reader chose survives the switch.
-  const setTab = (next) => {
-    const draft = new URLSearchParams(params);
-    const formats = draft.getAll("format").filter((value) => value !== "fiction");
-    const categories = draft.getAll("category").filter((value) => value !== "Non-Fiction");
-    draft.delete("format");
-    draft.delete("category");
-    formats.forEach((value) => draft.append("format", value));
-    categories.forEach((value) => draft.append("category", value));
-    if (next === "fiction") draft.append("format", "fiction");
-    if (next === "non-fiction") draft.append("category", "Non-Fiction");
+  const setReadingOpen = (open) => {
+    const draft = withoutReadingMarkers(params);
+    if (open) draft.set("shelf", READING_SHELF);
+    setParams(draft, { replace: true });
+  };
+
+  const setReadingFocus = (focus) => {
+    const draft = withoutReadingMarkers(params);
+    if (focus === "fiction") draft.append("format", "fiction");
+    else if (focus === "non-fiction") draft.append("category", "Non-Fiction");
+    else draft.set("shelf", READING_SHELF);
     setParams(draft, { replace: true });
   };
 
@@ -358,7 +380,17 @@ export default function BooksLibrary() {
         };
         return booksForOccasion(sortBooks(filterBooks(pool, rest), sort), state.occasion);
       }
-      return booksForOccasion(sortBooks(filterBooks(base, state), sort), state.occasion);
+      // "All" is the union of the two sets. Leaving both markers in the filter
+      // would require a book to be a story and non-fiction at once.
+      const narrowed =
+        selection.focus === "all"
+          ? {
+              ...state,
+              formats: state.formats.filter((id) => id !== "fiction"),
+              categories: state.categories.filter((choice) => choice !== "Non-Fiction"),
+            }
+          : state;
+      return booksForOccasion(sortBooks(filterBooks(base, narrowed), sort), state.occasion);
     },
     [standardScoped, sort, tab, params.toString(), historyView, openedIds]
   );
@@ -372,6 +404,7 @@ export default function BooksLibrary() {
   );
 
   const hasActive =
+    selection.open ||
     FILTER_KEYS.some((k) => state[BUCKETS[k]].length > 0) ||
     state.query.trim() !== "" ||
     state.occasion !== "" ||
@@ -424,6 +457,7 @@ export default function BooksLibrary() {
     next.delete("storyAge");
     next.delete("nfAge");
     next.delete("topic");
+    next.delete("shelf");
     setParams(next, { replace: true });
 
   };
@@ -515,11 +549,17 @@ export default function BooksLibrary() {
             has just been added before the grid. */}
         {!freeHalfView && <JustAddedShelf className="mt-8" contained={false} books={justAdded} />}
 
-        {/* Stories and Non-Fiction, above the filter panel, each with the exact
-            number of books behind it. */}
+        {/* Stories and non-fiction share one shelf. The switch inside it keeps
+            each set reachable, with the count of books behind each choice. */}
         {!freeHalfView && (
           <div className="mt-6">
-            <GenreTabs tab={tab} counts={tabCounts} onChange={setTab} />
+            <GenreTabs
+              open={selection.open}
+              focus={selection.focus}
+              counts={tabCounts}
+              onOpenChange={setReadingOpen}
+              onFocus={setReadingFocus}
+            />
           </div>
         )}
 
@@ -529,7 +569,7 @@ export default function BooksLibrary() {
           </aside>
 
           <div>
-            {tab === "non-fiction" && <NonFictionStrip books={books} />}
+            {selection.open && selection.focus !== "fiction" && <NonFictionStrip books={books} />}
 
             <JustRightRow books={books} />
 
@@ -649,11 +689,11 @@ export default function BooksLibrary() {
                 <p className="text-muted-foreground mb-4">
                   {historyView
                     ? "Open a book and it will appear here."
-                    : Object.values(state).some((v) => (Array.isArray(v) ? v.length > 0 : !!v))
+                    : hasActive
                       ? "No books match these filters yet."
                       : "No books are listed in the library yet."}
                 </p>
-                {Object.values(state).some((v) => (Array.isArray(v) ? v.length > 0 : !!v)) && (
+                {hasActive && (
                   <button
                     onClick={clearAll}
                     className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"

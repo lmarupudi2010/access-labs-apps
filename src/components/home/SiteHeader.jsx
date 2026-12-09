@@ -8,6 +8,7 @@ import NavDropdown from "@/components/home/NavDropdown";
 import MobileNavGroups from "@/components/home/MobileNavGroups";
 import MobileBottomBar from "@/components/home/MobileBottomBar";
 import { buildNavGroups } from "@/components/home/navMenu";
+import { withCategoryNav } from "@/lib/categoryBrowse";
 import PreviewModeToggle, { PreviewBanner } from "@/components/admin/PreviewModeToggle";
 import LanguageSwitcher from "@/components/site/LanguageSwitcher";
 import LanguagePills from "@/components/site/LanguagePills";
@@ -21,11 +22,14 @@ export default function SiteHeader() {
   const navigate = useNavigate();
   const [pinOpen, setPinOpen] = useState(false);
   const { t } = useSiteLanguage();
-  const groups = buildNavGroups(
-    isAuthenticated,
-    user?.role === "admin",
-    user?.translator === true,
-    user?.role === "admin" || user?.role === "translator" || user?.translator === true,
+  const groups = withCategoryNav(
+    buildNavGroups(
+      isAuthenticated,
+      user?.role === "admin",
+      user?.translator === true,
+      user?.role === "admin" || user?.role === "translator" || user?.translator === true,
+      t
+    ),
     t
   );
 
@@ -87,7 +91,7 @@ export default function SiteHeader() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("Search…")}
+              placeholder={t("Search.")}
               aria-label={t("Search books, apps, printables")}
               className="w-full h-11 pl-10 pr-3 rounded-lg border border-border bg-card text-sm font-medium outline-none focus:border-primary transition-colors"
             />
@@ -168,7 +172,7 @@ export default function SiteHeader() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("Search books, apps, printables…")}
+                placeholder={t("Search books, apps, printables.")}
                 aria-label={t("Search books, apps, printables")}
                 className="w-full h-12 pl-9 pr-3 rounded-xl border border-border bg-card text-base outline-none focus:border-primary transition-colors"
               />

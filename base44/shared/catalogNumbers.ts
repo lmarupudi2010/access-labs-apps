@@ -117,14 +117,17 @@ export function planAssignments(entityName: string, records: any[]): CatalogPlan
 
   for (const record of Array.isArray(records) ? records : []) {
     if (!record?.id) continue;
-    const number = String(record.catalogNumber || "").trim();
+    const number = String(record.catalogNumber || record.catalog_number || "").trim();
     if (number) {
       const prefix = prefixOf(number);
       highest[prefix] = Math.max(highest[prefix] || 0, sequenceOf(number));
       numberedByPrefix[prefix] = (numberedByPrefix[prefix] || 0) + 1;
-      // A number without its category label is completed here, never replaced.
+      // A number that lives only on the legacy field, or that has no category
+      // label, is copied onto catalogNumber. The number itself is never replaced.
       const strand = strandForPrefix(prefix);
-      if (strand && !String(record.catalogCategory || "").trim()) {
+      const missingCanonical = !String(record.catalogNumber || "").trim();
+      const missingCategory = !String(record.catalogCategory || "").trim();
+      if (strand && (missingCanonical || missingCategory)) {
         updates.push({ id: record.id, catalogNumber: number, catalogCategory: strand });
       }
       continue;

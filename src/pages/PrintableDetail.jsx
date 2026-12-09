@@ -26,6 +26,7 @@ import { resolveImage } from "@/lib/recordImage";
 import { loadPrintableCovers } from "@/lib/printableCovers";
 import { hasText } from "@/lib/homeUtils";
 import { recordView } from "@/lib/recommendations";
+import { publicDownloadUrl } from "@/lib/downloadUrl";
 
 // Printable detail page. Downloads are counted server-side by
 // recordPrintableDownload; every item downloads without an email address
@@ -134,7 +135,7 @@ export default function PrintableDetail() {
         });
       } catch {}
       setDownloaded(true);
-      window.open(data.url, "_blank", "noopener");
+      window.open(publicDownloadUrl(data.url), "_blank", "noopener");
     } catch {
       setDownloadError("We couldn't prepare that file. Please try again in a moment.");
     } finally {

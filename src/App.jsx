@@ -355,6 +355,9 @@ const AuthenticatedApp = () => {
       <Route path="/accessibility" element={<Accessibility />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/refund" element={<Refund />} />
+      {/* Guests see the published storybook shelf. Signed-in families keep the
+          private import studio. The reader for an imported book stays signed-in. */}
+      <Route path="/storybooks" element={<StorybooksEntry />} />
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route path="/progress" element={<Progress />} />
         <Route path="/account" element={<Account />} />
@@ -362,7 +365,6 @@ const AuthenticatedApp = () => {
         <Route path="/readalongcompanion" element={<ReadAlongCompanion />} />
         <Route path="/onboarding" element={<Onboarding />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/storybooks" element={<Storybooks />} />
         <Route path="/storybooks/:id" element={<StorybookReader />} />
         <Route path="/addstorybook" element={<AddStorybook />} />
         <Route path="/readingschedule" element={<ReadingSchedule />} />
@@ -421,6 +423,19 @@ const AuthenticatedApp = () => {
   );
 };
 
+
+function StorybooksEntry() {
+  const { isAuthenticated, isLoadingAuth, authChecked } = useAuth();
+  if (isLoadingAuth || !authChecked) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin" />
+      </div>
+    );
+  }
+  if (!isAuthenticated) return <Navigate to="/books?category=Storybook" replace />;
+  return <Storybooks />;
+}
 
 function App() {
   // No analytics event is recorded until the visitor accepts the banner.

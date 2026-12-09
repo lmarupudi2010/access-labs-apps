@@ -156,10 +156,10 @@ export default function BooksLibrary() {
     });
   }, [freeHalfView, ageLine, bookCount]);
 
-  // The two tabs are the address itself: format=fiction for the children's
-  // stories, category=Non-Fiction for the factual ones. A Novel stays off the
-  // Stories tab. Whichever the address holds is the tab that shows, so a reload
-  // or a shared link never loses the view.
+  // The two tabs are the address itself: format=fiction for storybooks and
+  // novels, category=Non-Fiction for the factual ones. Collections stay on
+  // their own filter. Whichever the address holds is the tab that shows, so a
+  // reload or a shared link never loses the view.
   const tab =
     params.get("format") === "fiction"
       ? "fiction"
@@ -480,7 +480,7 @@ export default function BooksLibrary() {
             ? "Books you have opened on this device."
             : freeHalfView
               ? "Three stories for each age. The set changes every week, and the first half of each story is free. Sign in to read the rest."
-              : "Every story we publish, with a Read for Me read-along, vocabulary, thinking questions and a note for parents."}
+              : "Picture books, chapter books and the rest of the library. A Read for Me edition, vocabulary, thinking questions and a note for parents are on the titles that have them."}
         </p>
         {!freeHalfView && !(historyView && !page.total) && (
         <p className="mt-1 text-sm text-muted-foreground">

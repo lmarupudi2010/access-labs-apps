@@ -112,13 +112,13 @@ export default function DigitalProductDetail() {
           <>
             <div className="grid md:grid-cols-2 gap-8">
               <div>
-                <div className="rounded-2xl overflow-hidden bg-muted soft-shadow h-80 md:h-[26rem]">
+                <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[3/4] max-h-[36rem]">
                   {activeImage ? (
                     <Image
                       src={activeImage}
                       alt={`${product.title} preview`}
-                      className="w-full h-full object-cover"
-                      fittingType="fill"
+                      className="w-full h-full object-contain"
+                      fittingType="fit"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
@@ -134,15 +134,15 @@ export default function DigitalProductDetail() {
                         type="button"
                         onClick={() => setActiveImage(src)}
                         aria-label="Show this preview"
-                        className={`rounded-xl overflow-hidden h-20 border-2 transition-colors ${
+                        className={`rounded-xl overflow-hidden h-20 bg-muted border-2 transition-colors ${
                           activeImage === src ? "border-primary" : "border-transparent hover:border-primary/40"
                         }`}
                       >
                         <Image
                           src={src}
                           alt={`${product.title} — preview page ${i + 1}`}
-                          className="w-full h-full object-cover"
-                          fittingType="fill"
+                          className="w-full h-full object-contain"
+                          fittingType="fit"
                         />
                       </button>
                     ))}
@@ -159,6 +159,11 @@ export default function DigitalProductDetail() {
                 <h1 className="mt-3 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
                   {product.title}
                 </h1>
+                {hasText(product.catalogNumber || product.catalog_number) && (
+                  <p className="mt-2 text-xs font-semibold tracking-wide text-muted-foreground">
+                    {product.catalogCategory || product.catalog_category || "Digital Prints"} · {product.catalogNumber || product.catalog_number}
+                  </p>
+                )}
                 <div className="mt-4">
                   {isFreeProduct(product) ? (
                     <span className="text-3xl font-extrabold text-primary">Free</span>
@@ -172,6 +177,12 @@ export default function DigitalProductDetail() {
                 <div className="mt-6">
                   <DigitalProductActions product={product} inviteAfterDownload />
                 </div>
+                {!hasText(product.downloadUrl) &&
+                  (product.category === "Book Collection" || product.category === "Bundle") && (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    These books open in the online reader. This page lists a download only when the collection includes a file.
+                  </p>
+                )}
                 <p className="mt-5 text-xs text-muted-foreground">{LICENSE_LINE}</p>
                 {hasText(product.description) && (
                   <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">

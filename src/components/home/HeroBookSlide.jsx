@@ -4,7 +4,7 @@ import { BookOpen } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { resolveImage } from "@/lib/recordImage";
 import { sizedImageUrl } from "@/lib/coverUrl";
-import { hasText } from "@/lib/homeUtils";
+import { authorCreditName } from "@/lib/authors";
 
 // One cover in the hero. The visible (active) cover is its own link to that
 // title's page, so a click always opens the book on screen — the covers behind
@@ -16,7 +16,8 @@ import { hasText } from "@/lib/homeUtils";
 export default function HeroBookSlide({ book, href, active, previous, priority = false, onReady }) {
   const [failed, setFailed] = useState(false);
   const cover = book.heroImageUrl || resolveImage(book);
-  const alt = `Cover of ${book.title}${hasText(book.author) ? ` by ${book.author}` : ""}`;
+  const credit = authorCreditName(book.author);
+  const alt = `Cover of ${book.title}${credit ? ` by ${credit}` : ""}`;
 
   const frame = `absolute inset-0 bg-card transition-opacity duration-300 motion-reduce:transition-none ${
     active ? "z-10 opacity-100" : previous ? "z-0 opacity-100" : "z-0 opacity-0"

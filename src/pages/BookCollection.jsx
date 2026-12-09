@@ -10,6 +10,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageNotFound from "@/lib/PageNotFound";
 import { hasText } from "@/lib/homeUtils";
 import { ageRangeLabel } from "@/lib/seo";
+import { authorCreditName } from "@/lib/authors";
 import { BOOK_COLLECTIONS, booksInCollection, collectionBySlug } from "@/lib/bookCollections";
 import FictionLock from "@/components/books/FictionLock";
 import {
@@ -146,7 +147,7 @@ function collectionJsonLd(collection, books) {
         item: {
           "@type": "Book",
           name: book.title,
-          ...(book.author ? { author: { "@type": "Person", name: book.author } } : {}),
+          ...(authorCreditName(book.author) ? { author: { "@type": "Person", name: authorCreditName(book.author) } } : {}),
           ...(book.coverImageUrl ? { image: book.coverImageUrl } : {}),
           ...(ages ? { audience: { "@type": "PeopleAudience", typicalAgeRange: ages } } : {}),
         },

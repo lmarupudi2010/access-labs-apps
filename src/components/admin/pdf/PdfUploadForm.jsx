@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Upload, Loader2, AlertTriangle, FileCheck2 } from "lucide-react";
 import { extractPdfPages, PDF_MAX_MB } from "@/lib/pdfExtract";
+import { newBookPriceFields } from "@/lib/newBookPrice";
 
 const LANGS = [
   { value: "en", label: "English" },
@@ -164,6 +165,9 @@ export default function PdfUploadForm({ onImported }) {
       await base44.entities.Book.update(book.id, {
         pageCount: total,
         importStatus: "review",
+        // This book was created above. A free import stays free. 100 pages or
+        // more does not get a price from the page-count rule.
+        ...(newBookPriceFields(total, isFree) || {}),
       });
       await base44.entities.PdfImportJob.update(job.id, {
         totalPagesDetected: total,

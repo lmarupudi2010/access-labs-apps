@@ -53,7 +53,9 @@
     <meta name="twitter:image" content="https://media.base44.com/images/public/6aac5b702d3cebcc19353126/62b8eee5a_generated_image.png" />
     <!-- Launch surface: paints the manifest's background colour, the app name and
          the app icon before any JS or CSS has loaded, so an installed launch is
-         never a white flash. main.jsx fades it out once React has mounted. -->
+         never a white flash. main.jsx removes it once React has committed. If
+         that module fails to load, the listener below removes it so the overlay
+         cannot stay up over the page. -->
     <style>
       html, body { background-color: #FAF9F5; margin: 0; }
       #app-splash {
@@ -86,5 +88,18 @@
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      (function () {
+        var splash = document.getElementById("app-splash");
+        if (!splash) return;
+        function dismiss() {
+          if (splash.parentNode) splash.parentNode.removeChild(splash);
+        }
+        document.querySelectorAll('script[type="module"]').forEach(function (mod) {
+          mod.addEventListener("error", dismiss);
+        });
+        window.addEventListener("error", dismiss);
+      })();
+    </script>
   </body>
 </html>

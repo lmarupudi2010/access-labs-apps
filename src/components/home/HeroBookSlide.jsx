@@ -56,14 +56,9 @@ export default function HeroBookSlide({ book, href, active, previous, priority =
     <Link
       to={href}
       aria-label={`Open ${book.title}`}
-      className={`${frame} group/cover block cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}
+      className={`${frame} block cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring`}
     >
       {artwork}
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center p-4 opacity-0 transition-opacity duration-200 motion-reduce:transition-none group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100">
-        <span className="rounded-full bg-foreground/85 px-4 py-1.5 text-sm font-semibold text-background soft-shadow">
-          View this book
-        </span>
-      </span>
     </Link>
   );
 }

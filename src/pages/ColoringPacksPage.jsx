@@ -157,6 +157,8 @@ export default function ColoringPacksPage() {
               key={page.src}
               lineArtUrl={page.src}
               title={`${book.title}, ${page.title}`}
+              slug={book.slug}
+              pageNumber={page.number}
             />
           </div>
         </div>

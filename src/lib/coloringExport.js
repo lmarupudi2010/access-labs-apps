@@ -1,8 +1,7 @@
 import { renderColoringLineArt } from "@/lib/coloringLineArt";
 
-// A saved page is a US Letter sheet at 300 DPI, so a printed copy of a phone
-// drawing is still sharp. The child's colour is laid under the book's own lines,
-// on white, and the finished sheet is what gets printed or saved.
+// Printing uses a US Letter sheet at 300 DPI. Saving instead snapshots the live
+// canvas layers at their original dimensions, without reloading or resizing art.
 export const PAGE_WIDTH = 2550;
 export const PAGE_HEIGHT = 3300;
 
@@ -10,8 +9,8 @@ export const PAGE_HEIGHT = 3300;
 const MARGIN = 90;
 const PRINT_ROOT_ID = "coloring-page-print";
 
-export const SAVED_MESSAGE = "Saved. Look in your Downloads or Photos.";
-export const BLOCKED_MESSAGE = "Your browser blocked the download. Tap Save my picture again.";
+export const SAVED_MESSAGE = "Download started. Check your Downloads.";
+export const BLOCKED_MESSAGE = "This picture could not be saved. Tap Save my picture to try again.";
 
 const loadImage = (url) =>
   new Promise((resolve, reject) => {
@@ -72,10 +71,24 @@ export async function composeColoringPage({ colorCanvas, lineArtUrl, pdfUrl, pag
   return canvas;
 }
 
-function canvasToBlob(canvas) {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("png"))), "image/png");
-  });
+// Match the screen exactly: white paper, the current paint layer, then the
+// current outlines with the same multiply blend. No new PDF render or margins.
+function captureColoringCanvas(colorCanvas, artCanvas) {
+  if (!colorCanvas?.width || !colorCanvas.height || !artCanvas
+    || artCanvas.width !== colorCanvas.width || artCanvas.height !== colorCanvas.height) {
+    throw new Error("The coloring page is not ready to save.");
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = colorCanvas.width;
+  canvas.height = colorCanvas.height;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(colorCanvas, 0, 0);
+  ctx.globalCompositeOperation = "multiply";
+  ctx.drawImage(artCanvas, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  return canvas;
 }
 
 // Print the finished sheet on its own. The app (header, nav, footer, toolbar,
@@ -109,41 +122,39 @@ export async function printColoringPage(canvas, title = "") {
   window.print();
 }
 
-// "saved" | "blocked" | "cancelled"
-export async function saveColoringPage(canvas, filename) {
-  const blob = await canvasToBlob(canvas);
-  const file = new File([blob], filename, { type: "image/png" });
+// Capture and encode before the first await, keeping the actual click's user
+// activation for downloads and the iOS share sheet. Never wait on a PDF or image.
+export async function saveColoringPage({ colorCanvas, artCanvas }, filename) {
+  const canvas = captureColoringCanvas(colorCanvas, artCanvas);
+  const encoded = canvas.toDataURL("image/png").split(",")[1];
+  const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
+  const blob = new Blob([bytes], { type: "image/png" });
 
-  if (isIOS() && navigator.canShare) {
-    let canShare = false;
-    try {
-      canShare = navigator.canShare({ files: [file] });
-    } catch {
-      canShare = false;
-    }
-    if (canShare) {
+  if (isIOS() && typeof navigator.share === "function" && navigator.canShare) {
+    const file = new File([blob], filename, { type: "image/png" });
+    if (navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: filename });
-        return "saved";
+        return "shared";
       } catch (error) {
         if (error?.name === "AbortError") return "cancelled";
+        // A browser that refuses file sharing can still download the same PNG.
       }
     }
   }
 
-  if (!("download" in document.createElement("a"))) return "blocked";
+  const link = document.createElement("a");
+  if (!("download" in link)) return "blocked";
+  const url = URL.createObjectURL(blob);
+  link.href = url;
+  link.download = filename;
+  link.rel = "noopener";
+  document.body.appendChild(link);
   try {
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    link.rel = "noopener";
-    document.body.appendChild(link);
     link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
     return "saved";
-  } catch {
-    return "blocked";
+  } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
 }

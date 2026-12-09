@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Download, Eraser, PaintBucket, Pencil, Printer, RotateCcw, Undo2 } from "lucide-react";
+import { Eraser, PaintBucket, Pencil, Printer, RotateCcw, Undo2 } from "lucide-react";
 import { BRUSH_SIZES, COLORING_COLORS } from "@/components/coloring/palette";
+import ColoringSaveButton from "@/components/coloring/ColoringSaveButton";
 import {
   BLOCKED_MESSAGE,
   SAVED_MESSAGE,
@@ -154,6 +155,7 @@ export default function ColoringCanvas({
     setCanUndo(false);
     historyRef.current = [];
     const image = new Image();
+    image.crossOrigin = "anonymous";
     image.onload = () => {
       if (cancelled) return;
       const frame = frameRef.current;
@@ -161,7 +163,7 @@ export default function ColoringCanvas({
       const artCanvas = artRef.current;
       if (!frame || !colorCanvas || !artCanvas) return;
       const maxWidth = Math.min(frame.clientWidth || window.innerWidth - 32, 900);
-      const top = frame.getBoundingClientRect().top;
+      const top = colorCanvas.getBoundingClientRect().top;
       const narrow = window.innerWidth < 768;
       const bar = barRef.current?.offsetHeight || 168;
       const reserved = bar + (narrow ? 72 : 24);
@@ -303,10 +305,11 @@ export default function ColoringCanvas({
     setNotice("");
     try {
       const result = await saveColoringPage(
-        await buildPage(),
+        { colorCanvas: colorRef.current, artCanvas: artRef.current },
         `${slug || "coloring-page"}-page-${pageNumber || 1}.png`
       );
       if (result === "saved") setNotice(SAVED_MESSAGE);
+      if (result === "shared") setNotice("Picture shared.");
       if (result === "blocked") setNotice(BLOCKED_MESSAGE);
     } catch {
       setNotice(BLOCKED_MESSAGE);
@@ -321,6 +324,10 @@ export default function ColoringCanvas({
       style={{ "--bar-h": `${barHeight}px` }}
     >
       <div ref={frameRef} className="mx-auto w-full max-w-[900px]">
+        <div className="mb-3 flex flex-wrap items-center justify-end gap-3">
+          {notice && <p role="status" aria-live="polite" className="text-sm font-semibold text-foreground">{notice}</p>}
+          <ColoringSaveButton onSave={savePage} disabled={!ready || Boolean(busy)} saving={busy === "save"} />
+        </div>
         <div
           className="relative mx-auto w-fit overflow-hidden rounded-2xl border border-border bg-white shadow-sm"
           style={{ touchAction: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}
@@ -409,15 +416,6 @@ export default function ColoringCanvas({
             </button>
             <button
               type="button"
-              onClick={savePage}
-              disabled={!ready || busy === "save"}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground disabled:opacity-40"
-            >
-              <Download className="h-5 w-5" aria-hidden="true" />
-              Save my picture
-            </button>
-            <button
-              type="button"
               onClick={clearColors}
               className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground"
             >
@@ -443,15 +441,6 @@ export default function ColoringCanvas({
             ))}
           </div>
 
-          {notice && (
-            <p
-              role="status"
-              aria-live="polite"
-              className="pb-1 text-center text-sm font-semibold text-foreground"
-            >
-              {notice}
-            </p>
-          )}
         </div>
       </div>
     </div>

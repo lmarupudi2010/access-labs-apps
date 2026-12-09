@@ -40,13 +40,130 @@ export function firstActivityPage(pages) {
   if (!sorted.length) return 1;
   for (let i = 0; i < sorted.length; i++) {
     const text = plain(sorted[i].pageText);
-    // The first page is the cover when it carries words; a page that is only
-    // artwork is a colouring page and is kept.
-    const isCover = i === 0 && text.length > 0;
+    // The first page is the cover when it carries words, or when it is a page of
+    // artwork followed by a page of words (a cover printed with no text on it). A
+    // book that opens straight onto its pictures keeps page one.
+    const isCover =
+      i === 0 && (text.length > 0 || plain(sorted[1]?.pageText).length > 0);
     if (isCover || FRONT_MATTER.some((re) => re.test(text))) continue;
     return sorted[i].pageNumber;
   }
   return sorted[0].pageNumber;
+}
+
+// The pages that close a coloring book: tips, the note for grown-ups, the talk
+// about it page, the award and the list of other books. They are never a sample.
+const BACK_MATTER = [
+  /coloring tips/i,
+  /colouring tips/i,
+  /color tips/i,
+  /note for parents/i,
+  /notes for parents/i,
+  /note to parents/i,
+  /parents and teachers/i,
+  /for parents and teachers/i,
+  /talk time/i,
+  /questions to share/i,
+  /more books/i,
+  /more coloring books/i,
+  /more colouring books/i,
+  /coloring star/i,
+  /colouring star/i,
+  /also by/i,
+  /about the author/i,
+  /about the publisher/i,
+  /all rights reserved/i,
+  /isbn/i,
+  /award/i,
+  /certificate/i,
+  /great job/i,
+  /finished this book/i,
+  /finished the book/i,
+  /coloring award/i,
+  /colouring award/i,
+];
+
+// A practice page carries nothing but its own prompt, so it would look blank in a
+// thumbnail. Coloring books put one after most pictures.
+const PRACTICE_ONLY = /^try your colou?rs here\.?$/i;
+
+async function readPageText(pdf, pageNumber) {
+  const page = await pdf.getPage(pageNumber);
+  const content = await page.getTextContent();
+  const text = (content.items || [])
+    .map((item) => (typeof item.str === "string" ? item.str : ""))
+    .join(" ");
+  page.cleanup();
+  return text.replace(/\s+/g, " ").trim();
+}
+
+// The last page to colour: the book read from its end, skipping the closing pages
+// and any trailing practice page.
+export async function detectEndPage(pdf) {
+  const floor = Math.max(1, pdf.numPages - 10);
+  for (let n = pdf.numPages; n >= floor; n -= 1) {
+    const text = await readPageText(pdf, n);
+    // A blank page (the back cover) carries no words at all.
+    if (!text) continue;
+    if (!BACK_MATTER.some((re) => re.test(text)) && !PRACTICE_ONLY.test(text)) return n;
+  }
+  return pdf.numPages;
+}
+
+// The last page that carries anything: a coloring book closes with its back cover,
+// a blank page, which is never listed as a page to colour.
+export async function detectLastPage(pdf, start = 1) {
+  for (let n = pdf.numPages; n > start; n -= 1) {
+    if (await readPageText(pdf, n)) return n;
+  }
+  return pdf.numPages;
+}
+
+// Three picture pages spread across the book: the first page to colour, one about
+// half way through and the last one. Front matter, practice pages and back matter
+// are never chosen, so every sample shows a real picture and none repeats.
+export async function pickSamplePages(pdf, count = 3, { title = "" } = {}) {
+  const end = Math.max(1, await detectEndPage(pdf));
+  const name = plain(title).toLowerCase();
+  const nameWords = name.split(/[^a-z0-9']+/).filter(Boolean);
+  // The title page and the credit pages repeat the book's own name: they open the
+  // book, they are not pictures, so the first sample starts after them.
+  const opensTheBook = (raw) => {
+    const text = plain(raw).toLowerCase();
+    if (FRONT_MATTER.some((re) => re.test(text))) return true;
+    if (name.length < 4) return false;
+    if (text.includes(name)) return true;
+    // The same title followed by its own blurb ("DINOSAURS Lined Style Coloring
+    // Book 12 detailed dinosaur scenes to color"): still the title page.
+    if (nameWords.length > 1 && text.startsWith(nameWords.slice(0, 2).join(" "))) return true;
+    return false;
+  };
+  let start = await detectStartPage(pdf);
+  for (let guard = 0; guard < 6 && start < end; guard += 1) {
+    if (!opensTheBook(await readPageText(pdf, start))) break;
+    start += 1;
+  }
+  // A practice page can open the pictures: the first sample starts on a picture.
+  for (let guard = 0; guard < 4 && start < end; guard += 1) {
+    if (!PRACTICE_ONLY.test(await readPageText(pdf, start))) break;
+    start += 1;
+  }
+  const span = end - start;
+  const fractions = [0, 0.5, 1];
+  const chosen = [];
+  for (let i = 0; i < count; i += 1) {
+    const fraction = fractions[i] ?? 0.5;
+    let n = Math.min(end, start + Math.round(span * fraction));
+    // A practice page sits beside the picture it follows: step back to the picture.
+    for (let step = 0; step < 4 && n > start && PRACTICE_ONLY.test(await readPageText(pdf, n)); step += 1) {
+      n -= 1;
+    }
+    if (n >= start && !chosen.includes(n)) chosen.push(n);
+  }
+  for (let n = start; chosen.length < count && n <= end; n += 1) {
+    if (!chosen.includes(n)) chosen.push(n);
+  }
+  return chosen.slice(0, count);
 }
 
 // The same rule read straight from the PDF's own text, for a printable PDF that

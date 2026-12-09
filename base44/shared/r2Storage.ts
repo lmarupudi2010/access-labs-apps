@@ -78,6 +78,16 @@ function config() {
   };
 }
 
+// Exported so a function that must stream a large file in parts (multipart
+// upload) can reuse the same client and configuration.
+export function r2Client() {
+  return client();
+}
+
+export function r2Config() {
+  return config();
+}
+
 function client() {
   const c = config();
   return new S3Client({

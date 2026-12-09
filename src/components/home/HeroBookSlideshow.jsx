@@ -10,11 +10,11 @@ import usePrefersReducedMotion from "@/hooks/usePrefersReducedMotion";
 import HeroBookSlide from "@/components/home/HeroBookSlide";
 import HeroBookControls from "@/components/home/HeroBookControls";
 
-// Every title's own page. A book with no slug still opens its detail page by
-// record id, so a click never lands on the library instead of the book.
+// A click opens the book itself, not its details page: the read-along reader,
+// already set to Read for Me, so the story starts reading aloud.
 function bookHref(book) {
   if (!book) return "/books";
-  return `/books/${book.slug || book.id}`;
+  return `/read-along/${book.id}?mode=readToMe`;
 }
 
 // One stage for the covers and for the empty state: the hero reserves this box

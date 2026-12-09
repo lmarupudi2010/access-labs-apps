@@ -1,6 +1,6 @@
 import * as pdfjsLib from "pdfjs-dist";
 import { base44 } from "@/api/base44Client";
-import { detectStartPage, firstActivityPage } from "@/lib/printColoringPdf";
+import { detectLastPage, detectStartPage, firstActivityPage } from "@/lib/printColoringPdf";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 
@@ -11,7 +11,8 @@ export async function loadColoringPages({ book, pdfUrl } = {}) {
     const pdf = await pdfjsLib.getDocument({ url: pdfUrl }).promise;
     try {
       const start = await detectStartPage(pdf);
-      return Array.from({ length: pdf.numPages - start + 1 }, (_, index) => ({
+      const end = await detectLastPage(pdf, start);
+      return Array.from({ length: end - start + 1 }, (_, index) => ({
         pageNumber: start + index, imageUrl: null,
       }));
     } finally {

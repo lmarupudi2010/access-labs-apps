@@ -24,7 +24,7 @@ const DEFAULT_IMAGE_HEIGHT = 1024;
 // restored whenever a page with its own head (a book) closes. Kept in step with
 // index.html, which serves them before React mounts.
 export const SITE_DEFAULT_TITLE =
-  "Access Labs Apps — Family Safety, Books & Free Printables";
+  "Access Labs Apps — Family Safety, Books & Free Unpaid Printables";
 // Used when a page has no description of its own, so a client-side route change
 // never leaves the previous page's description in the document head.
 const DEFAULT_DESCRIPTION =

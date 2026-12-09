@@ -36,7 +36,7 @@ export default function LibraryCountStrip({ counts = null }) {
       value: showCount(counts?.coloringBooks ?? typeTotal(BOOK_TYPE.COLORING, BOOK_TYPE.ACTIVITY)),
       Icon: Palette,
     },
-    { to: "/free-printables", label: "printables", value: showCount(counts?.printables), Icon: Printer },
+    { to: "/free-unpaid-printables", label: "printables", value: showCount(counts?.printables), Icon: Printer },
     {
       // How many published books really have a Read for Me edition of their own
       // — a separate figure from the story total, which is not a read-along count.

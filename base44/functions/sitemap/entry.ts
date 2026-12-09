@@ -91,7 +91,7 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/shop", priority: "0.9" },
       { loc: "/membership", priority: "0.8" },
       // Every address is the lower-case one the site redirects to.
-      { loc: "/free-printables", priority: "0.8" },
+      { loc: "/free-unpaid-printables", priority: "0.8" },
       { loc: "/safety-printables", priority: "0.9" },
       { loc: "/guides", priority: "0.8" },
       { loc: "/health-guide", priority: "0.7" },

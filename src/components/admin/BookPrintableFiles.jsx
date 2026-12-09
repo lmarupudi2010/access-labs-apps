@@ -3,6 +3,7 @@ import { FileText } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 
 // The PDFs published for one book, listed inside the book editor so the
 // printables shelf can be set per file without any code. Each switch writes
@@ -48,7 +49,7 @@ export default function BookPrintableFiles({ bookId }) {
     <div className="mt-2 rounded-xl border border-border bg-muted/30 p-4">
       <h3 className="text-sm font-bold text-foreground">PDF files for this book</h3>
       <p className="mt-1 text-xs text-muted-foreground">
-        One card per book appears on the Free Printables shelf: the guide first, then the worksheets.
+        One card per book appears on the Free Unpaid Printables shelf: the guide first, then the worksheets.
       </p>
       <ul className="mt-3 space-y-2">
         {rows.map((row) => (
@@ -62,14 +63,20 @@ export default function BookPrintableFiles({ bookId }) {
                 )}
               </span>
             </span>
-            <label className="flex shrink-0 items-center gap-2 text-xs font-semibold text-foreground">
-              Show on printables shelf
-              <Switch
-                checked={row.show_on_printables_shelf === true}
-                onCheckedChange={(value) => setFlag(row, value)}
-                aria-label={`Show ${row.title} on the printables shelf`}
-              />
-            </label>
+            {columnForPrintable(row) ? (
+              <label className="flex shrink-0 items-center gap-2 text-xs font-semibold text-foreground">
+                Show on printables shelf
+                <Switch
+                  checked={row.show_on_printables_shelf === true}
+                  onCheckedChange={(value) => setFlag(row, value)}
+                  aria-label={`Show ${row.title} on the printables shelf`}
+                />
+              </label>
+            ) : (
+              <span className="shrink-0 text-xs font-semibold text-muted-foreground">
+                Kept with the book
+              </span>
+            )}
           </li>
         ))}
       </ul>

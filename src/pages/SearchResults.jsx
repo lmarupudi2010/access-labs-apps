@@ -21,6 +21,7 @@ import SearchBookFilters from "@/components/search/SearchBookFilters";
 import BookCountNote from "@/components/shared/BookCountNote";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
 import { coloringBookPath, searchColoringPacks } from "@/lib/coloringPilot";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 
 const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
 // The first search still reads 300 published books. Load more asks for the next
@@ -145,7 +146,11 @@ export default function SearchResults() {
       setResults({
         books: filterByTerm("book", withSeries(bookPageItems(bookPage)), q),
         safety: filterByTerm("safety", safetyRows, q),
-        printables: filterByTerm("printable", printables, q),
+        printables: filterByTerm(
+          "printable",
+          (Array.isArray(printables) ? printables : printables?.items || []).filter((item) => columnForPrintable(item)),
+          q
+        ),
         digital: filterByTerm("digital", digital, q),
         apps: filterByTerm("app", apps, q),
       });

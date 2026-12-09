@@ -144,7 +144,7 @@ export default function NutritionCorner() {
           )}
 
           <div className="mt-8">
-            <Link to="/free-printables" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+            <Link to="/free-unpaid-printables" className="inline-flex items-center gap-1.5 text-primary font-semibold">
               Browse all free printables <ChevronRight className="w-4 h-4" />
             </Link>
           </div>

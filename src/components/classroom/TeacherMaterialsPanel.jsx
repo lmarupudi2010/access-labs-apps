@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { FileText } from "lucide-react";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 
 // The title's own guide and worksheets, collected from Guide and Printable.
 // Only records that really exist for this book are listed; with none, the panel
@@ -20,7 +21,8 @@ export default function TeacherMaterialsPanel({ bookId }) {
       ]);
       if (cancelled) return;
       setGuides((guideRows || []).filter((g) => (g.related_books || []).includes(bookId)));
-      setPrintables(printableRows || []);
+      const printableList = printableRows?.items || printableRows || [];
+      setPrintables(printableList.filter((item) => columnForPrintable(item)));
       setState("ready");
     })();
     return () => {

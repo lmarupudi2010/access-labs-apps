@@ -32,7 +32,7 @@ const EmergencyContacts = lazy(() => import('./pages/EmergencyContacts'));
 const NutritionCorner = lazy(() => import('./pages/NutritionCorner'));
 const DigitalCatalog = lazy(() => import('./pages/catalog/DigitalCatalog'));
 const DigitalProductDetail = lazy(() => import('./pages/catalog/DigitalProductDetail'));
-// One free printables page only: /free-printables. The old catalogue address
+// One free printables page only: /free-unpaid-printables. The old catalogue address
 // redirects there and the page file stays on disk.
 const PrintablesRedirect = lazy(() => import('./components/catalog/PrintablesRedirect'));
 const FreePrintables = lazy(() => import('./pages/FreePrintables'));
@@ -270,7 +270,7 @@ const AuthenticatedApp = () => {
           their addresses stay live and lead to the catalogue each one helped
           with. The page files remain on disk. */}
       <Route path="/StoryAdvisor" element={<Navigate to="/books" replace />} />
-      <Route path="/PrintableAdvisor" element={<Navigate to="/free-printables" replace />} />
+      <Route path="/PrintableAdvisor" element={<Navigate to="/free-unpaid-printables" replace />} />
       <Route path="/DigitalAdvisor" element={<Navigate to="/catalog/digital" replace />} />
       <Route path="/guides" element={<GuidesList />} />
       {/* The Parent Guides Collection was withdrawn: every guide it packaged is
@@ -324,8 +324,10 @@ const AuthenticatedApp = () => {
       {/* One named address per printable (/printables/{slug}). The old
           /Catalog/Printables/{id} address resolves to it inside the page. */}
       <Route path="/catalog/printables" element={<PrintablesRedirect />} />
-      {/* One grid of every free printable PDF, each with its own download. */}
-      <Route path="/free-printables" element={<FreePrintables />} />
+      {/* One grid of every free printable PDF, each with its own download.
+          /free-printables keeps working and carries its filters to the new address. */}
+      <Route path="/free-printables" element={<PrintablesRedirect />} />
+      <Route path="/free-unpaid-printables" element={<FreePrintables />} />
       <Route path="/printables/:slug" element={<PrintableDetail />} />
       <Route path="/catalog/printables/:slug" element={<PrintableDetail />} />
       <Route path="/blogs" element={<BlogList />} />

@@ -53,7 +53,14 @@ export async function loadShelfBooks(items) {
     .filter({ id: { $in: ids } }, { limit: ids.length })
     .catch(() => ({ items: [] }));
   for (const book of page.items || []) {
-    if (book.isPublished !== false && book.slug) books.set(book.id, { title: book.title, slug: book.slug });
+    if (book.isPublished !== false && book.slug) {
+      books.set(book.id, {
+        title: book.title,
+        slug: book.slug,
+        bookType: book.bookType,
+        category: book.category,
+      });
+    }
   }
   return books;
 }

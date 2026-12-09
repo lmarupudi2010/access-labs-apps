@@ -10,6 +10,7 @@ import { ageText } from "@/lib/ageBands";
 import { showCount } from "@/lib/catalogCounts";
 import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
 import { isRestrictedBook } from "@/lib/restrictedBooks";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 
 const BOOK_LIMIT = 6;
 const PRINTABLE_LIMIT = 3;
@@ -177,6 +178,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
       books = books.slice(0, BOOK_LIMIT);
 
       const printables = rows(printablePage)
+        .filter((item) => columnForPrintable(item))
         .slice()
         .sort((a, b) => (b.download_count || 0) - (a.download_count || 0))
         .slice(0, PRINTABLE_LIMIT);
@@ -264,8 +266,8 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                 <GroupHeading
                   title="Most downloaded printables"
                   links={[
-                    { to: "/free-printables?skill=Colouring", label: "Coloring books" },
-                    { to: "/free-printables", label: "All printables" },
+                    { to: "/free-unpaid-printables?skill=Colouring", label: "Coloring books" },
+                    { to: "/free-unpaid-printables", label: "All printables" },
                   ]}
                 />
                 <div className={RAIL}>

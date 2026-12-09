@@ -19,10 +19,10 @@ export default function PrintablesCatalog() {
   const { setting, loading } = useSiteSetting();
   React.useEffect(() => {
     applySeo({
-      title: "Free Printables",
+      title: "Free Unpaid Printables",
       description:
         "Free printable worksheets and family resources for ages 3–10: colouring, vocabulary, writing, feelings and safety. No email needed to download.",
-      path: "/free-printables",
+      path: "/free-unpaid-printables",
     });
   }, []);
   if (loading) return <PageLoader />;
@@ -31,8 +31,8 @@ export default function PrintablesCatalog() {
     <PageShell setting={setting}>
       <CatalogLayout
         entityName="Printable"
-        title="Free Printables"
-        sectionLabel="Free Printables"
+        title="Free Unpaid Printables"
+        sectionLabel="Free Unpaid Printables"
         showPrice={false}
         priceAccessor={() => 0}
         freeAccessor={() => true}

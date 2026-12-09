@@ -14,7 +14,7 @@ export default function MobileBottomBar({ hidden }) {
   const items = [
     { label: "Home", to: "/", icon: Home },
     { label: "Read", to: "/books", icon: BookOpen },
-    { label: "Print", to: "/free-printables", icon: Printer },
+    { label: "Print", to: "/free-unpaid-printables", icon: Printer },
     { label: "Safety", to: "/safety", icon: ShieldCheck },
     { label: "Account", to: isAuthenticated ? "/library" : "/login", icon: User },
   ];

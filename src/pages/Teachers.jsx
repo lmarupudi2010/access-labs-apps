@@ -99,10 +99,10 @@ export default function Teachers() {
               <BookOpen className="h-4 w-4" /> Browse the library
             </Link>
             <Link
-              to="/free-printables"
+              to="/free-unpaid-printables"
               className="inline-flex items-center gap-2 rounded-2xl border border-border bg-card px-5 py-3 font-semibold text-foreground hover:border-primary/40"
             >
-              <Printer className="h-4 w-4" /> Free printables
+              <Printer className="h-4 w-4" /> Free Unpaid Printables
             </Link>
           </div>
         </header>
@@ -185,7 +185,7 @@ export default function Teachers() {
               All guides <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              to="/free-printables"
+              to="/free-unpaid-printables"
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-5 py-2.5 text-sm font-semibold text-foreground hover:border-primary/40"
             >
               Free classroom printables

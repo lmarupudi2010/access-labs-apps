@@ -32,7 +32,7 @@ export default function DownloadHistorySection({ userId }) {
     return (
       <p className="text-sm text-muted-foreground">
         Fill in a printable and save it to your profile to see it here.{" "}
-        <Link to="/free-printables" className="font-semibold text-primary hover:underline">
+        <Link to="/free-unpaid-printables" className="font-semibold text-primary hover:underline">
           Browse printables
         </Link>
       </p>

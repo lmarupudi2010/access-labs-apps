@@ -4,7 +4,7 @@ import { Palette } from "lucide-react";
 import { categoryLabel } from "@/lib/categoryLabels";
 
 // Opens the free printables shelf filtered to the colouring skill.
-export const COLORING_BOOKS_PATH = "/free-printables?skill=Colouring";
+export const COLORING_BOOKS_PATH = "/free-unpaid-printables?skill=Colouring";
 
 export default function ColoringBooksButton({ className = "" }) {
   return (

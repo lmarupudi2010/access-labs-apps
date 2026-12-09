@@ -75,7 +75,7 @@ export default function PrintableDetail() {
             navigate(`/books/${related.slug}`, { replace: true });
             return;
           }
-          if (!cancelled) navigate("/free-printables", { replace: true });
+          if (!cancelled) navigate("/free-unpaid-printables", { replace: true });
           return;
         }
         const namedAddress = p.slug || p.id;
@@ -173,7 +173,7 @@ export default function PrintableDetail() {
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link to="/free-printables" className="hover:text-primary">Free Printables</Link>
+          <Link to="/free-unpaid-printables" className="hover:text-primary">Free Unpaid Printables</Link>
           <ChevronRight className="w-3.5 h-3.5" />
           <span className="text-foreground font-medium truncate max-w-[200px]">{printable?.title}</span>
         </nav>
@@ -181,7 +181,7 @@ export default function PrintableDetail() {
         {status === "notfound" || !printable ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
             <h1 className="text-2xl font-extrabold text-foreground">Printable not found</h1>
-            <Link to="/free-printables" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+            <Link to="/free-unpaid-printables" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
               <ArrowLeft className="w-4 h-4" /> Back to printables
             </Link>
           </div>
@@ -288,7 +288,7 @@ export default function PrintableDetail() {
                 )}
                 {hasText(printable.themes) && (
                   <div className="mt-5">
-                    <TagChips themes={printable.themes} catalogRoute="/free-printables" />
+                    <TagChips themes={printable.themes} catalogRoute="/free-unpaid-printables" />
                   </div>
                 )}
               </div>
@@ -317,7 +317,7 @@ export default function PrintableDetail() {
             <RelatedItems entityName="Printable" category={printable.category} currentId={printable.id} />
 
             <div className="mt-10">
-              <Link to="/free-printables" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+              <Link to="/free-unpaid-printables" className="inline-flex items-center gap-1.5 text-primary font-semibold">
                 <ArrowLeft className="w-4 h-4" /> Back to all printables
               </Link>
             </div>

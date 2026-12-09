@@ -270,8 +270,8 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                 <GroupHeading
                   title="Most downloaded printables"
                   links={[
-                    { to: "/free-printables?skill=Colouring", label: "Coloring books" },
-                    { to: "/free-printables", label: "All printables" },
+                    { to: "/free-unpaid-printables?skill=Colouring", label: "Coloring books" },
+                    { to: "/free-unpaid-printables", label: "All printables" },
                   ]}
                 />
                 <div className={RAIL}>

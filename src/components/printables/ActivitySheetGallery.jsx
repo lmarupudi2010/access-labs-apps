@@ -16,7 +16,7 @@ export default function ActivitySheetGallery({ records }) {
     <section className="mb-12">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <h2 className="text-2xl md:text-3xl font-extrabold text-foreground text-balance">
-          Free printables to download
+          Free Unpaid Printables to download
         </h2>
         <p className="text-sm font-semibold text-muted-foreground">
           {items.length} {items.length === 1 ? "sheet" : "sheets"} ready to download

@@ -9,11 +9,11 @@ const RETIRED = {
   "/ForSchools": "/schools",
   "/Browse": "/books",
   "/Catalog/Books": "/books",
-  "/Catalog/Printables": "/free-printables",
+  "/Catalog/Printables": "/free-unpaid-printables",
   "/Catalog/Apps": "/apps",
   "/Catalog/Digital": "/catalog/digital",
   "/StoryAdvisor": "/books",
-  "/PrintableAdvisor": "/free-printables",
+  "/PrintableAdvisor": "/free-unpaid-printables",
   "/DigitalAdvisor": "/catalog/digital",
   "/Club": "/membership",
 };

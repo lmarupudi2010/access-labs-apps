@@ -126,22 +126,22 @@ export default function FreePrintables() {
     <PageShell
       setting={setting}
       seo={{
-        title: "Free printables for kids: coloring pages & activity sheets",
+        title: "Free Unpaid Printables for kids: coloring pages & activity sheets",
         description:
           "Every free printable PDF: coloring pages, activity sheets, activity packs, checklists and planners. Download any sheet straight away, no email needed.",
-        path: "/free-printables",
+        path: "/free-unpaid-printables",
       }}
     >
       <div className="container-pad mx-auto max-w-pad py-10">
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-foreground font-medium">Free Printables</span>
+          <span className="text-foreground font-medium">Free Unpaid Printables</span>
         </nav>
 
         <div className="flex items-center gap-3">
           <Printer className="w-8 h-8 text-accent" strokeWidth={2} />
-          <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">Free Printables</h1>
+          <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">Free Unpaid Printables</h1>
         </div>
         <p className="mt-2 text-muted-foreground max-w-2xl">
           Every free PDF in one place. Download any sheet straight away, no email needed.

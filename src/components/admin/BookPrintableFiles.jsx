@@ -49,7 +49,7 @@ export default function BookPrintableFiles({ bookId }) {
     <div className="mt-2 rounded-xl border border-border bg-muted/30 p-4">
       <h3 className="text-sm font-bold text-foreground">PDF files for this book</h3>
       <p className="mt-1 text-xs text-muted-foreground">
-        One card per book appears on the Free Printables shelf: the guide first, then the worksheets.
+        One card per book appears on the Free Unpaid Printables shelf: the guide first, then the worksheets.
       </p>
       <ul className="mt-3 space-y-2">
         {rows.map((row) => (

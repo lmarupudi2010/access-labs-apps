@@ -33,7 +33,7 @@ const SP_LANG_CODES: Record<string, string> = {
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    // Canonical public origin — hard-coded so every <loc> (and hreflang href)
+    // Canonical public origin - hard-coded so every <loc> (and hreflang href)
     // is on the real domain, never the platform host the function was reached
     // through.
     const origin = "https://www.accesslabsapps.com";
@@ -54,8 +54,8 @@ export default async function (req: Request): Promise<Response> {
       base44.asServiceRole.entities.PhonicsUnit.list("order", 100).catch(() => []),
     ]);
 
-    // An archived copy is published but is not a page of its own — it redirects
-    // to the book it duplicates — so it is never listed here.
+    // An archived copy is published but is not a page of its own - it redirects
+    // to the book it duplicates - so it is never listed here.
     const books = withoutArchivedDuplicates(publishedBooks);
 
     // The fixed pages carry no <lastmod>: their content does not change day to
@@ -77,6 +77,8 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/learn-to-read", priority: "0.8" },
       { loc: "/read-along-library", priority: "0.7" },
       { loc: "/catalog/digital", priority: "0.8" },
+      { loc: "/activity-packs", priority: "0.8" },
+      { loc: "/storybook-printables", priority: "0.8" },
       { loc: "/apps", priority: "0.8" },
       { loc: "/teachers", priority: "0.7" },
       { loc: "/about", priority: "0.5" },

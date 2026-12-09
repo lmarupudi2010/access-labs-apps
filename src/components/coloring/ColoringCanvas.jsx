@@ -4,7 +4,6 @@ import { BRUSH_SIZES, COLORING_COLORS } from "@/components/coloring/palette";
 import ColoringSaveButton from "@/components/coloring/ColoringSaveButton";
 import {
   BLOCKED_MESSAGE,
-  SAVED_MESSAGE,
   composeColoringPage,
   printColoringPage,
   saveColoringPage,
@@ -304,13 +303,15 @@ export default function ColoringCanvas({
     setBusy("save");
     setNotice("");
     try {
-      const result = await saveColoringPage(
-        await buildPage(),
+      const { status, width, height } = await saveColoringPage(
+        { colorCanvas: colorRef.current, lineArtUrl, pdfUrl, pageNumber },
         `${slug || "coloring-page"}-page-${pageNumber || 1}.png`
       );
-      if (result === "saved") setNotice(SAVED_MESSAGE);
-      if (result === "shared") setNotice("Picture shared.");
-      if (result === "blocked") setNotice(BLOCKED_MESSAGE);
+      const size = `${width} × ${height} px`;
+      if (status === "saved") setNotice(`Saved at ${size}. Check your Downloads.`);
+      if (status === "shared") setNotice(`Picture shared at ${size}.`);
+      if (status === "blocked") setNotice(BLOCKED_MESSAGE);
+      if (status === "cancelled") setNotice("");
     } catch {
       setNotice(BLOCKED_MESSAGE);
     } finally {

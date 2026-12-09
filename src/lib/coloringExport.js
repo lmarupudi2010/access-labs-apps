@@ -45,10 +45,17 @@ function fitBox(image) {
 // is drawn at 300 DPI rather than being a screenshot of the screen.
 async function pageArtUrl({ lineArtUrl, pdfUrl, pageNumber }) {
   if (!pdfUrl) return lineArtUrl;
-  const art = await renderColoringLineArt(
-    pdfUrl, pageNumber, PAGE_WIDTH - MARGIN * 2, Number.POSITIVE_INFINITY
-  );
-  return art.url;
+  try {
+    const art = await renderColoringLineArt(
+      pdfUrl, pageNumber, PAGE_WIDTH - MARGIN * 2, Number.POSITIVE_INFINITY
+    );
+    return art.url;
+  } catch (error) {
+    // A book whose PDF cannot be fetched still exports, from the page art the
+    // screen is already showing, on the same print-size sheet.
+    console.error("Print-resolution line art unavailable", error);
+    return lineArtUrl;
+  }
 }
 
 export async function composeColoringPage({ colorCanvas, lineArtUrl, pdfUrl, pageNumber }) {
@@ -68,6 +75,11 @@ export async function composeColoringPage({ colorCanvas, lineArtUrl, pdfUrl, pag
   ctx.globalCompositeOperation = "multiply";
   if (colorCanvas) ctx.drawImage(colorCanvas, box.x, box.y, box.width, box.height);
   ctx.globalCompositeOperation = "source-over";
+  // The sheet size is fixed here, never taken from the screen, so this is the
+  // one place the exported dimensions can be wrong.
+  if (canvas.width !== PAGE_WIDTH || canvas.height !== PAGE_HEIGHT) {
+    throw new Error(`Expected a ${PAGE_WIDTH}x${PAGE_HEIGHT} sheet`);
+  }
   return canvas;
 }
 
@@ -102,8 +114,11 @@ export async function printColoringPage(canvas, title = "") {
   window.print();
 }
 
-// Encode the same print-size composite used by Print, never the display layers.
-export async function saveColoringPage(canvas, filename) {
+// Save builds its own print-size sheet from the layers, so the file is always
+// PAGE_WIDTH x PAGE_HEIGHT whatever the screen canvas happens to be.
+export async function saveColoringPage(layers, filename) {
+  const canvas = await composeColoringPage(layers);
+  const size = { width: canvas.width, height: canvas.height };
   const encoded = canvas.toDataURL("image/png").split(",")[1];
   const bytes = Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0));
   const blob = new Blob([bytes], { type: "image/png" });
@@ -113,16 +128,16 @@ export async function saveColoringPage(canvas, filename) {
     if (navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: filename });
-        return "shared";
+        return { status: "shared", ...size };
       } catch (error) {
-        if (error?.name === "AbortError") return "cancelled";
+        if (error?.name === "AbortError") return { status: "cancelled", ...size };
         // A browser that refuses file sharing can still download the same PNG.
       }
     }
   }
 
   const link = document.createElement("a");
-  if (!("download" in link)) return "blocked";
+  if (!("download" in link)) return { status: "blocked", ...size };
   const url = URL.createObjectURL(blob);
   link.href = url;
   link.download = filename;
@@ -130,7 +145,7 @@ export async function saveColoringPage(canvas, filename) {
   document.body.appendChild(link);
   try {
     link.click();
-    return "saved";
+    return { status: "saved", ...size };
   } finally {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);

@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
-// The four non-fiction titles, linked straight from the Non-Fiction tab so a
-// grown-up reader reaches them without scrolling the whole grid. Every cover,
+// The four non-fiction titles, shown whenever the reading shelf includes
+// non-fiction, so a grown-up reader reaches them without scrolling the grid. Every cover,
 // title and age comes from the book's own record; a title that is not published
 // yet simply drops out of the row.
 const FEATURED_SLUGS = [

@@ -48,15 +48,18 @@ export function bookFitsAge(book, age) {
   return range[0] <= age && range[1] >= age;
 }
 
-// The library's two tabs. Stories is storybooks and novels. Collections have
-// their own filter, so they are not listed again as stories. Non-fiction is
-// the Non-Fiction type alone. Coloring books and activity workbooks sit in
-// neither tab.
+// The library's one reading shelf. Stories is storybooks and novels. Collections
+// have their own filter, so they are not listed again as stories. Non-fiction
+// is the Non-Fiction type alone. "both" is those two sets together. Coloring
+// books and activity workbooks sit in none of these.
 export const FICTION_TYPES = ["Storybook", "Novel"];
 
 export function bookInTab(book, tab) {
-  if (tab === "fiction") return isStoryType(book) && !isBundleType(book);
-  if (tab === "non-fiction") return isNonFictionType(book);
+  const story = isStoryType(book) && !isBundleType(book);
+  const factual = isNonFictionType(book);
+  if (tab === "fiction") return story;
+  if (tab === "non-fiction") return factual;
+  if (tab === "both") return story || factual;
   return true;
 }
 

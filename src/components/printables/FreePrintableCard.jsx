@@ -11,9 +11,10 @@ import { printableKind } from "@/lib/printableShelf";
 // paper, like a print laid on a page. The card opens the printable's own page,
 // where the full-size sheet and its download sit, and carries a link to the book
 // the sheet belongs to. The kind — Parent Guide, worksheets, activity sheets,
-// checklists and every other type — sits under the cover, in the card's own
-// flow, so it never covers the title printed on the artwork. The cover is shown
-// whole: most shelf art is square, and a 3:4 center crop was cutting that title.
+// checklists and every other type — sits below the heading. Book titles are
+// printed at the top of the cover, so the block goes downward, clear of that
+// text and clear of the cover. The cover is shown whole: most shelf art is
+// square, and a 3:4 center crop was cutting that title.
 export default function FreePrintableCard({ item, coverUrl, book }) {
   const to = `/printables/${item.slug || item.id}`;
   const worksheets = printableKind(item) === "worksheets";
@@ -34,8 +35,11 @@ export default function FreePrintableCard({ item, coverUrl, book }) {
         </div>
 
         <div className="relative flex min-w-0 flex-1 flex-col px-1.5 pb-1.5 pt-3">
+          <h3 className="break-words font-serif text-lg font-semibold leading-snug text-foreground">
+            {item.title}
+          </h3>
           {(category || worksheets) && (
-            <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {category && (
                 <span className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-bold text-primary">
                   {category}
@@ -48,9 +52,6 @@ export default function FreePrintableCard({ item, coverUrl, book }) {
               )}
             </div>
           )}
-          <h3 className="break-words font-serif text-lg font-semibold leading-snug text-foreground">
-            {item.title}
-          </h3>
           <DownloadCount count={item.download_count} className="pt-1.5" />
           <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm font-semibold text-primary">
             View &amp; print

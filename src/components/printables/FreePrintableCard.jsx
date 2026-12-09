@@ -10,10 +10,15 @@ import { printableKind } from "@/lib/printableShelf";
 // One tile of the Free Printables gallery: the sheet itself mounted on warm
 // paper, like a print laid on a page. The card opens the printable's own page,
 // where the full-size sheet and its download sit, and carries a link to the book
-// the sheet belongs to. A worksheets card is marked as such.
+// the sheet belongs to. No label, badge, or link is pinned over the cover.
+// Book titles sit at the top of the art, so the kind block — Parent Guide and
+// every other type — goes downward, under the heading, clear of the words and
+// clear of the picture. The cover is fit whole, including square, 6x9, and
+// 8.5x11 art, so a frame crop cannot cut the title either.
 export default function FreePrintableCard({ item, coverUrl, book }) {
   const to = `/printables/${item.slug || item.id}`;
   const worksheets = printableKind(item) === "worksheets";
+  const category = hasText(item.category) ? categoryLabel(item.category) : "";
 
   return (
     <div className="printable-card group">
@@ -24,24 +29,29 @@ export default function FreePrintableCard({ item, coverUrl, book }) {
             src={coverUrl}
             title={item.title}
             icon={FileText}
+            fit="contain"
             className="transition-transform duration-500 group-hover:scale-[1.03]"
           />
-          {hasText(item.category) && (
-            <span className="absolute left-2.5 top-2.5 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-bold text-primary backdrop-blur">
-              {categoryLabel(item.category)}
-            </span>
-          )}
-          {worksheets && (
-            <span className="absolute right-2.5 top-2.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">
-              Free worksheets
-            </span>
-          )}
         </div>
 
-        <div className="relative flex flex-1 flex-col px-1.5 pb-1.5 pt-3">
-          <h3 className="font-serif text-lg font-semibold leading-snug text-foreground">
+        <div className="relative flex min-w-0 flex-1 flex-col px-1.5 pb-1.5 pt-3">
+          <h3 className="break-words font-serif text-lg font-semibold leading-snug text-foreground">
             {item.title}
           </h3>
+          {(category || worksheets) && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {category && (
+                <span className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-bold text-primary">
+                  {category}
+                </span>
+              )}
+              {worksheets && (
+                <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">
+                  Free worksheets
+                </span>
+              )}
+            </div>
+          )}
           <DownloadCount count={item.download_count} className="pt-1.5" />
           <span className="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm font-semibold text-primary">
             View &amp; print

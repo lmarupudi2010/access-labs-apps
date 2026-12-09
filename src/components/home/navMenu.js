@@ -76,6 +76,12 @@ export const navGroups = [
       { label: "Free printables", to: "/free-printables" },
       { label: "Coloring packs", to: "/coloring-packs" },
       { label: "Activity packs & planners", to: "/catalog/digital?category=Printable" },
+    ],
+  },
+  {
+    label: "Digital Products",
+    links: [
+      { label: "Coloring packs", to: "/catalog/digital?category=Coloring%20Book" },
       { label: "Bundles", to: "/catalog/digital?category=Bundle" },
     ],
   },

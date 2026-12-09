@@ -7,6 +7,30 @@ import CatalogLayout from "@/components/catalog/CatalogLayout";
 import { DIGITAL_BANDS } from "@/components/catalog/FilterSidebar";
 import DigitalCatalogCard from "@/components/catalog/DigitalCatalogCard";
 import { isFreeProduct } from "@/lib/digitalProducts";
+import { categoryLabel } from "@/lib/categoryLabels";
+
+// Coloring packs and bundles are always offered, even when a load has not
+// returned one yet. The stored category values stay as they are.
+const DIGITAL_CATEGORY_LABELS = {
+  "Coloring Book": "Coloring packs",
+  Bundle: "Bundles",
+};
+
+function digitalCategoryOptions(records) {
+  const found = new Set(["Coloring Book", "Bundle"]);
+  for (const record of records || []) {
+    const category = String(record?.category || "").trim();
+    if (category) found.add(category);
+  }
+  const rest = [...found]
+    .filter((value) => value !== "Coloring Book" && value !== "Bundle")
+    .sort((a, b) => a.localeCompare(b));
+  return ["Coloring Book", "Bundle", ...rest];
+}
+
+function digitalCategoryLabel(value) {
+  return DIGITAL_CATEGORY_LABELS[value] || categoryLabel(value);
+}
 
 const bySortOrder = (a, b) => (a.sort_order ?? Infinity) - (b.sort_order ?? Infinity);
 
@@ -33,9 +57,15 @@ export default function DigitalCatalog() {
         defaultSort={bySortOrder}
         nameAccessor={(d) => d.title}
         searchFields={(d) => [d.title, d.category, d.description]}
-        // The header's Print menu opens this catalogue already filtered (coloring
-        // packs, activity packs and planners, bundles), so category is a filter.
-        valueFilters={[{ key: "category", label: "Category", accessor: (d) => d.category }]}
+        // Digital Products in the header opens this catalogue on Coloring packs
+        // or Bundles. Those two stay in the category filter.
+        valueFilters={[{
+          key: "category",
+          label: "Category",
+          accessor: (d) => d.category,
+          optionsFrom: digitalCategoryOptions,
+          labelFor: digitalCategoryLabel,
+        }]}
         renderCard={(d) => <DigitalCatalogCard item={d} />}
       />
     </PageShell>

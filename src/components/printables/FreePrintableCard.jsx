@@ -10,11 +10,11 @@ import { printableKind } from "@/lib/printableShelf";
 // One tile of the Free Printables gallery: the sheet itself mounted on warm
 // paper, like a print laid on a page. The card opens the printable's own page,
 // where the full-size sheet and its download sit, and carries a link to the book
-// the sheet belongs to. The kind — Parent Guide, worksheets, activity sheets,
-// checklists and every other type — sits below the heading. Book titles are
-// printed at the top of the cover, so the block goes downward, clear of that
-// text and clear of the cover. The cover is shown whole: most shelf art is
-// square, and a 3:4 center crop was cutting that title.
+// the sheet belongs to. No label, badge, or link is pinned over the cover.
+// Book titles sit at the top of the art, so the kind block — Parent Guide and
+// every other type — goes downward, under the heading, clear of the words and
+// clear of the picture. The cover is fit whole, including square, 6x9, and
+// 8.5x11 art, so a frame crop cannot cut the title either.
 export default function FreePrintableCard({ item, coverUrl, book }) {
   const to = `/printables/${item.slug || item.id}`;
   const worksheets = printableKind(item) === "worksheets";

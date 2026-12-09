@@ -38,15 +38,7 @@ export default function Home() {
       path: "/",
     });
   }, []);
-  const { setting, books, counts, freeBook, rating, loading, heroBookIds = [] } = useHomeData();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-      </div>
-    );
-  }
+  const { setting, books, counts, freeBook, rating, heroBookIds = [] } = useHomeData();
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-16 md:pb-0">

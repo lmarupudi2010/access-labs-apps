@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Play } from "lucide-react";
 import BookCover from "@/components/shared/BookCover";
+import { authorCreditName } from "@/lib/authors";
 
 // Card for an imported storybook in the library grid. Shows cover, title,
 // page count, and a Continue/Read affordance. Optional progress bar from the
@@ -26,8 +27,8 @@ export default function StorybookCard({ book, progress }) {
         <h3 className="font-extrabold text-foreground line-clamp-2 leading-tight">
           {book.title}
         </h3>
-        {book.author && (
-          <p className="text-sm text-muted-foreground mt-0.5">by {book.author}</p>
+        {authorCreditName(book.author) && (
+          <p className="text-sm text-muted-foreground mt-0.5">by {authorCreditName(book.author)}</p>
         )}
         <div className="mt-3 flex items-center justify-between">
           <span className="text-xs text-muted-foreground">

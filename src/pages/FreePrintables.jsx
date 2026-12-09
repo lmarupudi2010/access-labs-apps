@@ -10,9 +10,8 @@ import FreePrintableCard from "@/components/printables/FreePrintableCard";
 import FreePrintablesFilters from "@/components/printables/FreePrintablesFilters";
 import { matchesAgeBand, matchesPrintableSkill } from "@/lib/printableFilters";
 import { loadPrintableCovers } from "@/lib/printableCovers";
-import { loadShelfBooks, shelfCards } from "@/lib/printableShelf";
+import { loadShelfBooks, titledShelfCards } from "@/lib/printableShelf";
 import {
-  FREE_PRINTABLE_COLUMNS,
   columnForPrintable,
   columnIdFromCategory,
 } from "@/lib/freePrintableColumns";
@@ -50,10 +49,8 @@ export default function FreePrintables() {
     setFailed(false);
     (async () => {
       try {
-        // Only the files flagged for the shelf, read to the last page, and then
-        // one card per book: its Parents and Teachers Guide, else its Worksheets
-        // and Answer Key, else the single flagged file. A sheet with no book is a
-        // card of its own.
+        // Every file flagged for the shelf, read to the last page. A parent guide,
+        // the worksheets and the complete book each keep their own card.
         const loaded = [];
         let cursor;
         do {
@@ -85,27 +82,18 @@ export default function FreePrintables() {
 
   const activeSkill = params.get("skill") || "";
   // All is the eight subcolumns together. A chosen subcolumn keeps only that
-  // category, one card per book. Complete books, classroom readers and anything
-  // outside the eight columns are dropped before a card is chosen, so a story
-  // PDF cannot stand in for a guide or a worksheet.
+  // category. Complete books, classroom readers and anything outside the eight
+  // columns are dropped, so a story PDF cannot stand in for a guide or a
+  // worksheet. Every remaining file is a card. Two cards that share a title
+  // are named with the book they belong to.
   const items = useMemo(() => {
     const allowed = rows.filter((item) => columnForPrintable(item));
     const pool = activeSkill ? allowed.filter((item) => matchesPrintableSkill(item, activeSkill)) : allowed;
-    const columns = activeColumn
-      ? FREE_PRINTABLE_COLUMNS.filter((column) => column.id === activeColumn)
-      : FREE_PRINTABLE_COLUMNS;
-    const seen = new Set();
-    const cards = [];
-    for (const column of columns) {
-      const inColumn = pool.filter((item) => columnForPrintable(item)?.id === column.id);
-      for (const item of shelfCards(inColumn)) {
-        if (seen.has(item.id)) continue;
-        seen.add(item.id);
-        cards.push(item);
-      }
-    }
-    return cards;
-  }, [rows, activeSkill, activeColumn]);
+    const inColumn = activeColumn
+      ? pool.filter((item) => columnForPrintable(item)?.id === activeColumn)
+      : pool;
+    return titledShelfCards(inColumn, books);
+  }, [rows, activeSkill, activeColumn, books]);
 
   const filtered = useMemo(() => {
     const rows = items.filter((item) => {

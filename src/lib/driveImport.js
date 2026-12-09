@@ -1,6 +1,7 @@
 import { base44 } from "@/api/base44Client";
 import { extractPdfPages } from "@/lib/pdfExtract";
 import { renderCoverPdfFirstPage } from "@/lib/driveCover";
+import { newBookPriceFields } from "@/lib/newBookPrice";
 
 // Client-side Drive import. The backend proxies Drive file bytes to us
 // (driveFetchFile); we then run the SAME pipeline as the manual upload flow —
@@ -49,9 +50,10 @@ export async function importDriveBook({ group, bookId, createNew, reimport, onPr
     }
   }
 
-  // 3. Resolve the target Book (existing or new).
+  // 3. Resolve the target Book (existing or new). An existing book keeps its price.
   let book;
-  if (createNew || !bookId) {
+  const createdNow = createNew || !bookId;
+  if (createdNow) {
     book = await base44.entities.Book.create({
       title: group.title,
       author: "Rao Marupudi",
@@ -108,7 +110,11 @@ export async function importDriveBook({ group, bookId, createNew, reimport, onPr
   if (records.length) await base44.entities.BookPage.bulkCreate(records);
 
   // 6. Finalize → review (admin trims front matter, then publishes).
-  await base44.entities.Book.update(book.id, { pageCount: total, importStatus: "review" });
+  await base44.entities.Book.update(book.id, {
+    pageCount: total,
+    importStatus: "review",
+    ...(createdNow ? newBookPriceFields(total, false) || {} : {}),
+  });
   await base44.entities.PdfImportJob.update(job.id, {
     totalPagesDetected: total,
     pagesImported: records.length,

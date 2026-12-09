@@ -15,7 +15,7 @@
       name="description"
       content="Picture books with read-along narration, free printables and family safety tools for ages 3 to 12."
     />
-    <link rel="canonical" href="https://www.accesslabsapps.com/" />
+    <link rel="canonical" href="https://accesslabsapps.com/" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2D6A6A" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
@@ -41,7 +41,7 @@
     <meta property="og:site_name" content="Access Labs Apps" />
     <meta property="og:title" content="Access Labs Apps — Family Safety, Books & Free Unpaid Printables" />
     <meta property="og:description" content="Picture books with read-along narration, free printables and family safety tools for ages 3 to 12." />
-    <meta property="og:url" content="https://www.accesslabsapps.com/" />
+    <meta property="og:url" content="https://accesslabsapps.com/" />
     <!-- The site's cover-style share card, with the file's own pixel size. -->
     <meta property="og:image" content="https://media.base44.com/images/public/6aac5b702d3cebcc19353126/62b8eee5a_generated_image.png" />
     <meta property="og:image:width" content="1024" />
@@ -53,7 +53,9 @@
     <meta name="twitter:image" content="https://media.base44.com/images/public/6aac5b702d3cebcc19353126/62b8eee5a_generated_image.png" />
     <!-- Launch surface: paints the manifest's background colour, the app name and
          the app icon before any JS or CSS has loaded, so an installed launch is
-         never a white flash. main.jsx fades it out once React has mounted. -->
+         never a white flash. main.jsx removes it once React has committed. If
+         that module fails to load, the listener below removes it so the overlay
+         cannot stay up over the page. -->
     <style>
       html, body { background-color: #FAF9F5; margin: 0; }
       #app-splash {
@@ -86,5 +88,18 @@
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      (function () {
+        var splash = document.getElementById("app-splash");
+        if (!splash) return;
+        function dismiss() {
+          if (splash.parentNode) splash.parentNode.removeChild(splash);
+        }
+        document.querySelectorAll('script[type="module"]').forEach(function (mod) {
+          mod.addEventListener("error", dismiss);
+        });
+        window.addEventListener("error", dismiss);
+      })();
+    </script>
   </body>
 </html>

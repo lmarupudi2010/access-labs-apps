@@ -51,8 +51,14 @@ export default function Pricing() {
 
   const singles = (books || []).filter((book) => !(book.member_book_ids || []).length);
   const digital = lowest(singles, digitalPriceOf);
-  const paper = lowest(books || [], paperbackPriceOf);
-  const hardcover = lowest(books || [], hardcoverPriceOf);
+  const paper = lowest(
+    (books || []).filter((book) => String(book.amazon_url || "").trim()),
+    paperbackPriceOf
+  );
+  const hardcover = lowest(
+    (books || []).filter((book) => String(book.hardcover_url || "").trim()),
+    hardcoverPriceOf
+  );
   const ready = books !== null;
 
   return (
@@ -68,7 +74,7 @@ export default function Pricing() {
       <div className="container-pad mx-auto max-w-pad py-12">
         <h1 className="font-display text-4xl font-extrabold text-foreground">Book prices</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
-          One price per format, taken from the book itself. Every title shows its own prices on its page.
+          One price per format, taken from the book itself. A paperback or hardcover price is shown when that edition has a store link.
         </p>
 
         <div className="mt-8 max-w-2xl rounded-2xl border border-border bg-card px-6 py-2 soft-shadow">
@@ -94,7 +100,9 @@ export default function Pricing() {
           />
         </div>
 
-        <p className="mt-5 text-sm font-semibold text-muted-foreground">Print prices match Amazon.</p>
+        <p className="mt-5 text-sm font-semibold text-muted-foreground">
+          Print prices are the ones on the book, and only for an edition that has a store link.
+        </p>
 
         <div className="mt-8 flex flex-wrap gap-3">
           <Link

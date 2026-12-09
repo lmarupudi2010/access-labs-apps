@@ -19,6 +19,30 @@ function escapeXml(value: unknown): string {
     .replace(/'/g, "&apos;");
 }
 
+// Read every published record. A fixed limit dropped the older printables once
+// the catalogue passed a few hundred.
+async function readPublished(entity: any, query: Record<string, unknown>) {
+  const records: any[] = [];
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    if (cursor) {
+      if (seen.has(cursor)) break;
+      seen.add(cursor);
+    }
+    const page = await entity.filter(query, {
+      limit: 500,
+      sort: "-updated_date",
+      ...(cursor ? { cursor } : {}),
+    });
+    const items = Array.isArray(page) ? page : page?.items || [];
+    records.push(...items);
+    if (Array.isArray(page) || !page?.has_more || !items.length) break;
+    cursor = page.next_cursor;
+  } while (cursor);
+  return records;
+}
+
 const SP_LANG_CODES: Record<string, string> = {
   English: "en",
   Spanish: "es",
@@ -33,10 +57,10 @@ const SP_LANG_CODES: Record<string, string> = {
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    // Canonical public origin — hard-coded so every <loc> (and hreflang href)
+    // Canonical public origin - hard-coded so every <loc> (and hreflang href)
     // is on the real domain, never the platform host the function was reached
     // through.
-    const origin = "https://www.accesslabsapps.com";
+    const origin = "https://accesslabsapps.com";
     const today = new Date().toISOString().slice(0, 10);
 
     const [publishedBooks, printables, guides, series, safetyPrintables, posts, digital, apps, phonicsUnits] = await Promise.all([
@@ -44,7 +68,7 @@ export default async function (req: Request): Promise<Response> {
       // far past that: a title that falls off the end would drop out of search
       // without anyone noticing.
       base44.asServiceRole.entities.Book.filter({ isPublished: true }, "-updated_date", 2000).catch(() => []),
-      base44.asServiceRole.entities.Printable.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
+      readPublished(base44.asServiceRole.entities.Printable, { isPublished: true }).catch(() => []),
       base44.asServiceRole.entities.Guide.filter({ status: "published" }, "-updated_date", 200).catch(() => []),
       base44.asServiceRole.entities.Series.list("order", 100).catch(() => []),
       base44.asServiceRole.entities.SafetyPrintable.filter({ status: "published" }, "-updated_date", 300).catch(() => []),
@@ -54,8 +78,8 @@ export default async function (req: Request): Promise<Response> {
       base44.asServiceRole.entities.PhonicsUnit.list("order", 100).catch(() => []),
     ]);
 
-    // An archived copy is published but is not a page of its own — it redirects
-    // to the book it duplicates — so it is never listed here.
+    // An archived copy is published but is not a page of its own - it redirects
+    // to the book it duplicates - so it is never listed here.
     const books = withoutArchivedDuplicates(publishedBooks);
 
     // The fixed pages carry no <lastmod>: their content does not change day to
@@ -77,6 +101,8 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/learn-to-read", priority: "0.8" },
       { loc: "/read-along-library", priority: "0.7" },
       { loc: "/catalog/digital", priority: "0.8" },
+      { loc: "/activity-packs", priority: "0.8" },
+      { loc: "/storybook-printables", priority: "0.8" },
       { loc: "/apps", priority: "0.8" },
       { loc: "/teachers", priority: "0.7" },
       { loc: "/about", priority: "0.5" },

@@ -8,13 +8,16 @@ import { isPrintableType } from "@/lib/bookType";
 
 // Where a book sits in its series, said in the series' own numbering: volume
 // first, then the story's number inside that volume. Never an array position.
-function placeLabel(book, books, volumeCounts) {
+function placeLabel(book, volumeCounts, seriesTotal) {
   const volume = volumeNumber(book);
   const story = storyNumber(book);
-  if (volume === null) return story !== null ? `Story ${story}` : "";
-  const inVolume = volumeCounts.get(volume) || 0;
-  const storyPart = story !== null ? `, Story ${story}${inVolume ? ` of ${inVolume}` : ""}` : "";
-  return `Volume ${volume}${storyPart}`;
+  const inVolume = volume === null ? 0 : volumeCounts.get(volume) || 0;
+  // A volume that holds this one story is not "story 16 of 1". Quote the
+  // series total, which is the number the rest of the page already uses.
+  const ofCount = inVolume > 1 ? inVolume : seriesTotal > 1 ? seriesTotal : 0;
+  const storyWords = story === null ? "" : ofCount > 1 ? `Story ${story} of ${ofCount}` : `Story ${story}`;
+  if (volume === null) return storyWords;
+  return storyWords ? `Volume ${volume}, ${storyWords}` : `Volume ${volume}`;
 }
 
 // "More in this series" on a book page. It knows the whole series in reading
@@ -50,7 +53,7 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
   // without story numbers or a reading prompt. Story series keep their next book.
   const next = !printable && position >= 0 ? order[position + 1] : null;
   const rest = printable ? order : others.filter((b) => !next || b.id !== next.id);
-  const here = !printable && current ? placeLabel(current, order, volumeCounts) : "";
+  const here = !printable && current ? placeLabel(current, volumeCounts, total) : "";
   const nextStory = next && !isPrintableType(next) ? storyNumber(next) : null;
 
   return (
@@ -118,11 +121,9 @@ export default function MoreInSeries({ books, currentBookId, seriesName, seriesP
                   />
                 </div>
                 {story !== null && story > 0 && (
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-card/90 border border-border text-[11px] font-bold text-foreground">
-                    {story}
-                  </span>
+                  <p className="mt-2 text-[11px] font-bold text-muted-foreground">Story {story}</p>
                 )}
-                <h3 className="mt-3 text-sm font-bold text-foreground leading-snug group-hover:text-primary transition-colors line-clamp-2">
+                <h3 className={`${story !== null && story > 0 ? "mt-1" : "mt-3"} text-sm font-bold text-foreground leading-snug group-hover:text-primary transition-colors line-clamp-2`}>
                   {book.title}
                 </h3>
               </Link>

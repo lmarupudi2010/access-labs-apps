@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { extractPdfPages } from "@/lib/pdfExtract";
+import { newBookPriceFields } from "@/lib/newBookPrice";
 
 // A file name becomes the working title: the extension goes, separators become
 // spaces, and each word is capitalised. The admin edits it before the batch
@@ -24,6 +25,7 @@ export async function intakePdfFile(file, meta, onStage = () => {}) {
     onStage("uploading");
     const upPdf = await base44.integrations.Core.UploadPrivateFile({ file });
 
+    const isFree = meta.subscriptionEligible === false && !(Number(meta.price) > 0);
     book = await base44.entities.Book.create({
       title: String(meta.title || "").trim(),
       author: meta.author || "Rao Marupudi",
@@ -31,7 +33,7 @@ export async function intakePdfFile(file, meta, onStage = () => {}) {
       ageRange: meta.ageRange || undefined,
       subscriptionEligible: meta.subscriptionEligible !== false,
       price: Number(meta.price) || 0,
-      isFree: meta.subscriptionEligible === false && !(Number(meta.price) > 0),
+      isFree,
       sourcePdfUrl: upPdf.file_uri,
       importStatus: "queued",
       isPublished: false,
@@ -58,7 +60,11 @@ export async function intakePdfFile(file, meta, onStage = () => {}) {
     }));
     if (records.length) await base44.entities.BookPage.bulkCreate(records);
 
-    await base44.entities.Book.update(book.id, { pageCount: total, importStatus: "review" });
+    await base44.entities.Book.update(book.id, {
+      pageCount: total,
+      importStatus: "review",
+      ...(newBookPriceFields(total, isFree) || {}),
+    });
     await base44.entities.PdfImportJob.update(job.id, {
       totalPagesDetected: total,
       pagesImported: records.length,

@@ -48,7 +48,7 @@ export default function BookHeroPanel({
         {backCover && (
           <figure className="m-0">
             <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[2/3]">
-              <Image src={backCover} alt={`Back cover of ${book.title}`} className="w-full h-full object-cover" />
+              <Image src={backCover} alt={`Back cover of ${book.title}`} className="w-full h-full object-contain" fittingType="fit" />
             </div>
             <figcaption className="mt-1.5 text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               Back cover

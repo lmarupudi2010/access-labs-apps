@@ -14,13 +14,23 @@ export function bookCheckoutHref(bookId) {
 // The join link for a whole plan record: the checkout link the tier itself
 // carries when it has one, otherwise the in-app checkout built from its id and
 // term. Either way the amount is resolved server-side from this same record.
+// A rupee checkout is used only when that term has its own rupee amount. With
+// no rupee price, the link stays in dollars so a dollar figure is never sent
+// to a checkout marked currency=INR.
+export function planChargeCurrency(plan, term = "monthly", currency = "USD") {
+  if (currency !== "INR") return "USD";
+  const amount = Number(term === "yearly" ? plan?.yearly_inr : term === "monthly" ? plan?.monthly_inr : NaN);
+  return Number.isFinite(amount) && amount > 0 ? "INR" : "USD";
+}
+
 export function planHrefForRecord(plan, term = "monthly", currency = "USD") {
-  const stored = currency === "INR"
+  const charge = planChargeCurrency(plan, term, currency);
+  const stored = charge === "INR"
     ? (term === "yearly" ? plan?.checkout_yearly_inr_url : plan?.checkout_monthly_inr_url)
     : (term === "yearly" ? plan?.checkout_yearly_url : plan?.checkout_monthly_url);
   const href = String(stored || "").trim();
   if (href) return href;
-  return planCheckoutHref(plan?.id, term, currency);
+  return planCheckoutHref(plan?.id, term, charge);
 }
 
 export function planCheckoutHref(planId, term = "monthly", currency) {

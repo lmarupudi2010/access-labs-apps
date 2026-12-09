@@ -14,6 +14,7 @@ import {
   BOOK_TYPE_ORDER,
   bookMatchesCategory,
   bookTypeOf,
+  isBundleType,
   isNonFictionType,
   isPrintableType,
   isStoryType,
@@ -47,13 +48,14 @@ export function bookFitsAge(book, age) {
   return range[0] <= age && range[1] >= age;
 }
 
-// The library's two tabs. Stories is every children's story the catalogue holds
-// — Storybook and Bundle/Collection — while non-fiction is the Non-Fiction type
-// alone. Novels, coloring books and activity workbooks sit in neither tab.
-export const FICTION_TYPES = ["Storybook", "Bundle/Collection"];
+// The library's two tabs. Stories is storybooks and novels. Collections have
+// their own filter, so they are not listed again as stories. Non-fiction is
+// the Non-Fiction type alone. Coloring books and activity workbooks sit in
+// neither tab.
+export const FICTION_TYPES = ["Storybook", "Novel"];
 
 export function bookInTab(book, tab) {
-  if (tab === "fiction") return isStoryType(book);
+  if (tab === "fiction") return isStoryType(book) && !isBundleType(book);
   if (tab === "non-fiction") return isNonFictionType(book);
   return true;
 }

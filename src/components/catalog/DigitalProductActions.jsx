@@ -8,6 +8,7 @@ import { formatProductPrice, isFreeProduct } from "@/lib/digitalProducts";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import NotifyMeLink from "@/components/catalog/NotifyMeLink";
 import { productCheckoutHref } from "@/lib/checkoutLinks";
+import { publicDownloadUrl } from "@/lib/downloadUrl";
 import RateInvite from "@/components/reviews/RateInvite";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
 import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
@@ -32,6 +33,7 @@ export default function DigitalProductActions({ product, inviteAfterDownload = f
   const buildPending = product?.status === "build_pending";
   const comingSoon = !free && !onSale && !buildPending;
   const hasDownload = hasText(product?.downloadUrl);
+  const downloadHref = publicDownloadUrl(product?.downloadUrl);
   const external = String(product?.buy_url || "").trim();
   const coloring = String(product?.category || "").trim().toLowerCase() === "coloring book";
 
@@ -52,7 +54,7 @@ export default function DigitalProductActions({ product, inviteAfterDownload = f
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <a
-            href={product.downloadUrl}
+            href={downloadHref}
             download
             target="_blank"
             rel="noopener noreferrer"
@@ -80,7 +82,7 @@ export default function DigitalProductActions({ product, inviteAfterDownload = f
         <ColoringPagePicker
           open={pickerOpen}
           onOpenChange={setPickerOpen}
-          pdfUrl={product.downloadUrl}
+          pdfUrl={downloadHref}
           title={product.title}
         />
       </div>
@@ -92,7 +94,7 @@ export default function DigitalProductActions({ product, inviteAfterDownload = f
       <div className="flex flex-wrap items-center gap-2">
         {free && hasDownload && (
           <a
-            href={product.downloadUrl}
+            href={downloadHref}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setDownloaded(true)}

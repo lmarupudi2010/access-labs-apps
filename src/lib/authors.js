@@ -24,11 +24,21 @@ export const AUTHORS = {
   },
 };
 
+// "Recreated by Rao Marupudi" is the same author as Rao Marupudi. The credit
+// printed on the page uses the name, and the "Recreated by" wording is not a
+// second person.
+export function authorCreditName(name) {
+  return String(name || "")
+    .replace(/^\s*recreated by\s+/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 // The profile for an author name, matched without regard to case or spacing.
 // Returns null for a name that is not one of ours, so a caller can render it
 // as plain text rather than link it somewhere wrong.
 export function authorProfile(name) {
-  const key = String(name || "").trim().toLowerCase();
+  const key = authorCreditName(name).toLowerCase();
   if (!key) return null;
   return (
     Object.values(AUTHORS).find((a) => a.name.toLowerCase() === key) || null

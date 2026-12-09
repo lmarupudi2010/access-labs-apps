@@ -1,5 +1,6 @@
 import React from "react";
 import EntityManager from "@/components/admin/EntityManager";
+import { base44 } from "@/api/base44Client";
 
 const columns = [
   { key: "imageUrl", label: "Image", type: "image" },
@@ -48,6 +49,18 @@ export default function AdminDigitalProducts() {
         columns={columns}
         fields={fields}
         sortBy="sortOrder"
+        afterCreate={async (product) => {
+          await base44.functions.invoke("catalogNumbers", {
+            action: "assign",
+            entity: "DigitalProduct",
+            id: product.id,
+          });
+          const shown = Number(product.price_usd);
+          const retired = Number(product.price);
+          if (Number.isFinite(shown) && shown > 0 && retired !== shown) {
+            await base44.entities.DigitalProduct.update(product.id, { price: shown });
+          }
+        }}
         defaultValues={{ isFree: true, isPublished: true, sortOrder: 0 }}
       />
     </div>

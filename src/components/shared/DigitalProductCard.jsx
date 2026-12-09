@@ -5,17 +5,18 @@ import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 import { isFillable } from "@/lib/printableFill";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
+import { publicDownloadUrl } from "@/lib/downloadUrl";
 
 export default function DigitalProductCard({ item }) {
   const hasDownload = hasText(item.downloadUrl);
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
-      <div className="relative h-40 overflow-hidden">
+      <div className="relative aspect-[3/4] overflow-hidden bg-muted">
         <RecordImage
           record={item}
           title={item.title}
           icon={FileText}
-          className="group-hover:scale-105 transition-transform duration-500"
+          fit="contain"
         />
       </div>
       <div className="p-5 flex flex-col flex-1">
@@ -28,7 +29,7 @@ export default function DigitalProductCard({ item }) {
             <DigitalBuyButton product={item} />
           ) : hasDownload ? (
             <a
-              href={item.downloadUrl}
+              href={publicDownloadUrl(item.downloadUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 transition-colors"

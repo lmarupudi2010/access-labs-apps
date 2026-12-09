@@ -6,6 +6,7 @@ import useAmazonStore from "@/hooks/useAmazonStore";
 import { AMAZON_STORES, AMAZON_STORE_KEYS, amazonListing, amazonMarketplace } from "@/lib/bookPricing";
 import { digitalPriceOf, formatUsd, paperbackPriceOf } from "@/lib/bookPrices";
 import { hasReadAlong, readAlongPath } from "@/lib/bookFilters";
+import { publicDownloadUrl } from "@/lib/downloadUrl";
 import { isStoryType } from "@/lib/bookType";
 import PaperbackOffer from "@/components/books/PaperbackOffer";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
@@ -125,7 +126,7 @@ export default function BookFormats({ book }) {
             </Link>
             {printable.downloadUrl && (
               <a
-                href={printable.downloadUrl}
+                href={publicDownloadUrl(printable.downloadUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`${ACTION} border border-primary/40 bg-primary/5 text-primary hover:bg-primary/10`}

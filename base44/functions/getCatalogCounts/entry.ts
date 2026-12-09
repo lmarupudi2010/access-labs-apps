@@ -6,32 +6,10 @@ import { readCatalogSnapshot, saveCatalogSnapshot, SNAPSHOT_FRESH_MS } from "../
 const SNAPSHOT_KEY = "catalogCounts";
 const NO_STORE = { "Cache-Control": "no-store" };
 
-// The free printables shelf shows one card per book, so its figure is the number
-// of cards, not the number of flagged files: the parents and teachers guide
-// first, then the worksheets and answer key, then any other flagged file.
-const SHELF_PREFERENCE = [
-  /parents and teachers guide/i,
-  /worksheets and answer key/i,
-  /complete book/i,
-  /classroom reader/i,
-];
-
-const shelfRank = (title: unknown) => {
-  const index = SHELF_PREFERENCE.findIndex((match) => match.test(String(title || "")));
-  return index === -1 ? SHELF_PREFERENCE.length : index;
-};
-
-const shelfCardCount = (rows: any[]) => {
-  const byBook = new Map<string, any>();
-  for (const row of rows) {
-    if (row.show_on_printables_shelf !== true) continue;
-    if (!String(row.downloadUrl || "").trim()) continue;
-    const key = String(row.related_book || `solo:${row.id}`);
-    const current = byBook.get(key);
-    if (!current || shelfRank(row.title) < shelfRank(current.title)) byBook.set(key, row);
-  }
-  return byBook.size;
-};
+// The free printables shelf shows every flagged file, so a parent guide does
+// not hide the worksheets or the complete book. The figure is that card count.
+const shelfCardCount = (rows: any[]) =>
+  rows.filter((row) => row.show_on_printables_shelf === true && String(row.downloadUrl || "").trim()).length;
 
 // The book totals and facets, then the public figures that sit beside them. The
 // book read is all-or-nothing — a partial catalogue would be a wrong total — but

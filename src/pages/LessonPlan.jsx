@@ -6,6 +6,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
+import { authorCreditName } from "@/lib/authors";
 
 const TYPE_LABEL = { recall: "Recall", inference: "Inference", feeling: "Feelings" };
 
@@ -113,7 +114,7 @@ export default function LessonPlan() {
             <p className="lp-kicker">Lesson plan · Access Labs</p>
             <h1 className="mt-1 font-heading text-2xl font-extrabold text-foreground">{book.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {[book.author, book.ageRange, book.readingLevel].filter(Boolean).join(" · ")}
+              {[authorCreditName(book.author), book.ageRange, book.readingLevel].filter(Boolean).join(" · ")}
             </p>
           </header>
 

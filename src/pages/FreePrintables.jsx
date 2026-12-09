@@ -10,7 +10,7 @@ import FreePrintableCard from "@/components/printables/FreePrintableCard";
 import FreePrintablesFilters from "@/components/printables/FreePrintablesFilters";
 import { matchesAgeBand, matchesPrintableSkill } from "@/lib/printableFilters";
 import { loadPrintableCovers } from "@/lib/printableCovers";
-import { loadShelfBooks, shelfCards } from "@/lib/printableShelf";
+import { loadShelfBooks, titledShelfCards } from "@/lib/printableShelf";
 import { hasText } from "@/lib/homeUtils";
 
 // Every free printable PDF in one clean gallery: each sheet on its own parchment
@@ -45,10 +45,8 @@ export default function FreePrintables() {
     setFailed(false);
     (async () => {
       try {
-        // Only the files flagged for the shelf, read to the last page, and then
-        // one card per book: its Parents and Teachers Guide, else its Worksheets
-        // and Answer Key, else the single flagged file. A sheet with no book is a
-        // card of its own.
+        // Every file flagged for the shelf, read to the last page. A parent guide,
+        // the worksheets and the complete book each keep their own card.
         const loaded = [];
         let cursor;
         do {
@@ -79,12 +77,12 @@ export default function FreePrintables() {
   }, [reloadKey]);
 
   const activeSkill = params.get("skill") || "";
-  // No skill: one card per book, as before. A skill link keeps only the files
-  // of that skill, so Colouring does not collapse into a guide for the same book.
+  // Every shelf file is a card. A skill link keeps only the files of that skill.
+  // Two cards that share a title are named with the book they belong to.
   const items = useMemo(() => {
     const pool = activeSkill ? rows.filter((item) => matchesPrintableSkill(item, activeSkill)) : rows;
-    return shelfCards(pool);
-  }, [rows, activeSkill]);
+    return titledShelfCards(pool, books);
+  }, [rows, activeSkill, books]);
 
   const categories = useMemo(() => {
     const set = new Set();

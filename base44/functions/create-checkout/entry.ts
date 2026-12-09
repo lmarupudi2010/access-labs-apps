@@ -93,7 +93,8 @@ Deno.serve(async (req: Request) => {
     // keys on:
     //   <DigitalProduct id>       one paid download (getDigitalDownloadUrl reads this exact id)
     //   book:<Book id>            one book's eBook + Read-Along
-    //   plan:<Plans id>:<term>    a membership subscription
+    //   plan:<Plans id>:<term>       a membership subscription in dollars
+    //   plan:<Plans id>:<term>:inr  the same term charged from its rupee field
     // Throttle per IP before any Wix call or record write. Starting a checkout creates a real
     // Wix session AND a pending purchase row, so an unthrottled endpoint can be scripted to
     // generate both without limit. The cap sits far above what one buyer needs, so nobody
@@ -166,14 +167,25 @@ Deno.serve(async (req: Request) => {
       const term = TERM_BILLING[String(body.term)] ? String(body.term) : "monthly";
       const billing = TERM_BILLING[term];
       const record = await base44.asServiceRole.entities.Plans.get(planId).catch(() => null);
-      const configured = Number(record?.[billing.field]);
-      if (!record || !Number.isFinite(configured) || configured <= 0) {
-        console.error("create-checkout: plan has no price for this term", { planId, term });
-        return new Response(JSON.stringify({ error: "This plan isn't available right now" }), { status: 400 });
+      const wantsInr = String(body.currency || "").toUpperCase() === "INR";
+      const inrField = term === "yearly" ? "yearly_inr" : term === "monthly" ? "monthly_inr" : "";
+      const inrPrice = inrField ? Number(record?.[inrField]) : NaN;
+      const configured = wantsInr ? inrPrice : Number(record?.[billing.field]);
+      // A link marked currency=INR is charged in rupees only when that term has
+      // its own rupee amount. There is no conversion from the dollar price.
+      if (!record || record.is_active === false || !Number.isFinite(configured) || configured <= 0) {
+        console.error("create-checkout: plan has no price for this term", { planId, term, currency: wantsInr ? "INR" : "USD" });
+        return new Response(
+          JSON.stringify({
+            error: wantsInr ? "This plan has no rupee price set" : "This plan isn't available right now",
+          }),
+          { status: 400 }
+        );
       }
-      productId = `plan:${planId}:${term}`;
+      productId = wantsInr ? `plan:${planId}:${term}:inr` : `plan:${planId}:${term}`;
       planName = String(record.name || "Membership");
       unitPrice = configured;
+      if (wantsInr) currency = "INR";
       // The plan's own trial length drives the subscription's free-trial period. The card is
       // collected at checkout and the first charge happens when the trial ends; the recurring
       // price above is what Wix charges from then on.

@@ -36,22 +36,27 @@ export function bookFormats(book) {
   const rows = [];
   const digital = digitalPriceOf(book);
   if (digital) rows.push({ key: "digital", label: "Digital", amount: digital, amazonUrl: "" });
+  // A print or hardcover price is shown only beside a real store link. The
+  // amount stays on the record; with nowhere to buy it, the page does not
+  // quote it.
   const paper = paperbackPriceOf(book);
-  if (paper) {
+  const amazon = String(book?.amazon_url || "").trim();
+  if (paper && amazon) {
     rows.push({
       key: "paperback",
       label: "Print",
       amount: paper,
-      amazonUrl: String(book?.amazon_url || "").trim(),
+      amazonUrl: amazon,
     });
   }
   const hard = hardcoverPriceOf(book);
-  if (hard) {
+  const hardcoverUrl = String(book?.hardcover_url || "").trim();
+  if (hard && hardcoverUrl) {
     rows.push({
       key: "hardcover",
       label: "Hardcover",
       amount: hard,
-      amazonUrl: String(book?.hardcover_url || "").trim(),
+      amazonUrl: hardcoverUrl,
     });
   }
   return rows;

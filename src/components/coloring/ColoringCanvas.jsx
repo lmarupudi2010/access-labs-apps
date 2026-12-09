@@ -1,6 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Eraser, PaintBucket, Pencil, RotateCcw, Undo2 } from "lucide-react";
+import { Download, Eraser, PaintBucket, Pencil, Printer, RotateCcw, Undo2 } from "lucide-react";
 import { BRUSH_SIZES, COLORING_COLORS } from "@/components/coloring/palette";
+import {
+  BLOCKED_MESSAGE,
+  SAVED_MESSAGE,
+  composeColoringPage,
+  printColoringPage,
+  saveColoringPage,
+} from "@/lib/coloringExport";
 
 const TOOLS = [
   { id: "fill", label: "Fill", Icon: PaintBucket },
@@ -95,8 +102,15 @@ function floodFill(colorCtx, walls, x, y, hex) {
 
 // Line art stays on top. Color goes on the layer under it, so a fill
 // cannot paint over the lines. Touch and mouse both use pointer events.
-export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) {
+export default function ColoringCanvas({
+  lineArtUrl,
+  title = "Coloring page",
+  slug = "",
+  pageNumber,
+  pdfUrl = "",
+}) {
   const frameRef = useRef(null);
+  const barRef = useRef(null);
   const colorRef = useRef(null);
   const artRef = useRef(null);
   const wallsRef = useRef(null);
@@ -108,6 +122,21 @@ export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) 
   const [size, setSize] = useState(BRUSH_SIZES[1].px);
   const [ready, setReady] = useState(false);
   const [canUndo, setCanUndo] = useState(false);
+  const [barHeight, setBarHeight] = useState(168);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState("");
+
+  // The toolbar wraps onto a second row on a phone, so the page leaves exactly
+  // as much room under the picture as the toolbar really takes.
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return undefined;
+    setBarHeight(bar.offsetHeight);
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(() => setBarHeight(bar.offsetHeight));
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
 
   const remember = () => {
     const canvas = colorRef.current;
@@ -134,7 +163,8 @@ export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) 
       const maxWidth = Math.min(frame.clientWidth || window.innerWidth - 32, 900);
       const top = frame.getBoundingClientRect().top;
       const narrow = window.innerWidth < 768;
-      const reserved = (narrow ? 56 : 0) + 148;
+      const bar = barRef.current?.offsetHeight || 168;
+      const reserved = bar + (narrow ? 72 : 24);
       const maxHeight = Math.max(280, window.innerHeight - top - reserved);
       const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
       const cssWidth = Math.max(1, Math.round(image.width * scale));
@@ -244,8 +274,52 @@ export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) 
     canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
   };
 
+  // The finished page: what the child coloured, under the book's own lines, on a
+  // white US Letter sheet at 300 DPI.
+  const buildPage = () =>
+    composeColoringPage({
+      colorCanvas: colorRef.current,
+      lineArtUrl,
+      pdfUrl,
+      pageNumber,
+    });
+
+  const printPage = async () => {
+    if (!ready || busy) return;
+    setBusy("print");
+    setNotice("");
+    try {
+      await printColoringPage(await buildPage(), title);
+    } catch {
+      setNotice("This page could not be printed. Please try again.");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const savePage = async () => {
+    if (!ready || busy) return;
+    setBusy("save");
+    setNotice("");
+    try {
+      const result = await saveColoringPage(
+        await buildPage(),
+        `${slug || "coloring-page"}-page-${pageNumber || 1}.png`
+      );
+      if (result === "saved") setNotice(SAVED_MESSAGE);
+      if (result === "blocked") setNotice(BLOCKED_MESSAGE);
+    } catch {
+      setNotice(BLOCKED_MESSAGE);
+    } finally {
+      setBusy("");
+    }
+  };
+
   return (
-    <div className="pb-44 md:pb-40">
+    <div
+      className="coloring-canvas-space"
+      style={{ "--bar-h": `${barHeight}px` }}
+    >
       <div ref={frameRef} className="mx-auto w-full max-w-[900px]">
         <div
           className="relative mx-auto w-fit overflow-hidden rounded-2xl border border-border bg-white shadow-sm"
@@ -276,10 +350,11 @@ export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) 
       </div>
 
       <div
+        ref={barRef}
         className="fixed inset-x-0 z-30 border-t border-border bg-background/95 px-3 pt-2 backdrop-blur bottom-[calc(3.5rem+env(safe-area-inset-bottom))] md:bottom-0 md:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
-        <div className="mx-auto flex max-w-[900px] flex-col gap-2 pb-2">
-          <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Tools">
+        <div className="mx-auto flex max-w-[1100px] flex-col gap-2 pb-2">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Tools">
             {TOOLS.map(({ id, label, Icon }) => (
               <button
                 key={id}
@@ -325,6 +400,24 @@ export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) 
             </button>
             <button
               type="button"
+              onClick={printPage}
+              disabled={!ready || busy === "print"}
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground disabled:opacity-40"
+            >
+              <Printer className="h-5 w-5" aria-hidden="true" />
+              Print my page
+            </button>
+            <button
+              type="button"
+              onClick={savePage}
+              disabled={!ready || busy === "save"}
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground disabled:opacity-40"
+            >
+              <Download className="h-5 w-5" aria-hidden="true" />
+              Save my picture
+            </button>
+            <button
+              type="button"
               onClick={clearColors}
               className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground"
             >
@@ -349,6 +442,16 @@ export default function ColoringCanvas({ lineArtUrl, title = "Coloring page" }) 
               />
             ))}
           </div>
+
+          {notice && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="pb-1 text-center text-sm font-semibold text-foreground"
+            >
+              {notice}
+            </p>
+          )}
         </div>
       </div>
     </div>

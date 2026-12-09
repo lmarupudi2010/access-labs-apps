@@ -24,6 +24,7 @@ export default function ColoringCanvasPage() {
   const [pages, setPages] = useState([]);
   const [lineArt, setLineArt] = useState("");
   const [artError, setArtError] = useState("");
+  const [shownPage, setShownPage] = useState(parsed?.pageNumber || 1);
 
   useEffect(() => {
     if (!parsed) return undefined;
@@ -60,6 +61,7 @@ export default function ColoringCanvasPage() {
         const wanted = list.some((page) => page.pageNumber === parsed.pageNumber)
           ? parsed.pageNumber
           : list[0]?.pageNumber || parsed.pageNumber;
+        setShownPage(wanted);
         if (artPdf) {
           const art = await renderColoringLineArt(artPdf, wanted);
           if (!cancelled) setLineArt(art.url);
@@ -127,7 +129,13 @@ export default function ColoringCanvasPage() {
 
             <div className="mt-6">
               {lineArt ? (
-                <ColoringCanvas lineArtUrl={lineArt} title={`${book.title}, page ${parsed.pageNumber}`} />
+                <ColoringCanvas
+                  lineArtUrl={lineArt}
+                  title={`${book.title}, page ${shownPage}`}
+                  slug={book.slug || book.id}
+                  pageNumber={shownPage}
+                  pdfUrl={artPdf}
+                />
               ) : (
                 <p className="text-sm text-muted-foreground">{artError || "Opening the page…"}</p>
               )}

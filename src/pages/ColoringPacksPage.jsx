@@ -185,7 +185,7 @@ export default function ColoringPacksPage() {
             {book.title}
           </h1>
           <p className="mt-2 max-w-xl text-muted-foreground">
-            {bookLine(book)}. Pick a picture, pick a color, and tap to fill. The lines stay put. Nothing downloads.
+            {bookLine(book)}. Pick a picture, pick a color, and tap to fill. The lines stay put. Nothing downloads unless you choose to keep it.
           </p>
           <ColoringPageQr
             book={qrBook(book)}
@@ -237,7 +237,7 @@ export default function ColoringPacksPage() {
           Coloring packs
         </h1>
         <p className="mt-2 max-w-xl text-muted-foreground">
-          Pick a book, then a picture. Pick a color and tap to fill. The lines stay put. Nothing downloads.
+          Pick a book, then a picture. Pick a color and tap to fill. The lines stay put. Nothing downloads unless you choose to keep it.
         </p>
         <ColoringPageQr
           book={qrBook(COLORING_PILOT)}

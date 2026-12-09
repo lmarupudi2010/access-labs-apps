@@ -1,5 +1,5 @@
 // Grouped navigation config for the shared desktop and mobile menu:
-// Home, Search, Read, New, Fiction, Non-Fiction, Bookshelf, Print, Family Safety,
+// Home, Read, New, Fiction, Non-Fiction, Bookshelf, Print, Family Safety,
 // For Teachers, Blog, FAQ, Pricing.
 // Shop and checkout sit behind the header's cart icon, never in the menu, and
 // About, Contact and Accessibility live in the footer only. The advisor pages
@@ -18,9 +18,6 @@ export const navGroups = [
   // The way back to the front page, in the menu itself rather than only through
   // the wordmark. A plain link, first in the row.
   { label: "Home", to: "/" },
-  // Search used to sit inside the Read panel ("Search books"). It is a top-bar
-  // link so a family can open /search without opening Read first.
-  { label: "Search", to: "/search" },
   {
     label: "Read",
     columns: [
@@ -51,6 +48,7 @@ export const navGroups = [
       {
         title: "Start here",
         links: [
+          { label: "Search", to: "/search" },
           { label: "Free half stories", to: "/books?price=free" },
           { label: "Newest books", to: "/books?sort=newest" },
           { label: "Bedtime", to: "/books?theme=bedtime" },

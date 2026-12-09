@@ -9,7 +9,15 @@ const CATEGORY_LABELS = {
   "coloring books": "Coloring Activity Workbooks",
   // No reviewer is named for the nutrition sheets, so the stored category value
   // is shown as what it is: a nutrition guide.
-  "dietitian advice": "Nutrition Guide",
+  "dietitian advice": "Nutrition Guides",
+  "nutrition guide": "Nutrition Guides",
+  // The free printables subcolumn is one word. The stored value is plural.
+  checklists: "Checklist",
+  checklist: "Checklist",
+  // Not a printables column. A sheet filed under this name is a checklist.
+  chocolates: "Checklist",
+  chocolate: "Checklist",
+  "parent guide": "Parent Guides",
 };
 
 // The label to display for a stored category or theme value.

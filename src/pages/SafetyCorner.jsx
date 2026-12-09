@@ -12,6 +12,7 @@ import TimelySafetySection from "@/components/safety/TimelySafetySection";
 import SafetyAlertsSignup from "@/components/safety/SafetyAlertsSignup";
 import HowToPrintSection from "@/components/safety/HowToPrintSection";
 import { applySeo } from "@/lib/seo";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 
 // Family Safety Corner — a content hub, deliberately NOT a tracking app.
 // It gathers safety stories, printable resources and grown-up guides. There is
@@ -73,6 +74,7 @@ export default function SafetyCorner() {
       setPrintables(
         (allPrintables || [])
           .filter((p) => {
+            if (!columnForPrintable(p)) return false;
             const text = `${p.title} ${p.description || ""} ${p.category || ""} ${p.skill || ""}`;
             return p.skill === "safety" || p.skill === "feelings" || SAFETY_PATTERN.test(text);
           })

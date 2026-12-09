@@ -18,6 +18,8 @@ import DetailSections from "@/components/shared/DetailSections";
 import WeeklyPrintableGate from "@/components/printables/WeeklyPrintableGate";
 import { printableAgeLabel, skillLabel } from "@/lib/printableFilters";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { isCompleteBookOrStoryFile } from "@/lib/freePrintableColumns";
+import { isPrintableType } from "@/lib/bookType";
 import NutritionDisclaimer from "@/components/nutrition/NutritionDisclaimer";
 import { isFillable } from "@/lib/printableFill";
 import { applySeo } from "@/lib/seo";
@@ -61,6 +63,19 @@ export default function PrintableDetail() {
         if (cancelled) return;
         if (!p || !p.isPublished) {
           setStatus("notfound");
+          return;
+        }
+        // A complete book or classroom reader is the story, not a printable.
+        // Send the old printables address to the book, or back to All.
+        if (isCompleteBookOrStoryFile(p)) {
+          const related = p.related_book
+            ? await base44.entities.Book.get(p.related_book).catch(() => null)
+            : null;
+          if (!cancelled && related?.slug && related.isPublished !== false) {
+            navigate(`/books/${related.slug}`, { replace: true });
+            return;
+          }
+          if (!cancelled) navigate("/free-printables", { replace: true });
           return;
         }
         const namedAddress = p.slug || p.id;
@@ -348,7 +363,7 @@ function RelatedPrintableBook({ bookId }) {
     let cancelled = false;
     base44.entities.Book.get(bookId)
       .then((b) => {
-        if (!cancelled && b && b.isPublished) setBook(b);
+        if (!cancelled && b && b.isPublished && isPrintableType(b)) setBook(b);
       })
       .catch(() => {});
     return () => {

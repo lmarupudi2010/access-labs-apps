@@ -11,6 +11,11 @@ import FreePrintablesFilters from "@/components/printables/FreePrintablesFilters
 import { matchesAgeBand, matchesPrintableSkill } from "@/lib/printableFilters";
 import { loadPrintableCovers } from "@/lib/printableCovers";
 import { loadShelfBooks, shelfCards } from "@/lib/printableShelf";
+import {
+  FREE_PRINTABLE_COLUMNS,
+  columnForPrintable,
+  columnIdFromCategory,
+} from "@/lib/freePrintableColumns";
 import { hasText } from "@/lib/homeUtils";
 
 // Every free printable PDF in one clean gallery: each sheet on its own parchment
@@ -29,8 +34,8 @@ export default function FreePrintables() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   // A link from the old printables catalogue carries its filters across.
-  const [activeCategory, setActiveCategory] = useState(
-    () => new URLSearchParams(window.location.search).get("category") || ""
+  const [activeColumn, setActiveColumn] = useState(
+    () => columnIdFromCategory(new URLSearchParams(window.location.search).get("category"))
   );
   const [activeAge, setActiveAge] = useState(
     () => new URLSearchParams(window.location.search).get("age") || ""
@@ -79,24 +84,31 @@ export default function FreePrintables() {
   }, [reloadKey]);
 
   const activeSkill = params.get("skill") || "";
-  // No skill: one card per book, as before. A skill link keeps only the files
-  // of that skill, so Colouring does not collapse into a guide for the same book.
+  // All is the eight subcolumns together. A chosen subcolumn keeps only that
+  // category, one card per book. Complete books, classroom readers and anything
+  // outside the eight columns are dropped before a card is chosen, so a story
+  // PDF cannot stand in for a guide or a worksheet.
   const items = useMemo(() => {
-    const pool = activeSkill ? rows.filter((item) => matchesPrintableSkill(item, activeSkill)) : rows;
-    return shelfCards(pool);
-  }, [rows, activeSkill]);
-
-  const categories = useMemo(() => {
-    const set = new Set();
-    for (const item of items) {
-      if (hasText(item.category)) set.add(item.category.trim());
+    const allowed = rows.filter((item) => columnForPrintable(item));
+    const pool = activeSkill ? allowed.filter((item) => matchesPrintableSkill(item, activeSkill)) : allowed;
+    const columns = activeColumn
+      ? FREE_PRINTABLE_COLUMNS.filter((column) => column.id === activeColumn)
+      : FREE_PRINTABLE_COLUMNS;
+    const seen = new Set();
+    const cards = [];
+    for (const column of columns) {
+      const inColumn = pool.filter((item) => columnForPrintable(item)?.id === column.id);
+      for (const item of shelfCards(inColumn)) {
+        if (seen.has(item.id)) continue;
+        seen.add(item.id);
+        cards.push(item);
+      }
     }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [items]);
+    return cards;
+  }, [rows, activeSkill, activeColumn]);
 
   const filtered = useMemo(() => {
     const rows = items.filter((item) => {
-      if (activeCategory && item.category !== activeCategory) return false;
       if (activeAge && !matchesAgeBand(item, activeAge)) return false;
       return true;
     });
@@ -106,7 +118,7 @@ export default function FreePrintables() {
     return rows
       .slice()
       .sort((a, b) => String(b.created_date || "").localeCompare(String(a.created_date || "")));
-  }, [items, activeCategory, activeAge, sort]);
+  }, [items, activeAge, sort]);
 
   if (settingLoading) return <PageLoader />;
 
@@ -136,9 +148,8 @@ export default function FreePrintables() {
         </p>
 
         <FreePrintablesFilters
-          categories={categories}
-          activeCategory={activeCategory}
-          onCategoryChange={setActiveCategory}
+          activeColumn={activeColumn}
+          onColumnChange={setActiveColumn}
           activeAge={activeAge}
           onAgeChange={setActiveAge}
         />
@@ -157,7 +168,7 @@ export default function FreePrintables() {
             <button
               type="button"
               onClick={() => {
-                setActiveCategory("");
+                setActiveColumn("");
                 setActiveAge("");
                 if (params.get("skill")) {
                   const next = new URLSearchParams(params);

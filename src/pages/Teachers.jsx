@@ -16,6 +16,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { applySeo } from "@/lib/seo";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 import QuoteRequestForm from "@/components/schools/QuoteRequestForm";
 import ClassroomPlanBlock from "@/components/teachers/ClassroomPlanBlock";
 import ClassroomPlanFacts from "@/components/teachers/ClassroomPlanFacts";
@@ -52,7 +53,7 @@ export default function Teachers() {
       .then((rows) => {
         if (cancelled) return;
         const items = rows?.items || rows || [];
-        setPrintables(items.filter((item) => hasText(item.downloadUrl)).slice(0, 3));
+        setPrintables(items.filter((item) => hasText(item.downloadUrl) && columnForPrintable(item)).slice(0, 3));
       })
       .catch(() => {
         if (!cancelled) setPrintables([]);

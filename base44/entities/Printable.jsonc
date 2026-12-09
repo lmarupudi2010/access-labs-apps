@@ -17,6 +17,7 @@
     },
     "category": {
       "type": "string",
+      "description": "Free Printables subcolumns are Activity Packs, Activity Sheets, Checklists (shown as Checklist; a Chocolates label is a checklist, not its own column), Coloring Pages, Dietitian Advice (shown as Nutrition Guides), Parent Guide (shown as Parent Guides), Planners and Worksheets. Complete Books is the story's full PDF, stored here so the book page can find it. It is not a Free Printables subcolumn and must not be shown under All.",
       "enum": [
         "Worksheets",
         "Activity Sheets",

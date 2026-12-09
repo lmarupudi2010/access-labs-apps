@@ -305,7 +305,7 @@ export default function ColoringCanvas({
     setNotice("");
     try {
       const result = await saveColoringPage(
-        { colorCanvas: colorRef.current, artCanvas: artRef.current },
+        await buildPage(),
         `${slug || "coloring-page"}-page-${pageNumber || 1}.png`
       );
       if (result === "saved") setNotice(SAVED_MESSAGE);

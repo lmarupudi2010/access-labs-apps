@@ -6,6 +6,7 @@ import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { resolveImage } from "@/lib/recordImage";
 import { loadPrintableCovers } from "@/lib/printableCovers";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 
 // Printables paired with a book (Printable.related_book). The whole section is
 // hidden while the book has none — no empty placeholder blocks.
@@ -20,10 +21,10 @@ export default function RelatedPrintables({ bookId }) {
       const rows = await base44.entities.Printable.filter(
         { related_book: bookId, isPublished: true },
         "sortOrder",
-        12
+        30
       ).catch(() => []);
       if (cancelled) return;
-      const list = rows || [];
+      const list = (rows?.items || rows || []).filter((item) => columnForPrintable(item));
       setItems(list);
       setCovers(await loadPrintableCovers(list).catch(() => new Map()));
       if (cancelled) return;

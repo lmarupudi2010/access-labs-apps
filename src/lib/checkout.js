@@ -27,7 +27,15 @@ export function checkoutRequest(params) {
   const planId = params.get("plan");
   if (planId) {
     const term = PLAN_TERMS.includes(params.get("term")) ? params.get("term") : "monthly";
-    return { payload: { planId, term }, key: `plan:${planId}:${term}`, kind: "plan", id: planId, term };
+    const currency = params.get("currency") === "INR" ? "INR" : "USD";
+    return {
+      payload: { planId, term, currency },
+      key: currency === "INR" ? `plan:${planId}:${term}:inr` : `plan:${planId}:${term}`,
+      kind: "plan",
+      id: planId,
+      term,
+      currency,
+    };
   }
 
   return null;
@@ -71,11 +79,29 @@ export async function loadCheckoutItem(request) {
       return { title: book.title, subtitle: "Digital Read-Along Only", amount: amount > 0 ? `$${amount.toFixed(2)}` : "" };
     }
     const plan = await base44.entities.Plans.get(request.id);
-    const amount = Number(plan[TERM_FIELDS[request.term] || TERM_FIELDS.monthly]);
+    const currency = request.currency === "INR" ? "INR" : "USD";
+    const inrField = request.term === "yearly" ? "yearly_inr" : request.term === "monthly" ? "monthly_inr" : "";
+    const usdAmount = Number(plan[TERM_FIELDS[request.term] || TERM_FIELDS.monthly]);
+    const inrAmount = inrField ? Number(plan[inrField]) : NaN;
+    if (currency === "INR") {
+      if (!(Number.isFinite(inrAmount) && inrAmount > 0)) {
+        return {
+          title: plan.name,
+          subtitle: `Membership · ${request.term.replace("_", "-")}`,
+          amount: "",
+          blocked: "This plan has no rupee price yet, so this checkout cannot start.",
+        };
+      }
+      return {
+        title: plan.name,
+        subtitle: `Membership · ${request.term.replace("_", "-")}`,
+        amount: `₹${Math.round(inrAmount).toLocaleString("en-IN")}`,
+      };
+    }
     return {
       title: plan.name,
       subtitle: `Membership · ${request.term.replace("_", "-")}`,
-      amount: amount > 0 ? `$${amount.toFixed(2)}` : "",
+      amount: usdAmount > 0 ? `$${usdAmount.toFixed(2)}` : "",
     };
   } catch {
     return null;

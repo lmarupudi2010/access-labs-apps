@@ -13,7 +13,7 @@ export default function PrintablePaperback({ book }) {
   const { storeKey } = useAmazonStore();
   const price = paperbackPriceOf(book);
   const listing = amazonListing(book, storeKey);
-  if (!price && !listing.url) return null;
+  if (!listing.url) return null;
 
   return (
     <section className="mt-6 rounded-2xl border border-border bg-card p-5 soft-shadow">

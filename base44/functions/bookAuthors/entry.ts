@@ -18,7 +18,8 @@ const SNAPSHOT_KEY = 'bookAuthors';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 function displayName(raw: string): string {
-  const text = String(raw || '').trim();
+  // "Recreated by Rao Marupudi" is Rao Marupudi, not a second author.
+  const text = String(raw || '').replace(/^\s*recreated by\s+/i, '').trim();
   if (!text) return '';
   const paren = text.match(/\(([^)]*)\)/);
   if (paren && /[A-Za-z]/.test(paren[1]) && !/[A-Za-z]/.test(text.replace(paren[0], ''))) {

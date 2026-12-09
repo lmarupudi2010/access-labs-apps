@@ -2,6 +2,7 @@ import React from "react";
 import EntityManager from "@/components/admin/EntityManager";
 import BookPrintableFiles from "@/components/admin/BookPrintableFiles";
 import { base44 } from "@/api/base44Client";
+import { newBookPriceFields } from "@/lib/newBookPrice";
 
 const columns = [
   { key: "coverImageUrl", label: "Cover", type: "image" },
@@ -30,7 +31,14 @@ const fields = [
   { name: "ageRange", label: "Age Range", type: "text" },
   { name: "price", label: "Price", type: "number" },
   { name: "isFree", label: "Free", type: "boolean" },
-  { name: "price", label: "Book price (USD)", type: "number", helper: "The one price the whole site shows and the checkout charges" },
+  {
+    name: "pageCount",
+    label: "Pages",
+    type: "number",
+    helper:
+      "10 or fewer prices a new book at $4.99. More than 10 and under 100 prices it at $6.99. 100 or more does not set a price.",
+  },
+  { name: "price", label: "Book price (USD)", type: "number", helper: "The one price the whole site shows and the checkout charges. A page count in the $4.99 or $6.99 band replaces this on a new book." },
   { name: "price_digital_inr", label: "Digital edition price (INR)", type: "number", helper: "Shown to visitors in India. Leave empty for the standard ₹149" },
   { name: "price_paper_usd", label: "Paperback price (USD)", type: "number", helper: "Leave empty for the standard $9.99" },
   { name: "price_paper_inr", label: "Paperback price (INR)", type: "number", helper: "Shown to visitors in India. Leave empty for the standard ₹399" },
@@ -89,6 +97,8 @@ export default function AdminBooks() {
         // A new book takes the next free number in its category, once.
         afterCreate={async (book) => {
           await base44.functions.invoke("catalogNumbers", { action: "assign", entity: "Book", id: book.id });
+          const band = newBookPriceFields(book.pageCount, book.isFree);
+          if (band) await base44.entities.Book.update(book.id, band);
         }}
         defaultValues={{
           author: "Rao Marupudi",

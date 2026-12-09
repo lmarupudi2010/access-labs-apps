@@ -10,6 +10,7 @@ import { ageText } from "@/lib/ageBands";
 import { showCount } from "@/lib/catalogCounts";
 import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
 import { isRestrictedBook } from "@/lib/restrictedBooks";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 
 const BOOK_LIMIT = 6;
 const PRINTABLE_LIMIT = 3;
@@ -34,13 +35,9 @@ function Tile({ to, record, label, title, meta, icon }) {
           icon={icon}
           className="group-hover:scale-105 transition-transform duration-500"
         />
-        {label && (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-bold text-primary backdrop-blur">
-            {label}
-          </span>
-        )}
       </div>
       <div className="flex flex-1 flex-col p-4">
+        {label && <p className="mb-1 text-[11px] font-bold text-primary">{label}</p>}
         <h4 className="text-sm font-bold leading-snug text-foreground line-clamp-2">{title}</h4>
         {hasText(meta) && <p className="mt-1 text-xs text-muted-foreground line-clamp-1">{meta}</p>}
       </div>
@@ -181,6 +178,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
       books = books.slice(0, BOOK_LIMIT);
 
       const printables = rows(printablePage)
+        .filter((item) => columnForPrintable(item))
         .slice()
         .sort((a, b) => (b.download_count || 0) - (a.download_count || 0))
         .slice(0, PRINTABLE_LIMIT);
@@ -268,8 +266,8 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                 <GroupHeading
                   title="Most downloaded printables"
                   links={[
-                    { to: "/free-printables?skill=Colouring", label: "Coloring books" },
-                    { to: "/free-printables", label: "All printables" },
+                    { to: "/free-unpaid-printables?skill=Colouring", label: "Coloring books" },
+                    { to: "/free-unpaid-printables", label: "All printables" },
                   ]}
                 />
                 <div className={RAIL}>

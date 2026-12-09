@@ -1,4 +1,6 @@
-import { digitalPrice, isBookFree, paperPrice } from "@/lib/bookPricing";
+import { digitalPrice, isBookFree } from "@/lib/bookPricing";
+import { paperbackPriceOf } from "@/lib/bookPrices";
+import { authorCreditName } from "@/lib/authors";
 import { postalAddressFrom } from "@/lib/usStates";
 import { BOOK_TYPE, bookTypeOf } from "@/lib/bookType";
 
@@ -10,7 +12,7 @@ const SITE_NAME = "Access Labs Apps";
 // Canonical public origin — hard-coded so canonical / og:url never emit the
 // platform host (e.g. safe-haven-labs.base44.app) when the site is reached
 // through it. Never derive this from window.location.origin.
-const SITE_URL = "https://www.accesslabsapps.com";
+const SITE_URL = "https://accesslabsapps.com";
 // The site's own share card: the brand's cover-style artwork (never the bare
 // logo). Its pixel size is the file's real one, declared alongside it so a
 // scraper lays the card out without waiting for the image.
@@ -22,7 +24,7 @@ const DEFAULT_IMAGE_HEIGHT = 1024;
 // restored whenever a page with its own head (a book) closes. Kept in step with
 // index.html, which serves them before React mounts.
 export const SITE_DEFAULT_TITLE =
-  "Access Labs Apps — Family Safety, Books & Free Printables";
+  "Access Labs Apps — Family Safety, Books & Free Unpaid Printables";
 // Used when a page has no description of its own, so a client-side route change
 // never leaves the previous page's description in the document head.
 const DEFAULT_DESCRIPTION =
@@ -310,13 +312,14 @@ export function bookJsonLd(book, path) {
       itemOffered: { "@type": "Book", name: book.title, bookFormat: "EBook" },
     });
   }
-  if (offers.length && book.amazon_url) {
+  const paper = paperbackPriceOf(book);
+  if (offers.length && book.amazon_url && paper) {
     offers.push({
       "@type": "Offer",
       url: book.amazon_url,
       availability: "https://schema.org/InStock",
       priceCurrency: "USD",
-      price: paperPrice(book).usd.toFixed(2),
+      price: paper.toFixed(2),
       category: "print",
       itemOffered: { "@type": "Book", name: book.title, bookFormat: "Paperback" },
     });
@@ -324,12 +327,13 @@ export function bookJsonLd(book, path) {
   // "3-5" — schema.org's typicalAgeRange syntax, taken from the record's own age
   // fields (age_min/age_max, else the ageRange label); omitted when it has none.
   const ageRange = ageRangeLabel(book).replace(/\u2013/g, "-") || undefined;
+  const credit = authorCreditName(book.author);
   return {
     "@context": "https://schema.org",
     "@type": free ? "Book" : ["Book", "Product"],
     name: book.title,
     // Never guess an author: use the book's own record, and omit it when empty.
-    author: book.author ? { "@type": "Person", name: book.author } : undefined,
+    author: credit ? { "@type": "Person", name: credit } : undefined,
     description: book.short_description || book.description || undefined,
     image: book.coverImageUrl || undefined,
     url,
@@ -504,7 +508,8 @@ export function bookSeoDescription(book) {
   // title that is really read aloud.
   const facts = [];
   if (book?.pageCount) facts.push(`${book.pageCount} pages${narrated ? " with narration and word highlighting" : ""}.`);
-  if (book?.author) facts.push(`Written by ${book.author}.`);
+  const credit = authorCreditName(book?.author);
+  if (credit) facts.push(`Written by ${credit}.`);
   if (book?.themes) facts.push(`Themes: ${tidyText(book.themes)}.`);
   if (narrated) facts.push("Narration and word highlighting let a child follow every word.");
   // A short last resort, so a title with few facts behind it still reaches the

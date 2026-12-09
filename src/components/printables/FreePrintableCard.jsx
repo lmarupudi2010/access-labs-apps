@@ -6,6 +6,7 @@ import DownloadCount from "@/components/printables/DownloadCount";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { hasText } from "@/lib/homeUtils";
 import { printableKind } from "@/lib/printableShelf";
+import { isPrintableType } from "@/lib/bookType";
 
 // One tile of the Free Printables gallery: the sheet itself mounted on warm
 // paper, like a print laid on a page. The card opens the printable's own page,
@@ -18,6 +19,8 @@ import { printableKind } from "@/lib/printableShelf";
 export default function FreePrintableCard({ item, coverUrl, book }) {
   const to = `/printables/${item.slug || item.id}`;
   const worksheets = printableKind(item) === "worksheets";
+  // A story or novel stays on the book shelves. The card opens the sheet only.
+  const bookLink = book?.slug && isPrintableType(book) ? book : null;
   const category = hasText(item.category) ? categoryLabel(item.category) : "";
 
   return (
@@ -60,9 +63,9 @@ export default function FreePrintableCard({ item, coverUrl, book }) {
         </div>
       </Link>
 
-      {book?.slug && (
+      {bookLink && (
         <Link
-          to={`/books/${book.slug}`}
+          to={`/books/${bookLink.slug}`}
           className="relative mt-1 inline-flex items-center gap-1.5 px-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary"
         >
           <BookOpen className="h-3.5 w-3.5" /> Read the book

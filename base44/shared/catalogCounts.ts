@@ -4,13 +4,13 @@ import { withoutArchivedDuplicates } from "./archivedDuplicates.ts";
 // pages, featured covers, saved Series.books lists or advertised bundle sizes.
 export const PUBLISHED_BOOKS = { isPublished: true };
 // Every count below is decided by the book's own `bookType`, never by its
-// category. The story shelf is the library's Fiction tab and the site's one
-// story total: Storybook and Bundle/Collection. Coloring Book and
+// category. The story total is storybooks and novels. A collection has its own
+// total, so it is not counted again as a story. Coloring Book and
 // Activity/Workbook are printable books, not stories, so no story total counts
 // them; they share the one coloring-and-activity total instead. Non-Fiction is
 // the factual shelf on its own. Novel stays in the story total and off the
 // picture-book shelf.
-export const STORY_TYPES = ["Storybook", "Novel", "Bundle/Collection"];
+export const STORY_TYPES = ["Storybook", "Novel"];
 export const PRINTABLE_TYPES = ["Coloring Book", "Activity/Workbook"];
 export const NON_FICTION_TYPE = "Non-Fiction";
 export const STORY_BOOKS = { ...PUBLISHED_BOOKS, bookType: { $in: STORY_TYPES } };
@@ -29,7 +29,9 @@ async function readPages(entity, query, fields) {
 export async function readCatalogCounts(base44) {
   const Book = base44.entities.Book;
   const Product = base44.entities.DigitalProduct;
-  const digitalProducts = await Product.count({ isPublished: true, isFree: false, category: { $nin: ["Bundle", "Book Collection"] } });
+  // The same set the digital shop lists: every published product, free or paid,
+  // including bundles and collections. Unpublished records stay off the count.
+  const digitalProducts = await Product.count({ isPublished: true });
   // Book has field-level access rules, so aggregate/distinct is unavailable.
   // Paginate only public metadata to build the totals and the two catalog
   // facets instead.

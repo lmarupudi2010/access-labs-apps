@@ -6,6 +6,7 @@ import PrintableCard from "@/components/shared/PrintableCard";
 import { getRecommendations } from "@/lib/recommendations";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 
 export default function RecommendedForYou() {
   const [pool, setPool] = useState({ books: [], printables: [], ready: false });
@@ -23,7 +24,9 @@ export default function RecommendedForYou() {
       if (!cancelled) {
         setPool({
           books: withoutRestrictedBooks(withoutArchivedDuplicates(books)),
-          printables,
+          printables: (Array.isArray(printables) ? printables : printables?.items || []).filter((item) =>
+            columnForPrintable(item)
+          ),
           ready: true,
         });
       }

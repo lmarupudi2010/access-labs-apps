@@ -13,10 +13,10 @@ import BookCover from "@/components/shared/BookCover";
 import { bandForLowestAge } from "@/lib/ageBands";
 import { LEVEL_BANDS, levelOf, matchesLevelBands } from "@/lib/readingLevels";
 import { hasText } from "@/lib/homeUtils";
-import { isStoryType } from "@/lib/bookType";
+import { isBundleType, isStoryType } from "@/lib/bookType";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import { readAlongPath } from "@/lib/bookFilters";
-import { storiesReadAlongLabel } from "@/lib/catalogCounts";
+import { storiesShort } from "@/lib/catalogCounts";
 
 const PAGE_SIZE = 12;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -56,7 +56,7 @@ async function loadStories() {
     cursor = page?.has_more ? page.next_cursor : null;
     if (!items.length) break;
   } while (cursor);
-  return withoutArchivedDuplicates(books).filter((book) => isStoryType(book));
+  return withoutArchivedDuplicates(books).filter((book) => isStoryType(book) && !isBundleType(book));
 }
 
 function storiesAddedThisWeek(books, now = Date.now()) {
@@ -153,7 +153,7 @@ export default function ReadAlongLibrary() {
   const categories = useMemo(() => buildCategories(books), [books]);
   const newThisWeek = useMemo(() => storiesAddedThisWeek(books), [books]);
   const storyTotal = !loading && books.length ? books.length : counts?.stories;
-  const storyLabel = storiesReadAlongLabel(storyTotal) || "Read-along stories";
+  const storyLabel = storiesShort(storyTotal) || "Stories";
 
   const showAllStories = () => {
     setActiveBand("all");
@@ -196,7 +196,7 @@ export default function ReadAlongLibrary() {
       seo={{
         title: "Read-along library",
         description:
-          "Every book with read-along narration in one place. Pick a title and listen, or read it yourself.",
+          "Picture books and chapter books in one place. Read for Me narration is on the titles that have a narrated edition.",
       }}
     >
       <div className="container-pad mx-auto max-w-pad py-10">
@@ -226,7 +226,7 @@ export default function ReadAlongLibrary() {
           <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">Read</h1>
         </div>
         <p className="mt-2 text-muted-foreground">
-          {loading ? "Loading…" : storyLabel}
+          {loading ? "Loading…" : `${storyLabel}. Read for Me narration is on the titles that have a narrated edition.`}
         </p>
         <button
           type="button"
@@ -250,11 +250,9 @@ export default function ReadAlongLibrary() {
                 >
                   <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-border bg-muted">
                     <BookCover record={book} title={book.title} />
-                    <span className="absolute inset-x-2 bottom-2 rounded-lg bg-background/95 px-2 py-1 text-center text-xs font-bold text-primary">
-                      Open the story
-                    </span>
                   </div>
-                  <p className="mt-2 line-clamp-2 text-sm font-bold leading-snug text-foreground group-hover:text-primary">
+                  <p className="mt-2 text-xs font-bold text-primary">Open the story</p>
+                  <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-foreground group-hover:text-primary">
                     {book.title}
                   </p>
                 </Link>

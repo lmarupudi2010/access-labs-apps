@@ -41,8 +41,8 @@ export default function PaperbackBand() {
               Shop our paperbacks
             </h2>
             <p className="mt-3 text-muted-foreground max-w-xl">
-              Every story is made to be held. Each book page carries the link to its paperback edition on
-              Amazon, alongside the free Read for Me version for your family.
+              A book page shows the paperback link when that title has an Amazon listing, and a Read for Me
+              edition when the book has one.
             </p>
             <Link
               to="/books?format=paperback"

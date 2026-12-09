@@ -53,6 +53,17 @@ export default function Checkout() {
     }
     let cancelled = false;
     (async () => {
+      // A plan term with no stored price must not start a charge. That includes
+      // a yearly link when yearly_usd is empty, and an INR link with no rupee amount.
+      if (request.kind === "plan") {
+        const summary = await loadCheckoutItem(request);
+        if (cancelled) return;
+        if (!summary?.amount) {
+          setItem(summary);
+          setProblem(summary?.blocked || "This plan has no price for that term yet, so this checkout cannot start.");
+          return;
+        }
+      }
       try {
         const redirectUrl = await startCheckout(request.payload);
         if (cancelled) return;

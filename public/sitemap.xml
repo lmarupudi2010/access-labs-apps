@@ -9,15 +9,15 @@
         safety printables, guides, digital products, apps, blog posts and the
         Learn to Read units, each with its real last-modified date.
 
-     Every address in both is on the canonical www host, which is the host the
-     site's own canonical tags use, so nothing here points at a redirect. -->
+     Every address in both is on the bare host. www.accesslabsapps.com redirects
+     here, and the page canonical tags use this same host. -->
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap>
-    <loc>https://www.accesslabsapps.com/sitemap-pages.xml</loc>
-    <lastmod>2026-11-21</lastmod>
+    <loc>https://accesslabsapps.com/sitemap-pages.xml</loc>
+    <lastmod>2026-12-09</lastmod>
   </sitemap>
   <sitemap>
-    <loc>https://www.accesslabsapps.com/functions/sitemap</loc>
-    <lastmod>2026-11-21</lastmod>
+    <loc>https://accesslabsapps.com/functions/sitemap</loc>
+    <lastmod>2026-12-09</lastmod>
   </sitemap>
 </sitemapindex>

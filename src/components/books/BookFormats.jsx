@@ -6,7 +6,9 @@ import useAmazonStore from "@/hooks/useAmazonStore";
 import { AMAZON_STORES, AMAZON_STORE_KEYS, amazonListing, amazonMarketplace } from "@/lib/bookPricing";
 import { digitalPriceOf, formatUsd, paperbackPriceOf } from "@/lib/bookPrices";
 import { hasReadAlong, readAlongPath } from "@/lib/bookFilters";
+import { publicDownloadUrl } from "@/lib/downloadUrl";
 import { isStoryType } from "@/lib/bookType";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 import PaperbackOffer from "@/components/books/PaperbackOffer";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
 import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
@@ -67,9 +69,10 @@ export default function BookFormats({ book }) {
         cancelled = true;
       };
     }
-    base44.entities.Printable.filter({ related_book: book.id, isPublished: true }, "sortOrder", 1)
+    base44.entities.Printable.filter({ related_book: book.id, isPublished: true }, "sortOrder", 20)
       .then((rows) => {
-        if (!cancelled) setPrintable((rows || [])[0] || null);
+        const list = rows?.items || rows || [];
+        if (!cancelled) setPrintable(list.find((row) => columnForPrintable(row)) || null);
       })
       .catch(() => {});
     return () => {
@@ -125,7 +128,7 @@ export default function BookFormats({ book }) {
             </Link>
             {printable.downloadUrl && (
               <a
-                href={printable.downloadUrl}
+                href={publicDownloadUrl(printable.downloadUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`${ACTION} border border-primary/40 bg-primary/5 text-primary hover:bg-primary/10`}

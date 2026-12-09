@@ -11,6 +11,7 @@ import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { applySeo, setHreflang } from "@/lib/seo";
 import { resolveImage } from "@/lib/recordImage";
+import { authorCreditName } from "@/lib/authors";
 
 // The Spanish view of a book, served at /es/<existing-slug>. It maps to the same
 // Book record as the English page — nothing is duplicated or rewritten — and its
@@ -131,8 +132,8 @@ export default function EsBookPage() {
                 <h1 className="text-3xl md:text-4xl font-extrabold text-foreground">
                   {book.esTitle || book.title}
                 </h1>
-                {book.author && (
-                  <p className="mt-2 text-sm font-semibold text-muted-foreground">{book.author}</p>
+                {authorCreditName(book.author) && (
+                  <p className="mt-2 text-sm font-semibold text-muted-foreground">{authorCreditName(book.author)}</p>
                 )}
                 {description && (
                   <p className="mt-5 text-foreground/80 leading-relaxed text-lg whitespace-pre-line">

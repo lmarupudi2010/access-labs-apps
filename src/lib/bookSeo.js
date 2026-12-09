@@ -1,4 +1,5 @@
 import { sizedImageUrl } from "@/lib/coverUrl";
+import { authorCreditName } from "@/lib/authors";
 import {
   ageRangeLabel,
   bookSeoDescription,
@@ -123,7 +124,7 @@ export function bookSchema(book, url) {
     "@context": "https://schema.org",
     "@type": "Book",
     name: book?.title || undefined,
-    author: book?.author ? { "@type": "Person", name: book.author } : undefined,
+    author: authorCreditName(book?.author) ? { "@type": "Person", name: authorCreditName(book?.author) } : undefined,
     bookFormat: "EBook",
     inLanguage: book?.language || undefined,
     image: coverOf(book) || undefined,

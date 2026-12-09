@@ -2,6 +2,7 @@ import React from "react";
 import { BookOpen } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
 import { resolveImage } from "@/lib/recordImage";
+import { authorCreditName } from "@/lib/authors";
 
 // One book cover, drawn the same way everywhere. Pass the whole record (`record`)
 // and the cover is resolved whatever the entity calls the field; `src` stays
@@ -23,7 +24,7 @@ export default function BookCover({
   // One wording for every cover on the site: "Cover of {Title} by {Author}",
   // both taken from the book record so the author is never dropped.
   const bookTitle = (title || record?.title || "").trim();
-  const bookAuthor = (record?.author || "").trim();
+  const bookAuthor = authorCreditName(record?.author);
   const coverAlt = bookTitle
     ? `Cover of ${bookTitle}${bookAuthor ? ` by ${bookAuthor}` : ""}`
     : typeof alt === "string" && alt.trim()

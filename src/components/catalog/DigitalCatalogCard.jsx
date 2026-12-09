@@ -15,21 +15,21 @@ export default function DigitalCatalogCard({ item }) {
 
   return (
     <article className="group relative rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
-      <div className="relative h-40 overflow-hidden">
+      <div className="relative aspect-[3/4] overflow-hidden bg-muted">
         <RecordImage
           record={item}
           title={item.title}
           icon={FileText}
-          className="group-hover:scale-105 transition-transform duration-500"
+          fit="contain"
         />
-        {hasText(item.badge) && (
-          <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-accent text-accent-foreground text-xs font-bold shadow-sm">
-            {item.badge}
-          </span>
-        )}
       </div>
 
       <div className="p-5 flex flex-col flex-1">
+        {hasText(item.badge) && (
+          <span className="mb-3 inline-flex w-fit px-3 py-1 rounded-full bg-accent text-accent-foreground text-xs font-bold">
+            {item.badge}
+          </span>
+        )}
         {!isFreeProduct(item) && <DigitalPriceChip product={item} />}
         <h3 className="mt-3 text-lg font-bold text-foreground leading-tight">{item.title}</h3>
         {meta.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{meta.join(" · ")}</p>}

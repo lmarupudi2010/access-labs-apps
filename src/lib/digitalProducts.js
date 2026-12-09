@@ -12,16 +12,16 @@ export function formatUsd(value) {
   return n === 0 ? "Free" : `$${n.toFixed(2)}`;
 }
 
-// One amount in the currency it belongs to: ₹ whole rupees, $ two decimals.
-// A zero always reads "Free" — never "$0.00" or "₹0".
+// One amount in the currency it belongs to: ? whole rupees, $ two decimals.
+// A zero always reads "Free" - never "$0.00" or "?0".
 export function formatMoney(value, currency = "USD") {
   const n = Number(value);
   if (!Number.isFinite(n)) return "";
   if (n === 0) return "Free";
-  return currency === "INR" ? `₹${Math.round(n).toLocaleString("en-IN")}` : `$${n.toFixed(2)}`;
+  return currency === "INR" ? `?${Math.round(n).toLocaleString("en-IN")}` : `$${n.toFixed(2)}`;
 }
 
-// The catalogue label for a product. A record with no category is a printable —
+// The catalogue label for a product. A record with no category is a printable -
 // except The Parent Guides Collection, which is a parent guide.
 export function productCategoryLabel(product) {
   const category = String(product?.category || "").trim();
@@ -71,4 +71,46 @@ export function productMeta(product) {
   if (Number.isFinite(product?.page_count)) parts.push(`${product.page_count} pages`);
   if (hasText(product?.file_format)) parts.push(product.file_format);
   return parts;
+}
+
+function categoryKey(product) {
+  return String(product?.category || "").trim().toLowerCase();
+}
+
+// Coloring books and the short coloring-pack downloads are one Digital Products
+// filter. The stored category stays "Coloring Book" or "Printable".
+export function isColoringPackProduct(product) {
+  const category = categoryKey(product);
+  const title = String(product?.title || "").toLowerCase();
+  return (
+    category === "coloring book" ||
+    category === "coloring books" ||
+    category === "coloring pack" ||
+    category === "coloring packs" ||
+    title.includes("coloring pack") ||
+    title.includes("colouring pack")
+  );
+}
+
+export function isBundleProduct(product) {
+  const category = categoryKey(product);
+  return category === "bundle" || category === "bundles";
+}
+
+// Activity packs are their own shelf. A digital product joins it by its title,
+// not by the broad Printable category (planners and checklists stay put).
+export function isActivityPackProduct(product) {
+  return /activity pack/i.test(String(product?.title || ""));
+}
+
+// Sidebar and ?category= values. "Coloring Packs" and "Bundles" are the names
+// in the navigation. Older links still use the stored category words.
+export function matchesDigitalCategory(product, value) {
+  const wanted = String(value || "").trim().toLowerCase();
+  if (!wanted) return true;
+  if (wanted === "coloring packs" || wanted === "coloring pack" || wanted === "coloring book" || wanted === "coloring books") {
+    return isColoringPackProduct(product);
+  }
+  if (wanted === "bundles" || wanted === "bundle") return isBundleProduct(product);
+  return categoryKey(product) === wanted;
 }

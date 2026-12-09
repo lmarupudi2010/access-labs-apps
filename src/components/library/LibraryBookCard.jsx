@@ -3,12 +3,12 @@ import { Link } from "react-router-dom";
 import { BookOpen, CheckCircle2, Crown } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import BookCover from "@/components/shared/BookCover";
-import { hasText } from "@/lib/homeUtils";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
 import FavouriteHeart from "@/components/books/FavouriteHeart";
+import { authorCreditName } from "@/lib/authors";
 
 // A compact card for the Library page. Shows cover, title, progress bar,
 // completed badge, and a single primary action supplied by the page.
@@ -48,7 +48,7 @@ export default function LibraryBookCard({
           <h3 className="font-bold text-foreground leading-tight line-clamp-2">{book.title}</h3>
           {badge}
         </div>
-        {hasText(book.author) && <p className="text-xs text-muted-foreground mt-1">{book.author}</p>}
+        {authorCreditName(book.author) && <p className="text-xs text-muted-foreground mt-1">{authorCreditName(book.author)}</p>}
         <div className="mt-2">
           <ReadingLevelBadge book={book} />
         </div>

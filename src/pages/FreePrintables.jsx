@@ -10,7 +10,11 @@ import FreePrintableCard from "@/components/printables/FreePrintableCard";
 import FreePrintablesFilters from "@/components/printables/FreePrintablesFilters";
 import { matchesAgeBand, matchesPrintableSkill } from "@/lib/printableFilters";
 import { loadPrintableCovers } from "@/lib/printableCovers";
-import { loadShelfBooks, shelfCards } from "@/lib/printableShelf";
+import { loadShelfBooks, titledShelfCards } from "@/lib/printableShelf";
+import {
+  columnForPrintable,
+  columnIdFromCategory,
+} from "@/lib/freePrintableColumns";
 import { hasText } from "@/lib/homeUtils";
 
 // Every free printable PDF in one clean gallery: each sheet on its own parchment
@@ -29,8 +33,8 @@ export default function FreePrintables() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   // A link from the old printables catalogue carries its filters across.
-  const [activeCategory, setActiveCategory] = useState(
-    () => new URLSearchParams(window.location.search).get("category") || ""
+  const [activeColumn, setActiveColumn] = useState(
+    () => columnIdFromCategory(new URLSearchParams(window.location.search).get("category"))
   );
   const [activeAge, setActiveAge] = useState(
     () => new URLSearchParams(window.location.search).get("age") || ""
@@ -45,10 +49,8 @@ export default function FreePrintables() {
     setFailed(false);
     (async () => {
       try {
-        // Only the files flagged for the shelf, read to the last page, and then
-        // one card per book: its Parents and Teachers Guide, else its Worksheets
-        // and Answer Key, else the single flagged file. A sheet with no book is a
-        // card of its own.
+        // Every file flagged for the shelf, read to the last page. A parent guide,
+        // the worksheets and the complete book each keep their own card.
         const loaded = [];
         let cursor;
         do {
@@ -79,24 +81,22 @@ export default function FreePrintables() {
   }, [reloadKey]);
 
   const activeSkill = params.get("skill") || "";
-  // No skill: one card per book, as before. A skill link keeps only the files
-  // of that skill, so Colouring does not collapse into a guide for the same book.
+  // All is the eight subcolumns together. A chosen subcolumn keeps only that
+  // category. Complete books, classroom readers and anything outside the eight
+  // columns are dropped, so a story PDF cannot stand in for a guide or a
+  // worksheet. Every remaining file is a card. Two cards that share a title
+  // are named with the book they belong to.
   const items = useMemo(() => {
-    const pool = activeSkill ? rows.filter((item) => matchesPrintableSkill(item, activeSkill)) : rows;
-    return shelfCards(pool);
-  }, [rows, activeSkill]);
-
-  const categories = useMemo(() => {
-    const set = new Set();
-    for (const item of items) {
-      if (hasText(item.category)) set.add(item.category.trim());
-    }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [items]);
+    const allowed = rows.filter((item) => columnForPrintable(item));
+    const pool = activeSkill ? allowed.filter((item) => matchesPrintableSkill(item, activeSkill)) : allowed;
+    const inColumn = activeColumn
+      ? pool.filter((item) => columnForPrintable(item)?.id === activeColumn)
+      : pool;
+    return titledShelfCards(inColumn, books);
+  }, [rows, activeSkill, activeColumn, books]);
 
   const filtered = useMemo(() => {
     const rows = items.filter((item) => {
-      if (activeCategory && item.category !== activeCategory) return false;
       if (activeAge && !matchesAgeBand(item, activeAge)) return false;
       return true;
     });
@@ -106,7 +106,7 @@ export default function FreePrintables() {
     return rows
       .slice()
       .sort((a, b) => String(b.created_date || "").localeCompare(String(a.created_date || "")));
-  }, [items, activeCategory, activeAge, sort]);
+  }, [items, activeAge, sort]);
 
   if (settingLoading) return <PageLoader />;
 
@@ -114,31 +114,30 @@ export default function FreePrintables() {
     <PageShell
       setting={setting}
       seo={{
-        title: "Free printables for kids: coloring pages & activity sheets",
+        title: "Free Unpaid Printables for kids: coloring pages & activity sheets",
         description:
           "Every free printable PDF: coloring pages, activity sheets, activity packs, checklists and planners. Download any sheet straight away, no email needed.",
-        path: "/free-printables",
+        path: "/free-unpaid-printables",
       }}
     >
       <div className="container-pad mx-auto max-w-pad py-10">
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-foreground font-medium">Free Printables</span>
+          <span className="text-foreground font-medium">Free Unpaid Printables</span>
         </nav>
 
         <div className="flex items-center gap-3">
           <Printer className="w-8 h-8 text-accent" strokeWidth={2} />
-          <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">Free Printables</h1>
+          <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">Free Unpaid Printables</h1>
         </div>
         <p className="mt-2 text-muted-foreground max-w-2xl">
           Every free PDF in one place. Download any sheet straight away, no email needed.
         </p>
 
         <FreePrintablesFilters
-          categories={categories}
-          activeCategory={activeCategory}
-          onCategoryChange={setActiveCategory}
+          activeColumn={activeColumn}
+          onColumnChange={setActiveColumn}
           activeAge={activeAge}
           onAgeChange={setActiveAge}
         />
@@ -157,7 +156,7 @@ export default function FreePrintables() {
             <button
               type="button"
               onClick={() => {
-                setActiveCategory("");
+                setActiveColumn("");
                 setActiveAge("");
                 if (params.get("skill")) {
                   const next = new URLSearchParams(params);

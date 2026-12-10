@@ -1,57 +1,48 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 
-const CARD_FIELDS = ["id", "title", "slug", "author", "category", "price", "isFree", "price_digital_inr", "price_paper_usd", "price_paper_inr", "coverImageUrl", "amazon_url", "kindle_url", "readAlongEnabled", "readAlongUrl", "reading_level", "level_source", "age_min", "age_max", "ageRange", "reading_time_minutes", "word_count", "themes", "theme_tags"];
 const PAGE_SIZE = 24;
 
-function serverSort(sort) {
-  if (sort === "az") return "title";
-  if (sort === "price-asc") return "price";
-  return "-created_date";
-}
-
-// One page of cards. A filtered view already knows its ids from the metadata
-// index, so the count is that list and each request asks for one page of ids.
-// Sending every match in one address (the Fiction shelf is 536 ids) is rejected
-// as too large and the grid never loads.
-export default function useLibraryPage({ ids, sort, active, enabled, booksTotal, excludeIds = [] }) {
-  const inactiveQuery = {
-    isPublished: true,
-    ...(excludeIds.length ? { id: { $nin: excludeIds } } : {}),
-  };
-  const noMatches = active && ids.length === 0;
+// One page of the library. The search term, the filters and the sort order go to
+// the server, which searches the book collection, pages the result and returns
+// the real total behind it — so the grid, the count and the "Load more" button
+// all quote the same server answer. Nothing is filtered in the browser.
+//
+// onlyIds restricts the result to ids this device can name (its own reading
+// history, or a teacher's chosen standard): null means no such restriction, an
+// empty list means nothing matches.
+export default function useLibraryPage({ q = "", filters = {}, onlyIds = null, sort = "newest", enabled = true }) {
+  const request = { q, filters, onlyIds, sort };
+  const requestKey = JSON.stringify(request);
   const pages = useInfiniteQuery({
-    queryKey: ["libraryPage", active ? ids : "all", sort, excludeIds.length],
-    enabled: enabled && !noMatches,
-    initialPageParam: active ? 0 : null,
+    queryKey: ["librarySearch", requestKey],
+    enabled,
+    initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      if (!active) {
-        return base44.entities.Book.filter(inactiveQuery, {
-          sort: serverSort(sort),
-          limit: PAGE_SIZE,
-          fields: CARD_FIELDS,
-          ...(pageParam ? { cursor: pageParam } : {}),
-        });
-      }
-      const start = pageParam || 0;
-      const slice = ids.slice(start, start + PAGE_SIZE);
-      const page = await base44.entities.Book.filter(
-        { isPublished: true, id: { $in: slice } },
-        { limit: slice.length, fields: CARD_FIELDS }
-      );
-      const items = Array.isArray(page) ? page : page.items || [];
-      const order = new Map(slice.map((id, index) => [id, index]));
-      items.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-      const next = start + PAGE_SIZE;
-      return { items, has_more: next < ids.length, next_cursor: next };
+      const res = await base44.functions.invoke("searchBooks", {
+        ...request,
+        cursor: pageParam,
+        limit: PAGE_SIZE,
+      });
+      const data = res?.data || {};
+      return {
+        items: Array.isArray(data.items) ? data.items : [],
+        total: Number(data.total) || 0,
+        has_more: Boolean(data.has_more),
+        next_cursor: Number(data.next_cursor) || 0,
+        justAdded: Array.isArray(data.justAdded) ? data.justAdded : [],
+      };
     },
     getNextPageParam: (page) => (page.has_more ? page.next_cursor : undefined),
-    staleTime: 0,
+    staleTime: 30_000,
   });
+
+  const first = pages.data?.pages?.[0];
   return {
     books: pages.data?.pages.flatMap((page) => page.items) || [],
-    total: active ? ids.length : booksTotal,
-    loading: enabled && !noMatches && pages.isPending,
+    total: first ? first.total : 0,
+    justAdded: first?.justAdded || [],
+    loading: enabled && pages.isPending,
     error: pages.error,
     hasMore: pages.hasNextPage,
     loadingMore: pages.isFetchingNextPage,

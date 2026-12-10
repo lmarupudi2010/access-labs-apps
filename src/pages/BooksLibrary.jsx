@@ -7,6 +7,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
 import useLibraryIndex from "@/hooks/useLibraryIndex";
 import useLibraryPage from "@/hooks/useLibraryPage";
+import useDebouncedValue from "@/hooks/useDebouncedValue";
 import LoadError from "@/components/shared/LoadError";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
@@ -22,21 +23,21 @@ import GenreTabs from "@/components/books/GenreTabs";
 import NonFictionStrip from "@/components/books/NonFictionStrip";
 import JustAddedShelf from "@/components/books/JustAddedShelf";
 import { useToast } from "@/components/ui/use-toast";
-import { BOOK_SORTS, CATEGORY_ORDER, ageBand, ageBandsFor, ageThemeById, bookFitsAge, bookInTab, filterBooks, sortBooks } from "@/lib/bookFilters";
+import { BOOK_SORTS, CATEGORY_ORDER, ageBand, ageBandsFor, ageThemeById, bookFitsAge, bookInTab } from "@/lib/bookFilters";
 import { viewedIds } from "@/lib/recommendations";
 import { readLocalProgress } from "@/lib/localProgress";
 import { freeHalfStoriesByBand } from "@/lib/freeHalfStories";
 import FreeHalfStories from "@/components/books/FreeHalfStories";
 import NewCategoryBar from "@/components/books/NewCategoryBar";
 import NewCatalogResults from "@/components/books/NewCatalogResults";
-import { bookInNewKind, isBookNewKind, isCatalogNewKind } from "@/lib/newKinds";
+import { isBookNewKind, isCatalogNewKind } from "@/lib/newKinds";
 import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
 import { STAGE_BANDS, stageCounts } from "@/lib/levelBands";
 import { BOOK_COUNT_NOTE } from "@/components/shared/BookCountNote";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { bookMatchesCategory } from "@/lib/bookType";
 import { bookInLanguage, languageCountsOf } from "@/lib/languages";
-import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
+import { OCCASIONS } from "@/lib/occasions";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
 
 // Every filter key in the URL and the state bucket it fills.
@@ -91,7 +92,7 @@ function readingSelection(params) {
 export default function BooksLibrary() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const [params, setParams] = useSearchParams();
-  const { books, archivedIds, seriesNames, loading, error: indexError, retry: retryIndex } = useLibraryIndex();
+  const { books, seriesNames, loading, error: indexError, retry: retryIndex } = useLibraryIndex();
   const { counts: catalogCounts, loading: catalogLoading, error: countsError, retry: retryCounts } = useCatalogCounts();
 
   // The library's own line quotes the range the shelf really holds, read from the
@@ -166,6 +167,10 @@ export default function BooksLibrary() {
     nfAge: params.get("nfAge") || "",
     topic: params.get("topic") || "",
   };
+
+  // What the search box has settled on: the server is asked once the typing
+  // pauses, never once per letter.
+  const searchTerm = useDebouncedValue(state.query, 300);
 
   // Read → Start here → Free half stories. That address is only ?price=free.
   // Any other filter keeps the ordinary library grid.
@@ -387,43 +392,49 @@ export default function BooksLibrary() {
     return ids;
   }, [params.toString()]);
 
-  const filtered = useMemo(
-    () => {
-      const base = standardScoped.filter((book) => bookInTab(book, tab));
-      if (historyView) {
-        const pool = standardScoped.filter((book) => openedIds.has(book.id));
-        const rest = {
-          ...state,
-          topic: "",
-          categories: state.categories.filter((choice) => choice !== "Non-Fiction"),
-        };
-        return booksForOccasion(sortBooks(filterBooks(pool, rest), sort), state.occasion);
-      }
-      // "All" is the union of the two sets. Leaving both markers in the filter
-      // would require a book to be a story and non-fiction at once.
-      const narrowed =
-        selection.focus === "all"
-          ? {
-              ...state,
-              formats: state.formats.filter((id) => id !== "fiction"),
-              categories: state.categories.filter((choice) => choice !== "Non-Fiction"),
-            }
-          : state;
-      const matched = booksForOccasion(sortBooks(filterBooks(base, narrowed), sort), state.occasion);
-      // Stories, coloring books and activity books are separate. A coloring
-      // book never appears under Activity books, and the reverse is true too.
-      return bookNewKind ? matched.filter((book) => bookInNewKind(book, bookNewKind)) : matched;
-    },
-    [standardScoped, sort, tab, params.toString(), historyView, openedIds, bookNewKind]
+  // The term and the filters the server searches with, taken from the same
+  // address the page already reads, so a shared link searches the same shelf.
+  // The reading shelf is applied as its own switch, so its markers are not
+  // asked of a book a second time.
+  const filters = useMemo(
+    () => ({
+      ages: state.ages,
+      themes: state.themes,
+      skills: state.skills,
+      formats: state.formats,
+      lengths: state.lengths,
+      series: state.series,
+      levels: state.levels,
+      stages: state.stages,
+      categories: historyView
+        ? state.categories.filter((choice) => choice !== "Non-Fiction")
+        : state.categories,
+      genres: state.genres,
+      prices: state.prices,
+      languages: state.languages,
+      childAge: state.childAge,
+      ageTheme: state.ageTheme,
+      storyAge: state.storyAge,
+      nfAge: state.nfAge,
+      topic: historyView ? "" : state.topic,
+      tab,
+      occasion: state.occasion,
+      newKind: bookNewKind,
+    }),
+    [params.toString(), tab, bookNewKind, historyView]
   );
 
-  const justAdded = useMemo(
-    () =>
-      [...filtered]
-        .sort((a, b) => String(b.created_date || "").localeCompare(String(a.created_date || "")))
-        .slice(0, 12),
-    [filtered]
-  );
+  // A shelf only this device can name — its own reading history, or a teacher's
+  // chosen standard — hands the server the ids it is allowed to show. Null
+  // means no such restriction; an empty list means nothing matches.
+  const onlyIds = useMemo(() => {
+    const sets = [];
+    if (historyView) sets.push(openedIds);
+    if (state.standards.length) sets.push(new Set(standardScoped.map((book) => book.id)));
+    if (!sets.length) return null;
+    const [first, ...rest] = sets;
+    return [...first].filter((id) => rest.every((set) => set.has(id)));
+  }, [historyView, openedIds, standardScoped, state.standards.length]);
 
   const hasActive =
     selection.open ||
@@ -437,11 +448,10 @@ export default function BooksLibrary() {
     state.topic !== "" ||
     bookNewKind !== "";
 
-  const page = useLibraryPage({
-    ids: filtered.map((book) => book.id), sort, active: hasActive,
-    enabled: !loading && !indexError, booksTotal: catalogCounts?.books,
-    excludeIds: archivedIds,
-  });
+  // The grid is the server's answer: its page, its total and the newest of the
+  // matching books. Typing settles before the request goes, so one search is one
+  // call rather than one per letter.
+  const page = useLibraryPage({ q: searchTerm.trim(), filters, onlyIds, sort });
   const gridLoading = loading || catalogLoading || page.loading;
   const loadFailed = Boolean(indexError || countsError || page.error);
 
@@ -576,7 +586,7 @@ export default function BooksLibrary() {
 
         {/* The newest titles, above the filters, so a returning visitor sees what
             has just been added before the grid. */}
-        {!freeHalfView && !catalogNewKind && <JustAddedShelf className="mt-8" contained={false} books={justAdded} />}
+        {!freeHalfView && !catalogNewKind && <JustAddedShelf className="mt-8" contained={false} books={page.justAdded} />}
 
         {/* Stories and non-fiction share one shelf. The switch inside it keeps
             each set reachable, with the count of books behind each choice. */}

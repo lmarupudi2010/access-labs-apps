@@ -788,10 +788,18 @@ function cardOf(book: any) {
 
 const ARCHIVED_SUFFIX = "-archived-duplicate";
 
+// A search is a burst of requests as a visitor types, and the catalogue changes
+// rarely, so the read is kept for a few seconds inside the running function
+// rather than repeated for every request. A book an admin adds appears within
+// this window.
+const CACHE_MS = 20_000;
+let cache: { at: number; books: any[] } | null = null;
+
 // Every published book, as the search needs it: canonical records only, each
 // carrying the readable name of its series so the series filter and the search
 // box answer however the record names it.
 export async function readSearchableBooks(base44: any) {
+  if (cache && Date.now() - cache.at < CACHE_MS) return cache.books;
   const books: any[] = [];
   let cursor: string | null = null;
   do {
@@ -820,7 +828,7 @@ export async function readSearchableBooks(base44: any) {
     [series.id, series.slug, series.name].filter(Boolean).forEach((raw) => known.set(String(raw).trim(), entry));
   }
 
-  return books
+  const rows = books
     .filter((book) => !String(book?.slug || "").trim().toLowerCase().endsWith(ARCHIVED_SUFFIX))
     .map((book) => {
       const raw = String(book.series || "").trim();
@@ -831,6 +839,8 @@ export async function readSearchableBooks(base44: any) {
         seriesKey: match ? match.key : raw,
       };
     });
+  cache = { at: Date.now(), books: rows };
+  return rows;
 }
 
 export type BookSearchRequest = {

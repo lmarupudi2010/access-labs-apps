@@ -8,8 +8,9 @@ import LegalLinks from "@/components/legal/LegalLinks";
 // printable. Consent is explicit, the address is validated server-side, and the
 // PDF link is shown immediately on success. Never asks about the child.
 // `unlockedNode` lets a caller show its own download after signup (the safety
-// printables do); without it the original behaviour is unchanged.
-export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
+// printables do); without it the original behaviour is unchanged. `heading` and
+// `consentLabel` let a sheet that is not the week's free one ask in its own words.
+export default function WeeklyPrintableGate({ onUnlocked, unlockedNode, heading, consentLabel }) {
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(""); // honeypot
@@ -86,7 +87,7 @@ export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
   return (
     <form onSubmit={submit} className="rounded-2xl bg-card border border-border soft-shadow p-6">
       <div className="flex items-center gap-2 font-bold text-foreground">
-        <Mail className="w-4 h-4 text-coral" /> Get this week's printable by email
+        <Mail className="w-4 h-4 text-coral" /> {heading || "Get this week's printable by email"}
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
         We only collect your email address so we can send the free printable. We don't sell personal
@@ -116,7 +117,9 @@ export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
           onChange={(e) => setConsent(e.target.checked)}
           className="mt-1 w-4 h-4 rounded border-border accent-coral"
         />
-        <span>Yes, email me the free weekly printable. I can unsubscribe at any time.</span>
+        <span>
+          {consentLabel || "Yes, email me the free weekly printable. I can unsubscribe at any time."}
+        </span>
       </label>
       {/* Hidden from people; bots fill it in and the server drops the submission. */}
       <input

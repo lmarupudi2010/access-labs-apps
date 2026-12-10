@@ -4,9 +4,11 @@ import { cleanText, readJsonBody, validateEmail } from "../../shared/formValidat
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 
 // Counts a printable download and hands back the file link.
-// Everything downloads without asking for an email; only the item flagged
-// is_weekly_free requires a stored subscriber with consent. The counter is
-// incremented with the service role so no client can write the entity.
+// A sheet flagged is_weekly_free or email_gated is only handed over to an
+// address that is a stored, consented newsletter subscriber who has not
+// unsubscribed; every other sheet downloads without asking for an email. The
+// counter is incremented with the service role so no client can write the
+// entity.
 export default async function (req: Request): Promise<Response> {
   try {
     const body = await readJsonBody(req);
@@ -20,7 +22,10 @@ export default async function (req: Request): Promise<Response> {
     const url = printable.downloadUrl || null;
     if (!url) return Response.json({ error: "no_file" }, { status: 404 });
 
-    if (printable.is_weekly_free) {
+    // The email gate: the file stays free, the address is the key. The address
+    // must belong to a subscriber record that consented and has not since
+    // unsubscribed — a fresh signup from the gate qualifies immediately.
+    if (printable.is_weekly_free || printable.email_gated) {
       const email = validateEmail(body?.email);
       if (!email) return Response.json({ error: "email_required" }, { status: 403 });
       const subscribers = await base44.asServiceRole.entities.NewsletterSubscriber.filter(
@@ -28,7 +33,8 @@ export default async function (req: Request): Promise<Response> {
         null,
         1
       );
-      if (!subscribers || !subscribers.length) {
+      const subscriber = subscribers && subscribers[0];
+      if (!subscriber || subscriber.status === "unsubscribed") {
         return Response.json({ error: "email_required" }, { status: 403 });
       }
     } else {

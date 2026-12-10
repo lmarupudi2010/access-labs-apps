@@ -36,8 +36,8 @@ import DrawBookQr from "@/components/books/DrawBookQr";
 
 // Printable detail page. Downloads are counted server-side by
 // recordPrintableDownload; every item downloads without an email address
-// except the one flagged is_weekly_free, which shows its PDF link immediately
-// after the newsletter signup.
+// except the ones flagged is_weekly_free or email_gated, which show the
+// newsletter gate and only download once the address is subscribed.
 export default function PrintableDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -173,7 +173,10 @@ export default function PrintableDetail() {
     hasText(printable?.recommended_diet) ||
     hasText(printable?.nutritional_values) ||
     hasText(printable?.nutritional_benefits);
-  const needsSignup = !!printable?.is_weekly_free && !unlockedEmail;
+  // Both gates are the same gate: the week's free sheet and any sheet flagged
+  // email_gated are handed over only to a subscribed address.
+  const needsEmailGate = !!(printable?.is_weekly_free || printable?.email_gated);
+  const needsSignup = needsEmailGate && !unlockedEmail;
   const downloadCount = Number(printable?.download_count || 0);
 
   return (
@@ -287,9 +290,32 @@ export default function PrintableDetail() {
                   </div>
                 )}
 
-                {printable.is_weekly_free && (
+                {needsEmailGate && (
                   <div className="mt-6">
-                    <WeeklyPrintableGate onUnlocked={(email) => setUnlockedEmail(email)} />
+                    <WeeklyPrintableGate
+                      onUnlocked={(email) => setUnlockedEmail(email)}
+                      heading={
+                        printable.is_weekly_free ? undefined : "Get this printable by email"
+                      }
+                      consentLabel={
+                        printable.is_weekly_free
+                          ? undefined
+                          : "Yes, email me this printable and other free printables. I can unsubscribe at any time."
+                      }
+                      unlockedNode={
+                        printable.is_weekly_free ? undefined : (
+                          <button
+                            type="button"
+                            onClick={handleDownload}
+                            disabled={downloading}
+                            className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 disabled:opacity-60 transition-colors"
+                          >
+                            <Download className="w-4 h-4" />{" "}
+                            {downloading ? "Preparing…" : "Download the printable"}
+                          </button>
+                        )
+                      }
+                    />
                   </div>
                 )}
 

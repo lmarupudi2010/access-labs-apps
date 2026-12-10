@@ -67,7 +67,7 @@ export default function AuthorSection({ setting }) {
           Browse Books
           <ArrowRight className="w-4 h-4" />
         </Link>
-        {/* The blog row is gone from the page; this is its one link. */}
+        {/* The newest posts sit under the shelves; this is the way to the rest. */}
         <Link
           to="/blogs"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"

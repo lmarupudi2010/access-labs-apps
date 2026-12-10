@@ -23,6 +23,7 @@ import HowItWorks from "@/components/home/HowItWorks";
 import PickOfTheMonth from "@/components/home/PickOfTheMonth";
 import ContinueReadingShelf from "@/components/home/ContinueReadingShelf";
 import JustAddedShelf from "@/components/books/JustAddedShelf";
+import LatestFromBlog from "@/components/home/LatestFromBlog";
 
 // Nine sections, in the order the page argues its case: what we are, what makes
 // the read-along different (a sample you can try), the four pillars, the proof
@@ -60,6 +61,9 @@ export default function Home() {
         <ContinueReadingShelf />
         <PickOfTheMonth />
         <JustAddedShelf className="mt-12" />
+        {/* The newest blog notes, right under the shelves. Hidden while the blog
+            has nothing published. */}
+        <LatestFromBlog />
         {/* The printed Train Your Brain carries a QR code to this site, so its
             page has one clear door on the home page. */}
         <TrainYourBrainBand />

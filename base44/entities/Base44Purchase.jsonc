@@ -43,43 +43,6 @@
     "currency": {
       "type": "string"
     },
-    "items": {
-      "type": "array",
-      "description": "For a basket paid in one session (productId starts with 'basket:'): the lines the buyer paid for. The payments webhook grants each one as its own paid purchase row. Empty for every other purchase.",
-      "items": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "book",
-              "product"
-            ],
-            "description": "What the line is: a book's read-along or a digital download."
-          },
-          "id": {
-            "type": "string",
-            "description": "The Book or DigitalProduct record id."
-          },
-          "title": {
-            "type": "string",
-            "description": "The record's title at the time of the purchase."
-          },
-          "quantity": {
-            "type": "number",
-            "description": "How many licences of this line were bought."
-          },
-          "amount": {
-            "type": "string",
-            "description": "Line total in major units, e.g. \"19.99\"."
-          }
-        },
-        "required": [
-          "kind",
-          "id"
-        ]
-      }
-    },
     "subscriptionId": {
       "type": "string"
     },

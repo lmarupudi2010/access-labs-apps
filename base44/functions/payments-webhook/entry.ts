@@ -221,7 +221,17 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     // written already paid under a synthetic key of their own, so a duplicate Wix
     // delivery can never match one of them as the pending purchase.
     if (parsedKey.startsWith("basket:")) {
-      const lines = Array.isArray(purchase.items) ? purchase.items : [];
+      // The lines the buyer filled are on their own record, written by create-checkout
+      // under this same checkout id. Nothing about them comes from the browser now.
+      const basketRows = await db.entities.BasketPurchase.filter({ checkoutSessionId: checkoutId });
+      const basketRow = basketRows?.[0] ?? null;
+      if (!basketRow) {
+        // The lines are written before the buyer pays, so a miss is a transient race:
+        // ask Wix to retry rather than mark a paid basket we cannot fulfil.
+        console.warn("payments-webhook: no BasketPurchase for checkoutId yet", { checkoutId });
+        return new Response("Basket not found yet", { status: 500 });
+      }
+      const lines = Array.isArray(basketRow.items) ? basketRow.items : [];
       for (const line of lines) {
         const kind = String(line?.kind || "");
         const id = String(line?.id || "").trim();
@@ -252,6 +262,12 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
           }
         }
       }
+      await db.entities.BasketPurchase.update(basketRow.id, {
+        status: "paid",
+        orderId: orderId ?? null,
+        buyerEmail: accountEmail ?? basketRow.buyerEmail ?? null,
+        paidAt: new Date().toISOString(),
+      });
       console.log("payments-webhook: basket lines granted", {
         purchaseId: purchase.id,
         lines: lines.length,

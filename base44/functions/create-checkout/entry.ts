@@ -520,9 +520,6 @@ Deno.serve(async (req: Request) => {
       // The server-resolved product key — the webhook grant reads this to decide what to unlock.
       productId,
       productName,
-      // A basket keeps its own lines on the purchase, so the webhook can grant each
-      // one as its own entitlement without trusting anything the browser sends later.
-      ...(purchaseItems ? { items: purchaseItems } : {}),
       // Persist the validated quantity so the webhook's grant can award the RIGHT count
       // (seats/credits/items) for a multi-unit purchase — the grant runs later from this row and has
       // no other authoritative count. (Fixed-entitlement plans keep quantity 1.)
@@ -531,6 +528,20 @@ Deno.serve(async (req: Request) => {
       amount: total.toFixed(2),
       currency,
     });
+
+    // A basket keeps its own lines on a record of its own, keyed by the same checkout
+    // session id, so the webhook can grant each line without trusting the browser.
+    if (purchaseItems) {
+      await base44.asServiceRole.entities.BasketPurchase.create({
+        checkoutSessionId,
+        status: "pending",
+        appUserId: appUser?.id ?? null,
+        buyerEmail: appUser?.email ?? null,
+        items: purchaseItems,
+        amount: total.toFixed(2),
+        currency,
+      });
+    }
 
     return new Response(JSON.stringify({ redirectUrl }), {
       status: 200,

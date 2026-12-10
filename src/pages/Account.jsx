@@ -8,6 +8,7 @@ import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { useMembership } from "@/hooks/useMembership";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
+import OrdersSection from "@/components/account/OrdersSection";
 
 function formatDate(value) {
   if (!value) return "—";
@@ -226,6 +227,8 @@ export default function Account() {
             Base44 Payments by email.
           </p>
         </section>
+
+        <OrdersSection />
 
         <p className="mt-10 text-sm text-muted-foreground">
           <Link to="/books" className="font-semibold text-primary hover:underline">Browse the library</Link>

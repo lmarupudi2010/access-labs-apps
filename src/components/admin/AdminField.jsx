@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { base44 } from "@/api/base44Client";
 import { hasText } from "@/lib/homeUtils";
+import LinesField from "@/components/admin/LinesField";
 import "react-quill-new/dist/quill.snow.css";
 
 const ReactQuill = React.lazy(() => import("react-quill-new"));
@@ -75,6 +76,15 @@ export default function AdminField({ field, value, onChange, error }) {
         <div>
           {labelEl}
           <Textarea id={id} value={value || ""} onChange={(e) => onChange(e.target.value)} rows={4} className="mt-1.5" />
+          {helperEl}
+          {errorEl}
+        </div>
+      );
+    case "lines":
+      return (
+        <div>
+          {labelEl}
+          <LinesField id={id} value={value} onChange={onChange} placeholder={field.placeholder} />
           {helperEl}
           {errorEl}
         </div>

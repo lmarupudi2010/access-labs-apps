@@ -103,6 +103,7 @@ import Unsubscribe from './pages/Unsubscribe';
 const AdminLayout = lazy(() => import('@/components/admin/AdminLayout'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminMemberships = lazy(() => import('./pages/admin/AdminMemberships'));
+const AdminPlans = lazy(() => import('./pages/admin/AdminPlans'));
 const AdminBooks = lazy(() => import('./pages/admin/AdminBooks'));
 const AdminCovers = lazy(() => import('./pages/admin/AdminCovers'));
 const AdminReadingLevels = lazy(() => import('./pages/admin/AdminReadingLevels'));
@@ -391,6 +392,7 @@ const AuthenticatedApp = () => {
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminDashboard />} />
           <Route path="/admin/memberships" element={<AdminMemberships />} />
+          <Route path="/admin/plans" element={<AdminPlans />} />
           <Route path="/admin/books" element={<AdminBooks />} />
           <Route path="/admin/covers" element={<AdminCovers />} />
           <Route path="/admin/readinglevels" element={<AdminReadingLevels />} />

@@ -8,8 +8,9 @@ export default function ReadingQuestionStep({ question, index, total, onNext }) 
   const [selected, setSelected] = useState(null);
   const options = Array.isArray(question?.options) ? question.options : [];
   const correctIndex = Number(question?.correctIndex);
+  const answerText = options[correctIndex] || "";
   const answered = selected != null;
-  const correct = selected === correctIndex;
+  const correct = answered && selected === correctIndex;
   const last = index + 1 >= total;
 
   return (
@@ -65,7 +66,11 @@ export default function ReadingQuestionStep({ question, index, total, onNext }) 
       {answered && (
         <div className="mt-5 rounded-2xl border border-border bg-muted/40 p-4">
           <p className="text-sm font-semibold text-foreground">
-            {correct ? "Yes, that's it." : `Good try. The story says: “${options[correctIndex]}”.`}
+            {correct
+              ? "Yes, that's it."
+              : answerText
+                ? `Good try. The story says: “${answerText}”.`
+                : "Good try. Talk about this one together."}
           </p>
           <button
             type="button"

@@ -18,7 +18,14 @@ export const TERM_LABEL: Record<string, string> = {
 export function giftPeriodEnd(term: string, from: Date = new Date()): string {
   const months = TERM_MONTHS[term] || 1;
   const end = new Date(from.getTime());
+  const day = end.getDate();
+  // Step through whole months with the day pinned to the 1st, then put the day
+  // back — clamped to the shorter month, so a gift bought on the 31st runs to
+  // the last day of the month it lands in instead of spilling into the next.
+  end.setDate(1);
   end.setMonth(end.getMonth() + months);
+  const lastDay = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
+  end.setDate(Math.min(day, lastDay));
   return end.toISOString();
 }
 

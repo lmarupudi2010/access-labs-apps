@@ -146,6 +146,7 @@ export default function OrdersSection() {
         <ul className="mt-4 space-y-3">
           {orders.map((order) => {
             const pending = order.status === "pending";
+            const orderAction = pending ? null : action(order);
             return (
               <li
                 key={order.id}
@@ -172,9 +173,7 @@ export default function OrdersSection() {
                     </span>
                   )}
                 </div>
-                {!pending && action(order) ? (
-                  <div className="mt-3 flex flex-wrap gap-2">{action(order)}</div>
-                ) : null}
+                {orderAction ? <div className="mt-3 flex flex-wrap gap-2">{orderAction}</div> : null}
               </li>
             );
           })}

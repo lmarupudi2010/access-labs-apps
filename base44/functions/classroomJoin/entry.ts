@@ -40,7 +40,7 @@ export default async function (req) {
     }
 
     const limit = Number(classroom.studentLimit) > 0 ? Number(classroom.studentLimit) : 35;
-    const joined = await ClassroomStudent.count({ classroomId: classroom.id });
+    const joined = await ClassroomStudent.count({ classroomId: classroom.id, status: { $ne: 'pending' } });
     if (joined >= limit) {
       return Response.json(
         { error: `This class is full (${limit} students).` },
@@ -51,6 +51,8 @@ export default async function (req) {
     const student = await ClassroomStudent.create({
       classroomId: classroom.id,
       nickname,
+      status: 'enrolled',
+      source: 'code',
       joinedAt: new Date().toISOString(),
       lastActiveAt: null,
     });

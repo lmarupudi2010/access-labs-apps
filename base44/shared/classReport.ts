@@ -54,7 +54,14 @@ export async function buildClassWeek(
   { classroom, window }: { classroom: any; window: WeekWindow }
 ): Promise<ClassWeek> {
   const s = base44.asServiceRole.entities;
-  const students = (await s.ClassroomStudent.filter({ classroomId: classroom.id }, 'joinedAt', 100)) || [];
+  // Children staged from Google Classroom but not yet confirmed are not in the
+  // class, so they are left out of its weekly numbers.
+  const students =
+    (await s.ClassroomStudent.filter(
+      { classroomId: classroom.id, status: { $ne: 'pending' } },
+      'joinedAt',
+      100
+    )) || [];
   const studentIds = students.map((row: any) => row.id);
 
   const empty: ClassWeek = {

@@ -9,6 +9,7 @@ import CreateClassCard from "@/components/teachers/CreateClassCard";
 import ClassListCard from "@/components/teachers/ClassListCard";
 import ClassCodeSearch from "@/components/teachers/ClassCodeSearch";
 import RosterCard from "@/components/teachers/RosterCard";
+import GoogleClassroomImportCard from "@/components/teachers/GoogleClassroomImportCard";
 import TeacherLockedPanel from "@/components/teachers/TeacherLockedPanel";
 import AssignBookCard from "@/components/teachers/AssignBookCard";
 import ProgressGrid from "@/components/teachers/ProgressGrid";
@@ -185,9 +186,20 @@ export default function TeacherDashboard() {
 
             {activeId && activeClassroom ? (
               <>
-                <RosterCard classroom={activeClassroom} students={progress?.students || []} />
+                <RosterCard
+                  classroom={activeClassroom}
+                  students={progress?.students || []}
+                  pending={progress?.pending || []}
+                  onChanged={() => loadProgress(activeId)}
+                />
                 {profileLoading ? null : canAssign ? (
                   <>
+                    {/* Importing a Google Classroom roster sits beside the join
+                        code, and only opens for a verified teacher. */}
+                    <GoogleClassroomImportCard
+                      classroomId={activeId}
+                      onImported={() => loadProgress(activeId)}
+                    />
                     <AssignBookCard
                       classroomId={activeId}
                       assignments={progress?.assignments || []}

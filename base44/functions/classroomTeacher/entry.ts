@@ -74,7 +74,7 @@ export default async function (req) {
       const classrooms = [];
       for (const room of mine || []) {
         const [studentCount, assignmentCount] = await Promise.all([
-          ClassroomStudent.count({ classroomId: room.id }),
+          ClassroomStudent.count({ classroomId: room.id, status: { $ne: 'pending' } }),
           ClassroomAssignment.count({ classroomId: room.id }),
         ]);
         classrooms.push({ ...room, studentCount, assignmentCount });
@@ -92,8 +92,13 @@ export default async function (req) {
     }
 
     if (action === 'roster') {
-      const students = await ClassroomStudent.filter({ classroomId }, 'joinedAt', 100);
-      return Response.json({ ok: true, classroom, students: students || [] });
+      // A child brought in from Google Classroom stays out of the class until
+      // the teacher confirms them, so the two lists are always kept apart.
+      const [students, pending] = await Promise.all([
+        ClassroomStudent.filter({ classroomId, status: { $ne: 'pending' } }, 'joinedAt', 100),
+        ClassroomStudent.filter({ classroomId, status: 'pending' }, 'created_date', 100),
+      ]);
+      return Response.json({ ok: true, classroom, students: students || [], pending: pending || [] });
     }
 
     if (action === 'archive') {
@@ -133,8 +138,9 @@ export default async function (req) {
     }
 
     if (action === 'progress') {
-      const [students, assignments] = await Promise.all([
-        ClassroomStudent.filter({ classroomId }, 'joinedAt', 100),
+      const [students, pending, assignments] = await Promise.all([
+        ClassroomStudent.filter({ classroomId, status: { $ne: 'pending' } }, 'joinedAt', 100),
+        ClassroomStudent.filter({ classroomId, status: 'pending' }, 'created_date', 100),
         ClassroomAssignment.filter({ classroomId }, 'assignedAt', 50),
       ]);
       const studentIds = (students || []).map((s) => s.id);
@@ -216,6 +222,11 @@ export default async function (req) {
           joinedAt: s.joinedAt || null,
           lastActiveAt: lastActive[s.id] || s.lastActiveAt || null,
         })),
+        pending: (pending || []).map((s) => ({
+          id: s.id,
+          nickname: s.nickname,
+          source: s.source || 'google_classroom',
+        })),
         assignments: (assignments || []).map((a) => ({
           ...a,
           book: books.find((b) => b.id === a.bookId) || null,
@@ -229,7 +240,7 @@ export default async function (req) {
     // records can ever reach the numbers or the CSV built from them.
     if (action === 'report') {
       const [students, assignments] = await Promise.all([
-        ClassroomStudent.filter({ classroomId }, 'joinedAt', 100),
+        ClassroomStudent.filter({ classroomId, status: { $ne: 'pending' } }, 'joinedAt', 100),
         ClassroomAssignment.filter({ classroomId }, 'assignedAt', 50),
       ]);
       const studentIds = (students || []).map((s) => s.id);

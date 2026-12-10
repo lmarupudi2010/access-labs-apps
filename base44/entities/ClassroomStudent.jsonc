@@ -4,16 +4,50 @@
   "properties": {
     "classroomId": {
       "type": "string",
-      "description": "The Classroom this student joined."
+      "description": "The Classroom this student belongs to."
     },
     "nickname": {
       "type": "string",
       "maxLength": 24,
-      "description": "The only thing a student types to join: a nickname chosen on the day. An email address is rejected by classroomJoin and never stored."
+      "description": "The only thing a student types to join: a nickname chosen on the day. An email address is rejected by classroomJoin and never stored. For a child imported from Google Classroom it is the first name only, taken from the class roster \u2014 never the full name and never an email address."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "enrolled"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ],
+      "default": "enrolled",
+      "description": "pending = brought in from Google Classroom and waiting for the teacher to confirm; such a child is not in the class yet and counts for nothing. enrolled = a real member of the class, either joined with the class code or confirmed by the teacher. Records written before this field existed are enrolled."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "code",
+        "google_classroom"
+      ],
+      "enumColors": [
+        "gray",
+        "blue"
+      ],
+      "default": "code",
+      "description": "How the row came to exist: 'code' when the child typed the class code on their own device, 'google_classroom' when the teacher brought the roster in."
+    },
+    "googleUserId": {
+      "type": "string",
+      "description": "For an imported child: Google Classroom's own opaque id for that student, kept only so a second import of the same class does not add the same child twice. Never shown on any page."
+    },
+    "googleCourseId": {
+      "type": "string",
+      "description": "For an imported child: the Google Classroom course the roster was read from. Empty for a child who joined with the class code."
     },
     "joinedAt": {
       "type": "string",
-      "description": "ISO timestamp of when the student joined the class."
+      "description": "ISO timestamp of when the child became a member: the moment they typed the code, or the moment the teacher confirmed an imported child."
     },
     "lastActiveAt": {
       "type": "string",

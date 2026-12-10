@@ -1,10 +1,12 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ClipboardList } from "lucide-react";
+import PendingRosterList from "@/components/teachers/PendingRosterList";
 
 // The class code, how students join, and the roster — nickname only, because a
-// ClassroomStudent has no field for anything else.
-export default function RosterCard({ classroom, students }) {
+// ClassroomStudent has no field for anything else. Children staged from Google
+// Classroom wait below the roster until the teacher confirms them.
+export default function RosterCard({ classroom, students, pending, onChanged }) {
   if (!classroom) return null;
   const count = students.length;
   return (
@@ -47,6 +49,8 @@ export default function RosterCard({ classroom, students }) {
           ))}
         </ul>
       )}
+
+      <PendingRosterList classroomId={classroom.id} pending={pending} onChanged={onChanged} />
     </section>
   );
 }

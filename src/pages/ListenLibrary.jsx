@@ -8,7 +8,6 @@ import PageLoader from "@/components/layout/PageLoader";
 import ListenBookCard from "@/components/listen/ListenBookCard";
 import ListenQueuePanel from "@/components/listen/ListenQueuePanel";
 import { AGE_BANDS, bandForLowestAge } from "@/lib/ageBands";
-import { hasReadAlong } from "@/lib/bookFilters";
 import { isStoryType } from "@/lib/bookType";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import {
@@ -26,7 +25,7 @@ const FIELDS = [
   "themes", "description", "isPublished",
 ];
 
-// How long a listen runs, in pages: the one figure every narrated book carries.
+// How long a listen runs, in pages — the one figure every story carries.
 const LENGTH_BANDS = [
   { id: "short", label: "Short · up to 40 pages", match: (pages) => pages > 0 && pages <= 40 },
   { id: "medium", label: "Medium · 41 to 100 pages", match: (pages) => pages > 40 && pages <= 100 },
@@ -34,8 +33,13 @@ const LENGTH_BANDS = [
   { id: "unlisted", label: "Length not listed", match: (pages) => !(pages > 0) },
 ];
 
-// Every published story that carries a narrated edition, past the 200-row cap.
-async function loadNarratedBooks() {
+// How many books one section shows before "Show all".
+const PER_GROUP = 12;
+
+// Every published story, past the 200-row cap the old calls stopped at. Every
+// story opens in the read-along reader with narration, so this is the listening
+// shelf: picture books, chapter books, novels and collections.
+async function loadStories() {
   const books = [];
   let cursor;
   do {
@@ -48,17 +52,22 @@ async function loadNarratedBooks() {
     cursor = page?.has_more ? page.next_cursor : null;
     if (!items.length) break;
   } while (cursor);
-  return withoutArchivedDuplicates(books).filter((book) => isStoryType(book) && hasReadAlong(book));
+  return withoutArchivedDuplicates(books).filter((book) => isStoryType(book));
 }
 
-const byTitle = (a, b) => String(a.title || "").localeCompare(String(b.title || ""));
+// Titles read in alphabetical order inside each section, so the shelf is the
+// same every visit and a book is easy to find again.
+function byTitle(a, b) {
+  return String(a.title || "").localeCompare(String(b.title || ""));
+}
 
 // One section per group, in the group list's own order, and only where books
 // really sit — a heading never stands over an empty shelf.
 function groupBooks(books, groups, groupOf) {
   return groups
     .map((group) => ({
-      ...group,
+      id: group.id,
+      label: group.label,
       books: books.filter((book) => groupOf(book) === group.id).sort(byTitle),
     }))
     .filter((group) => group.books.length > 0);
@@ -69,6 +78,7 @@ export default function ListenLibrary() {
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [groupBy, setGroupBy] = useState("age");
+  const [expanded, setExpanded] = useState([]);
   const [queue, setQueue] = useState([]);
 
   useEffect(() => {
@@ -78,7 +88,7 @@ export default function ListenLibrary() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    loadNarratedBooks()
+    loadStories()
       .then((rows) => {
         if (cancelled) return;
         setBooks(rows);
@@ -96,8 +106,10 @@ export default function ListenLibrary() {
 
   const ageGroups = useMemo(
     () =>
-      groupBooks(books, AGE_BANDS.map((band) => ({ id: band.id, label: band.label })), (book) =>
-        bandForLowestAge(book)
+      groupBooks(
+        books,
+        AGE_BANDS.map((band) => ({ id: band.id, label: band.label })),
+        (book) => bandForLowestAge(book)
       ),
     [books]
   );
@@ -122,7 +134,7 @@ export default function ListenLibrary() {
       seo={{
         title: "Listen — narrated books, page after page",
         description:
-          "Every narrated book in one place. Listen straight through, scrub to any page, set a sleep timer, and line up what plays next.",
+          "Every narrated story in one place. Listen straight through, scrub to any page, set a sleep timer, and line up what plays next.",
         path: "/listen",
       }}
     >
@@ -178,26 +190,40 @@ export default function ListenLibrary() {
                 No narrated books are on the shelf just now.
               </p>
             ) : (
-              groups.map((group) => (
-                <section key={group.id} className="mt-10" aria-labelledby={`listen-${group.id}`}>
-                  <h2
-                    id={`listen-${group.id}`}
-                    className="font-display text-2xl font-extrabold text-foreground"
-                  >
-                    {group.label}
-                  </h2>
-                  <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
-                    {group.books.map((book) => (
-                      <ListenBookCard
-                        key={book.id}
-                        book={book}
-                        queued={queuedIds.has(book.id)}
-                        onAdd={(picked) => setQueue(addToQueue(picked))}
-                      />
-                    ))}
-                  </div>
-                </section>
-              ))
+              groups.map((group) => {
+                const open = expanded.includes(group.id);
+                const shown = open ? group.books : group.books.slice(0, PER_GROUP);
+                return (
+                  <section key={group.id} className="mt-10" aria-labelledby={`listen-${group.id}`}>
+                    <h2
+                      id={`listen-${group.id}`}
+                      className="font-display text-2xl font-extrabold text-foreground"
+                    >
+                      {group.label}
+                    </h2>
+                    <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                      {shown.map((book) => (
+                        <ListenBookCard
+                          key={book.id}
+                          book={book}
+                          queued={queuedIds.has(book.id)}
+                          onAdd={(picked) => setQueue(addToQueue(picked))}
+                        />
+                      ))}
+                    </div>
+                    {group.books.length > shown.length && (
+                      <button
+                        type="button"
+                        onClick={() => setExpanded((prev) => [...prev, group.id])}
+                        className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:border-primary/40"
+                      >
+                        Show all {group.books.length} in {group.label}
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    )}
+                  </section>
+                );
+              })
             )}
           </div>
 

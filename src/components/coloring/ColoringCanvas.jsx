@@ -161,21 +161,25 @@ export default function ColoringCanvas({
       const colorCanvas = colorRef.current;
       const artCanvas = artRef.current;
       if (!frame || !colorCanvas || !artCanvas) return;
-      const maxWidth = Math.min(frame.clientWidth || window.innerWidth - 32, 900);
-      const top = colorCanvas.getBoundingClientRect().top;
       const narrow = window.innerWidth < 768;
+      // A phone uses the full width and the page's own height, so the picture
+      // stays large enough to draw on. The toolbar is fixed and the page scrolls.
+      const maxWidth = Math.min(frame.clientWidth || window.innerWidth - 16, narrow ? window.innerWidth - 16 : 1100);
+      const top = colorCanvas.getBoundingClientRect().top;
       const bar = barRef.current?.offsetHeight || 168;
-      const reserved = bar + (narrow ? 72 : 24);
-      const maxHeight = Math.max(280, window.innerHeight - top - reserved);
+      const reserved = bar + 24;
+      const maxHeight = narrow
+        ? Number.POSITIVE_INFINITY
+        : Math.max(520, window.innerHeight - top - reserved);
       const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
       const cssWidth = Math.max(1, Math.round(image.width * scale));
       const cssHeight = Math.max(1, Math.round(image.height * scale));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
       let width = Math.min(image.width, Math.round(cssWidth * dpr));
       let height = Math.min(image.height, Math.round(cssHeight * dpr));
       const longest = Math.max(width, height);
-      if (longest > 1100) {
-        const fit = 1100 / longest;
+      if (longest > 2200) {
+        const fit = 2200 / longest;
         width = Math.max(1, Math.round(width * fit));
         height = Math.max(1, Math.round(height * fit));
       }
@@ -324,7 +328,7 @@ export default function ColoringCanvas({
       className="coloring-canvas-space"
       style={{ "--bar-h": `${barHeight}px` }}
     >
-      <div ref={frameRef} className="mx-auto w-full max-w-[900px]">
+      <div ref={frameRef} className="mx-auto w-full max-w-[1100px]">
         <div className="mb-3 flex flex-wrap items-center justify-end gap-3">
           {notice && <p role="status" aria-live="polite" className="text-sm font-semibold text-foreground">{notice}</p>}
           <ColoringSaveButton onSave={savePage} disabled={!ready || Boolean(busy)} saving={busy === "save"} />

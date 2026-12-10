@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, ChevronRight, Download, FileText, Image as ImageIcon } from "lucide-react";
+import PdfPageBatch from "@/components/printables/PdfPageBatch";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -46,6 +47,7 @@ export default function StorybookPrintables() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [openId, setOpenId] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -122,7 +124,8 @@ export default function StorybookPrintables() {
                 const interior = book?.slug ? `/books/${book.slug}` : "";
                 const detail = `/printables/${item.slug || item.id}`;
                 return (
-                  <article key={item.id} className="flex flex-col rounded-2xl border border-border bg-card p-3 soft-shadow">
+                  <React.Fragment key={item.id}>
+                  <article className="flex flex-col rounded-2xl border border-border bg-card p-3 soft-shadow">
                     <Link to={detail} className="block" aria-label={`Open ${item.title}`}>
                       <div className="relative aspect-[3/4] overflow-hidden rounded-[8px] border border-border bg-background">
                         <RecordImage record={item} src={cover} title={item.title} icon={FileText} fit="contain" />
@@ -143,9 +146,14 @@ export default function StorybookPrintables() {
                         </Link>
                       )}
                       {pdf && (
-                        <a href={pdf} target="_blank" rel="noopener noreferrer" className={ACTION}>
-                          <FileText className="h-3.5 w-3.5" /> PDF
-                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setOpenId((current) => (current === item.id ? "" : item.id))}
+                          className={ACTION}
+                          aria-expanded={openId === item.id}
+                        >
+                          <FileText className="h-3.5 w-3.5" /> {openId === item.id ? "Hide preview" : "Open on screen"}
+                        </button>
                       )}
                       {pdf && (
                         <a href={pdf} download target="_blank" rel="noopener noreferrer" className={ACTION}>
@@ -154,6 +162,15 @@ export default function StorybookPrintables() {
                       )}
                     </div>
                   </article>
+                  {openId === item.id && pdf && (
+                    <div className="rounded-2xl border border-border bg-card p-4 sm:col-span-2 lg:col-span-3 xl:col-span-4">
+                      <h2 className="font-serif text-lg font-semibold text-foreground">{item.title}</h2>
+                      <div className="mt-3">
+                        <PdfPageBatch url={pdf} title={item.title} />
+                      </div>
+                    </div>
+                  )}
+                  </React.Fragment>
                 );
               })}
             </div>

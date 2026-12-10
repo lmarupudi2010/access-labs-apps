@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Download, FileText } from "lucide-react";
+import PdfPageBatch from "@/components/printables/PdfPageBatch";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
@@ -30,6 +31,7 @@ export default function ActivityPacks() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [openId, setOpenId] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -120,7 +122,8 @@ export default function ActivityPacks() {
             </p>
             <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {items.map((item) => (
-                <article key={item.id} className="flex flex-col rounded-2xl border border-border bg-card p-3 soft-shadow">
+                <React.Fragment key={item.id}>
+                <article className="flex flex-col rounded-2xl border border-border bg-card p-3 soft-shadow">
                   <Link to={item.to} className="block" aria-label={`Open ${item.title}`}>
                     <div className="relative aspect-[3/4] overflow-hidden rounded-[8px] border border-border bg-background">
                       <RecordImage record={item.record} src={item.cover} title={item.title} icon={FileText} fit="contain" />
@@ -134,12 +137,31 @@ export default function ActivityPacks() {
                       <FileText className="h-3.5 w-3.5" /> Open
                     </Link>
                     {item.file && (
+                      <button
+                        type="button"
+                        onClick={() => setOpenId((current) => (current === item.id ? "" : item.id))}
+                        className={ACTION}
+                        aria-expanded={openId === item.id}
+                      >
+                        <FileText className="h-3.5 w-3.5" /> {openId === item.id ? "Hide preview" : "Open on screen"}
+                      </button>
+                    )}
+                    {item.file && (
                       <a href={item.file} download target="_blank" rel="noopener noreferrer" className={ACTION}>
                         <Download className="h-3.5 w-3.5" /> Download
                       </a>
                     )}
                   </div>
                 </article>
+                {openId === item.id && item.file && (
+                  <div className="rounded-2xl border border-border bg-card p-4 sm:col-span-2 lg:col-span-3 xl:col-span-4">
+                    <h2 className="font-serif text-lg font-semibold text-foreground">{item.title}</h2>
+                    <div className="mt-3">
+                      <PdfPageBatch url={item.file} title={item.title} />
+                    </div>
+                  </div>
+                )}
+                </React.Fragment>
               ))}
             </div>
           </>

@@ -6,9 +6,11 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import ColoringCanvas from "@/components/coloring/ColoringCanvas";
+import PdfPageBatch from "@/components/printables/PdfPageBatch";
 import { publicFileUrl } from "@/lib/coverUrl";
 import { renderColoringLineArt } from "@/lib/coloringLineArt";
 import { partsForBook } from "@/lib/drawMatch";
+import { pageRenderPixels } from "@/lib/pdfPageBatch";
 
 function rowsOf(value) {
   if (Array.isArray(value)) return value;
@@ -47,7 +49,7 @@ export default function DrawBookPage() {
   const [parts, setParts] = useState([]);
   const [status, setStatus] = useState("loading");
   const [page, setPage] = useState(1);
-  const [count, setCount] = useState(0);
+  const [batch, setBatch] = useState(0);
   const [lineArt, setLineArt] = useState("");
   const [artError, setArtError] = useState("");
 
@@ -79,7 +81,7 @@ export default function DrawBookPage() {
 
   useEffect(() => {
     setPage(1);
-    setCount(0);
+    setBatch(0);
     setLineArt("");
   }, [pdfUrl]);
 
@@ -88,11 +90,11 @@ export default function DrawBookPage() {
     let cancelled = false;
     setLineArt("");
     setArtError("");
-    renderColoringLineArt(pdfUrl, page, 1000)
+    const css = Math.min(window.innerWidth - 32, 1100);
+    renderColoringLineArt(pdfUrl, page, pageRenderPixels(css, window.devicePixelRatio), 3)
       .then((art) => {
         if (cancelled) return;
         setLineArt(art.url);
-        setCount(art.pageCount);
         if (art.pageNumber !== page) setPage(art.pageNumber);
       })
       .catch(() => {
@@ -160,39 +162,6 @@ export default function DrawBookPage() {
               <p className="mt-6 text-sm text-muted-foreground">This book has no drawing PDF yet.</p>
             ) : (
               <>
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPage((value) => Math.max(1, value - 1))}
-                    disabled={page <= 1}
-                    className="rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold disabled:opacity-50"
-                  >
-                    Previous
-                  </button>
-                  <label className="text-sm text-muted-foreground">
-                    Page{" "}
-                    <input
-                      type="number"
-                      min={1}
-                      max={count || undefined}
-                      value={page}
-                      onChange={(event) => {
-                        const next = Number(event.target.value);
-                        if (Number.isInteger(next) && next >= 1) setPage(count ? Math.min(count, next) : next);
-                      }}
-                      className="w-16 rounded-lg border border-border bg-card px-2 py-1 text-foreground"
-                    />
-                    {count ? ` of ${count}` : ""}
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setPage((value) => (count ? Math.min(count, value + 1) : value + 1))}
-                    disabled={count > 0 && page >= count}
-                    className="rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold disabled:opacity-50"
-                  >
-                    Next
-                  </button>
-                </div>
                 <div className="mt-4">
                   {lineArt ? (
                     <ColoringCanvas
@@ -206,6 +175,17 @@ export default function DrawBookPage() {
                   ) : (
                     <p className="text-sm text-muted-foreground">{artError || "Opening the page…"}</p>
                   )}
+                </div>
+                <div className="mt-6">
+                  <PdfPageBatch
+                    key={pdfUrl}
+                    url={pdfUrl}
+                    title={book.title}
+                    selected={page}
+                    batchIndex={batch}
+                    onBatchChange={setBatch}
+                    onSelect={setPage}
+                  />
                 </div>
               </>
             )}

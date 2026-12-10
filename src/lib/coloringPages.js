@@ -1,14 +1,12 @@
-import * as pdfjsLib from "pdfjs-dist";
 import { base44 } from "@/api/base44Client";
 import { detectLastPage, detectStartPage, firstActivityPage } from "@/lib/printColoringPdf";
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+import { openPdf } from "@/lib/pdfPageRender";
 
 // The chooser and printer use the same source and page numbers. A published
 // PDF takes priority; illustrated book pages are used only when no PDF exists.
 export async function loadColoringPages({ book, pdfUrl } = {}) {
   if (pdfUrl) {
-    const pdf = await pdfjsLib.getDocument({ url: pdfUrl }).promise;
+    const pdf = await openPdf(pdfUrl);
     try {
       const start = await detectStartPage(pdf);
       const end = await detectLastPage(pdf, start);

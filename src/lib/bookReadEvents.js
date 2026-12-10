@@ -52,15 +52,16 @@ export function logBookReadEvent({ bookId, userId, eventType, source, language }
   }
 }
 
-// Real count of times this book has been opened. Returns 0 when the count
-// cannot be read, so callers can hide the counter instead of showing a guess.
+// Real count of times this book has been opened. The read events themselves are
+// private (the reader who created them, and admins), so the public figure comes
+// from a server-side count and no event records reach the browser. Returns 0
+// when the count cannot be read, so callers can hide the counter instead of
+// showing a guess.
 export async function getBookReadCount(bookId) {
   if (!bookId) return 0;
   try {
-    const total = await base44.entities.BookReadEvent.count({
-      bookId,
-      eventType: "read_open",
-    });
+    const response = await base44.functions.invoke("bookReadCount", { bookId });
+    const total = Number(response?.data?.count);
     return Number.isFinite(total) && total > 0 ? total : 0;
   } catch {
     return 0;

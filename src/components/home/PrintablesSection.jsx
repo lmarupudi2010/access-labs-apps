@@ -9,7 +9,7 @@ export default function PrintablesSection({ setting, items }) {
       <SectionHeading
         title={setting?.printablesSectionTitle}
         viewAllLabel="Browse all printables"
-        viewAllTo="/free-unpaid-printables"
+        viewAllTo="/paid-printables"
       />
       {list.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center text-muted-foreground">

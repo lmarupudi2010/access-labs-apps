@@ -25,7 +25,7 @@ export default function ShopBundleHero({ stats, bundle }) {
     { Icon: BookOpen, label: COUNT_LABELS.stories, value: showCount(stats?.stories), to: "/books?format=fiction" },
     { Icon: ShieldCheck, label: COUNT_LABELS.safety, value: showCount(stats?.safetySheets), to: "/safety-printables" },
     { Icon: Apple, label: COUNT_LABELS.menus, value: showCount(stats?.menus), to: "/nutrition" },
-    { Icon: Layers, label: COUNT_LABELS.printables, value: showCount(stats?.printables), to: "/free-unpaid-printables" },
+    { Icon: Layers, label: COUNT_LABELS.printables, value: showCount(stats?.printables), to: "/free-printables" },
   ];
   const buy = String(bundle?.buy_url || "").trim();
   const priceLabel = formatProductPrice(bundle, currency);

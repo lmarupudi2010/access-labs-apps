@@ -7,7 +7,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
-import { isFreeProduct, productMeta } from "@/lib/digitalProducts";
+import { isActivityPackProduct, isFreeProduct, productMeta } from "@/lib/digitalProducts";
 import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
 import DigitalProductActions from "@/components/catalog/DigitalProductActions";
 import BundleColoringBooks from "@/components/catalog/BundleColoringBooks";
@@ -89,7 +89,12 @@ export default function DigitalProductDetail() {
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link to="/catalog/digital" className="hover:text-primary">Digital Products</Link>
+          <Link
+            to={product && isActivityPackProduct(product) ? "/activity-packs" : "/catalog/digital"}
+            className="hover:text-primary"
+          >
+            {product && isActivityPackProduct(product) ? "Activity Packs" : "Digital Products"}
+          </Link>
           <ChevronRight className="w-3.5 h-3.5" />
           <span className="text-foreground font-medium truncate max-w-[200px]">{product?.title}</span>
         </nav>
@@ -218,8 +223,12 @@ export default function DigitalProductDetail() {
             <ReviewSection targetType="DigitalProduct" targetId={product.id} />
 
             <div className="mt-10">
-              <Link to="/catalog/digital" className="inline-flex items-center gap-1.5 text-primary font-semibold">
-                <ArrowLeft className="w-4 h-4" /> Back to all digital products
+              <Link
+                to={isActivityPackProduct(product) ? "/activity-packs" : "/catalog/digital"}
+                className="inline-flex items-center gap-1.5 text-primary font-semibold"
+              >
+                <ArrowLeft className="w-4 h-4" />{" "}
+                {isActivityPackProduct(product) ? "Back to Activity Packs" : "Back to all digital products"}
               </Link>
             </div>
           </>

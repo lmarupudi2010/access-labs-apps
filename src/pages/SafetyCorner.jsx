@@ -213,7 +213,7 @@ export default function SafetyCorner() {
             </div>
           )}
           <div className="mt-6">
-            <Link to="/free-unpaid-printables" className="inline-flex items-center gap-1.5 text-primary font-semibold">
+            <Link to="/free-printables" className="inline-flex items-center gap-1.5 text-primary font-semibold">
               All free printables <ChevronRight className="w-4 h-4" />
             </Link>
           </div>

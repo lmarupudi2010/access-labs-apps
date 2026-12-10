@@ -71,9 +71,10 @@ export const navGroups = [
   {
     label: "Print",
     links: [
-      { label: "Free Unpaid Printables", to: "/free-unpaid-printables" },
-      { label: "Coloring packs", to: "/coloring-packs" },
-      { label: "Activity packs & planners", to: "/catalog/digital?category=Printable" },
+      { label: "Activity Packs", to: "/activity-packs" },
+      { label: "Story Printables", to: "/storybook-printables" },
+      { label: "Free Printables", to: "/free-printables" },
+      { label: "Paid Printables", to: "/paid-printables" },
     ],
   },
   {

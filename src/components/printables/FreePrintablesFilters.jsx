@@ -18,6 +18,7 @@ export default function FreePrintablesFilters({
   onColumnChange,
   activeAge,
   onAgeChange,
+  columns = FREE_PRINTABLE_COLUMNS,
 }) {
   const chip = (id, label) => {
     const on = activeColumn === id;
@@ -42,7 +43,7 @@ export default function FreePrintablesFilters({
     <>
       <div className="mt-8 flex flex-wrap items-center gap-2" role="group" aria-label="Printable types">
         {chip("", "All")}
-        {FREE_PRINTABLE_COLUMNS.map((column) => chip(column.id, column.label))}
+        {columns.map((column) => chip(column.id, column.label))}
       </div>
 
       <div className="mt-4 mb-8">

@@ -8,7 +8,7 @@ import { categoryLabel } from "@/lib/categoryLabels";
 const CONFIG = {
   Book: { route: "/books", imageKey: "coverImageUrl", titleKey: "title", Icon: BookOpen },
   App: { route: "/apps", imageKey: "imageUrl", titleKey: "name", Icon: Smartphone },
-  Printable: { route: "/free-unpaid-printables", imageKey: "imageUrl", titleKey: "title", Icon: FileText },
+  Printable: { route: "/printables", imageKey: "imageUrl", titleKey: "title", Icon: FileText },
 };
 
 export default function RelatedItems({ entityName, category, currentId }) {
@@ -54,7 +54,11 @@ export default function RelatedItems({ entityName, category, currentId }) {
         {items.map((item) => (
           <Link
             key={item.id}
-            to={`${route}/${item.id}`}
+            to={
+              entityName === "Printable"
+                ? `/printables/${item.slug || item.id}`
+                : `${route}/${item.id}`
+            }
             className="group rounded-2xl bg-card border border-border overflow-hidden soft-shadow hover:soft-shadow-lg transition-shadow"
           >
             <div className="h-40 bg-muted overflow-hidden">

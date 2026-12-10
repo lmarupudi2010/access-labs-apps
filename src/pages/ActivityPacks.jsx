@@ -12,6 +12,7 @@ import { publicFileUrl } from "@/lib/coverUrl";
 import { hasText } from "@/lib/homeUtils";
 import { loadPrintableCovers } from "@/lib/printableCovers";
 import { resolveImage } from "@/lib/recordImage";
+import PrintSectionTabs from "@/components/printables/PrintSectionTabs";
 
 function fileUrl(value) {
   const text = String(value || "").trim();
@@ -99,6 +100,7 @@ export default function ActivityPacks() {
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Every activity pack, with its cover and title. Open one to download the file.
         </p>
+        <PrintSectionTabs current="activity-packs" />
         {loading ? (
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (

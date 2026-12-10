@@ -72,8 +72,8 @@ export default function PageNotFound() {
             <Link to="/books" className={door}>
               <BookOpen className="w-4 h-4" /> Books
             </Link>
-            <Link to="/free-unpaid-printables" className={door}>
-              <Printer className="w-4 h-4" /> Free Unpaid Printables
+            <Link to="/free-printables" className={door}>
+              <Printer className="w-4 h-4" /> Free Printables
             </Link>
             <Link to="/safety" className={door}>
               <ShieldCheck className="w-4 h-4" /> Family safety

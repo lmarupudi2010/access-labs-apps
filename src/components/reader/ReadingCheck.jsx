@@ -57,7 +57,9 @@ export default function ReadingCheck({ book, pages, userId, voiceURI, onReadAgai
   }, [book.id]);
 
   const save = (answers, fluencyValue) => {
+    // A check with neither a read-aloud result nor an answer has nothing to keep.
     if (savedRef.current || !userId) return;
+    if ((!answers || answers.length === 0) && !fluencyValue) return;
     savedRef.current = true;
     const payload = {
       bookId: book.id,

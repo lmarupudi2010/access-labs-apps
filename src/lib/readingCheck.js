@@ -36,7 +36,11 @@ function trimToWords(text, max) {
     if (countWords(next) > max && countWords(out) > 0) break;
     out = next;
   }
-  return out.trim() || String(text || "").trim();
+  const value = out.trim() || String(text || "").trim();
+  // One very long sentence is cut at a word boundary rather than left as a
+  // passage nobody could read in a minute.
+  const words = value.split(/\s+/).filter(Boolean);
+  return countWords(value) > max ? words.slice(0, max).join(" ") : value;
 }
 
 // One page from the later part of the story, long enough to be a real read and

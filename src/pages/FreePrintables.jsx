@@ -9,6 +9,8 @@ import LoadError from "@/components/shared/LoadError";
 import FreePrintableCard from "@/components/printables/FreePrintableCard";
 import FreePrintablesFilters from "@/components/printables/FreePrintablesFilters";
 import { matchesAgeBand, matchesPrintableSkill } from "@/lib/printableFilters";
+import { gradeBandsPresent } from "@/lib/gradeBands";
+import { sortStandards } from "@/lib/standards";
 import { loadPrintableCovers } from "@/lib/printableCovers";
 import { loadShelfBooks, titledShelfCards } from "@/lib/printableShelf";
 import {
@@ -67,6 +69,15 @@ export default function FreePrintables({ tier = "free" }) {
   const [activeAge, setActiveAge] = useState(
     () => new URLSearchParams(window.location.search).get("age") || ""
   );
+  // The curriculum tags written onto each sheet: the grade band it is written
+  // for and the standards it practises.
+  const [activeGrade, setActiveGrade] = useState(
+    () => new URLSearchParams(window.location.search).get("grade") || ""
+  );
+  const [activeStandard, setActiveStandard] = useState(
+    () => new URLSearchParams(window.location.search).get("standard") || ""
+  );
+  const [standards, setStandards] = useState([]);
   const [reloadKey, setReloadKey] = useState(0);
   // Newest is the default order; Popular is the same set sorted by downloads.
   const [sort, setSort] = useState("newest");
@@ -108,6 +119,19 @@ export default function FreePrintables({ tier = "free" }) {
     return () => { cancelled = true; };
   }, [reloadKey]);
 
+  // The app's own Standard records, so a standard filter reads as its code and
+  // grade rather than an id. Public records, read once.
+  useEffect(() => {
+    let cancelled = false;
+    base44.entities.Standard
+      .list()
+      .then((rows) => {
+        if (!cancelled) setStandards(Array.isArray(rows) ? rows : rows?.items || []);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   const activeSkill = params.get("skill") || "";
   // All is the eight subcolumns together. A chosen subcolumn keeps only that
   // category. Complete books, classroom readers and anything outside the eight
@@ -123,9 +147,21 @@ export default function FreePrintables({ tier = "free" }) {
     return titledShelfCards(inColumn, books);
   }, [rows, activeSkill, activeColumn, books, shelf]);
 
+  // Only the grades and standards the visible packs actually carry, so a filter
+  // never leads to an empty shelf.
+  const gradeOptions = useMemo(() => gradeBandsPresent(items), [items]);
+
+  const standardOptions = useMemo(() => {
+    const used = new Set();
+    items.forEach((item) => (item.standard_ids || []).forEach((id) => used.add(id)));
+    return sortStandards(standards.filter((standard) => used.has(standard.id)));
+  }, [items, standards]);
+
   const filtered = useMemo(() => {
     const rows = items.filter((item) => {
       if (activeAge && !matchesAgeBand(item, activeAge)) return false;
+      if (activeGrade && item.grade_band !== activeGrade) return false;
+      if (activeStandard && !(item.standard_ids || []).includes(activeStandard)) return false;
       return true;
     });
     if (sort === "popular") {
@@ -134,7 +170,7 @@ export default function FreePrintables({ tier = "free" }) {
     return rows
       .slice()
       .sort((a, b) => String(b.created_date || "").localeCompare(String(a.created_date || "")));
-  }, [items, activeAge, sort]);
+  }, [items, activeAge, activeGrade, activeStandard, sort]);
 
   if (settingLoading) return <PageLoader />;
 
@@ -169,6 +205,12 @@ export default function FreePrintables({ tier = "free" }) {
           onColumnChange={setActiveColumn}
           activeAge={activeAge}
           onAgeChange={setActiveAge}
+          activeGrade={activeGrade}
+          onGradeChange={setActiveGrade}
+          activeStandard={activeStandard}
+          onStandardChange={setActiveStandard}
+          grades={gradeOptions}
+          standards={standardOptions}
         />
 
         {loading ? (
@@ -187,6 +229,8 @@ export default function FreePrintables({ tier = "free" }) {
               onClick={() => {
                 setActiveColumn("");
                 setActiveAge("");
+                setActiveGrade("");
+                setActiveStandard("");
                 if (params.get("skill")) {
                   const next = new URLSearchParams(params);
                   next.delete("skill");

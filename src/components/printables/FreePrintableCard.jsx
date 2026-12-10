@@ -42,11 +42,16 @@ export default function FreePrintableCard({ item, coverUrl, book }) {
           <h3 className="break-words font-serif text-lg font-semibold leading-snug text-foreground">
             {item.title}
           </h3>
-          {(category || worksheets) && (
+          {(category || worksheets || item.grade_band) && (
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {category && (
                 <span className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-bold text-primary">
                   {category}
+                </span>
+              )}
+              {item.grade_band && (
+                <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-secondary-foreground">
+                  {item.grade_band}
                 </span>
               )}
               {worksheets && (

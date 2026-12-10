@@ -47,6 +47,40 @@
       ],
       "description": "Skill the printable practises, used for filtering in the printables catalogue"
     },
+    "grade_band": {
+      "type": "string",
+      "enum": [
+        "Pre-K",
+        "Kindergarten",
+        "Grade 1",
+        "Grade 2",
+        "Grade 3",
+        "Grade 4",
+        "Grade 5"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "blue",
+        "blue",
+        "blue",
+        "blue",
+        "blue"
+      ],
+      "description": "The grade band this sheet is written for, worked out from the age it is written for (Pre-K ages 3-4, Kindergarten age 5, then one grade per year to Grade 5). Written by the printableCurriculum function; drives the Grade filter on the printables shelves."
+    },
+    "standard_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The Standard records this sheet practises, chosen from the app's own frameworks by the skill and grade band. Written by the printableCurriculum function; drives the Standard filter and the curriculum pack on the sheet's page."
+    },
+    "curriculum_ready": {
+      "type": "boolean",
+      "default": false,
+      "description": "True once the sheet carries both a grade band and at least one standard. Set by the printableCurriculum function; a false record is still usable, it simply has no curriculum tags yet."
+    },
     "language": {
       "type": "string",
       "enum": [
@@ -117,6 +151,11 @@
       "type": "boolean",
       "default": false,
       "description": "True for the printable currently offered free this week to email subscribers"
+    },
+    "email_gated": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when this free printable downloads only after a visitor gives an email address that is a consented newsletter subscriber. The file stays free; the email is the gate. Set on the free printables that lead to a paid book. A record flagged is_weekly_free is already gated and does not need this."
     },
     "download_count": {
       "type": "number",

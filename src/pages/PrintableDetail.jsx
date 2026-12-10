@@ -32,6 +32,7 @@ import { sanitizeHtml } from "@/lib/sanitize";
 import { recordView } from "@/lib/recommendations";
 import { publicDownloadUrl } from "@/lib/downloadUrl";
 import PrintablePdfActions from "@/components/printables/PrintablePdfActions";
+import PrintableCurriculum from "@/components/printables/PrintableCurriculum";
 import DrawBookQr from "@/components/books/DrawBookQr";
 
 // Printable detail page. Downloads are counted server-side by
@@ -309,6 +310,8 @@ export default function PrintableDetail() {
               {hasText(printable.recommended_diet) || hasText(printable.nutritional_values) || hasText(printable.nutritional_benefits) ? (
                 <DietitianAdviceSections printable={printable} />
               ) : null}
+
+              <PrintableCurriculum printable={printable} />
 
               <div className="mt-8">
                 <ShareButtons title={printable.title} />

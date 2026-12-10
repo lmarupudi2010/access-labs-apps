@@ -805,7 +805,7 @@ export async function readSearchableBooks(base44: any) {
   do {
     const page = await base44.entities.Book.filter(
       { isPublished: true },
-      { limit: 500, fields: SEARCH_FIELDS, ...(cursor ? { cursor } : {}) }
+      { limit: 1000, fields: SEARCH_FIELDS, ...(cursor ? { cursor } : {}) }
     );
     const items = Array.isArray(page) ? page : page.items || [];
     books.push(...items);

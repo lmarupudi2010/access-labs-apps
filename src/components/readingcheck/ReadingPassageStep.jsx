@@ -40,9 +40,10 @@ export default function ReadingPassageStep({ passage, profile, onDone, onCancel 
   };
 
   const finish = () => {
-    const taken = Math.max(1, Math.round((Date.now() - (startedAt || Date.now())) / 1000));
-    setSeconds(taken);
-    setElapsed(taken);
+    const taken = Math.round((Date.now() - (startedAt || Date.now())) / 1000);
+    const secondsTaken = Math.min(1800, Math.max(3, taken));
+    setSeconds(secondsTaken);
+    setElapsed(secondsTaken);
   };
 
   const reset = () => {

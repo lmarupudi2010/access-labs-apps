@@ -158,6 +158,9 @@ const PhonicsUnitPage = lazy(() => import('./pages/PhonicsUnitPage'));
 const PhonicsLesson = lazy(() => import('./pages/PhonicsLesson'));
 const ReadShortLink = lazy(() => import('./pages/ReadShortLink'));
 const ListenShortLink = lazy(() => import('./pages/ListenShortLink'));
+// Listen mode: the narrated shelf at /listen, and one book's listening room.
+const ListenLibrary = lazy(() => import('./pages/ListenLibrary'));
+const ListenPlayer = lazy(() => import('./pages/ListenPlayer'));
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 import OfflineSyncManager from '@/components/pwa/OfflineSyncManager';
 import OrganizationSchema from '@/components/seo/OrganizationSchema';
@@ -316,6 +319,11 @@ const AuthenticatedApp = () => {
       {/* The address printed on the book interiors: a public door that resolves
           the same book and hands off to the /read QR flow. One address is shared
           by two editions, so it asks which language once and remembers. */}
+      {/* Listen mode: the narrated shelf at /listen, and one book's listening
+          room at /listen/play/{slug}. The printed /listen/{slug} door below is
+          unchanged. */}
+      <Route path="/listen" element={<ListenLibrary />} />
+      <Route path="/listen/play/:slug" element={<ListenPlayer />} />
       <Route path="/listen/:slug" element={<ListenShortLink />} />
       <Route path="/read-along-library" element={<ReadAlongLibrary />} />
       {/* Every book this reader has started, with its progress. Public, because

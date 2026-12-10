@@ -38,6 +38,7 @@ export const navGroups = [
         title: "By type",
         links: [
           { label: "Read-along", to: "/read-along-library" },
+          { label: "Listen", to: "/listen" },
           { label: "Picture books", to: "/books?category=Picture%20Book" },
           { label: "Chapter books", to: "/books?category=Chapter%20Book" },
           { label: "Story collections", to: "/books?category=Bundle%2FCollection" },

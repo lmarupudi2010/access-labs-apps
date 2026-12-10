@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { reviewerEvidence } from '../../shared/entitlements.ts';
+import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 
 // Writes a review for a signed-in reader. It runs here rather than in the browser so
 // `user_id`, the display name, `is_verified` and `verified_purchase` are trustworthy.
@@ -41,6 +42,15 @@ export default async function (req) {
         message:
           'Reviews come from verified readers. Join a membership plan, or add the purchase key from your receipt, and you can review right away.',
       });
+    }
+
+    // A verified reader may write a handful of reviews, not an unlimited stream
+    // of them: the row is created with the service role, so the cap lives here.
+    if (!(await checkCallerRateLimit(base44, user.id, { prefix: 'submit_review', windowMs: 60 * 60 * 1000, max: 10 }))) {
+      return Response.json(
+        { ok: false, verified, message: 'That is a few too many reviews just now. Please try again later.' },
+        { status: 429 }
+      );
     }
 
     const targetType = String(payload.targetType || '').trim();

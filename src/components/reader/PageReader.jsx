@@ -6,6 +6,7 @@ import { getSceneTheme, pageThemeName } from "@/lib/readerThemes";
 import { saveProgress } from "@/lib/readerProgress";
 import { awardCompletionBadge } from "@/lib/badges";
 import { logBookReadEvent } from "@/lib/bookReadEvents";
+import { promoPassToken } from "@/lib/promoPass";
 import { flatSentences } from "@/lib/readerPages";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { readSavedMode, saveMode } from "@/lib/readerMode";
@@ -410,7 +411,7 @@ export default function PageReader({
     if (!completed || !book?.id) return;
     let alive = true;
     base44.functions
-      .invoke("bookCheck", { action: "questions", bookId: book.id })
+      .invoke("bookCheck", { action: "questions", bookId: book.id, passToken: promoPassToken() })
       .then((response) => {
         if (alive) setCheckQuestions(response?.data?.questions || []);
       })

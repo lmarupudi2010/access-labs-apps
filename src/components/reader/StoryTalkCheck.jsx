@@ -3,6 +3,7 @@ import { Sparkles, Volume2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { getActiveProfileId } from "@/lib/readerProfiles";
 import { getClassroomSession } from "@/lib/classroomSession";
+import { promoPassToken } from "@/lib/promoPass";
 import { setQuizVoice, stopQuizSpeech } from "@/lib/quizSpeech";
 import { enqueueOfflineOp } from "@/lib/offlineQueue";
 import StoryTalkQuestion from "@/components/reader/StoryTalkQuestion";
@@ -35,6 +36,7 @@ export default function StoryTalkCheck({ book, questions, userId, voiceURI, onRe
         action: "answer",
         questionId: question.id,
         selected,
+        passToken: promoPassToken(),
       });
       return response?.data || {};
     } catch {
@@ -60,7 +62,7 @@ export default function StoryTalkCheck({ book, questions, userId, voiceURI, onRe
       return;
     }
     base44.functions
-      .invoke("bookCheck", { action: "submit", ...payload })
+      .invoke("bookCheck", { action: "submit", ...payload, passToken: promoPassToken() })
       .catch(() => {
         enqueueOfflineOp("quiz", payload);
       });

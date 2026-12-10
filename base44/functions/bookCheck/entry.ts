@@ -1,4 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import { checkIpRateLimit } from '../../shared/ipRateLimit.ts';
+import { checkBookAccess } from '../../shared/entitlements.ts';
 
 // The end-of-story check. Approved BookQuestion records are only ever handed to
 // a child through this function: the entity itself is admin-read, so a draft can
@@ -35,6 +37,17 @@ async function loadApproved(base44, bookId) {
     .slice(0, MAX_QUESTIONS);
 }
 
+// The check belongs to a story, so it opens only to a reader who can open that
+// story: a free book, a purchase, a live free-week pass, or an admin.
+async function bookIsOpen(base44, user, bookId, passToken) {
+  const id = String(bookId || '');
+  if (!id) return false;
+  const access = await checkBookAccess(base44, user, id, {
+    guestPassToken: String(passToken || ''),
+  }).catch(() => null);
+  return !!access && !!access.hasAccess;
+}
+
 async function ownedProfileId(base44, user, profileId) {
   const id = String(profileId || '');
   if (!id) return null;
@@ -61,9 +74,28 @@ export default async function (req) {
     const body = await req.json().catch(() => ({}));
     const action = body.action;
 
+    // Nobody is signed in on a public page, so the caller is read but never
+    // required here; it only decides whether a purchase opens the story.
+    const user = await base44.auth
+      .me()
+      .catch((error) => (error.status === 401 ? null : Promise.reject(error)));
+
+    // The answers are scored on this function, so the guessing has to be slow.
+    const allowed = await checkIpRateLimit(base44, req, {
+      prefix: 'book_check',
+      windowMs: 60 * 60 * 1000,
+      max: 400,
+    });
+    if (!allowed) {
+      return Response.json({ error: 'That is a lot of tries just now. Please wait a moment.' }, { status: 429 });
+    }
+
     if (action === 'questions') {
       const bookId = String(body.bookId || '');
       if (!bookId) return Response.json({ error: 'bookId is required' }, { status: 400 });
+      if (!(await bookIsOpen(base44, user, bookId, body.passToken))) {
+        return Response.json({ error: 'That story is not open yet.' }, { status: 403 });
+      }
       const questions = await loadApproved(base44, bookId);
       return Response.json({ questions: questions.map(shape) });
     }
@@ -78,6 +110,10 @@ export default async function (req) {
       if (!question || question.status !== 'approved') {
         return Response.json({ error: 'Question not found' }, { status: 404 });
       }
+      // The best answer is only revealed for a story this reader can open.
+      if (!(await bookIsOpen(base44, user, question.book_id, body.passToken))) {
+        return Response.json({ error: 'That story is not open yet.' }, { status: 403 });
+      }
       const options = Array.isArray(question.options) ? question.options : [];
       if (!Number.isInteger(selected) || selected < 0 || selected >= options.length) {
         return Response.json({ error: 'That answer is not one of the choices' }, { status: 400 });
@@ -89,13 +125,14 @@ export default async function (req) {
     }
 
     if (action === 'submit') {
-      const user = await base44.auth
-        .me()
-        .catch((error) => (error.status === 401 ? null : Promise.reject(error)));
       if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
       const bookId = String(body.bookId || '');
       if (!bookId) return Response.json({ error: 'bookId is required' }, { status: 400 });
+
+      if (!(await bookIsOpen(base44, user, bookId, body.passToken))) {
+        return Response.json({ error: 'That story is not open yet.' }, { status: 403 });
+      }
 
       const questions = await loadApproved(base44, bookId);
       if (questions.length === 0) {

@@ -2,8 +2,9 @@ import { columnForPrintable, isCompleteBookOrStoryFile } from "@/lib/freePrintab
 
 // The Print menu, in the order the tabs appear. Each tab is its own page.
 // Activity packs and story printables keep the items they already list.
-// Free Printables is the first three cards on the old Free Unpaid Printables
-// shelf (newest first, 10 December 2026). Every other shelf card is paid.
+// Free Printables is the next five shelf cards after every Draw Every Animal
+// guide (newest first, 10 December 2026). Each of those PDFs is 2 pages.
+// Draw Every Animal, and every other shelf card, is paid.
 export const PRINT_TABS = [
   { id: "activity-packs", label: "Activity Packs", to: "/activity-packs" },
   { id: "story-printables", label: "Story Printables", to: "/storybook-printables" },
@@ -12,9 +13,11 @@ export const PRINT_TABS = [
 ];
 
 export const FREE_PRINTABLE_SLUGS = [
-  "draw-every-animal-complete-5-book-collection-book-5-parents-and-teachers-guide",
-  "draw-every-animal-complete-5-book-collection-book-4-parents-and-teachers-guide",
-  "draw-every-animal-complete-5-book-collection-book-3-parents-and-teachers-guide",
+  "the-dog-who-went-abroad-parents-guide",
+  "the-little-mouse-who-wanted-the-strongest-friend-parents-guide",
+  "the-sparrows-and-the-mighty-elephant-parents-guide",
+  "the-sparrow-and-the-monkey-parents-guide",
+  "the-rabbit-who-spoke-for-the-moon-parents-guide",
 ];
 
 const FREE_SLUGS = new Set(FREE_PRINTABLE_SLUGS);
@@ -27,6 +30,10 @@ export function isActivityPackPrintable(item) {
   return String(item?.category || "").trim().toLowerCase() === "activity packs";
 }
 
+export function isDrawEveryAnimal(item) {
+  return /draw every animal/i.test(String(item?.title || ""));
+}
+
 // Story files already taken off the free shelf, including a complete-book PDF
 // whose category was left as an activity sheet.
 export function isStoryPrintable(item) {
@@ -34,7 +41,7 @@ export function isStoryPrintable(item) {
 }
 
 export function isFreePrintableItem(item) {
-  if (!item || isActivityPackPrintable(item) || isStoryPrintable(item)) return false;
+  if (!item || isActivityPackPrintable(item) || isStoryPrintable(item) || isDrawEveryAnimal(item)) return false;
   return FREE_SLUGS.has(String(item.slug || ""));
 }
 

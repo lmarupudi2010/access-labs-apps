@@ -25,7 +25,7 @@ const SHELVES = {
     id: "free-printables",
     title: "Free Printables",
     seoTitle: "Free Printables for kids: coloring pages & activity sheets",
-    description: "Three free printables. Download any of them straight away, no email needed.",
+    description: "Five free printables, each under 10 pages. Download any of them straight away, no email needed.",
     path: "/free-printables",
     empty: "No free printables match your filters.",
     keep: isFreePrintableItem,
@@ -45,8 +45,8 @@ const SHELVES = {
 // not repeated on the free and paid shelves.
 const SHELF_COLUMNS = FREE_PRINTABLE_COLUMNS.filter((column) => column.id !== "activity-packs");
 
-// Free Printables is the first three cards from the old shelf. Paid Printables
-// is every other shelf card. Each card opens that printable's own page.
+// Free Printables is five short guides from the shelf. Paid Printables is every
+// other shelf card, including Draw Every Animal. Each card opens that printable's own page.
 export default function FreePrintables({ tier = "free" }) {
   const shelf = SHELVES[tier] || SHELVES.free;
   const { setting, loading: settingLoading } = useSiteSetting();

@@ -328,8 +328,8 @@ const AuthenticatedApp = () => {
       {/* One named address per printable (/printables/{slug}). The old
           /Catalog/Printables/{id} address resolves to it inside the page. */}
       <Route path="/catalog/printables" element={<PrintablesRedirect />} />
-      {/* Free Printables is the first three shelf cards. Paid Printables is the
-          rest. /free-unpaid-printables keeps working and opens Free Printables. */}
+      {/* Free Printables is five short guides. Paid Printables is the rest,
+          including Draw Every Animal. /free-unpaid-printables opens Free Printables. */}
       <Route path="/free-printables" element={<FreePrintables tier="free" />} />
       <Route path="/paid-printables" element={<FreePrintables tier="paid" />} />
       <Route path="/free-unpaid-printables" element={<LegacyFreeRedirect />} />

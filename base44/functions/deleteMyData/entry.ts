@@ -46,7 +46,12 @@ export default async function (req) {
     const wipe = async (label, entity, query) => {
       const res = await db[entity].deleteMany(query);
       const count = Number(res?.deleted) || 0;
-      if (count > 0) deleted.push({ label, count });
+      if (count <= 0) return;
+      // Two queries can feed one line (a child's finished books and the
+      // parent's own), so the summary shows one row per kind of record.
+      const row = deleted.find((d) => d.label === label);
+      if (row) row.count += count;
+      else deleted.push({ label, count });
     };
 
     // A child profile's own history.
@@ -131,12 +136,11 @@ export default async function (req) {
     return Response.json({
       deleted,
       kept,
-      // The storybook pages and recordings that were removed. The image and
-      // audio files behind them live in the site's file storage, which the app
-      // has no call to delete through.
+      // Whether storybooks or recordings were removed, so the parent is told
+      // plainly that the files behind them stay in the site's file storage,
+      // which the app has no call to delete through.
       files: {
         storybooks: uploads.length,
-        storybookPages: deleted.find((d) => d.label === 'Pages of your uploaded storybooks')?.count || 0,
         recordings: deleted.find((d) => d.label === 'Your voice recordings')?.count || 0,
       },
     });

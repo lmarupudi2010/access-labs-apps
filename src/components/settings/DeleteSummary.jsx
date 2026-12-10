@@ -28,9 +28,9 @@ export default function DeleteSummary({ summary }) {
         )}
         {removedUploads && (
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            The storybooks and recordings you removed are gone from every page. The image and audio
-            files behind them stay in the site&rsquo;s file storage, because the storage service does
-            not let an app delete files.
+            Everything you removed is gone from every page. The image and audio files behind your
+            storybooks and recordings stay in the site&rsquo;s file storage, because the storage
+            service does not let an app delete files.
           </p>
         )}
       </div>

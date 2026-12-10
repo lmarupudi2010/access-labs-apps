@@ -18,6 +18,17 @@ export const FREE_PRINTABLE_SLUGS = [
   "the-sparrows-and-the-mighty-elephant-parents-guide",
   "the-sparrow-and-the-monkey-parents-guide",
   "the-rabbit-who-spoke-for-the-moon-parents-guide",
+  // The email-gated free printables. Each one names the paid book it leads to.
+  "draw-animals-three-steps",
+  "i-am-brave-colouring-page",
+  "maple-street-finish-the-scene",
+  "goodnight-little-toes-page-one",
+  "my-rainbow-of-feelings-chart",
+  "h-is-for-hugo-tracing",
+  "chotus-christmas-colouring",
+  "speed-word-bookmark",
+  "classroom-pack-five-pages",
+  "sibling-bundle-two-pages",
 ];
 
 const FREE_SLUGS = new Set(FREE_PRINTABLE_SLUGS);

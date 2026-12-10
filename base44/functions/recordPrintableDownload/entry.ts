@@ -4,9 +4,9 @@ import { cleanText, readJsonBody, validateEmail } from "../../shared/formValidat
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 
 // Counts a printable download and hands back the file link.
-// Everything downloads without asking for an email; only the item flagged
-// is_weekly_free requires a stored subscriber with consent. The counter is
-// incremented with the service role so no client can write the entity.
+// Everything downloads without asking for an email; a printable flagged
+// is_weekly_free or email_gated requires a stored subscriber with consent. The
+// counter is incremented with the service role so no client can write the entity.
 export default async function (req: Request): Promise<Response> {
   try {
     const body = await readJsonBody(req);
@@ -20,7 +20,7 @@ export default async function (req: Request): Promise<Response> {
     const url = printable.downloadUrl || null;
     if (!url) return Response.json({ error: "no_file" }, { status: 404 });
 
-    if (printable.is_weekly_free) {
+    if (printable.is_weekly_free || printable.email_gated) {
       const email = validateEmail(body?.email);
       if (!email) return Response.json({ error: "email_required" }, { status: 403 });
       const subscribers = await base44.asServiceRole.entities.NewsletterSubscriber.filter(

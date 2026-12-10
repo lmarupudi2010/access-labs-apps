@@ -25,7 +25,7 @@ const SHELVES = {
     id: "free-printables",
     title: "Free Printables",
     seoTitle: "Free Printables for kids: coloring pages & activity sheets",
-    description: "Five free printables, each under 10 pages. Download any of them straight away, no email needed.",
+    description: "Free printables for families. Some open straight away; the ones marked free with your email are yours as soon as you sign up. Every sheet points to the book it goes with.",
     path: "/free-printables",
     empty: "No free printables match your filters.",
     keep: isFreePrintableItem,

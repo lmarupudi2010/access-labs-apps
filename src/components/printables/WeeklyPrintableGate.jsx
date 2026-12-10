@@ -9,7 +9,9 @@ import LegalLinks from "@/components/legal/LegalLinks";
 // PDF link is shown immediately on success. Never asks about the child.
 // `unlockedNode` lets a caller show its own download after signup (the safety
 // printables do); without it the original behaviour is unchanged.
-export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
+// `heading`, `consentLabel` and `schoolEmail` let a caller ask in its own words —
+// the classroom pack asks for a school address — while the signup is the same.
+export default function WeeklyPrintableGate({ onUnlocked, unlockedNode, heading, schoolEmail = false, consentLabel }) {
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState(""); // honeypot
@@ -86,18 +88,23 @@ export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
   return (
     <form onSubmit={submit} className="rounded-2xl bg-card border border-border soft-shadow p-6">
       <div className="flex items-center gap-2 font-bold text-foreground">
-        <Mail className="w-4 h-4 text-coral" /> Get this week's printable by email
+        <Mail className="w-4 h-4 text-coral" /> {heading || "Get this week's printable by email"}
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
         We only collect your email address so we can send the free printable. We don't sell personal
         data or show ads in our stories, and this form asks for nothing about your child.
       </p>
+      {schoolEmail && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Please use your school email address, so we know this pack is for a classroom.
+        </p>
+      )}
       <div className="mt-4 flex flex-col sm:flex-row gap-3">
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@family.com"
+          placeholder={schoolEmail ? "you@yourschool.org" : "you@family.com"}
           aria-label="Email address"
           className="flex-1 min-w-0 px-4 py-3 rounded-xl border border-border bg-background focus:border-coral outline-none"
         />
@@ -116,7 +123,9 @@ export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
           onChange={(e) => setConsent(e.target.checked)}
           className="mt-1 w-4 h-4 rounded border-border accent-coral"
         />
-        <span>Yes, email me the free weekly printable. I can unsubscribe at any time.</span>
+        <span>
+          {consentLabel || "Yes, email me the free weekly printable. I can unsubscribe at any time."}
+        </span>
       </label>
       {/* Hidden from people; bots fill it in and the server drops the submission. */}
       <input

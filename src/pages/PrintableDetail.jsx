@@ -20,7 +20,6 @@ import { printableAgeLabel, skillLabel } from "@/lib/printableFilters";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { isCompleteBookOrStoryFile } from "@/lib/freePrintableColumns";
 import { tabForPrintable } from "@/lib/printTabs";
-import { isPrintableType } from "@/lib/bookType";
 import NutritionDisclaimer from "@/components/nutrition/NutritionDisclaimer";
 import { isFillable } from "@/lib/printableFill";
 import { applySeo } from "@/lib/seo";
@@ -36,8 +35,9 @@ import DrawBookQr from "@/components/books/DrawBookQr";
 
 // Printable detail page. Downloads are counted server-side by
 // recordPrintableDownload; every item downloads without an email address
-// except the one flagged is_weekly_free, which shows its PDF link immediately
-// after the newsletter signup.
+// except the one flagged is_weekly_free and the free printables flagged
+// email_gated, which show their PDF link immediately after the newsletter
+// signup.
 export default function PrintableDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -173,7 +173,11 @@ export default function PrintableDetail() {
     hasText(printable?.recommended_diet) ||
     hasText(printable?.nutritional_values) ||
     hasText(printable?.nutritional_benefits);
-  const needsSignup = !!printable?.is_weekly_free && !unlockedEmail;
+  // Free with an email: the weekly printable, and every sheet flagged
+  // email_gated. The classroom pack asks for a school address in its words.
+  const gated = !!(printable?.is_weekly_free || printable?.email_gated);
+  const needsSignup = gated && !unlockedEmail;
+  const schoolEmail = printable?.slug === "classroom-pack-five-pages";
   const downloadCount = Number(printable?.download_count || 0);
 
   return (
@@ -221,6 +225,11 @@ export default function PrintableDetail() {
                 {printable.is_weekly_free && (
                   <span className="ml-2 inline-block px-3 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">
                     This week's free printable
+                  </span>
+                )}
+                {printable.email_gated && !printable.is_weekly_free && (
+                  <span className="ml-2 inline-block px-3 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">
+                    Free with your email
                   </span>
                 )}
                 <h1 className="mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
@@ -287,9 +296,18 @@ export default function PrintableDetail() {
                   </div>
                 )}
 
-                {printable.is_weekly_free && (
+                {gated && (
                   <div className="mt-6">
-                    <WeeklyPrintableGate onUnlocked={(email) => setUnlockedEmail(email)} />
+                    <WeeklyPrintableGate
+                      onUnlocked={(email) => setUnlockedEmail(email)}
+                      heading={printable.is_weekly_free ? undefined : "Get this printable by email"}
+                      consentLabel={
+                        printable.is_weekly_free
+                          ? undefined
+                          : "Yes, email me this free printable. I can unsubscribe at any time."
+                      }
+                      schoolEmail={schoolEmail}
+                    />
                   </div>
                 )}
 
@@ -375,7 +393,9 @@ function RelatedPrintableBook({ bookId }) {
     let cancelled = false;
     base44.entities.Book.get(bookId)
       .then((b) => {
-        if (!cancelled && b && b.isPublished && isPrintableType(b)) setBook(b);
+        // The sheet names the paid book it leads to, whether that book is a
+        // printable or a story.
+        if (!cancelled && b && b.isPublished) setBook(b);
       })
       .catch(() => {});
     return () => {

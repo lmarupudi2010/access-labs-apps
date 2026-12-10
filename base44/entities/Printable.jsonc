@@ -118,6 +118,11 @@
       "default": false,
       "description": "True for the printable currently offered free this week to email subscribers"
     },
+    "email_gated": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when this free printable downloads only after a visitor gives an email address that is a consented newsletter subscriber. The file stays free; the email is the gate. Set on the free printables that lead to a paid book. A record flagged is_weekly_free is already gated and does not need this."
+    },
     "download_count": {
       "type": "number",
       "default": 0

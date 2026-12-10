@@ -71,6 +71,14 @@ export default function ProfileComprehensionPanel({ profile, booksFinished = 0 }
     }
   );
 
+  // The read-aloud half of the reading check: the latest page read out loud and
+  // the average across every check, so a parent can watch the number grow.
+  const readAloud = results.filter((record) => Number(record.fluency_wpm) > 0);
+  const latestRead = readAloud[0];
+  const averageWpm = readAloud.length
+    ? Math.round(readAloud.reduce((sum, record) => sum + Number(record.fluency_wpm), 0) / readAloud.length)
+    : 0;
+
   return (
     <section className="rounded-xl border border-border bg-card p-4">
       <h4 className="flex items-center gap-2 text-sm font-bold text-foreground">
@@ -83,7 +91,7 @@ export default function ProfileComprehensionPanel({ profile, booksFinished = 0 }
         </p>
       ) : totals.answered === 0 ? (
         <p className="mt-1 text-sm text-muted-foreground">
-          No story talks yet. They appear here after the questions at the end of a book.
+          No reading checks yet. They appear here after the reading check at the end of a book.
         </p>
       ) : (
         <>
@@ -118,6 +126,22 @@ export default function ProfileComprehensionPanel({ profile, booksFinished = 0 }
             })}
           </ul>
         </>
+      )}
+
+      {!loading && readAloud.length > 0 && (
+        <div className="mt-3 rounded-lg border border-border p-3">
+          <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            <Gauge className="h-3.5 w-3.5 text-primary" /> Reading out loud
+          </p>
+          <p className="mt-1.5 text-base font-extrabold text-foreground">
+            {latestRead.fluency_wpm} words a minute
+            <span className="ml-2 text-xs font-semibold text-muted-foreground">latest check</span>
+          </p>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {readAloud.length === 1 ? "1 read-aloud check" : `${readAloud.length} read-aloud checks`} ·
+            average {averageWpm} words a minute
+          </p>
+        </div>
       )}
     </section>
   );

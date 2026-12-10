@@ -69,6 +69,26 @@
       "type": "string",
       "description": "The parent's IANA time zone, captured from their browser. The summary is sent at 6pm on Sunday in this zone, so it never arrives in the middle of their night."
     },
+    "reminderEnabled": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the parent gets the daily reading reminder email. Off unless the parent turns it on in Settings; turning it off stops every reminder at once."
+    },
+    "reminderTime": {
+      "type": "string",
+      "description": "The time of day the reminder is emailed, as HH:MM on the parent's own clock (the timeZone field). Empty means 19:00."
+    },
+    "reminderDays": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "The days of the week the reminder is sent, 0 = Sunday through 6 = Saturday, read on the parent's own clock. Empty or missing means no day is chosen, so nothing is sent."
+    },
+    "reminderLastSent": {
+      "type": "string",
+      "description": "The parent's local day (YYYY-MM-DD) the last reminder was emailed, so at most one reminder goes out per day."
+    },
     "onboardingCompleted": {
       "type": "boolean",
       "default": false

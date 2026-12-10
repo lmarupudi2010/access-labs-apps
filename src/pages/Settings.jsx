@@ -13,6 +13,7 @@ import ProfileSection from "@/components/settings/ProfileSection";
 import SecuritySection from "@/components/settings/SecuritySection";
 import PreferencesSection from "@/components/settings/PreferencesSection";
 import ConsentSection from "@/components/settings/ConsentSection";
+import ReminderSection from "@/components/settings/ReminderSection";
 import DataSection from "@/components/settings/DataSection";
 import ProfileBadges from "@/components/settings/ProfileBadges";
 
@@ -81,6 +82,12 @@ export default function Settings() {
         </Section>
         <Section title="Preferences" description="Interests, reading goals, and notifications.">
           <PreferencesSection profile={profile} onSave={savePreferences} />
+        </Section>
+        <Section
+          title="Reading reminders"
+          description="A short daily email at the time and on the days you pick, with each child's streak and the book to read next. Switch it off whenever you like."
+        >
+          <ReminderSection profile={profile} onSave={savePreferences} />
         </Section>
         <Section title="Consent" description="Marketing opt-in and policy acknowledgements.">
           <ConsentSection consent={consent} onSave={saveConsent} />

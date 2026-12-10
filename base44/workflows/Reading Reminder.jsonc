@@ -1,0 +1,47 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/5 * * * *",
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Reading Reminder",
+  "description": "Every five minutes the reminder function checks whose own clock has just reached the time they chose, on one of their chosen days, and emails those parents their children's streaks and next books",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "reading_reminder",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_reading_reminders": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "readingReminder",
+            "args": {
+              "action": "run"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Send reading reminders",
+            "description": "Email the parents whose reminder time has arrived"
+          }
+        }
+      }
+    ]
+  }
+}

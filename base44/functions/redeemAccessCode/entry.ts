@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { internalError } from "../../shared/internalError.ts";
 import { checkCallerRateLimit } from "../../shared/callerRateLimit.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
+import { claimCodeUse } from "../../shared/codeClaim.js";
 
 // Redeems an access code (or password) for the signed-in reader and writes them a
 // time-limited BookEntitlement for every book the code covers. The code itself is
@@ -94,6 +95,17 @@ export default async function (req) {
       // length and checked on the server for every read. It is never an
       // entitlement record, never permanent, and never reaches downloads.
       if (guestDays > 0) {
+        const claim = await claimCodeUse(db, record);
+        if (!claim.ok) {
+          return Response.json(
+            {
+              ok: false,
+              reason: "code_exhausted",
+              message: "That code has already been used the maximum number of times.",
+            },
+            { status: 403 }
+          );
+        }
         const now = new Date();
         const expiresAt = new Date(now.getTime() + guestDays * DAY_MS).toISOString();
         const passToken = crypto.randomUUID();
@@ -106,10 +118,6 @@ export default async function (req) {
           ...(record.grants === "one_book" && record.bookId
             ? { bookId: String(record.bookId) }
             : {}),
-        });
-        await db.entities.AccessCode.update(record.id, {
-          times_used: Number(record.times_used || 0) + 1,
-          last_redeemed_at: now.toISOString(),
         });
         return Response.json({
           ok: true,
@@ -190,6 +198,18 @@ export default async function (req) {
       );
     }
 
+    const claim = await claimCodeUse(db, record);
+    if (!claim.ok) {
+      return Response.json(
+        {
+          ok: false,
+          reason: "code_exhausted",
+          message: "That code has already been used the maximum number of times.",
+        },
+        { status: 403 }
+      );
+    }
+
     const days = Number(record.duration_days || 0);
     const now = new Date();
     const expiresAt = days > 0 ? new Date(now.getTime() + days * DAY_MS).toISOString() : null;
@@ -221,11 +241,6 @@ export default async function (req) {
     if (rows.length > 0) {
       await db.entities.BookEntitlement.bulkCreate(rows);
     }
-
-    await db.entities.AccessCode.update(record.id, {
-      times_used: Number(record.times_used || 0) + 1,
-      last_redeemed_at: now.toISOString(),
-    });
 
     return Response.json({
       ok: true,

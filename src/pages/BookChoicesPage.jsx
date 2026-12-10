@@ -4,10 +4,6 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { resolveReadBook } from "@/lib/readBookResolve";
-import { findBookPrintable } from "@/lib/bookPrintable";
-import { publicFileUrl } from "@/lib/coverUrl";
-import { printPdfPages } from "@/lib/printColoringPdf";
-import { readMyselfS3Url } from "@/lib/readMyselfS3";
 import {
   coloringChoiceUrl,
   kindleChoiceUrl,
@@ -23,7 +19,6 @@ export default function BookChoicesPage() {
   const coloringPage = Number(searchParams.get("coloring"));
   const { setting, loading: settingLoading } = useSiteSetting();
   const [state, setState] = useState({ status: "loading" });
-  const [printing, setPrinting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,16 +29,12 @@ export default function BookChoicesPage() {
         setState({ status: "missing" });
         return;
       }
-      const printable = await findBookPrintable(book).catch(() => null);
-      const pdfUrl = printable?.downloadUrl ? publicFileUrl(String(printable.downloadUrl).trim()) : "";
-      const readMyselfPdf = readMyselfS3Url(book);
       if (cancelled) return;
       setState({
         status: "ready",
         title: book.title || "This book",
         readForMe: readForMeUrl(book),
-        readMyself: readMyselfChoiceUrl(book, pdfUrl || readMyselfPdf),
-        readMyselfPdf,
+        readMyself: readMyselfChoiceUrl(book),
         kindle: kindleChoiceUrl(book),
         coloring: coloringChoiceUrl(book, coloringPage),
       });
@@ -52,18 +43,6 @@ export default function BookChoicesPage() {
       cancelled = true;
     };
   }, [slug, coloringPage]);
-
-  const handlePrint = async () => {
-    if (!state.readMyselfPdf || printing) return;
-    setPrinting(true);
-    try {
-      await printPdfPages(state.readMyselfPdf);
-    } catch {
-      window.open(state.readMyselfPdf, "_blank", "noopener,noreferrer");
-    } finally {
-      setPrinting(false);
-    }
-  };
 
   if (settingLoading || state.status === "loading") return <PageLoader />;
 
@@ -84,9 +63,7 @@ export default function BookChoicesPage() {
     { label: "Read for Me", detail: "Listen while the story is read aloud", href: state.readForMe },
     {
       label: "Read Myself",
-      detail: state.readMyself.source === "printable" || state.readMyself.source === "readToMyselfUrl"
-        ? "Open the digital PDF"
-        : "Open the digital reader",
+      detail: "Open the digital reader",
       href: state.readMyself.url,
     },
     {
@@ -121,25 +98,6 @@ export default function BookChoicesPage() {
                 <div className="rounded-2xl border border-dashed border-border bg-muted/40 px-5 py-4">
                   <span className="block text-lg font-bold text-foreground">{choice.label}</span>
                   <span className="mt-1 block text-sm text-muted-foreground">{choice.detail}</span>
-                </div>
-              )}
-              {choice.label === "Coloring" && state.readMyselfPdf && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <a
-                    href={state.readMyselfPdf}
-                    download
-                    className="inline-flex rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-                  >
-                    Download PDF
-                  </a>
-                  <button
-                    type="button"
-                    onClick={handlePrint}
-                    disabled={printing}
-                    className="inline-flex rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground disabled:opacity-60"
-                  >
-                    {printing ? "Preparing…" : "Print"}
-                  </button>
                 </div>
               )}
             </li>

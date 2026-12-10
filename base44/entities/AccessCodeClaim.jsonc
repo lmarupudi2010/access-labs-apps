@@ -1,0 +1,45 @@
+{
+  "name": "AccessCodeClaim",
+  "type": "object",
+  "properties": {
+    "codeId": {
+      "type": "string",
+      "description": "The AccessCode this redemption slot belongs to."
+    },
+    "slot": {
+      "type": "number",
+      "description": "1-based use number. A code with max_uses 5 has slots 1 through 5."
+    },
+    "claimKey": {
+      "type": "string",
+      "unique": true,
+      "description": "codeId and slot joined, so two redemptions cannot keep the same use."
+    }
+  },
+  "required": [
+    "codeId",
+    "claimKey"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

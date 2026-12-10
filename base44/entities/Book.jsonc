@@ -286,15 +286,40 @@
       "format": "rich"
     },
     "readAlongUrl": {
-      "type": "string"
+      "type": "string",
+      "description": "Private address of the Read for Me edition. The catalogue uses readAlongEnabled; the reader receives this address only after access is confirmed.",
+      "rls": {
+        "read": {
+          "$or": [
+            { "created_by_id": "{{user.id}}" },
+            { "user_condition": { "role": "admin" } }
+          ]
+        }
+      }
     },
     "readToMyselfUrl": {
       "type": "string",
-      "description": "Public URL of this title's Read to Myself edition, the same book without narration. Shown as a link on the book page; empty when the title has no such edition."
+      "description": "Private address of this title's Read to Myself edition. Returned by getEditionFiles after an access check. Empty when the title has no such edition.",
+      "rls": {
+        "read": {
+          "$or": [
+            { "created_by_id": "{{user.id}}" },
+            { "user_condition": { "role": "admin" } }
+          ]
+        }
+      }
     },
     "completePdfUrl": {
       "type": "string",
-      "description": "Public URL of the complete book PDF for this title. Shown as a download link on the book page; empty when the title has no complete PDF."
+      "description": "Private address of the complete book PDF. Returned by getEditionFiles after an access check. Empty when the title has no complete PDF.",
+      "rls": {
+        "read": {
+          "$or": [
+            { "created_by_id": "{{user.id}}" },
+            { "user_condition": { "role": "admin" } }
+          ]
+        }
+      }
     },
     "specs": {
       "type": "string",
@@ -421,7 +446,15 @@
     "hindiStoryText": {
       "type": "string",
       "format": "rich",
-      "description": "Pilot Hindi translation of the story. Parallel to English storyText \u2014 never overwrites English storyText or BookPage pageText. Swappable: may be replaced with a final translation."
+      "description": "Pilot Hindi translation of the story. Served to an entitled reader, not on the public book record.",
+      "rls": {
+        "read": {
+          "$or": [
+            { "created_by_id": "{{user.id}}" },
+            { "user_condition": { "role": "admin" } }
+          ]
+        }
+      }
     },
     "hindiPilot": {
       "type": "boolean",

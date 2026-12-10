@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
+import { readMyselfS3Url } from '../../shared/readMyselfS3.js';
 
 export default async function(req) {
   try {
@@ -16,6 +17,13 @@ export default async function(req) {
       // The free-week pass an anonymous scanner holds, checked server-side.
       guestPassToken: body.guestPassToken,
     });
+    // File addresses live behind field rules, so a public book read does not
+    // carry them. Copy them onto an entitled response from the service role.
+    let edition = null;
+    if (result.hasAccess && result.book) {
+      edition = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
+    }
+    const editionFile = (field) => (edition && edition[field]) || "";
     return Response.json({
       hasAccess: result.hasAccess,
       accessType: result.accessType,
@@ -46,7 +54,11 @@ export default async function(req) {
             price: result.book.price,
             subscriptionEligible: result.book.subscriptionEligible !== false,
             readAlongEnabled: result.book.readAlongEnabled !== false,
-            readAlongUrl: result.book.readAlongUrl || "",
+            readAlongUrl: result.hasAccess ? (editionFile("readAlongUrl") || result.book.readAlongUrl || "") : "",
+            readToMyselfUrl: result.hasAccess
+              ? (editionFile("readToMyselfUrl") || readMyselfS3Url(edition || result.book))
+              : "",
+            completePdfUrl: result.hasAccess ? editionFile("completePdfUrl") : "",
             coverImageUrl: result.book.coverImageUrl || "",
             author: result.book.author || "",
             // The one-line summary the reader's control panel shows.

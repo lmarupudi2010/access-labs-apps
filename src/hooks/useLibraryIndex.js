@@ -35,7 +35,14 @@ async function readIndex() {
 }
 export default function useLibraryIndex() {
   const client = useQueryClient();
-  const result = useQuery({ queryKey: ["libraryIndex"], queryFn: readIndex, staleTime: 0 });
+  const result = useQuery({
+    queryKey: ["libraryIndex"],
+    queryFn: readIndex,
+    // The catalogue subscription below refreshes this after a real change.
+    // A zero stale time refetched every book, including its long description,
+    // on each mount.
+    staleTime: 5 * 60 * 1000,
+  });
   useEffect(() => base44.entities.Book.subscribe(() => {
     ["libraryIndex", "libraryPage", "libraryCount"].forEach((key) => client.invalidateQueries({ queryKey: [key] }));
   }), [client]);

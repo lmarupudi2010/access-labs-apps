@@ -10,7 +10,6 @@ import ColoringCanvas from "@/components/coloring/ColoringCanvas";
 import { loadColoringPages } from "@/lib/coloringPages";
 import { renderColoringLineArt } from "@/lib/coloringLineArt";
 import { coloringPagePath, parseColoringPageId } from "@/lib/coloringPageId";
-import { readMyselfS3Url } from "@/lib/readMyselfS3";
 
 // One coloring page from a library coloring book, opened at /coloring/{bookId}-{page}.
 export default function ColoringCanvasPage() {
@@ -20,7 +19,7 @@ export default function ColoringCanvasPage() {
   const [book, setBook] = useState(null);
   const [status, setStatus] = useState(parsed ? "loading" : "missing");
   const { pdfUrl, loading: pdfLoading } = useColoringBookPdf(book);
-  const artPdf = pdfUrl || (book ? readMyselfS3Url(book) : "");
+  const artPdf = pdfUrl || "";
   const [pages, setPages] = useState([]);
   const [lineArt, setLineArt] = useState("");
   const [artError, setArtError] = useState("");

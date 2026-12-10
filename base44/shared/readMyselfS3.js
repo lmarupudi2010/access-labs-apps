@@ -1,4 +1,6 @@
-// Public Read Myself PDFs uploaded to access-labs-backup. Keyed by the frozen read slug.
+// Read Myself PDFs on access-labs-backup, keyed by the frozen read slug.
+// Server-only: the browser must not ship these file addresses. getEditionFiles
+// returns one URL after an access check.
 const READ_MYSELF_S3 = {
   "20-wonderfully-funny-stories-for-kids": "https://access-labs-backup.s3.us-east-1.amazonaws.com/public/read-myself/016_20-Wonderfully-Funny-Stories-for-Kids_Read-to-Myself_Classroom-Reader.pdf",
   "a-global-journey-of-discovery": "https://access-labs-backup.s3.us-east-1.amazonaws.com/public/read-myself/085_A-Global-Journey-of-Discovery_Read-to-Myself_Classroom-Reader.pdf",

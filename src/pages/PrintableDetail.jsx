@@ -25,6 +25,7 @@ import { looksLikeRecordId } from "@/lib/addressSlugs";
 import { resolveImage } from "@/lib/recordImage";
 import { loadPrintableCovers } from "@/lib/printableCovers";
 import { hasText } from "@/lib/homeUtils";
+import { sanitizeHtml } from "@/lib/sanitize";
 import { recordView } from "@/lib/recommendations";
 
 // Printable detail page. Downloads are counted server-side by
@@ -333,7 +334,7 @@ function DietitianAdviceSections({ printable }) {
         {blocks.map((b) => (
           <div key={b.title}>
             <h3 className="font-bold text-foreground text-lg">{b.title}</h3>
-            <div className="mt-2 rich-body" dangerouslySetInnerHTML={{ __html: b.body }} />
+            <div className="mt-2 rich-body" dangerouslySetInnerHTML={{ __html: sanitizeHtml(b.body) }} />
           </div>
         ))}
       </div>

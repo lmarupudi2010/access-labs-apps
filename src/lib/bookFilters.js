@@ -507,11 +507,13 @@ export function readAlongPath(book) {
   return `/read-along/${book?.id || ""}`;
 }
 
-// A book only offers Read for Me when its record really carries the read-along
-// edition URL. The enabled flag on its own never shows a button that opens
-// nothing, so a title without the URL has no read control at all.
+// A book offers Read for Me when read-along is on. The edition URL is not on
+// the public record; the reader loads it after access is confirmed. Printable
+// books have no narration, and a flag set to false hides the control.
 export function hasReadAlong(book) {
-  return String(book?.readAlongUrl || "").trim() !== "";
+  if (!book || isPrintableType(book)) return false;
+  if (book.readAlongEnabled === false) return false;
+  return true;
 }
 
 function matchesAny(list, ids) {

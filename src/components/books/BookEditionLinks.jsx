@@ -1,15 +1,34 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { BookOpen, FileDown } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { promoPassToken } from "@/lib/promoPass";
 
 const LINK =
   "inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10";
 
-// The editions a record can carry besides the reader: its Read to Myself file and
-// its complete book PDF. Drawn only when the record actually has them, so every
-// title without them keeps exactly the page it had.
+// The Read to Myself file and the complete PDF. The public book record does
+// not carry those addresses; they are returned only after an access check.
 export default function BookEditionLinks({ book }) {
-  const readToMyself = String(book?.readToMyselfUrl || "").trim();
-  const completePdf = String(book?.completePdfUrl || "").trim();
+  const [files, setFiles] = useState(null);
+
+  useEffect(() => {
+    if (!book?.id) return undefined;
+    let cancelled = false;
+    base44.functions
+      .invoke("getEditionFiles", { bookId: book.id, guestPassToken: promoPassToken() })
+      .then((res) => {
+        if (!cancelled) setFiles(res?.data || {});
+      })
+      .catch(() => {
+        if (!cancelled) setFiles({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [book?.id]);
+
+  const readToMyself = String(files?.readToMyselfUrl || "").trim();
+  const completePdf = String(files?.completePdfUrl || "").trim();
   if (!readToMyself && !completePdf) return null;
 
   return (

@@ -147,10 +147,11 @@ export default async function (req) {
     }
 
     const driveUrl = uploaded.webViewLink || `https://drive.google.com/file/d/${uploaded.id}/view`;
+    const backedUpAt = new Date().toISOString();
     await base44.asServiceRole.entities.Printable.update(printableId, {
       drive_file_id: uploaded.id,
       drive_backup_url: driveUrl,
-      drive_backed_up_at: new Date().toISOString(),
+      drive_backed_up_at: backedUpAt,
     });
 
     console.log('[backupPrintableToDrive] backed up', printableId, uploaded.name, folderId);
@@ -160,6 +161,7 @@ export default async function (req) {
       fileName: uploaded.name,
       folderId,
       driveUrl,
+      backedUpAt,
     });
   } catch (error) {
     console.error('[backupPrintableToDrive] failed', error);

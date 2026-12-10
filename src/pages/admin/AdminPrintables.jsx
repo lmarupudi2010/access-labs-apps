@@ -1,5 +1,6 @@
 import React from "react";
 import EntityManager from "@/components/admin/EntityManager";
+import PrintableDriveBackup from "@/components/admin/printables/PrintableDriveBackup";
 
 const columns = [
   { key: "imageUrl", label: "Image", type: "image" },
@@ -19,6 +20,11 @@ const columns = [
       ),
   },
   { key: "download_count", label: "Downloads" },
+  {
+    key: "drive_backed_up_at",
+    label: "Drive backup",
+    render: (_v, row) => <PrintableDriveBackup printable={row} />,
+  },
   { key: "isPublished", label: "Published", type: "toggle" },
   { key: "sortOrder", label: "Order" },
   { key: "_actions", label: "", type: "actions" },

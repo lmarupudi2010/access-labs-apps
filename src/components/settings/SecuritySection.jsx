@@ -1,6 +1,7 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { BadgeCheck, Mail, Loader2 } from "lucide-react";
+import { BadgeCheck, Mail, Loader2, ShieldCheck } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -44,6 +45,18 @@ export default function SecuritySection({ user }) {
         <Button variant="outline" onClick={sendReset} disabled={sending || !email}>
           {sending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
           Change password
+        </Button>
+      </div>
+      <div className="pt-4 border-t border-border">
+        <p className="text-sm text-muted-foreground mb-2">
+          Two-factor authentication asks for a code from your authenticator app or phone when you
+          sign in.
+        </p>
+        <Button variant="outline" asChild>
+          <Link to="/mfa">
+            <ShieldCheck className="w-4 h-4 mr-2" aria-hidden="true" />
+            Two-factor authentication
+          </Link>
         </Button>
       </div>
     </div>

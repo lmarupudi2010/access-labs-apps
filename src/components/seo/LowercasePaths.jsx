@@ -3,18 +3,14 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 // Every address the site serves is lowercase. An older mixed-case address — in a
 // bookmark, an inbound link or a page cached before the change — is sent to the
-// lowercase one, keeping its query and hash. A handful of retired names point at
-// the page that replaced them rather than at a lowercase version of themselves.
+// lowercase one, keeping its query and hash. Only the retired names with no route
+// of their own live here; an address the router already defines (the advisors,
+// /ForSchools, /schools, /Browse) is redirected there and nowhere else.
 const RETIRED = {
-  "/ForSchools": "/schools",
-  "/Browse": "/books",
   "/Catalog/Books": "/books",
   "/Catalog/Printables": "/free-printables",
   "/Catalog/Apps": "/apps",
   "/Catalog/Digital": "/catalog/digital",
-  "/StoryAdvisor": "/books",
-  "/PrintableAdvisor": "/free-printables",
-  "/DigitalAdvisor": "/catalog/digital",
   "/Club": "/membership",
 };
 

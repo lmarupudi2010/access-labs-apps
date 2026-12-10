@@ -45,7 +45,6 @@ const SafetyPrintables = lazy(() => import('./pages/SafetyPrintables'));
 const SafetyPrintableDetail = lazy(() => import('./pages/SafetyPrintableDetail'));
 const SafetyPrintableFill = lazy(() => import('./pages/SafetyPrintableFill'));
 const PrintableDetail = lazy(() => import('./pages/PrintableDetail'));
-const BookDetail = lazy(() => import('./pages/BookDetail'));
 const ReadAlong = lazy(() => import('./pages/ReadAlong'));
 const ColoringCanvasPage = lazy(() => import('./pages/ColoringCanvasPage'));
 const DrawBookPage = lazy(() => import('./pages/DrawBookPage'));
@@ -93,6 +92,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import Mfa from './pages/Mfa';
 import ConfirmSubscription from './pages/ConfirmSubscription';
 import Unsubscribe from './pages/Unsubscribe';
 // ?? Route-split pages ????????????????????????????????????????????????????????
@@ -161,7 +161,6 @@ const ListenShortLink = lazy(() => import('./pages/ListenShortLink'));
 import OfflineIndicator from '@/components/pwa/OfflineIndicator';
 import OfflineSyncManager from '@/components/pwa/OfflineSyncManager';
 import OrganizationSchema from '@/components/seo/OrganizationSchema';
-import AddressNormalizer from '@/components/seo/AddressNormalizer';
 import LowercasePaths from '@/components/seo/LowercasePaths';
 import NoindexPaths from '@/components/seo/NoindexPaths';
 import BookIdRedirect from '@/components/books/BookIdRedirect';
@@ -204,6 +203,9 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      {/* Two-factor authentication: finishes a sign-in that needs a second step,
+          and opened directly it is the two-factor settings page. */}
+      <Route path="/mfa" element={<Mfa />} />
       <Route path="/confirm-subscription" element={<ConfirmSubscription />} />
       {/* Public one-click unsubscribe for the app's own emails, reached from the
           footer of every marketing email. Never behind auth. */}
@@ -225,11 +227,10 @@ const AuthenticatedApp = () => {
       <Route path="/apps" element={<AppsCatalog />} />
       <Route path="/apps/:slug" element={<AppDetail />} />
       <Route path="/tide-fire-and-glass" element={<TideFireGlass />} />
-      {/* One schools page only: /schools. The old /ForSchools address keeps
-          working and leads there, so no bookmark or inbound link breaks. */}
+      {/* One teachers page only: /teachers carries the classroom licence, so the
+          old /ForSchools and /schools addresses both lead there and no bookmark
+          or inbound link breaks. */}
       <Route path="/ForSchools" element={<Navigate to="/teachers" replace />} />
-      {/* One teachers page only: /teachers carries the classroom licence, so
-          /schools now leads there. The page file stays on disk, unpublished. */}
       <Route path="/schools" element={<Navigate to="/teachers" replace />} />
       <Route path="/join-class" element={<JoinClass />} />
       <Route path="/classroom/:bookId" element={<ClassroomMode />} />
@@ -239,10 +240,7 @@ const AuthenticatedApp = () => {
       {/* One book catalogue at /books, and one address per book: /books/{slug}.
           The old catalogue address and /Browse used to show the same books
           again, so both now lead to the single catalogue, and an old
-          /Catalog/Books/{id} link is a door to the book's named address. The old
-          catalogue address leads
-          to the catalogue, and an old /Catalog/Books/{id} link is a door to the
-          book's named address (BookDetail stays on disk, unpublished). */}
+          /Catalog/Books/{id} link is a door to the book's named address. */}
       <Route path="/catalog/books" element={<Navigate to="/books" replace />} />
       <Route path="/catalog/books/:id" element={<BookIdRedirect />} />
       <Route path="/books" element={<BooksLibrary />} />
@@ -276,7 +274,7 @@ const AuthenticatedApp = () => {
       <Route path="/amazing-me" element={<Navigate to="/series/amazing-me" replace />} />
       {/* The advisor pages are withdrawn - no named advisors are listed - so
           their addresses stay live and lead to the catalogue each one helped
-          with. The page files remain on disk. */}
+          with. */}
       <Route path="/StoryAdvisor" element={<Navigate to="/books" replace />} />
       <Route path="/PrintableAdvisor" element={<Navigate to="/free-printables" replace />} />
       <Route path="/DigitalAdvisor" element={<Navigate to="/catalog/digital" replace />} />
@@ -304,13 +302,11 @@ const AuthenticatedApp = () => {
       <Route path="/readybooks" element={<ReadyBooks />} />
       <Route path="/readybooks/:bookId" element={<ReadyBookReader />} />
       <Route path="/read-along/:bookId" element={<ReadAlong />} />
-      {/* /read is the Read library. /read/{slug} stays the printed QR door. */}
-      <Route path="/read" element={<ReadAlongLibrary />} />
       {/* One membership page only: /membership shows every plan, and the old
           /club address leads straight there. */}
       <Route path="/club" element={<Navigate to="/membership" replace />} />
-      {/* /read with no book slug used to fall through to the missing page.
-          The Read menu's real library is the read-along shelf. */}
+      {/* /read is the Read library: the read-along shelf at its own address.
+          /read/{slug} stays the printed QR door. */}
       <Route path="/read" element={<Navigate to="/read-along-library" replace />} />
       <Route path="/read/:slug" element={<ReadShortLink />} />
       {/* The address printed on the book interiors: a public door that resolves
@@ -460,7 +456,6 @@ function App() {
         <QueryClientProvider client={queryClientInstance}>
           <Router>
             <ScrollToTop />
-            <AddressNormalizer />
             <LowercasePaths />
             <NoindexPaths />
             <OrganizationSchema />

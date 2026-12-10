@@ -8,6 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { isActivityPackProduct, isFreeProduct, productMeta } from "@/lib/digitalProducts";
+import { isGoogleDriveFileUrl } from "@/lib/paidDownloads";
 import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
 import DigitalProductActions from "@/components/catalog/DigitalProductActions";
 import BundleColoringBooks from "@/components/catalog/BundleColoringBooks";
@@ -186,7 +187,11 @@ export default function DigitalProductDetail() {
                 <div className="mt-6">
                   <DigitalProductActions product={product} inviteAfterDownload />
                 </div>
-                {publicDownloadUrl(product.downloadUrl) && (
+                {publicDownloadUrl(product.downloadUrl) &&
+                  !(
+                    isActivityPackProduct(product) &&
+                    (!isFreeProduct(product) || isGoogleDriveFileUrl(product.downloadUrl))
+                  ) && (
                   <div className="mt-4">
                     <button
                       type="button"

@@ -13,7 +13,9 @@ import { publicFileUrl } from "@/lib/coverUrl";
 import { hasText } from "@/lib/homeUtils";
 import { resolveImage } from "@/lib/recordImage";
 import { isActivityPackPrintable, isStoryPrintable } from "@/lib/printTabs";
+import { isPaidStoryBook, publicShelfFileUrl } from "@/lib/paidDownloads";
 import PrintSectionTabs from "@/components/printables/PrintSectionTabs";
+import StoryPdfActions from "@/components/printables/StoryPdfActions";
 
 function fileUrl(value) {
   const text = String(value || "").trim();
@@ -48,6 +50,7 @@ export default function StorybookPrintables() {
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [openId, setOpenId] = useState("");
+  const [paidPreview, setPaidPreview] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -120,7 +123,11 @@ export default function StorybookPrintables() {
                 const book = books.get(item.related_book);
                 const cover = resolveImage(item) || resolveImage(book) || fileUrl(book?.coverImageUrl);
                 const coverFile = fileUrl(book?.coverWrapPdfUrl) || fileUrl(book?.coverImageUrl) || cover;
-                const pdf = fileUrl(item.downloadUrl) || fileUrl(book?.completePdfUrl);
+                const paid = isPaidStoryBook(book);
+                const pdf = paid
+                  ? ""
+                  : fileUrl(publicShelfFileUrl(item.downloadUrl)) ||
+                    fileUrl(publicShelfFileUrl(book?.completePdfUrl));
                 const interior = book?.slug ? `/books/${book.slug}` : "";
                 const detail = `/printables/${item.slug || item.id}`;
                 return (
@@ -145,24 +152,48 @@ export default function StorybookPrintables() {
                           <BookOpen className="h-3.5 w-3.5" /> Interior
                         </Link>
                       )}
-                      {pdf && (
-                        <button
-                          type="button"
-                          onClick={() => setOpenId((current) => (current === item.id ? "" : item.id))}
-                          className={ACTION}
-                          aria-expanded={openId === item.id}
-                        >
-                          <FileText className="h-3.5 w-3.5" /> {openId === item.id ? "Hide preview" : "Open on screen"}
-                        </button>
-                      )}
-                      {pdf && (
-                        <a href={pdf} download target="_blank" rel="noopener noreferrer" className={ACTION}>
-                          <Download className="h-3.5 w-3.5" /> Download
-                        </a>
+                      {paid ? (
+                        <StoryPdfActions
+                          printableId={item.id}
+                          bookSlug={book?.slug || ""}
+                          previewing={paidPreview?.id === item.id}
+                          onFile={(url, mode) => {
+                            if (mode === "hide") {
+                              setPaidPreview(null);
+                              return;
+                            }
+                            if (mode === "preview") setPaidPreview({ id: item.id, url });
+                            else window.open(url, "_blank", "noopener,noreferrer");
+                          }}
+                        />
+                      ) : (
+                        pdf && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setOpenId((current) => (current === item.id ? "" : item.id))}
+                              className={ACTION}
+                              aria-expanded={openId === item.id}
+                            >
+                              <FileText className="h-3.5 w-3.5" /> {openId === item.id ? "Hide preview" : "Open on screen"}
+                            </button>
+                            <a href={pdf} download target="_blank" rel="noopener noreferrer" className={ACTION}>
+                              <Download className="h-3.5 w-3.5" /> Download
+                            </a>
+                          </>
+                        )
                       )}
                     </div>
                   </article>
-                  {openId === item.id && pdf && (
+                  {paid && paidPreview?.id === item.id && paidPreview.url && (
+                    <div className="rounded-2xl border border-border bg-card p-4 sm:col-span-2 lg:col-span-3 xl:col-span-4">
+                      <h2 className="font-serif text-lg font-semibold text-foreground">{item.title}</h2>
+                      <div className="mt-3">
+                        <PdfPageBatch url={paidPreview.url} title={item.title} />
+                      </div>
+                    </div>
+                  )}
+                  {!paid && openId === item.id && pdf && (
                     <div className="rounded-2xl border border-border bg-card p-4 sm:col-span-2 lg:col-span-3 xl:col-span-4">
                       <h2 className="font-serif text-lg font-semibold text-foreground">{item.title}</h2>
                       <div className="mt-3">

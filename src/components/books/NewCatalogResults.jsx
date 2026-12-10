@@ -6,7 +6,9 @@ import LoadError from "@/components/shared/LoadError";
 import RecordImage from "@/components/shared/RecordImage";
 import { loadPublished } from "@/lib/categoryBrowse";
 import { publicFileUrl } from "@/lib/coverUrl";
-import { isActivityPackProduct } from "@/lib/digitalProducts";
+import { isActivityPackProduct, isFreeProduct } from "@/lib/digitalProducts";
+import { publicShelfFileUrl } from "@/lib/paidDownloads";
+import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 import { hasText } from "@/lib/homeUtils";
 import { loadPrintableCovers } from "@/lib/printableCovers";
 import { resolveImage } from "@/lib/recordImage";
@@ -19,7 +21,7 @@ function byNewest(a, b) {
 }
 
 function fileUrl(value) {
-  const text = String(value || "").trim();
+  const text = publicShelfFileUrl(value);
   return text ? publicFileUrl(text) : "";
 }
 
@@ -56,20 +58,25 @@ export default function NewCatalogResults({ kind }) {
             to: `/printables/${row.slug || row.id}`,
             cover: covers.get(row.id) || resolveImage(row),
             file: fileUrl(row.downloadUrl),
+            paid: false,
             record: row,
             created_date: row.created_date || "",
           }));
           const fromProducts = products
             .filter((row) => isActivityPackProduct(row) && hasText(row?.title))
-            .map((row) => ({
-              id: `product:${row.id}`,
-              title: row.title,
-              to: `/catalog/digital/${row.id}`,
-              cover: resolveImage(row),
-              file: fileUrl(row.downloadUrl),
-              record: row,
-              created_date: row.created_date || "",
-            }));
+            .map((row) => {
+              const paid = !isFreeProduct(row);
+              return {
+                id: `product:${row.id}`,
+                title: row.title,
+                to: `/catalog/digital/${row.id}`,
+                cover: resolveImage(row),
+                file: paid ? "" : fileUrl(row.downloadUrl),
+                paid,
+                record: row,
+                created_date: row.created_date || "",
+              };
+            });
           if (cancelled) return;
           setItems([...fromPrintables, ...fromProducts].sort(byNewest));
         }
@@ -141,10 +148,14 @@ export default function NewCatalogResults({ kind }) {
                 <Link to={item.to} className={ACTION}>
                   <FileText className="h-3.5 w-3.5" /> Open
                 </Link>
-                {item.file && (
-                  <a href={item.file} download target="_blank" rel="noopener noreferrer" className={ACTION}>
-                    <Download className="h-3.5 w-3.5" /> Download
-                  </a>
+                {item.paid ? (
+                  <DigitalBuyButton product={item.record} />
+                ) : (
+                  item.file && (
+                    <a href={item.file} download target="_blank" rel="noopener noreferrer" className={ACTION}>
+                      <Download className="h-3.5 w-3.5" /> Download
+                    </a>
+                  )
                 )}
               </div>
             </article>

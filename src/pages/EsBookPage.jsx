@@ -14,10 +14,10 @@ import { resolveImage } from "@/lib/recordImage";
 import { authorCreditName } from "@/lib/authors";
 
 // The Spanish view of a book, served at /es/<existing-slug>. It maps to the same
-// Book record as the English page — nothing is duplicated or rewritten — and its
-// canonical always points back at the English address, with en / es / x-default
-// hreflang telling search engines the two are the same story. Books without a
-// Spanish edition, and unknown slugs, are simply not found here.
+// Book record as the English page — nothing is duplicated or rewritten — and it
+// is canonical for its own address, with en / es / x-default hreflang telling
+// search engines the two are the same story. Books without a Spanish edition,
+// and unknown slugs, are simply not found here.
 export default function EsBookPage() {
   const { slug } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();

@@ -14,6 +14,7 @@ import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import StageBadge from "@/components/books/StageBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
 import CardRating from "@/components/reviews/CardRating";
+import DrawBookQr from "@/components/books/DrawBookQr";
 
 // One book in the library grid. The whole tile links to the book page; the
 // "Read for Me" and "Look inside" affordances sit beside it (never nested
@@ -61,6 +62,7 @@ export default function BookTile({ book }) {
           </p>
         )}
         <CardRating bookId={book.id} className="mt-1.5" />
+        <DrawBookQr book={book} compact />
 
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
           <StageBadge book={book} />

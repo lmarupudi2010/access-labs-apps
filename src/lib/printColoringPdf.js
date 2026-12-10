@@ -237,9 +237,11 @@ function clearSheet(root) {
 }
 
 // Print the printable PDF, one page per sheet. `pages` prints exactly the page
-// numbers chosen (in that order); with no list the front matter is skipped and
-// every colouring page after it is printed.
-export async function printPdfPages(url, { pages, startPage, onProgress, qrForPage } = {}) {
+// numbers chosen (in that order). `allPages` prints 1 through n, which a
+// parents-and-teachers guide needs so the opening pages are not skipped. With
+// neither, the front matter is skipped and every colouring page after it is
+// printed.
+export async function printPdfPages(url, { pages, startPage, allPages, onProgress, qrForPage } = {}) {
   if (!url) throw new Error("No printable PDF for this book.");
   const root = printSheet();
   try {
@@ -249,6 +251,9 @@ export async function printPdfPages(url, { pages, startPage, onProgress, qrForPa
     if (Array.isArray(pages) && pages.length) {
       list = pages.filter((n) => Number.isInteger(n) && n >= 1 && n <= total);
       if (!list.length) throw new Error("No pages chosen to print.");
+    } else if (allPages) {
+      list = [];
+      for (let n = 1; n <= total; n += 1) list.push(n);
     } else {
       const start = startPage || (await detectStartPage(pdf));
       const first = Math.min(Math.max(1, start), total);

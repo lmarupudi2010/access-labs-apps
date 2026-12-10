@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { isHiddenShelfDuplicate } from "@/lib/shelfDuplicates";
 
 // A book publishes several PDFs (the complete book, the parents and teachers
 // guide, worksheets, a classroom reader). The shelf lists every flagged file,
@@ -18,8 +19,13 @@ export function printableKind(record) {
 }
 
 // Every flagged file is a card. A sheet with no book is a card of its own.
+// Books 1–4 of Draw Every Animal each have a second parent-guide record whose
+// PDF matches the five-book collection copy. The collection record stays.
+// The pair-set record is left in place and only omitted here.
 export function shelfCards(items) {
-  return (Array.isArray(items) ? items : []).filter((item) => item && (item.id || item.slug));
+  return (Array.isArray(items) ? items : []).filter(
+    (item) => item && (item.id || item.slug) && !isHiddenShelfDuplicate(item)
+  );
 }
 
 // Two records can share one title (the same parent-guide name on two books).

@@ -429,7 +429,7 @@ export default function BookPage() {
             {/* A collection sold in parts: each part's own cover, contents,
                 page count and PDF, under the description. Renders nothing when
                 the record has no parts. */}
-            <BookParts parts={book.parts} />
+            <BookParts parts={book.parts} book={book} />
 
             {/* A Book Collection lists the stories it contains, in its own
                 reading order, straight under the description. */}

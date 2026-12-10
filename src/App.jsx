@@ -44,6 +44,7 @@ const PrintableDetail = lazy(() => import('./pages/PrintableDetail'));
 const BookDetail = lazy(() => import('./pages/BookDetail'));
 const ReadAlong = lazy(() => import('./pages/ReadAlong'));
 const ColoringCanvasPage = lazy(() => import('./pages/ColoringCanvasPage'));
+const DrawBookPage = lazy(() => import('./pages/DrawBookPage'));
 const ColoringPacksPage = lazy(() => import('./pages/ColoringPacksPage'));
 const ActivityPacks = lazy(() => import('./pages/ActivityPacks'));
 const StorybookPrintables = lazy(() => import('./pages/StorybookPrintables'));
@@ -248,6 +249,9 @@ const AuthenticatedApp = () => {
       <Route path="/coloring-packs/:book" element={<ColoringPacksPage />} />
       <Route path="/coloring-packs/:book/:picture" element={<ColoringPacksPage />} />
       <Route path="/coloring/:pageId" element={<ColoringCanvasPage />} />
+      {/* Draw Every Animal drawing pages. The code on the book opens this view. */}
+      <Route path="/draw/:slug/:part" element={<DrawBookPage />} />
+      <Route path="/draw/:slug" element={<DrawBookPage />} />
       {/* Printed on each coloring page. Resolves the book, then opens that page's canvas. */}
       <Route path="/color/:slug/:page" element={<ColoringShortLink />} />
       {/* Master QR on a story back cover. Lists Read for Me, Read Myself, Kindle, and Coloring. */}

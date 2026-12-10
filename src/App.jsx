@@ -125,6 +125,7 @@ const AdminGifts = lazy(() => import('./pages/admin/AdminGifts'));
 const AdminCountries = lazy(() => import('./pages/admin/AdminCountries'));
 const AdminAccessCodes = lazy(() => import('./pages/admin/AdminAccessCodes'));
 const AdminBlogPosts = lazy(() => import('./pages/admin/AdminBlogPosts'));
+const AdminGuides = lazy(() => import('./pages/admin/AdminGuides'));
 const AdminSite = lazy(() => import('./pages/admin/AdminSite'));
 const AdminMessages = lazy(() => import('./pages/admin/AdminMessages'));
 const AdminReviews = lazy(() => import('./pages/admin/AdminReviews'));
@@ -410,6 +411,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/countries" element={<AdminCountries />} />
           <Route path="/admin/accesscodes" element={<AdminAccessCodes />} />
           <Route path="/admin/blogposts" element={<AdminBlogPosts />} />
+          <Route path="/admin/guides" element={<AdminGuides />} />
           <Route path="/admin/messages" element={<AdminMessages />} />
           <Route path="/admin/reviews" element={<AdminReviews />} />
           <Route path="/admin/testimonials" element={<AdminTestimonials />} />

@@ -37,6 +37,7 @@ import {
   ImageOff,
   Quote,
   ListChecks,
+  ScrollText,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -65,6 +66,7 @@ const NAV = [
   { to: "/admin/countries", label: "Countries", Icon: Globe },
   { to: "/admin/accesscodes", label: "Access Codes", Icon: KeyRound },
   { to: "/admin/blogposts", label: "Blog Posts", Icon: Newspaper },
+  { to: "/admin/guides", label: "Guides", Icon: ScrollText },
   { to: "/admin/messages", label: "Messages", Icon: Mail },
   { to: "/admin/reviews", label: "Reviews", Icon: Star },
   { to: "/admin/testimonials", label: "Testimonials", Icon: Quote },

@@ -4,6 +4,7 @@ import { Loader2, Send, Gift, AlertTriangle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
+import GiftMembershipQueue from "@/components/admin/gifts/GiftMembershipQueue";
 
 const STATUS_STYLE = {
   scheduled: "bg-primary/10 text-primary",
@@ -141,6 +142,8 @@ export default function AdminGifts() {
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <Gift className="h-4 w-4" /> A gift is only ever marked sent when the email really went.
       </p>
+
+      <GiftMembershipQueue />
     </div>
   );
 }

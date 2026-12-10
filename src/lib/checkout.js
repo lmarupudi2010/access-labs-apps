@@ -44,6 +44,9 @@ export function checkoutRequest(params) {
 export function purchaseDestination(key) {
   const value = String(key || "");
   if (value.startsWith("book:")) return { kind: "book", bookId: value.slice(5) };
+  // A membership gift: the purchase key names the GiftMembership row the server
+  // wrote before the buyer paid, so the return page can show what it was for.
+  if (value.startsWith("gift:")) return { kind: "gift", giftId: value.slice(5) };
   if (value.startsWith("plan:")) {
     const [, planId, term] = value.split(":");
     return { kind: "plan", planId, term: term || "monthly" };
@@ -56,6 +59,7 @@ export function purchaseDestination(key) {
 export function requestFromKey(key) {
   const dest = purchaseDestination(key);
   if (dest.kind === "book") return { kind: "book", id: dest.bookId, key };
+  if (dest.kind === "gift") return { kind: "gift", id: dest.giftId, key };
   if (dest.kind === "plan") return { kind: "plan", id: dest.planId, term: dest.term, key };
   if (dest.kind === "product") return { kind: "product", id: dest.productId, key };
   return null;
@@ -77,6 +81,20 @@ export async function loadCheckoutItem(request) {
       // card agree; the server charges from that field too.
       const amount = digitalPrice(book).usd;
       return { title: book.title, subtitle: "Digital Read-Along Only", amount: amount > 0 ? `$${amount.toFixed(2)}` : "" };
+    }
+    if (request.kind === "gift") {
+      const gift = await base44.entities.GiftMembership.get(request.id);
+      const term = String(gift.term || "monthly").replace("_", "-");
+      const amount = Number(gift.amount);
+      const money =
+        String(gift.currency || "USD").toUpperCase() === "INR"
+          ? `₹${Math.round(amount).toLocaleString("en-IN")}`
+          : `$${(Number.isFinite(amount) ? amount : 0).toFixed(2)}`;
+      return {
+        title: `${gift.planName} — a gift`,
+        subtitle: `Membership gift · ${term}`,
+        amount: amount > 0 ? money : "",
+      };
     }
     const plan = await base44.entities.Plans.get(request.id);
     const currency = request.currency === "INR" ? "INR" : "USD";

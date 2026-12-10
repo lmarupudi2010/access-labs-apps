@@ -43,6 +43,7 @@ const LINK = "inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold 
 
 function retryHref(dest) {
   if (dest.kind === "book") return bookCheckoutHref(dest.bookId);
+  if (dest.kind === "gift") return "/membership";
   if (dest.kind === "plan") return planCheckoutHref(dest.planId, dest.term);
   if (dest.kind === "product") return productCheckoutHref(dest.productId);
   return "/shop";
@@ -54,7 +55,23 @@ export default function CheckoutReturn({ status, purchaseKey }) {
   const [state, setState] = useState(cancelled ? "cancelled" : "confirming");
   const [busy, setBusy] = useState(false);
   const [buyerEmail, setBuyerEmail] = useState("");
+  const [gift, setGift] = useState(null);
   const dest = purchaseDestination(purchaseKey);
+
+  // A paid membership gift: its own row says who it is for and whether it has
+  // already landed on their account, so the buyer is told the truth either way.
+  useEffect(() => {
+    if (state !== "paid" || dest.kind !== "gift") return undefined;
+    let cancelled = false;
+    base44.entities.GiftMembership.get(dest.giftId)
+      .then((row) => {
+        if (!cancelled) setGift(row);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [state, dest.kind, dest.giftId]);
 
   // Moving between return states inside the app (a retry, or back/forward) starts the panel
   // over, instead of leaving the previous state on screen.
@@ -187,6 +204,18 @@ export default function CheckoutReturn({ status, purchaseKey }) {
             </p>
             <Link to="/library" className={`mt-4 ${LINK} bg-accent text-accent-foreground hover:bg-accent/90`}>
               Start reading
+            </Link>
+          </>
+        )}
+        {dest.kind === "gift" && (
+          <>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {gift?.status === "granted"
+                ? `${gift.recipientEmail} now has ${gift.planName} on their account, until ${String(gift.periodEnd || "").slice(0, 10)}.`
+                : `The membership is paid for. It goes onto the account that uses ${gift?.recipientEmail || "the email you gave"} as soon as that account signs in — nothing else is needed from you.`}
+            </p>
+            <Link to="/membership" className={`mt-4 ${LINK} bg-accent text-accent-foreground hover:bg-accent/90`}>
+              Gift another membership
             </Link>
           </>
         )}

@@ -1,0 +1,136 @@
+{
+  "name": "GiftMembership",
+  "type": "object",
+  "properties": {
+    "buyerUserId": {
+      "type": "string",
+      "description": "The signed-in user who paid for the gift. Empty only when a checkout was started without an account."
+    },
+    "buyerEmail": {
+      "type": "string",
+      "description": "The buyer's own email at the time of the gift, so the admin queue can show who sent it."
+    },
+    "recipientEmail": {
+      "type": "string",
+      "description": "The address the gift is for. The membership is granted to the account that uses this address, and never to anyone else."
+    },
+    "planId": {
+      "type": "string",
+      "description": "The Plans record that was bought, so the price and the plan name can always be read back from it."
+    },
+    "planName": {
+      "type": "string",
+      "description": "The plan's name at the time of the gift, copied from the record so the queue and the email read without extra lookups."
+    },
+    "term": {
+      "type": "string",
+      "enum": [
+        "monthly",
+        "six_month",
+        "yearly"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
+      "description": "The term the buyer paid for. The recipient's membership runs for exactly this long from the moment payment is confirmed."
+    },
+    "amount": {
+      "type": "number",
+      "description": "The amount charged, resolved server-side from the plan record's own price field for this term. Never taken from the browser."
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD",
+      "description": "Currency the gift was charged in: USD, or INR when that term has its own rupee price."
+    },
+    "giftMessage": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The buyer's own message to the recipient, up to 300 characters. Never edited by the site."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending_payment",
+        "paid",
+        "granted",
+        "failed"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "red"
+      ],
+      "default": "pending_payment",
+      "description": "pending_payment = the checkout was started and nothing is granted; paid = the payment is confirmed but the recipient has no account yet; granted = the membership is on the recipient's account; failed = the grant could not be made and the reason is kept."
+    },
+    "purchaseId": {
+      "type": "string",
+      "description": "The Base44Purchase row this gift was paid through, written by the payments webhook."
+    },
+    "recipientUserId": {
+      "type": "string",
+      "description": "The account the membership was granted to. Empty until the gift is granted."
+    },
+    "periodEnd": {
+      "type": "string",
+      "description": "The day the gifted membership runs to, counted from the confirmed payment."
+    },
+    "paidAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the payment was confirmed by the payments webhook."
+    },
+    "grantedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the membership landed on the recipient's account."
+    },
+    "lastError": {
+      "type": "string",
+      "description": "Why the gift could not be granted yet, in plain words. Empty otherwise."
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "ISO timestamp of when the gift checkout was started."
+    }
+  },
+  "required": [
+    "recipientEmail",
+    "planId",
+    "planName",
+    "term",
+    "amount",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.buyerUserId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -13,6 +13,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
 import { importSPKI, jwtVerify } from "npm:jose@5.9.6";
 import { grantBundleEntitlements } from "../../shared/bundleUnlocks.ts";
+import { grantGiftMembership } from "../../shared/giftMembership.ts";
 
 // Wix event types (verbatim from Wix docs).
 const ORDER_APPROVED = "wix.ecom.v1.order_approved";
@@ -192,6 +193,26 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     }
   }
 
+  if (!isSubscription && parsedKey.startsWith("gift:")) {
+    // A MEMBERSHIP GIFT. This handler only runs on a confirmed payment, so this is the first
+    // moment anything may be granted. The gift is marked paid first and then granted: if the
+    // recipient has no account yet it stays "paid" and the admin queue can finish it later.
+    // A failure throws, so the handler answers 500 and Wix retries — the grant is idempotent.
+    const giftId = parsedKey.slice(5);
+    await db.entities.GiftMembership.update(giftId, {
+      status: "paid",
+      purchaseId: purchase.id,
+      paidAt: new Date().toISOString(),
+      lastError: "",
+    });
+    const granted = await grantGiftMembership(db, giftId);
+    console.log("payments-webhook: membership gift", {
+      purchaseId: purchase.id,
+      giftId,
+      ...granted,
+    });
+  }
+
   if (!isSubscription) {
     console.log("payments-webhook: one-off purchase paid", {
       purchaseId: purchase.id,
@@ -200,7 +221,12 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     // A book collection has no file: paying unlocks its stories in the reader, so the
     // grant here is one active BookEntitlement per story. Throws on failure, which makes
     // the handler answer 500 and Wix retry — the grant itself is idempotent per purchase.
-    if (targetUserId && !parsedKey.startsWith("book:") && !parsedKey.startsWith("plan:")) {
+    if (
+      targetUserId &&
+      !parsedKey.startsWith("book:") &&
+      !parsedKey.startsWith("plan:") &&
+      !parsedKey.startsWith("gift:")
+    ) {
       const product = await db.entities.DigitalProduct.get(parsedKey).catch(() => null);
       if (product && product.series_slug) {
         const granted = await grantBundleEntitlements(db, product, purchase, targetUserId);

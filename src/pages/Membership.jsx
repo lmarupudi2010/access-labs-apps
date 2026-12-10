@@ -6,6 +6,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import usePlans from "@/hooks/usePlans";
 import MembershipPlans from "@/components/membership/MembershipPlans";
+import GiftMembershipCard from "@/components/membership/GiftMembershipCard";
 import LoadError from "@/components/shared/LoadError";
 import PlanComparison from "@/components/membership/PlanComparison";
 import MembershipFaq, { MEMBERSHIP_FAQ } from "@/components/membership/MembershipFaq";
@@ -90,6 +91,10 @@ export default function Membership() {
             The plans are being prepared — please check back shortly.
           </div>
         )}
+
+        {/* A membership can be bought for someone else: one term, paid once, and
+            it lands on their account only after the payment clears. */}
+        <GiftMembershipCard plans={sellablePlans} />
 
         <FreeAccessCodeNote setting={setting} />
 

@@ -126,7 +126,9 @@ Deno.serve(async (req: Request) => {
       yearly: { cycle: "YEAR", field: "yearly_usd", label: "yearly" },
     };
 
-    let productId = String(body.productId ?? (body.bookId || body.planId ? "" : "all_access_monthly"));
+    let productId = String(
+      body.productId ?? (body.bookId || body.planId || body.giftPlanId ? "" : "all_access_monthly")
+    );
     const plan = PLAN_KEYS[productId];
     let planName = "All Access Books";
     let unitPrice = plan ? plan.fallback : 0;
@@ -196,6 +198,71 @@ Deno.serve(async (req: Request) => {
         label: billing.label,
         ...(trialDays > 0 ? { trialDays } : {}),
       };
+    } else if (!plan && body.giftPlanId) {
+      // (d) A MEMBERSHIP GIFT: the buyer pays for one term of a plan on someone else's behalf.
+      // The amount is read from that plan's own record for the exact term asked for, and a term
+      // the record does not price is REFUSED rather than guessed at — a gift can never start a
+      // charge for an amount the site does not show. The browser sends the plan, the term, the
+      // recipient and the message; never a price.
+      const giftPlanId = String(body.giftPlanId);
+      const giftTerm = String(body.giftTerm || "");
+      const billing = TERM_BILLING[giftTerm];
+      const recipientEmail = String(body.recipientEmail || "").trim();
+      const giftMessage = String(body.giftMessage || "").trim().slice(0, 300);
+      if (!billing) {
+        return new Response(JSON.stringify({ error: "Choose a term for this gift" }), { status: 400 });
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(recipientEmail)) {
+        return new Response(
+          JSON.stringify({ error: "Enter a valid email address for the person receiving the gift" }),
+          { status: 400 }
+        );
+      }
+      const giftPlan = await base44.asServiceRole.entities.Plans.get(giftPlanId).catch(() => null);
+      const wantsInr = String(body.currency || "").toUpperCase() === "INR";
+      const inrField = giftTerm === "yearly" ? "yearly_inr" : giftTerm === "monthly" ? "monthly_inr" : "";
+      const inrPrice = inrField ? Number(giftPlan?.[inrField]) : NaN;
+      const giftPrice = wantsInr ? inrPrice : Number(giftPlan?.[billing.field]);
+      if (
+        !giftPlan ||
+        giftPlan.is_active === false ||
+        !Number.isFinite(giftPrice) ||
+        giftPrice <= 0
+      ) {
+        console.error("create-checkout: gift plan has no price for this term", {
+          giftPlanId,
+          term: giftTerm,
+          currency: wantsInr ? "INR" : "USD",
+        });
+        return new Response(
+          JSON.stringify({
+            error: wantsInr
+              ? "This plan has no rupee price for that term, so it can't be gifted"
+              : "This plan has no price for that term, so it can't be gifted",
+          }),
+          { status: 400 }
+        );
+      }
+      // The gift is stored BEFORE the buyer pays. The payments webhook grants it from this row
+      // once the money is confirmed, and nothing is ever granted before that.
+      const gift = await base44.asServiceRole.entities.GiftMembership.create({
+        buyerUserId: appUser?.id ?? null,
+        buyerEmail: appUser?.email ?? null,
+        recipientEmail,
+        planId: giftPlanId,
+        planName: String(giftPlan.name || "Membership"),
+        term: giftTerm,
+        amount: Number(giftPrice.toFixed(2)),
+        currency: wantsInr ? "INR" : "USD",
+        giftMessage,
+        status: "pending_payment",
+        createdAt: new Date().toISOString(),
+      });
+      productId = `gift:${gift.id}`;
+      planName = `${giftPlan.name} gift (${billing.label})`;
+      unitPrice = giftPrice;
+      currency = wantsInr ? "INR" : "USD";
+      subscription = null;
     } else if (!plan) {
       // (c) A ONE-OFF digital download: the client sends the DigitalProduct record id, and the
       // title and price are read from that record. A tampered body can therefore neither change

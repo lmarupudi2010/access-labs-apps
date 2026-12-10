@@ -75,8 +75,10 @@ export async function grantGiftAccess(db: any, gift: any, purchase: any) {
   const claimToken = String(gift.claimToken || "").trim() || newClaimToken();
   const recipient = await recipientUser(db, gift);
   if (recipient?.id) await grantGiftToUser(db, gift, recipient.id);
+  // A gift already emailed stays sent: a second payment for the same gift must
+  // never send the email twice.
   const updated = await db.entities.GiftOrder.update(gift.id, {
-    status: "paid",
+    status: gift.status === "sent" ? "sent" : "paid",
     purchaseId: purchase?.id || gift.purchaseId || "",
     paidAt: new Date().toISOString(),
     claimToken,

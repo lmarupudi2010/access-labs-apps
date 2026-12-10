@@ -241,7 +241,10 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     const granted = await grantGiftAccess(db, gift, purchase);
     // The email only ever goes out for a gift whose send date has arrived; a
     // future date is left to the daily gift run.
-    const due = String(granted.sendDate || "") && String(granted.sendDate) <= todayIso();
+    const due =
+      granted.status === "paid" &&
+      String(granted.sendDate || "") &&
+      String(granted.sendDate) <= todayIso();
     giftToNotify = due ? granted : null;
     console.log("payments-webhook: gift paid and unlocked", {
       purchaseId: purchase.id,

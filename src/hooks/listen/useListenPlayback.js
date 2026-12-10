@@ -133,12 +133,17 @@ export default function useListenPlayback({
   // the narration the app's narration service makes for that voice (and caches).
   // Falling back to whatever narration the page already has keeps a page
   // audible instead of silent.
+  const pageKey = useCallback(
+    (page) => `${page.pageNumber || page.bookPageId || ""}|${voiceRef.current}|${languageRef.current}`,
+    []
+  );
+
   const sourceFor = useCallback(async (page) => {
-    const stored = page.audioUrl || page.narrationUrl || null;
-    if (stored && voiceRef.current === DEFAULT_VOICE) return stored;
-    const key = `${page.pageNumber || page.bookPageId || ""}|${voiceRef.current}|${languageRef.current}`;
+    const key = pageKey(page);
     const cached = generatedRef.current.get(key);
     if (cached) return cached;
+    const stored = page.audioUrl || page.narrationUrl || null;
+    if (stored && voiceRef.current === DEFAULT_VOICE) return stored;
     const text = flatSentences(page).join(" ").trim();
     if (text) {
       try {
@@ -161,7 +166,7 @@ export default function useListenPlayback({
       }
     }
     return stored;
-  }, [bookId, guestPassToken]);
+  }, [bookId, guestPassToken, pageKey]);
 
   const playIndex = useCallback(async (next) => {
     const page = pagesRef.current[next];
@@ -228,6 +233,19 @@ export default function useListenPlayback({
     }
   }, [audioEl, finish, sourceFor, speakPage, stopSpeech]);
   useEffect(() => { playIndexRef.current = playIndex; }, [playIndex]);
+
+  // The next page is asked for while this one plays, so the page after it
+  // starts at once instead of waiting for narration to arrive. A page that
+  // already carries its own audio needs no request at all.
+  useEffect(() => {
+    if (!playing) return;
+    const next = (pagesRef.current || [])[index + 1];
+    if (!next) return;
+    const stored = next.audioUrl || next.narrationUrl || null;
+    if (stored && voice === DEFAULT_VOICE) return;
+    if (generatedRef.current.has(pageKey(next))) return;
+    sourceFor(next).catch(() => {});
+  }, [index, playing, voice, pageKey, sourceFor]);
 
   const pause = useCallback(() => {
     tokenRef.current += 1;

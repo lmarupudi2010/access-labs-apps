@@ -9,7 +9,7 @@ import useListenPlayback from "@/hooks/listen/useListenPlayback";
 import ListenTransport from "@/components/listen/ListenTransport";
 import ListenChoices from "@/components/listen/ListenChoices";
 import ListenSleep from "@/components/listen/ListenSleep";
-import { listenPath, readQueue, removeFromQueue } from "@/lib/listenQueue";
+import { queuePath, readQueue, removeFromQueue } from "@/lib/listenQueue";
 
 // The listening room for one book: its cover, the page scrubber, the transport,
 // the app's voices and paces, a sleep timer, and the book that plays next.
@@ -40,7 +40,7 @@ export default function ListenStage({ book, pages, voice, speed, onVoice, onSpee
     }).catch(() => {});
     if (!queueMode) return;
     const rest = removeFromQueue(book.id);
-    if (rest.length) navigate(listenPath(rest[0]), { replace: true });
+    if (rest.length) navigate(queuePath(rest[0]), { replace: true });
   }, [book?.id, book?.slug, user?.id, pages.length, queueMode, navigate]);
 
   const playback = useListenPlayback({
@@ -141,7 +141,7 @@ export default function ListenStage({ book, pages, voice, speed, onVoice, onSpee
 
         {upNext ? (
           <Link
-            to={listenPath(upNext)}
+            to={queuePath(upNext)}
             className="mt-8 flex items-center justify-between gap-3 rounded-2xl border border-background/15 bg-background/5 p-3 transition-colors hover:bg-background/10"
           >
             <span className="min-w-0">

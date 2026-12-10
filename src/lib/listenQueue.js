@@ -68,8 +68,15 @@ export function listenPath(book) {
   return slug ? `/listen/play/${slug}` : "/listen";
 }
 
+// One book's Listen mode, still inside the queue: finishing it hands straight on
+// to whatever is queued behind it.
+export function queuePath(book) {
+  const path = listenPath(book);
+  return path === "/listen" ? path : `${path}?queue=1`;
+}
+
 // The queue's own first book, with the flag that makes it hand on to the next.
 export function queueStartPath(items) {
   const first = (items || [])[0];
-  return first ? `${listenPath(first)}?queue=1` : "/listen";
+  return first ? queuePath(first) : "/listen";
 }

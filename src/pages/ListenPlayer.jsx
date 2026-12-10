@@ -60,7 +60,7 @@ export default function ListenPlayer() {
         return;
       }
 
-      const ready = body.book || meta;
+      const ready = { ...meta, ...(body.book || {}) };
       const cover = ready.coverImageUrl || meta.coverImageUrl || null;
       const language = String(ready.language || meta.language || "en").slice(0, 2);
       let pages = buildPagesFromBookPages(body.pages || [], cover, language);
@@ -137,7 +137,7 @@ export default function ListenPlayer() {
         </h1>
         <p className="mt-2 text-background/65">
           {state.status === "locked"
-            ? "Listen free for 7 days — no account, no card. Open the book's page to start the free week, or enter the code you were given."
+            ? "Listen free for 7 days — no account, no card. Open the reader to start the free week, or enter the code you were given."
             : "This listening link doesn't match a book in our library."}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

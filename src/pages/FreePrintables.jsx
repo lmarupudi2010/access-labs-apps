@@ -78,6 +78,9 @@ export default function FreePrintables({ tier = "free" }) {
     () => new URLSearchParams(window.location.search).get("standard") || ""
   );
   const [standards, setStandards] = useState([]);
+  // The grade band and standards each published sheet practises, from the same
+  // derivation the curriculum pack uses.
+  const [tags, setTags] = useState({});
   const [reloadKey, setReloadKey] = useState(0);
   // Newest is the default order; Popular is the same set sorted by downloads.
   const [sort, setSort] = useState("newest");
@@ -132,6 +135,17 @@ export default function FreePrintables({ tier = "free" }) {
     return () => { cancelled = true; };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    base44.functions
+      .invoke("printableCurriculum", { action: "tags" })
+      .then((res) => {
+        if (!cancelled) setTags(res?.data?.tags || {});
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
   const activeSkill = params.get("skill") || "";
   // All is the eight subcolumns together. A chosen subcolumn keeps only that
   // category. Complete books, classroom readers and anything outside the eight
@@ -144,8 +158,16 @@ export default function FreePrintables({ tier = "free" }) {
     const inColumn = activeColumn
       ? pool.filter((item) => columnForPrintable(item)?.id === activeColumn)
       : pool;
-    return titledShelfCards(inColumn, books);
-  }, [rows, activeSkill, activeColumn, books, shelf]);
+    return titledShelfCards(inColumn, books).map((item) => {
+      const tag = tags[item.id];
+      if (!tag) return item;
+      return {
+        ...item,
+        grade_band: item.grade_band || tag.gradeBand,
+        standard_ids: item.standard_ids?.length ? item.standard_ids : tag.standardIds || [],
+      };
+    });
+  }, [rows, activeSkill, activeColumn, books, shelf, tags]);
 
   // Only the grades and standards the visible packs actually carry, so a filter
   // never leads to an empty shelf.

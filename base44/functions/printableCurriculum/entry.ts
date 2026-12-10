@@ -1,11 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { buildPack, curriculumTags } from '../../shared/printableCurriculum.ts';
+import { buildPack, curriculumTags, gradeBandFor, pickStandards, skillKey } from '../../shared/printableCurriculum.ts';
 
 // The curriculum layer for printables.
 //   action: "pack"    one sheet's grade band, standards and three versions.
+//   action: "tags"    the grade band and standards of every published sheet, so
+//                     the shelves can filter without reading each record's tags.
 //   action: "tagAll"  (admin) writes grade_band and standard_ids onto every
-//                     printable, so the grade and standard filters have
-//                     something to read.
+//                     printable, so the tags are stored on the record too.
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -46,6 +47,30 @@ export default async function (req) {
     }
 
     const printableId = String(body.printableId || '').trim();
+    if (action === 'tags') {
+      const standards = await base44.asServiceRole.entities.Standard.list();
+      const tags = {};
+      let cursor;
+      do {
+        const page = await base44.asServiceRole.entities.Printable.filter(
+          { isPublished: true },
+          { limit: 200, ...(cursor ? { cursor } : {}) }
+        );
+        const rows = Array.isArray(page) ? page : page?.items || [];
+        rows.forEach((row) => {
+          const gradeBand = gradeBandFor(row);
+          const matched = pickStandards(row, standards, gradeBand);
+          tags[row.id] = {
+            gradeBand,
+            skill: skillKey(row),
+            standardIds: matched.map((standard) => standard.id),
+          };
+        });
+        cursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
+      } while (cursor);
+      return Response.json({ tags });
+    }
+
     if (!printableId) {
       return Response.json({ error: 'printableId is required' }, { status: 400 });
     }

@@ -9,7 +9,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import BookLanguageSwitch from "@/components/books/BookLanguageSwitch";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
-import { applySeo, setHreflang } from "@/lib/seo";
+import { applySeo, bookJsonLd, setHreflang } from "@/lib/seo";
 import { resolveImage } from "@/lib/recordImage";
 import { authorCreditName } from "@/lib/authors";
 
@@ -41,12 +41,26 @@ export default function EsBookPage() {
       setStatus("found");
       const enPath = `/books/${found.slug || found.id}`;
       const esPath = `/es/${found.slug || found.id}`;
+      // The Spanish page is canonical for itself: its own address, its own
+      // Spanish title and blurb, and a Book node that says the edition is in
+      // Spanish. The en / es / x-default alternates tie it to the English page.
       applySeo({
         title: `${found.esTitle || found.title} (Español)`,
         description: found.esDescription || found.short_description || found.description || "",
         image: resolveImage(found),
-        path: enPath,
+        path: esPath,
         type: "book",
+        locale: "es_ES",
+        jsonLd: bookJsonLd(
+          {
+            ...found,
+            title: found.esTitle || found.title,
+            short_description: found.esDescription || found.short_description,
+            description: found.esDescription || found.description,
+            language: "es",
+          },
+          esPath
+        ),
       });
       setHreflang([
         { hreflang: "en", href: enPath },
@@ -84,8 +98,8 @@ export default function EsBookPage() {
             Inicio
           </Link>
           <span>/</span>
-          <Link to="/books" className="hover:text-primary">
-            Biblioteca
+          <Link to="/es" className="hover:text-primary">
+            Biblioteca en español
           </Link>
           <span>/</span>
           <span className="text-foreground font-medium truncate max-w-[200px]">
@@ -101,8 +115,8 @@ export default function EsBookPage() {
             <p className="mt-2 text-muted-foreground">
               Todavía no hay una edición en español de este libro.
             </p>
-            <Link to="/books" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
-              <ArrowLeft className="w-4 h-4" /> Volver a la biblioteca
+            <Link to="/es" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
+              <ArrowLeft className="w-4 h-4" /> Volver a la biblioteca en español
             </Link>
           </div>
         ) : (

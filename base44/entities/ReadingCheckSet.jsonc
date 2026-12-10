@@ -1,0 +1,45 @@
+{
+  "name": "ReadingCheckSet",
+  "type": "object",
+  "properties": {
+    "book_id": {
+      "type": "string",
+      "description": "The Book these three questions were written for. One record per book, reused by every reader of it."
+    },
+    "questions": {
+      "type": "string",
+      "format": "long",
+      "description": "JSON array of {question_type, question_text, options[], correct_option, explanation}, written from the book's own page text. The best answer stays in this record and reaches a child only through the bookCheck function, after they have answered."
+    },
+    "generated_at": {
+      "type": "string",
+      "description": "ISO timestamp of when the questions were written."
+    }
+  },
+  "required": [
+    "book_id",
+    "questions"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

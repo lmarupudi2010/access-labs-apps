@@ -7,8 +7,13 @@ import { languageLabel } from '../../shared/languages.ts';
 //
 //   list          rows the caller may review
 //   get           one translation with its English pages beside it
+//   candidates    published stories that have no translation in a language yet
+//   start         translate a story's pages for the first time (machine)
 //   save          save edited page text (an edit withdraws a review)
 //   review        mark reviewed (a human has read it)
+//   publish       write the Spanish pages into BookPage.textEs and mark the
+//                 book as having a Spanish edition — only when every page of
+//                 the book really carries a translation
 //   assign        admin: hand one story to one translator
 //   reviewers     admin: who has review access
 //   grantAccess   admin: give a user review access for languages
@@ -160,12 +165,21 @@ export default async function (req: Request): Promise<Response> {
           title: book?.title || 'Untitled book',
           author: book?.author || '',
           coverImageUrl: book?.coverImageUrl || '',
+          slug: book?.slug || '',
+          hasSpanishEdition: book?.hasSpanishEdition === true,
+          esTitle: book?.esTitle || '',
         },
         pages: numbers.map((number) => ({
           pageNumber: number,
           sourceText: english[number] || '',
           translatedText: translated[number] || '',
         })),
+        // How much of the book is really translated, so the editor can say
+        // whether the edition is complete and ready to publish.
+        coverage: {
+          sourcePages: Object.keys(english).length,
+          translatedPages: Object.values(translated).filter((text: any) => String(text || '').trim()).length,
+        },
         isAdmin,
       });
     }
@@ -223,6 +237,232 @@ export default async function (req: Request): Promise<Response> {
         reviewed_at: new Date().toISOString(),
       });
       return Response.json({ ok: true, status: updated?.status || 'reviewed', reviewer_name: reviewer });
+    }
+
+    // Published stories that still have no translation in this language, with
+    // their page count, so the studio can offer a story to start on. A story
+    // already being translated is never offered twice.
+    if (action === 'candidates') {
+      const language = String(body.language || 'es');
+      if (!mayReviewLanguage(language)) {
+        return Response.json({ error: 'This language is not assigned to you' }, { status: 403 });
+      }
+      const [books, existing, grouped] = await Promise.all([
+        base44.asServiceRole.entities.Book
+          .filter(
+            { isPublished: true, bookType: { $in: ['Storybook', 'Novel', 'Bundle/Collection'] } },
+            '-created_date',
+            600
+          )
+          .catch(() => []),
+        base44.asServiceRole.entities.BookTranslation
+          .filter({ language }, '-created_date', 600)
+          .catch(() => []),
+        base44.asServiceRole.entities.BookPage
+          .aggregate({ query: { isPublished: true }, groupBy: 'bookId' })
+          .catch(() => ({ rows: [] })),
+      ]);
+      const done = new Set((existing || []).map((row: any) => row.bookId));
+      const pageCount: Record<string, number> = {};
+      ((grouped as any)?.rows || []).forEach((row: any) => {
+        pageCount[row.bookId] = Number(row.count) || 0;
+      });
+      const candidates = (books || [])
+        .filter((book: any) => !done.has(book.id))
+        .map((book: any) => ({
+          id: book.id,
+          title: book.title || 'Untitled book',
+          coverImageUrl: book.coverImageUrl || '',
+          ageRange: book.ageRange || '',
+          pageCount: pageCount[book.id] || 0,
+        }))
+        .filter((book: any) => book.pageCount > 0 && book.pageCount <= MAX_PAGES)
+        .sort((a: any, b: any) => String(a.title).localeCompare(String(b.title)));
+      return Response.json({ candidates });
+    }
+
+    // Translate a story for the first time: every published page, aligned to the
+    // English page numbers, plus the title and a short blurb. The result is a
+    // machine translation that a reviewer then reads in the editor.
+    if (action === 'start') {
+      const bookId = String(body.bookId || '');
+      const language = String(body.language || 'es');
+      if (!bookId) return Response.json({ error: 'bookId is required' }, { status: 400 });
+      if (!mayReviewLanguage(language)) {
+        return Response.json({ error: 'This language is not assigned to you' }, { status: 403 });
+      }
+      const book = await base44.asServiceRole.entities.Book
+        .get(bookId)
+        .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      if (!book || !book.isPublished) {
+        return Response.json({ error: 'That book is not published' }, { status: 404 });
+      }
+      const existing = await base44.asServiceRole.entities.BookTranslation
+        .filter({ bookId, language }, null, 1)
+        .catch(() => []);
+      if (existing && existing[0]) {
+        return Response.json({ ok: true, id: existing[0].id, existing: true });
+      }
+
+      const pages = await base44.asServiceRole.entities.BookPage
+        .filter({ bookId, isPublished: true }, 'pageNumber', 500)
+        .catch(() => []);
+      const source = (pages || [])
+        .filter((page: any) => (page.pageNumber || 0) > 0 && stripHtml(page.pageText))
+        .sort((a: any, b: any) => a.pageNumber - b.pageNumber);
+      if (source.length === 0) {
+        return Response.json({ error: 'This book has no reader pages to translate yet' }, { status: 400 });
+      }
+      if (source.length > MAX_PAGES) {
+        return Response.json(
+          { error: `This book runs to ${source.length} pages. Stories of up to ${MAX_PAGES} pages are translated here.` },
+          { status: 400 }
+        );
+      }
+
+      const payload = source.map((page: any) => ({
+        pageNumber: page.pageNumber,
+        text: stripHtml(page.pageText),
+      }));
+      const targetLanguage = languageLabel(language) || language;
+
+      const result: any = await base44.asServiceRole.integrations.Core.InvokeLLM({
+        prompt: [
+          `Translate this children's book into ${targetLanguage} for readers aged 3 to 12.`,
+          'Use neutral Latin American Spanish when the language is Spanish.',
+          'Translate every page exactly as written: same meaning, same tone, the same questions and exclamation marks.',
+          'Keep character names, place names and the author name unchanged.',
+          'Never add, remove or explain anything. Never add a translator note or a website address.',
+          'Return one entry per page, with exactly the pageNumber you were given.',
+          'Also translate the title, and give a short description of the book (one or two sentences) in the same language.',
+          '',
+          `Title: ${book.title || ''}`,
+          `Description: ${stripHtml(book.description || book.short_description || '')}`,
+          '',
+          'Pages (JSON):',
+          JSON.stringify(payload),
+        ].join('\n'),
+        response_json_schema: {
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            description: { type: 'string' },
+            pages: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  pageNumber: { type: 'number' },
+                  text: { type: 'string' },
+                },
+                required: ['pageNumber', 'text'],
+              },
+            },
+          },
+          required: ['title', 'description', 'pages'],
+        },
+      });
+
+      const byNumber: Record<number, string> = {};
+      (Array.isArray(result?.pages) ? result.pages : []).forEach((page: any) => {
+        const number = Number(page?.pageNumber);
+        const text = String(page?.text || '').trim();
+        if (Number.isFinite(number) && text) byNumber[number] = text;
+      });
+      const missing = payload.filter((page) => !byNumber[page.pageNumber]).map((page) => page.pageNumber);
+      if (missing.length > 0) {
+        return Response.json(
+          {
+            error: `The translation came back incomplete (${missing.length} page${
+              missing.length === 1 ? '' : 's'
+            } missing). Try again.`,
+          },
+          { status: 502 }
+        );
+      }
+
+      const pageTexts = payload.map((page) => ({ pageNumber: page.pageNumber, text: byNumber[page.pageNumber] }));
+      const created = await base44.asServiceRole.entities.BookTranslation.create({
+        bookId,
+        language,
+        title: stripHtml(result?.title).slice(0, 200) || book.title || '',
+        description: stripHtml(result?.description).slice(0, 800),
+        page_texts: pageTexts,
+        text: pageTexts.map((page) => `<p>${escapeHtml(page.text)}</p>`).join(''),
+        status: 'machine',
+        isPilot: true,
+        translated_at: new Date().toISOString(),
+      });
+      return Response.json({ ok: true, id: created?.id, pageCount: pageTexts.length });
+    }
+
+    // Put a finished Spanish translation live: the Spanish text goes onto the
+    // book's own pages (textEs), and only then is the book marked as having a
+    // Spanish edition. An incomplete translation is refused, so the switch can
+    // never appear on a book whose pages are not all translated.
+    if (action === 'publish') {
+      const id = String(body.id || '');
+      if (!id) return Response.json({ error: 'id is required' }, { status: 400 });
+      const row = await base44.asServiceRole.entities.BookTranslation
+        .get(id)
+        .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      if (!row) return Response.json({ error: 'Translation not found' }, { status: 404 });
+      if (!mayReviewLanguage(row.language)) {
+        return Response.json({ error: 'This language is not assigned to you' }, { status: 403 });
+      }
+      if (row.language !== 'es') {
+        return Response.json(
+          { error: 'Only the Spanish edition is published from the studio for now' },
+          { status: 400 }
+        );
+      }
+      const book = await base44.asServiceRole.entities.Book
+        .get(row.bookId)
+        .catch((e) => (e.status === 404 ? null : Promise.reject(e)));
+      if (!book) return Response.json({ error: 'Book not found' }, { status: 404 });
+
+      const pages = await base44.asServiceRole.entities.BookPage
+        .filter({ bookId: row.bookId, isPublished: true }, 'pageNumber', 500)
+        .catch(() => []);
+      const source = (pages || [])
+        .filter((page: any) => (page.pageNumber || 0) > 0 && stripHtml(page.pageText))
+        .sort((a: any, b: any) => a.pageNumber - b.pageNumber);
+      if (source.length === 0) {
+        return Response.json({ error: 'This book has no reader pages to translate yet' }, { status: 400 });
+      }
+      const translated: Record<number, string> = {};
+      (Array.isArray(row.page_texts) ? row.page_texts : []).forEach((page: any) => {
+        const number = Number(page?.pageNumber);
+        const text = String(page?.text || '').trim();
+        if (Number.isFinite(number) && text) translated[number] = text;
+      });
+      const missing = source.filter((page: any) => !translated[page.pageNumber]);
+      if (missing.length > 0) {
+        return Response.json(
+          {
+            error: `${missing.length} of ${source.length} pages still need a translation before this edition can be published.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      await base44.asServiceRole.entities.BookPage.bulkUpdate(
+        source.map((page: any) => ({ id: page.id, textEs: translated[page.pageNumber] }))
+      );
+      const now = new Date().toISOString();
+      const esTitle = stripHtml(row.title).slice(0, 200) || book.esTitle || book.title;
+      const esDescription = stripHtml(row.description).slice(0, 800) || book.esDescription || '';
+      await base44.asServiceRole.entities.Book.update(book.id, {
+        hasSpanishEdition: true,
+        esTitle,
+        ...(esDescription ? { esDescription } : {}),
+        spanishTranslatedAt: now,
+      });
+      await base44.asServiceRole.entities.BookTranslation.update(id, {
+        status: 'published',
+        published_at: now,
+      });
+      return Response.json({ ok: true, pages: source.length, slug: book.slug || '' });
     }
 
     if (action === 'assign') {

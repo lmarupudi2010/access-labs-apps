@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { ArrowLeft, Check, Eye, Loader2, Save } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Check, Eye, Globe2, Loader2, Save } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -142,6 +143,33 @@ export default function TranslationEditor({ id, onBack, onChanged }) {
     }
   };
 
+  // Publish puts the translated pages live on the book. It stays off until every
+  // English page carries a translation, so the switch can never appear on a book
+  // whose pages are not all translated.
+  const publish = async () => {
+    if (dirty) {
+      const ok = await save();
+      if (!ok) return;
+    }
+    setBusy("publish");
+    try {
+      const res = await base44.functions.invoke("translationStudio", { action: "publish", id });
+      setMeta((prev) => ({ ...prev, status: "published" }));
+      onChanged?.();
+      toast({
+        title: "Edición en español publicada",
+        description: `${res.data.pages} páginas ya se pueden leer en español.`,
+      });
+    } catch (err) {
+      toast({
+        title: "Could not publish this edition",
+        description: err?.response?.data?.error || "Please try again.",
+      });
+    } finally {
+      setBusy("");
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 py-12 text-muted-foreground">
@@ -161,6 +189,13 @@ export default function TranslationEditor({ id, onBack, onChanged }) {
     );
   }
 
+  const sourceCount = pages.filter((page) => (page.sourceText || "").trim()).length;
+  const translatedCount = pages.filter(
+    (page) => (page.sourceText || "").trim() && (page.translatedText || "").trim()
+  ).length;
+  const complete = sourceCount > 0 && translatedCount === sourceCount;
+  const isSpanish = meta?.language === "es";
+
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3">
@@ -177,6 +212,20 @@ export default function TranslationEditor({ id, onBack, onChanged }) {
             Translating into {meta?.languageLabel}
             {meta?.reviewer_name ? ` · reviewed by ${meta.reviewer_name}` : ""}
           </p>
+          <p className="mt-1 text-sm font-semibold text-foreground">
+            {sourceCount > 0
+              ? `${translatedCount} of ${sourceCount} pages translated`
+              : "This book has no pages to translate yet"}
+            {complete && isSpanish && meta?.status !== "published" ? " · ready to publish" : ""}
+          </p>
+          {isSpanish && meta?.status === "published" && (
+            <Link
+              to={`/es/${meta?.book?.slug || meta?.book?.id}`}
+              className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+            >
+              <Globe2 className="h-4 w-4" /> View the Spanish edition
+            </Link>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setPreviewOpen(true)} disabled={pages.length === 0}>
@@ -190,6 +239,20 @@ export default function TranslationEditor({ id, onBack, onChanged }) {
             {busy === "review" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Check className="mr-1 h-4 w-4" />}
             Mark as reviewed
           </Button>
+          {isSpanish && (
+            <Button
+              onClick={publish}
+              disabled={!!busy || !complete || meta?.status === "published"}
+              title={complete ? "" : "Translate every page first"}
+            >
+              {busy === "publish" ? (
+                <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+              ) : (
+                <Globe2 className="mr-1 h-4 w-4" />
+              )}
+              Publish Spanish edition
+            </Button>
+          )}
         </div>
       </div>
 

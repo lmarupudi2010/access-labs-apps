@@ -88,6 +88,17 @@ export default async function (req: Request): Promise<Response> {
     const urls: { loc: string; lastmod?: string; priority: string; alternates?: { hreflang: string; href: string }[] }[] = [
       { loc: "/", priority: "1.0" },
       { loc: "/books", priority: "0.9" },
+      // The Spanish shelf, listed with the same en / es / x-default alternates
+      // as the catalogue it mirrors.
+      {
+        loc: "/es",
+        priority: "0.7",
+        alternates: [
+          { hreflang: "en", href: `${origin}/books` },
+          { hreflang: "es", href: `${origin}/es` },
+          { hreflang: "x-default", href: `${origin}/books` },
+        ],
+      },
       { loc: "/shop", priority: "0.9" },
       { loc: "/membership", priority: "0.8" },
       // Every address is the lower-case one the site redirects to.

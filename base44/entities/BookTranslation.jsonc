@@ -14,6 +14,11 @@
       "type": "string",
       "description": "The book's title in this language. Character and place names stay as they are."
     },
+    "description": {
+      "type": "string",
+      "format": "long",
+      "description": "The book's own description in this language, translated with the pages. Copied to Book.esDescription when the Spanish edition is published, so the Spanish page and its search snippet are written in Spanish."
+    },
     "text": {
       "type": "string",
       "format": "long",
@@ -47,7 +52,7 @@
         "blue"
       ],
       "default": "machine",
-      "description": "machine = produced by machine translation and not human-checked; reviewed = a human reviewer has read and corrected it; published = reviewed and live for readers. Only reviewed translations can be published, and moving a translation back to machine withdraws it."
+      "description": "machine = produced by machine translation and not human-checked; reviewed = a human reviewer has read and corrected it; published = the translated pages are live for readers. A published Spanish edition still shows 'Traducci\u00f3n revisada' only once Book.spanishReviewedByHuman is ticked by a human; the public site never claims a review that has not happened."
     },
     "reviewer_name": {
       "type": "string",

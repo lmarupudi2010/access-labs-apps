@@ -200,6 +200,7 @@ export function applySeo({
   type = "website",
   jsonLd,
   fullTitle = false,
+  locale,
 } = {}) {
   if (typeof document === "undefined") return;
   const pageTitle = !title ? SITE_NAME : fullTitle ? title : `${title} · ${SITE_NAME}`;
@@ -232,6 +233,9 @@ export function applySeo({
     Number.isFinite(height) && height > 0 ? String(Math.round(height)) : ""
   );
   upsertMeta('meta[property="og:site_name"]', { property: "og:site_name", content: SITE_NAME });
+  // The page's own language for share cards ("es_ES" on a Spanish page). Taken
+  // out again on a page that does not set one, so it never leaks forward.
+  setMetaContent('meta[property="og:locale"]', { property: "og:locale" }, locale || "");
   upsertMeta('meta[name="twitter:card"]', { name: "twitter:card", content: "summary_large_image" });
   upsertMeta('meta[name="twitter:title"]', { name: "twitter:title", content: pageTitle });
   upsertMeta('meta[name="twitter:description"]', { name: "twitter:description", content: desc });

@@ -22,6 +22,8 @@ const BooksLibrary = lazy(() => import('./pages/BooksLibrary'));
 const BookPage = lazy(() => import('./pages/BookPage'));
 const BookCollection = lazy(() => import('./pages/BookCollection'));
 const EsBookPage = lazy(() => import('./pages/EsBookPage'));
+// The Spanish shelf: every published book whose pages carry a Spanish edition.
+const EsLibrary = lazy(() => import('./pages/EsLibrary'));
 const SeriesPage = lazy(() => import('./pages/SeriesPage'));
 const SeriesList = lazy(() => import('./pages/SeriesList'));
 const GuidesList = lazy(() => import('./pages/GuidesList'));
@@ -264,8 +266,9 @@ const AuthenticatedApp = () => {
           (/collections/picture-books, /collections/ages-3-5 .), listed in the
           sitemap. */}
       <Route path="/collections/:slug" element={<BookCollection />} />
-      {/* Spanish pilot view of the same book, alongside the English page.
-          The English address above is unchanged. */}
+      {/* The Spanish shelf, then the Spanish view of one book alongside its
+          English page. The English address is unchanged. */}
+      <Route path="/es" element={<EsLibrary />} />
       <Route path="/es/:slug" element={<EsBookPage />} />
       <Route path="/series" element={<SeriesList />} />
       {/* The Ashford World series was renamed Marupudi's World; its old address

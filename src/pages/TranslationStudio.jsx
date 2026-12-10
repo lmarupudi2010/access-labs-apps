@@ -7,6 +7,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import TranslationList from "@/components/translator/TranslationList";
 import TranslationEditor from "@/components/translator/TranslationEditor";
+import StartTranslationPanel from "@/components/translator/StartTranslationPanel";
 import ReviewerAccessCard from "@/components/translator/ReviewerAccessCard";
 import LanguageProgress from "@/components/translator/LanguageProgress";
 
@@ -158,6 +159,15 @@ export default function TranslationStudio() {
                     active={language}
                     onSelect={setLanguage}
                     target={PILOT_TARGET}
+                  />
+                </div>
+
+                <div className="mt-6">
+                  <StartTranslationPanel
+                    onStarted={(id) => {
+                      load();
+                      if (id) setOpenId(id);
+                    }}
                   />
                 </div>
 

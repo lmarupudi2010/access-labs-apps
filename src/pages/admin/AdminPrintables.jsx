@@ -3,6 +3,14 @@ import { format } from "date-fns";
 import { ExternalLink } from "lucide-react";
 import EntityManager from "@/components/admin/EntityManager";
 
+// The sheets the Drive backup covers: activity sheets and activity packs, or a
+// sheet whose skill is "activity sheet". This is the same rule the backup
+// workflow uses, so the admin list and the backup never disagree.
+const getsDriveBackup = (row) =>
+  ["Activity Sheets", "Activity Packs"].includes(row.category) || row.skill === "activity sheet";
+
+const isBackedUp = (row) => !!String(row.drive_backup_url || "").trim();
+
 // The day a sheet's Drive copy was made, in plain words. A stored value that
 // cannot be read as a date still counts as backed up, so the state is never
 // hidden by a bad timestamp.
@@ -33,23 +41,32 @@ const columns = [
     key: "drive_backed_up_at",
     label: "Drive backup",
     render: (v, row) => {
-      const url = String(row.drive_backup_url || "").trim();
-      if (!url) {
-        return <span className="text-muted-foreground/60">Not backed up</span>;
+      if (isBackedUp(row)) {
+        const on = backedUpOn(v);
+        return (
+          <a
+            href={row.drive_backup_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-primary font-medium hover:underline"
+            title="Open the backed-up copy in Google Drive"
+          >
+            {on ? `Backed up ${on}` : "Backed up"}
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        );
       }
-      const on = backedUpOn(v);
-      return (
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-primary font-medium hover:underline"
-          title="Open the backed-up copy in Google Drive"
-        >
-          {on ? `Backed up ${on}` : "Backed up"}
-          <ExternalLink className="h-3.5 w-3.5" />
-        </a>
-      );
+      if (!getsDriveBackup(row)) {
+        return (
+          <span
+            className="text-muted-foreground/50"
+            title="Drive backup applies to activity sheets and activity packs."
+          >
+            —
+          </span>
+        );
+      }
+      return <span className="font-medium text-amber-700">Not backed up</span>;
     },
   },
   { key: "download_count", label: "Downloads" },
@@ -58,11 +75,11 @@ const columns = [
   { key: "_actions", label: "", type: "actions" },
 ];
 
-// Sheets that still need their copy made in Google Drive, so the list can be
-// worked through without checking each record by hand.
+// The sheets the backup still owes a copy, so the list can be worked through
+// without opening each record.
 const filters = [
-  { key: "missing", label: "Missing a backup", match: (row) => !String(row.drive_backup_url || "").trim() },
-  { key: "backed_up", label: "Backed up", match: (row) => !!String(row.drive_backup_url || "").trim() },
+  { key: "missing", label: "Missing a backup", match: (row) => getsDriveBackup(row) && !isBackedUp(row) },
+  { key: "backed_up", label: "Backed up", match: isBackedUp },
 ];
 
 const fields = [

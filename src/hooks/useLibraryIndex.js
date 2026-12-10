@@ -37,7 +37,7 @@ export default function useLibraryIndex() {
   const client = useQueryClient();
   const result = useQuery({ queryKey: ["libraryIndex"], queryFn: readIndex, staleTime: 0 });
   useEffect(() => base44.entities.Book.subscribe(() => {
-    ["libraryIndex", "libraryPage", "libraryCount"].forEach((key) => client.invalidateQueries({ queryKey: [key] }));
+    ["libraryIndex", "librarySearch", "libraryPage", "libraryCount"].forEach((key) => client.invalidateQueries({ queryKey: [key] }));
   }), [client]);
   return { books: result.data?.books || [], archivedIds: result.data?.archivedIds || [], seriesNames: result.data?.seriesNames || [], loading: result.isPending, error: result.error, retry: result.refetch };
 }

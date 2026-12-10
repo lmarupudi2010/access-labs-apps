@@ -29,6 +29,8 @@ import { loadPrintableCovers } from "@/lib/printableCovers";
 import { hasText } from "@/lib/homeUtils";
 import { recordView } from "@/lib/recommendations";
 import { publicDownloadUrl } from "@/lib/downloadUrl";
+import PrintablePdfActions from "@/components/printables/PrintablePdfActions";
+import DrawBookQr from "@/components/books/DrawBookQr";
 
 // Printable detail page. Downloads are counted server-side by
 // recordPrintableDownload; every item downloads without an email address
@@ -239,6 +241,7 @@ export default function PrintableDetail() {
                       <Download className="w-4 h-4" /> {downloading ? "Preparing…" : "Download"}
                     </button>
                   )}
+                  {!needsSignup && hasFile && <PrintablePdfActions printable={printable} />}
                   {!needsSignup && !hasFile && !hasDietitianContent && (
                     <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
                       Coming soon
@@ -283,6 +286,8 @@ export default function PrintableDetail() {
                     <WeeklyPrintableGate onUnlocked={(email) => setUnlockedEmail(email)} />
                   </div>
                 )}
+
+                <DrawBookQr printable={printable} />
 
                 {hasText(printable.description) && (
                   <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">{printable.description}</p>

@@ -1,12 +1,13 @@
 import React from "react";
-import { Download } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Download, Pencil } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 
 // A collection that is sold as separate parts (Book.parts): one card per part,
 // with its cover, what it contains, how many pages, and its own PDF. The whole
 // section is hidden while the record has no parts, and for every other book.
-export default function BookParts({ parts }) {
+export default function BookParts({ parts, book }) {
   const items = Array.isArray(parts) ? parts.filter((part) => part && hasText(part.label)) : [];
   if (items.length === 0) return null;
 
@@ -47,14 +48,24 @@ export default function BookParts({ parts }) {
                   </p>
                 )}
                 {pdf && (
-                  <a
-                    href={pdf}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-4 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-                  >
-                    <Download className="w-4 h-4" /> Download Part PDF
-                  </a>
+                  <div className="mt-4 flex flex-col gap-2">
+                    <a
+                      href={pdf}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                    >
+                      <Download className="w-4 h-4" /> Download Part PDF
+                    </a>
+                    {book?.slug && (
+                      <Link
+                        to={`/draw/${encodeURIComponent(book.slug)}/${index + 1}`}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-primary/30 text-primary font-semibold hover:bg-primary/10 transition-colors"
+                      >
+                        <Pencil className="w-4 h-4" /> Draw on screen
+                      </Link>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

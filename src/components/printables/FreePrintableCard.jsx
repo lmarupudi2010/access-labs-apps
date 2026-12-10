@@ -7,6 +7,7 @@ import { categoryLabel } from "@/lib/categoryLabels";
 import { hasText } from "@/lib/homeUtils";
 import { printableKind } from "@/lib/printableShelf";
 import { isPrintableType } from "@/lib/bookType";
+import DrawBookQr from "@/components/books/DrawBookQr";
 
 // One tile of the Free Printables gallery: the sheet itself mounted on warm
 // paper, like a print laid on a page. The card opens the printable's own page,
@@ -62,6 +63,8 @@ export default function FreePrintableCard({ item, coverUrl, book }) {
           </span>
         </div>
       </Link>
+
+      <DrawBookQr printable={item} compact />
 
       {bookLink && (
         <Link

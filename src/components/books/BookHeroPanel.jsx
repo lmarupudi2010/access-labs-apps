@@ -12,6 +12,7 @@ import { categoryLabel } from "@/lib/categoryLabels";
 import AuthorLink from "@/components/shared/AuthorLink";
 import BookEditionSwitch from "@/components/books/BookEditionSwitch";
 import SeriesPositionLabel from "@/components/books/SeriesPositionLabel";
+import DrawBookQr from "@/components/books/DrawBookQr";
 
 // The label a printable book wears: its own type, in the words the page uses.
 const printableLabel = (book) => (isActivityType(book) ? "Activity workbook" : "Coloring book");
@@ -189,6 +190,8 @@ export default function BookHeroPanel({
             )}
           </>
         )}
+
+        <DrawBookQr book={book} />
       </div>
     </div>
   );

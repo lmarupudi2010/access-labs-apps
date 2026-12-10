@@ -8,15 +8,17 @@ import PageLoader from "@/components/layout/PageLoader";
 import LoadError from "@/components/shared/LoadError";
 import RecordImage from "@/components/shared/RecordImage";
 import { loadPublished } from "@/lib/categoryBrowse";
-import { isActivityPackProduct } from "@/lib/digitalProducts";
+import { isActivityPackProduct, isFreeProduct } from "@/lib/digitalProducts";
 import { publicFileUrl } from "@/lib/coverUrl";
 import { hasText } from "@/lib/homeUtils";
+import { publicShelfFileUrl } from "@/lib/paidDownloads";
 import { loadPrintableCovers } from "@/lib/printableCovers";
 import { resolveImage } from "@/lib/recordImage";
+import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 import PrintSectionTabs from "@/components/printables/PrintSectionTabs";
 
 function fileUrl(value) {
-  const text = String(value || "").trim();
+  const text = publicShelfFileUrl(value);
   return text ? publicFileUrl(text) : "";
 }
 
@@ -53,18 +55,23 @@ export default function ActivityPacks() {
           to: `/printables/${row.slug || row.id}`,
           cover: covers.get(row.id) || resolveImage(row),
           file: fileUrl(row.downloadUrl),
+          paid: false,
           record: row,
         }));
         const fromProducts = products
           .filter((row) => isActivityPackProduct(row) && hasText(row?.title))
-          .map((row) => ({
-            id: `product:${row.id}`,
-            title: row.title,
-            to: `/catalog/digital/${row.id}`,
-            cover: resolveImage(row),
-            file: fileUrl(row.downloadUrl),
-            record: row,
-          }));
+          .map((row) => {
+            const paid = !isFreeProduct(row);
+            return {
+              id: `product:${row.id}`,
+              title: row.title,
+              to: `/catalog/digital/${row.id}`,
+              cover: resolveImage(row),
+              file: paid ? "" : fileUrl(row.downloadUrl),
+              paid,
+              record: row,
+            };
+          });
         const combined = [...fromPrintables, ...fromProducts].sort((a, b) => a.title.localeCompare(b.title));
         if (cancelled) return;
         setItems(combined);
@@ -136,24 +143,28 @@ export default function ActivityPacks() {
                     <Link to={item.to} className={ACTION}>
                       <FileText className="h-3.5 w-3.5" /> Open
                     </Link>
-                    {item.file && (
-                      <button
-                        type="button"
-                        onClick={() => setOpenId((current) => (current === item.id ? "" : item.id))}
-                        className={ACTION}
-                        aria-expanded={openId === item.id}
-                      >
-                        <FileText className="h-3.5 w-3.5" /> {openId === item.id ? "Hide preview" : "Open on screen"}
-                      </button>
-                    )}
-                    {item.file && (
-                      <a href={item.file} download target="_blank" rel="noopener noreferrer" className={ACTION}>
-                        <Download className="h-3.5 w-3.5" /> Download
-                      </a>
+                    {item.paid ? (
+                      <DigitalBuyButton product={item.record} />
+                    ) : (
+                      item.file && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setOpenId((current) => (current === item.id ? "" : item.id))}
+                            className={ACTION}
+                            aria-expanded={openId === item.id}
+                          >
+                            <FileText className="h-3.5 w-3.5" /> {openId === item.id ? "Hide preview" : "Open on screen"}
+                          </button>
+                          <a href={item.file} download target="_blank" rel="noopener noreferrer" className={ACTION}>
+                            <Download className="h-3.5 w-3.5" /> Download
+                          </a>
+                        </>
+                      )
                     )}
                   </div>
                 </article>
-                {openId === item.id && item.file && (
+                {!item.paid && openId === item.id && item.file && (
                   <div className="rounded-2xl border border-border bg-card p-4 sm:col-span-2 lg:col-span-3 xl:col-span-4">
                     <h2 className="font-serif text-lg font-semibold text-foreground">{item.title}</h2>
                     <div className="mt-3">

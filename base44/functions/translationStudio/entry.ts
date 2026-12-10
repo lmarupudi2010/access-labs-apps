@@ -297,13 +297,6 @@ export default async function (req: Request): Promise<Response> {
       if (!book || !book.isPublished) {
         return Response.json({ error: 'That book is not published' }, { status: 404 });
       }
-      const existing = await base44.asServiceRole.entities.BookTranslation
-        .filter({ bookId, language }, null, 1)
-        .catch(() => []);
-      if (existing && existing[0]) {
-        return Response.json({ ok: true, id: existing[0].id, existing: true });
-      }
-
       const pages = await base44.asServiceRole.entities.BookPage
         .filter({ bookId, isPublished: true }, 'pageNumber', 500)
         .catch(() => []);
@@ -320,10 +313,28 @@ export default async function (req: Request): Promise<Response> {
         );
       }
 
-      const payload = source.map((page: any) => ({
-        pageNumber: page.pageNumber,
-        text: stripHtml(page.pageText),
-      }));
+      // A translation that already exists is never translated twice. Only the
+      // pages it is still missing are filled in, so an older pilot row with a
+      // single page can be finished rather than started again.
+      const existingRows = await base44.asServiceRole.entities.BookTranslation
+        .filter({ bookId, language }, null, 1)
+        .catch(() => []);
+      const existing = existingRows && existingRows[0] ? existingRows[0] : null;
+      const already = new Map<number, string>();
+      (Array.isArray(existing?.page_texts) ? existing.page_texts : []).forEach((page: any) => {
+        const number = Number(page?.pageNumber);
+        const text = String(page?.text || '').trim();
+        if (Number.isFinite(number) && text) already.set(number, text);
+      });
+      const payload = source
+        .filter((page: any) => !already.has(page.pageNumber))
+        .map((page: any) => ({
+          pageNumber: page.pageNumber,
+          text: stripHtml(page.pageText),
+        }));
+      if (existing && payload.length === 0) {
+        return Response.json({ ok: true, id: existing.id, existing: true });
+      }
       const targetLanguage = languageLabel(language) || language;
 
       const result: any = await base44.asServiceRole.integrations.Core.InvokeLLM({
@@ -381,19 +392,41 @@ export default async function (req: Request): Promise<Response> {
         );
       }
 
-      const pageTexts = payload.map((page) => ({ pageNumber: page.pageNumber, text: byNumber[page.pageNumber] }));
+      const merged = Array.from(new Set([...already.keys(), ...payload.map((page) => page.pageNumber)]))
+        .sort((a, b) => a - b)
+        .map((number) => ({ pageNumber: number, text: byNumber[number] || already.get(number) || '' }))
+        .filter((page) => page.text);
+      const title = stripHtml(result?.title).slice(0, 200) || existing?.title || book.title || '';
+      const description = stripHtml(result?.description).slice(0, 800) || existing?.description || '';
+      const html = merged.map((page) => `<p>${escapeHtml(page.text)}</p>`).join('');
+
+      if (existing) {
+        // New pages mean the reviewed text no longer describes what is stored,
+        // so a review is withdrawn exactly as an edit withdraws it.
+        const wasReviewed = existing.status === 'reviewed' || existing.status === 'published';
+        await base44.asServiceRole.entities.BookTranslation.update(existing.id, {
+          title,
+          description,
+          page_texts: merged,
+          text: html,
+          ...(wasReviewed ? { status: 'machine', reviewer_name: '', reviewed_at: null, published_at: null } : {}),
+          translated_at: new Date().toISOString(),
+        });
+        return Response.json({ ok: true, id: existing.id, pageCount: merged.length, completed: payload.length });
+      }
+
       const created = await base44.asServiceRole.entities.BookTranslation.create({
         bookId,
         language,
-        title: stripHtml(result?.title).slice(0, 200) || book.title || '',
-        description: stripHtml(result?.description).slice(0, 800),
-        page_texts: pageTexts,
-        text: pageTexts.map((page) => `<p>${escapeHtml(page.text)}</p>`).join(''),
+        title,
+        description,
+        page_texts: merged,
+        text: html,
         status: 'machine',
         isPilot: true,
         translated_at: new Date().toISOString(),
       });
-      return Response.json({ ok: true, id: created?.id, pageCount: pageTexts.length });
+      return Response.json({ ok: true, id: created?.id, pageCount: merged.length });
     }
 
     // Put a finished Spanish translation live: the Spanish text goes onto the

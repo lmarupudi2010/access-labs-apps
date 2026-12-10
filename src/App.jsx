@@ -225,11 +225,10 @@ const AuthenticatedApp = () => {
       <Route path="/apps" element={<AppsCatalog />} />
       <Route path="/apps/:slug" element={<AppDetail />} />
       <Route path="/tide-fire-and-glass" element={<TideFireGlass />} />
-      {/* One schools page only: /schools. The old /ForSchools address keeps
-          working and leads there, so no bookmark or inbound link breaks. */}
+      {/* One teachers page only: /teachers carries the classroom licence, the
+          lesson plan and the quote form, so the old /ForSchools and /schools
+          addresses lead there and no bookmark or inbound link breaks. */}
       <Route path="/ForSchools" element={<Navigate to="/teachers" replace />} />
-      {/* One teachers page only: /teachers carries the classroom licence, so
-          /schools now leads there. The page file stays on disk, unpublished. */}
       <Route path="/schools" element={<Navigate to="/teachers" replace />} />
       <Route path="/join-class" element={<JoinClass />} />
       <Route path="/classroom/:bookId" element={<ClassroomMode />} />

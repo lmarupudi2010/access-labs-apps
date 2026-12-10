@@ -1,5 +1,16 @@
 import React from "react";
+import { format } from "date-fns";
+import { ExternalLink } from "lucide-react";
 import EntityManager from "@/components/admin/EntityManager";
+
+// The day a sheet's Drive copy was made, in plain words. A stored value that
+// cannot be read as a date still counts as backed up, so the state is never
+// hidden by a bad timestamp.
+const backedUpOn = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : format(date, "d MMM yyyy");
+};
 
 const columns = [
   { key: "imageUrl", label: "Image", type: "image" },
@@ -18,10 +29,40 @@ const columns = [
         <span className="text-muted-foreground/40">—</span>
       ),
   },
+  {
+    key: "drive_backed_up_at",
+    label: "Drive backup",
+    render: (v, row) => {
+      const url = String(row.drive_backup_url || "").trim();
+      if (!url) {
+        return <span className="text-muted-foreground/60">Not backed up</span>;
+      }
+      const on = backedUpOn(v);
+      return (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 text-primary font-medium hover:underline"
+          title="Open the backed-up copy in Google Drive"
+        >
+          {on ? `Backed up ${on}` : "Backed up"}
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
+      );
+    },
+  },
   { key: "download_count", label: "Downloads" },
   { key: "isPublished", label: "Published", type: "toggle" },
   { key: "sortOrder", label: "Order" },
   { key: "_actions", label: "", type: "actions" },
+];
+
+// Sheets that still need their copy made in Google Drive, so the list can be
+// worked through without checking each record by hand.
+const filters = [
+  { key: "missing", label: "Missing a backup", match: (row) => !String(row.drive_backup_url || "").trim() },
+  { key: "backed_up", label: "Backed up", match: (row) => !!String(row.drive_backup_url || "").trim() },
 ];
 
 const fields = [
@@ -56,6 +97,7 @@ export default function AdminPrintables() {
         entityName="Printable"
         title="Printables"
         columns={columns}
+        filters={filters}
         fields={fields}
         sortBy="sortOrder"
         defaultValues={{ isPublished: true, sortOrder: 0, category: "Worksheets", language: "English" }}

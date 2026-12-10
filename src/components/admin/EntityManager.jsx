@@ -18,10 +18,13 @@ import EntityForm from "@/components/admin/EntityForm";
 // unpublishing it, and a page is hidden, so both stay recoverable forever.
 const NEVER_DELETE = new Set(["Book", "BookPage"]);
 
-export default function EntityManager({ entityName, title, columns, fields, defaultValues, sortBy, afterCreate, editorExtra }) {
+export default function EntityManager({ entityName, title, columns, fields, defaultValues, sortBy, afterCreate, editorExtra, filters = [] }) {
   const { toast } = useToast();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  // An optional filter bar over the loaded rows: each filter is {key, label,
+  // match(row)}. No filters means the list behaves exactly as before.
+  const [activeFilter, setActiveFilter] = useState("all");
   const [editing, setEditing] = useState(null);
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -107,6 +110,9 @@ export default function EntityManager({ entityName, title, columns, fields, defa
     }
   };
 
+  const activeMatcher = filters.find((f) => f.key === activeFilter);
+  const visibleRows = activeMatcher ? rows.filter((row) => activeMatcher.match(row)) : rows;
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -118,6 +124,31 @@ export default function EntityManager({ entityName, title, columns, fields, defa
           <Plus className="w-4 h-4" /> Add New
         </button>
       </div>
+
+      {filters.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {[{ key: "all", label: "All", match: () => true }, ...filters].map((f) => {
+            const count = rows.filter((row) => f.match(row)).length;
+            const on = activeFilter === f.key;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setActiveFilter(f.key)}
+                aria-pressed={on}
+                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
+                  on
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground hover:bg-muted"
+                }`}
+              >
+                {f.label}
+                <span className={on ? "text-primary-foreground/80" : "text-muted-foreground"}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="rounded-2xl bg-card border border-border soft-shadow overflow-hidden">
         <div className="overflow-x-auto">
@@ -144,8 +175,14 @@ export default function EntityManager({ entityName, title, columns, fields, defa
                     No records yet.
                   </td>
                 </tr>
+              ) : visibleRows.length === 0 ? (
+                <tr>
+                  <td colSpan={columns.length} className="px-4 py-10 text-center text-muted-foreground">
+                    No records match this filter.
+                  </td>
+                </tr>
               ) : (
-                rows.map((row) => (
+                visibleRows.map((row) => (
                   <tr key={row.id} className="border-t border-border hover:bg-muted/30">
                     {columns.map((c) => (
                       <td key={c.key} className="px-4 py-3 align-middle">

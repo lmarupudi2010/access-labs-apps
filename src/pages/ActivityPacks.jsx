@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Download, FileText } from "lucide-react";
+import { ChevronRight, Download, FileText, Mail } from "lucide-react";
 import PdfPageBatch from "@/components/printables/PdfPageBatch";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -145,6 +145,12 @@ export default function ActivityPacks() {
                     </Link>
                     {item.paid ? (
                       <DigitalBuyButton product={item.record} />
+                    ) : item.record?.email_gated ? (
+                      // Free, but the file opens only after the email signup, so
+                      // the card sends the visitor to the pack's own page.
+                      <Link to={item.to} className={ACTION}>
+                        <Mail className="h-3.5 w-3.5" /> Free with your email
+                      </Link>
                     ) : (
                       item.file && (
                         <>

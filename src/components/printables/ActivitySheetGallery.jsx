@@ -9,7 +9,9 @@ import ActivitySheetCard from "@/components/printables/ActivitySheetCard";
 // week's gated free printable is left out because it asks for an email; it has
 // its own banner above.
 export default function ActivitySheetGallery({ records }) {
-  const items = (records || []).filter((p) => p.downloadUrl && !p.is_weekly_free);
+  const items = (records || []).filter(
+    (p) => p.downloadUrl && !p.is_weekly_free && !p.email_gated
+  );
   if (!items.length) return null;
 
   return (

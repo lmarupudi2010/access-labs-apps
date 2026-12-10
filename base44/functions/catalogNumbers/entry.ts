@@ -18,8 +18,18 @@ import { CATALOG_STRANDS, planAssignments, prefixOf, strandFor } from "../../sha
 
 const ENTITIES = ["Book", "DigitalProduct"];
 const PAGE_SIZE = 500;
+const MAX_PAGES = 40;
 // Writes go six at a time, the widest the platform allows in one worker.
 const WRITE_BATCH = 6;
+// The platform also caps how many writes one caller may make per minute. A batch
+// that meets that cap is retried after a short pause instead of ending the run,
+// so a build finishes rather than reporting the rest as still to number.
+const RETRY_DELAY_MS = 4000;
+const RETRIES = 2;
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 // Only the fields the rule reads, so a record whose other columns are stored
 // loosely still loads.
@@ -28,7 +38,9 @@ const FIELDS = ["id", "title", "slug", "category", "sortOrder", "sort_order", "c
 async function readAll(entity: any): Promise<any[]> {
   const rows: any[] = [];
   let cursor: string | null = null;
-  for (let page = 0; page < 8; page += 1) {
+  // Read to the last page, so a catalogue that has outgrown a few pages is still
+  // numbered in full. The cap is only a guard against a cursor that never ends.
+  for (let page = 0; page < MAX_PAGES; page += 1) {
     const result = await entity.filter({}, cursor ? { limit: PAGE_SIZE, cursor, fields: FIELDS } : { limit: PAGE_SIZE, fields: FIELDS });
     const items = Array.isArray(result) ? result : result?.items || [];
     rows.push(...items);
@@ -41,34 +53,58 @@ async function readAll(entity: any): Promise<any[]> {
 }
 
 // updateMany writes the two fields without re-validating the whole record, so a
-// record whose other columns are stored loosely can still be numbered. The
-// platform caps how many writes one caller may make per minute, so a run stops
-// cleanly when it reaches that cap and the next run carries on.
+// record whose other columns are stored loosely can still be numbered.
+async function writeBatch(
+  Entity: any,
+  batch: any[]
+): Promise<{ written: number; limited: boolean; remaining: any[] }> {
+  const results = await Promise.allSettled(
+    batch.map((update) =>
+      Entity.updateMany(
+        { id: update.id },
+        { $set: { catalogNumber: update.catalogNumber, catalogCategory: update.catalogCategory } }
+      )
+    )
+  );
+  const remaining: any[] = [];
+  let written = 0;
+  let limited = false;
+  results.forEach((result, position) => {
+    if (result.status === "fulfilled") {
+      written += 1;
+      return;
+    }
+    const message = String(result.reason?.message || "");
+    if (message.includes("Rate limit")) {
+      limited = true;
+      remaining.push(batch[position]);
+      return;
+    }
+    console.error(`[catalogNumbers] could not number ${batch[position].id}: ${message}`);
+  });
+  return { written, limited, remaining };
+}
+
+// A rate-limited batch is retried (only the rows that did not go in), so a build
+// that needs more writes than one window allows still completes. If the cap holds
+// after the retries, the run stops cleanly and the next run carries on.
 async function writeUpdates(Entity: any, updates: any[], state: { stopped: boolean }): Promise<number> {
   let written = 0;
   for (let index = 0; index < updates.length; index += WRITE_BATCH) {
     if (state.stopped) break;
-    const batch = updates.slice(index, index + WRITE_BATCH);
-    const results = await Promise.allSettled(
-      batch.map((update) =>
-        Entity.updateMany(
-          { id: update.id },
-          { $set: { catalogNumber: update.catalogNumber, catalogCategory: update.catalogCategory } }
-        )
-      )
-    );
-    results.forEach((result, position) => {
-      if (result.status === "fulfilled") {
-        written += 1;
-        return;
-      }
-      const message = String(result.reason?.message || "");
-      if (message.includes("Rate limit")) {
+    let pending = updates.slice(index, index + WRITE_BATCH);
+    for (let attempt = 0; attempt <= RETRIES && pending.length; attempt += 1) {
+      const result = await writeBatch(Entity, pending);
+      written += result.written;
+      if (!result.limited) break;
+      if (attempt === RETRIES) {
+        console.warn(`[catalogNumbers] write cap still reached, stopping this run`);
         state.stopped = true;
-        return;
+        break;
       }
-      console.error(`[catalogNumbers] could not number ${batch[position].id}: ${message}`);
-    });
+      await sleep(RETRY_DELAY_MS);
+      pending = result.remaining;
+    }
   }
   return written;
 }

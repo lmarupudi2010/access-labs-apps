@@ -43,6 +43,12 @@ const fields = [
   { name: "price_paper_usd", label: "Paperback price (USD)", type: "number", helper: "Leave empty for the standard $9.99" },
   { name: "price_paper_inr", label: "Paperback price (INR)", type: "number", helper: "Shown to visitors in India. Leave empty for the standard ₹399" },
   { name: "coverImageUrl", label: "Cover Image", type: "image" },
+  {
+    name: "backCoverImageUrl",
+    label: "Back cover image",
+    type: "image",
+    helper: "Shown beside the front cover on the book page. Saving this alone leaves the book's production files as they are.",
+  },
   { name: "amazon_url", label: "Amazon / KDP listing URL (paperback)", type: "text" },
   { name: "hardcover_url", label: "Amazon listing URL (hardcover)", type: "text", helper: "Adds a Hardcover row to the book page's format chooser" },
   { name: "kindle_url", label: "Amazon listing URL (Kindle)", type: "text" },

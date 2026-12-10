@@ -58,11 +58,30 @@ export default function EntityManager({ entityName, title, columns, fields, defa
     setOpen(true);
   };
 
+  // A save carries the whole record back, including the fields this form does not
+  // edit. A list field must therefore still go back as a list: a book's
+  // sourceFiles holds its production files, so a save that only changes the back
+  // cover sends the stored list untouched and never clears it.
+  const payloadFor = (values) => {
+    const payload = { ...values };
+    if ("sourceFiles" in payload) {
+      const stored = Array.isArray(editing?.sourceFiles)
+        ? editing.sourceFiles
+        : String(editing?.sourceFiles || "").trim()
+          ? [String(editing.sourceFiles)]
+          : [];
+      payload.sourceFiles = Array.isArray(payload.sourceFiles)
+        ? payload.sourceFiles.filter((entry) => String(entry || "").trim() !== "")
+        : stored;
+    }
+    return payload;
+  };
+
   const save = async (values) => {
     setSubmitting(true);
     try {
       if (editing.id) {
-        await base44.entities[entityName].update(editing.id, values);
+        await base44.entities[entityName].update(editing.id, payloadFor(values));
         toast({ title: "Saved", description: `${singular} updated.` });
       } else {
         const created = await base44.entities[entityName].create(values);

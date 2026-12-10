@@ -15,9 +15,9 @@ const MEMBERSHIP_PLAN_NAME = "Reader";
 // "Delete my data" does exactly this and no more. These two sentences are used
 // everywhere the policy describes it, so the lists can never drift apart.
 const DELETE_MY_DATA_DOES =
-  "\"Delete my data\" in Settings permanently removes your parent profile, its consent record, your reading progress, your reader preferences, your badges and your finished-books list.";
+  "\"Delete my data\" in Settings removes every record your account owns: your parent profile and its consent record, your child reading profiles and everything recorded against them (reading progress, activity, scheduled sessions, finished books, favourites and badges), your reader settings, quiz results, Learn to Read progress, weekly summaries, discussion answers, your own narration recordings, the storybooks you uploaded and their pages, saved printables, sick-day plans, the reviews you wrote, your email sign-ups and your parent-zone PIN.";
 const DELETE_MY_DATA_DOES_NOT =
-  "It does not remove child reading profiles (each one is deleted in the Reading Dashboard in one step, with its history), narration recordings, uploaded storybooks, purchase records, or the sign-in account itself. Those are handled as described below.";
+  "It keeps only what the law and your purchases require: payment and purchase receipts, your membership record and the book licences you bought, and gift orders you have already sent. It does not close the sign-in account itself; to close that, write to us from the address on the account.";
 
 // Every form on the site that asks for an email address, what it keeps, and how
 // long that record is held.
@@ -140,8 +140,8 @@ const sections = [
       rows: [
         ["Account data — sign-in email, saved sheets, reading progress, preferences", "Until the account is deleted."],
         ["Child reading profiles — nickname, avatar, age band and the reading activity recorded against them", "Until the parent deletes the profile, or the account is deleted."],
-        ["Narration recordings — the audio a parent records for a book", "Until the parent asks us to delete the recording, or the account is deleted."],
-        ["Uploaded storybooks — the PDF a parent uploads, and its pages", "Until the parent asks us to delete the file, or the account is deleted."],
+        ["Narration recordings — the audio a parent records for a book", "Until the parent deletes their data in Settings, or the account is deleted."],
+        ["Uploaded storybooks — the PDF a parent uploads, and its pages", "Until the parent deletes their data in Settings, or the account is deleted."],
         ["Saved sheets — filled-in printables kept on the profile", "Until the parent deletes the sheet, or the account is deleted."],
         ["Purchase records — order confirmation, licence keys, amount paid", "7 years, because tax records must be kept."],
         ["Email list — newsletter, starter pack, bookplate, Practice Stars chart and notify-me addresses", "Until the person unsubscribes."],
@@ -159,7 +159,7 @@ const sections = [
     paragraphs: [
       "Analytics: press Decline on the banner, or change your choice later with \"Cookie settings\" in the footer, which reopens it.",
       "Email: unsubscribe from the link in any email we send, or ask us to remove the address.",
-      "Saved content: a filled-in sheet can be deleted from My Printables while you are signed in. Recordings and uploaded storybooks cannot be removed from a page yet — write to contact@accesslabsapps.com and we will delete them for you.",
+      "Saved content: a filled-in sheet can be deleted from My Printables while you are signed in, and \"Delete my data\" removes your recordings and the storybooks you uploaded along with everything else your account holds.",
       DELETE_MY_DATA_DOES,
       DELETE_MY_DATA_DOES_NOT,
       "To close the account itself, write to contact@accesslabsapps.com from the address on the account and ask us to delete it; we will confirm once it is done, normally within 30 days.",
@@ -172,7 +172,7 @@ const sections = [
 const TO_CONFIRM = [
   "Business location: the owner's own location, Frisco, Texas 75035, is saved in Admin → Site and printed in the footer, on the Contact page, beside the checkout's seller line, in section 1 here and in the Organization structured data. It carries no street address and no phone number. Say if that should change.",
   "Retention periods that are commitments rather than anything the app enforces: contact messages 24 months, school quote requests 24 months, gift records 12 months after the gift is sent, app waitlists until the app opens. Confirm these numbers or tell us what to use.",
-  "Recordings and uploaded storybooks cannot be deleted by a parent from any page yet, so the policy tells people to email us. Say if you would rather those get a delete control.",
+  "\"Delete my data\" removes a parent's recordings and uploaded storybooks, but the image and audio files behind them stay in the site's file storage, which has no delete call. Say if you want those files cleared by hand after a deletion, or left as they are.",
   "The membership is named in the policy as \"" + MEMBERSHIP_PLAN_NAME + "\", because that is the plan the /membership page sells today. If the plan is renamed, update MEMBERSHIP_PLAN_NAME in the policy file.",
   "Legal review of child data wording — sections 2 and 4 describe a child profile as a nickname, an avatar and an age band chosen by a parent, with no child email, full name, photo, birthday, school or location. A lawyer must review that wording before it is relied on.",
   "Section 5 (SafeCircle): the app is not open. The description of location handling, who sees it, the 30-day history and the deletion route are written from the app's published description and must be checked against the shipped app before it launches.",

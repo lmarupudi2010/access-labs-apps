@@ -18,6 +18,12 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    // Destructive and irreversible: the caller has to say it means it, so a
+    // stray invocation can never empty an account.
+    const body = await req.json().catch(() => ({}));
+    if (body?.confirm !== true) {
+      return Response.json({ error: 'confirmation_required' }, { status: 400 });
+    }
 
     const db = base44.asServiceRole.entities;
     const uid = user.id;

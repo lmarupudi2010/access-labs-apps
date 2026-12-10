@@ -6,11 +6,10 @@ import { getSceneTheme, pageThemeName } from "@/lib/readerThemes";
 import { saveProgress } from "@/lib/readerProgress";
 import { awardCompletionBadge } from "@/lib/badges";
 import { logBookReadEvent } from "@/lib/bookReadEvents";
-import { promoPassToken } from "@/lib/promoPass";
+
 import { flatSentences } from "@/lib/readerPages";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { readSavedMode, saveMode } from "@/lib/readerMode";
-import { base44 } from "@/api/base44Client";
 import useSyncedRef from "@/hooks/useSyncedRef";
 import useReaderPages from "@/hooks/reader/useReaderPages";
 import useReaderPreferences from "@/hooks/reader/useReaderPreferences";
@@ -84,10 +83,8 @@ export default function PageReader({
   const [showCompanion, setShowCompanion] = useState(false);
   const [showQuiz, setShowQuiz] = useState(false);
   const [showEndCard, setShowEndCard] = useState(false);
-  // The end-of-story check: the book's approved questions, loaded when the last
-  // page is turned. Empty for a book with nothing approved, so a child never
-  // meets a draft. checkDone lets the check hand over to the completion screen.
-  const [checkQuestions, setCheckQuestions] = useState([]);
+  // The reading check runs after the last page (it fetches its own questions).
+  // checkDone lets the finished check hand over to the completion screen.
   const [checkDone, setCheckDone] = useState(false);
   // Active CSS 3D page-turn: { from, dir } while a spread is flipping.
   const [flip, setFlip] = useState(null);
@@ -405,33 +402,6 @@ export default function PageReader({
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [pagesApi.pageIndex]);
 
-  // After the last page, ask the server for this book's approved check. Nothing
-  // approved means nothing to show, and the completion screen follows as before.
-  useEffect(() => {
-    if (!completed || !book?.id) return;
-    let alive = true;
-    base44.functions
-      .invoke("bookCheck", { action: "questions", bookId: book.id, passToken: promoPassToken() })
-      .then((response) => {
-        if (alive) setCheckQuestions(response?.data?.questions || []);
-      })
-      .catch(async () => {
-        // Offline: use the check saved with the downloaded copy, so a child can
-        // still answer it and have the result sync later.
-        if (!alive) return;
-        try {
-          const { getOfflineQuestions } = await import("@/lib/offlineLibrary");
-          const stored = await getOfflineQuestions(book.id);
-          if (alive) setCheckQuestions(stored || []);
-        } catch {
-          if (alive) setCheckQuestions([]);
-        }
-      });
-    return () => {
-      alive = false;
-    };
-  }, [completed, book?.id]);
-
   const completeBook = useCallback(() => {
     narration.stop();
     setCompleted(true);
@@ -712,7 +682,6 @@ export default function PageReader({
     setCompleted(false);
     setShowEndCard(false);
     setCheckDone(false);
-    setCheckQuestions([]);
     goToPage(0, { keepPlaying: false });
   };
 
@@ -938,7 +907,7 @@ export default function PageReader({
               discussionQuestions={content?.book?.discussionQuestions || []}
               showEndCard={showEndCard}
               showQuiz={showQuiz}
-              checkQuestions={checkQuestions}
+              pages={pagesApi.pages}
               checkDone={checkDone}
               voiceURI={narration.selectedVoiceURI}
               onCheckDone={() => setCheckDone(true)}

@@ -2,11 +2,12 @@ import React from "react";
 import CompletionScreen from "@/components/reader/CompletionScreen";
 import EndCard from "@/components/reader/EndCard";
 import QuizPanel from "@/components/reader/QuizPanel";
-import StoryTalkCheck from "@/components/reader/StoryTalkCheck";
+import ReadingCheck from "@/components/reader/ReadingCheck";
 
 // The end-of-book surface, in the order a child meets it: the end card, then the
-// book's own approved story check, then the completion screen (with the optional
-// AI quiz) once the check is finished or skipped.
+// reading check — a page read out loud and three questions about the story — then
+// the completion screen (with the optional AI quiz) once the check is finished or
+// skipped.
 export default function ReaderCompletion({
   book,
   // "story" for a picture book, "book" for a long one.
@@ -16,7 +17,9 @@ export default function ReaderCompletion({
   discussionQuestions,
   showEndCard,
   showQuiz,
-  checkQuestions,
+  // The reader's own pages, so the check can take one of them for the read-aloud
+  // sample without another request.
+  pages,
   checkDone,
   voiceURI,
   onReadAgain,
@@ -26,15 +29,15 @@ export default function ReaderCompletion({
   onCheckDone,
 }) {
   if (showEndCard) return <EndCard bookNoun={bookNoun} onContinue={onContinueEndCard} />;
-  if (Array.isArray(checkQuestions) && checkQuestions.length > 0 && !checkDone) {
+  if (!checkDone) {
     return (
-      <StoryTalkCheck
+      <ReadingCheck
         book={book}
-        questions={checkQuestions}
+        pages={pages}
         userId={userId}
         voiceURI={voiceURI}
         onReadAgain={onReadAgain}
-        onSkip={onCheckDone}
+        onDone={onCheckDone}
       />
     );
   }

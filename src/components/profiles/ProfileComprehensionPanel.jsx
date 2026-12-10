@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Loader2, MessageCircleQuestion } from "lucide-react";
+import { Gauge, Loader2, MessageCircleQuestion } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 
 const asRows = (page) => page?.items ?? (Array.isArray(page) ? page : []);

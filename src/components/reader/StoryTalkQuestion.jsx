@@ -7,7 +7,15 @@ const ORDINALS = ["Option one", "Option two", "Option three", "Option four"];
 // One question of the end-of-story check, on its own screen: the question and
 // every choice are read aloud, the choices are big enough for a small hand, and
 // an answer is never marked wrong — the story's own explanation follows instead.
-export default function StoryTalkQuestion({ question, index, total, onAnswer, onNext, onSkip }) {
+export default function StoryTalkQuestion({
+  question,
+  index,
+  total,
+  onAnswer,
+  onNext,
+  onSkip,
+  counterLabel = "Story",
+}) {
   const [feedback, setFeedback] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -45,7 +53,7 @@ export default function StoryTalkQuestion({ question, index, total, onAnswer, on
           ))}
         </div>
         <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-          Story {index + 1} of {total}
+          {counterLabel} {index + 1} of {total}
         </p>
       </div>
 
@@ -111,7 +119,7 @@ export default function StoryTalkQuestion({ question, index, total, onAnswer, on
                 onClick={onNext}
                 className="inline-flex items-center gap-2 min-h-[56px] px-6 rounded-2xl bg-primary text-primary-foreground text-lg font-bold hover:bg-primary/90 transition-colors"
               >
-                {last ? "All done" : "Next story question"} <ArrowRight className="w-5 h-5" />
+                {last ? "All done" : "Next question"} <ArrowRight className="w-5 h-5" />
               </button>
               {!last && (
                 <button

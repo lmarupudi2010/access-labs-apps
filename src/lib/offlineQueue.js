@@ -99,6 +99,7 @@ async function sendQuiz(p) {
     profileId: p.profileId || null,
     classroomStudentId: p.classroomStudentId || null,
     answers: p.answers || [],
+    fluency: p.fluency || null,
   });
 }
 

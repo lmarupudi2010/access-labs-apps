@@ -37,6 +37,30 @@
       "type": "number",
       "default": 0
     },
+    "fluency_words": {
+      "type": "number",
+      "description": "How many words were in the page the child read out loud in the reading check. Empty for a check taken without the read-aloud part."
+    },
+    "fluency_correct": {
+      "type": "number",
+      "description": "How many of those words the child read correctly (the words they tapped as tricky are taken off). Written by bookCheck from the child's own reading."
+    },
+    "fluency_seconds": {
+      "type": "number",
+      "description": "How long the child took to read the page, in seconds."
+    },
+    "fluency_wpm": {
+      "type": "number",
+      "description": "Words read correctly per minute, worked out by bookCheck from the correct words and the time taken. The number a parent watches grow across checks."
+    },
+    "fluency_accuracy": {
+      "type": "number",
+      "description": "Percentage of the words read that were read correctly, worked out by bookCheck. 95 and above is a smooth read; below 90 is worth reading again together."
+    },
+    "fluency_page": {
+      "type": "number",
+      "description": "The page number of the book the child read out loud, so a parent can turn to it again."
+    },
     "completed_at": {
       "type": "string",
       "description": "ISO timestamp of the moment the check was finished."

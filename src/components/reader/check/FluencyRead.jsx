@@ -145,7 +145,7 @@ export default function FluencyRead({ passage, onDone }) {
                 onClick={() => confirm(tricky.size)}
                 className="inline-flex min-h-[56px] items-center gap-2 rounded-2xl bg-primary px-7 text-lg font-bold text-primary-foreground transition-colors hover:bg-primary/90"
               >
-                See my result <ArrowRight className="h-5 w-5" />
+                Next <ArrowRight className="h-5 w-5" />
               </button>
               <button
                 type="button"

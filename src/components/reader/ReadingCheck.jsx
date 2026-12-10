@@ -21,7 +21,7 @@ export default function ReadingCheck({ book, pages, userId, voiceURI, onReadAgai
   const [questions, setQuestions] = useState(null); // null = still loading
   const [index, setIndex] = useState(0);
   const [fluency, setFluency] = useState(null);
-  const [saved, setSaved] = useState(false);
+  const [saveStatus, setSaveStatus] = useState("none"); // none | saving | saved | queued | guest
   const answersRef = useRef([]);
   const savedRef = useRef(false);
   const passage = useMemo(() => pickPassage(pages), [pages]);
@@ -58,9 +58,13 @@ export default function ReadingCheck({ book, pages, userId, voiceURI, onReadAgai
 
   const save = (answers, fluencyValue) => {
     // A check with neither a read-aloud result nor an answer has nothing to keep.
-    if (savedRef.current || !userId) return;
+    if (savedRef.current) return;
     if ((!answers || answers.length === 0) && !fluencyValue) return;
     savedRef.current = true;
+    if (!userId) {
+      setSaveStatus("guest");
+      return;
+    }
     const payload = {
       bookId: book.id,
       profileId: getActiveProfileId(),
@@ -70,12 +74,17 @@ export default function ReadingCheck({ book, pages, userId, voiceURI, onReadAgai
     };
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       enqueueOfflineOp("quiz", payload);
+      setSaveStatus("queued");
       return;
     }
+    setSaveStatus("saving");
     base44.functions
       .invoke("bookCheck", { action: "submit", ...payload, passToken: promoPassToken() })
-      .then(() => setSaved(true))
-      .catch(() => enqueueOfflineOp("quiz", payload));
+      .then(() => setSaveStatus("saved"))
+      .catch(() => {
+        enqueueOfflineOp("quiz", payload);
+        setSaveStatus("queued");
+      });
   };
 
   const finish = (answers = answersRef.current, fluencyValue = fluency) => {
@@ -183,8 +192,7 @@ export default function ReadingCheck({ book, pages, userId, voiceURI, onReadAgai
             ? { correct: answersRef.current.filter((entry) => entry.correct).length, total: answered }
             : null
         }
-        saved={saved}
-        canSave={Boolean(userId)}
+        status={saveStatus}
         onReadAgain={onReadAgain}
         onDone={onDone}
       />

@@ -6,12 +6,19 @@ import { accuracyNote } from "@/lib/readingCheck";
 // What the reading check adds up to: how the page sounded out loud, and how well
 // the story was understood. Both halves come from the check the child just did,
 // and the numbers shown here are the ones the server stored.
+const SAVE_LINES = {
+  saving: "Saving your check…",
+  saved: "Saved to your reading record.",
+  queued: "Kept on this device. It goes to your reading record when you are back online.",
+  guest: "A grown-up can sign in to keep this check in the reading record.",
+  none: "",
+};
+
 export default function CheckResult({
   bookTitle,
   fluency,
   comprehension,
-  saved = false,
-  canSave = false,
+  status = "none",
   onReadAgain,
   onDone,
 }) {
@@ -78,13 +85,9 @@ export default function CheckResult({
         </section>
       )}
 
-      <p className="mt-4 text-xs font-semibold text-muted-foreground">
-        {saved
-          ? "Saved to your reading record."
-          : canSave
-            ? "This check could not be saved just now. It will go to your reading record when you are back online."
-            : "A grown-up can sign in to keep this check in the reading record."}
-      </p>
+      {SAVE_LINES[status] ? (
+        <p className="mt-4 text-xs font-semibold text-muted-foreground">{SAVE_LINES[status]}</p>
+      ) : null}
 
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
         <button

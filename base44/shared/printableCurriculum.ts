@@ -91,6 +91,8 @@ const CASEL_BY_SKILL = {
 
 export function pickStandards(printable, standards, gradeBand) {
   const band = gradeBand || gradeBandFor(printable);
+  // A sheet with no age anywhere is not placed, so it claims no standard.
+  if (!band) return [];
   const skill = skillKey(printable);
   const list = Array.isArray(standards) ? standards : [];
   const found = [];
@@ -440,7 +442,7 @@ const TIER_PURPOSE = {
 // The complete pack for one sheet: where it sits, which standards it practises,
 // the three versions and the answer key, all generated from this record.
 export function buildPack(printable, standards, relatedBook) {
-  const gradeBand = gradeBandFor(printable, relatedBook) || "Kindergarten";
+  const gradeBand = gradeBandFor(printable, relatedBook);
   const skill = skillKey(printable);
   const copy = copyFor(skill);
   const matched = pickStandards(printable, standards, gradeBand);
@@ -448,6 +450,7 @@ export function buildPack(printable, standards, relatedBook) {
   const adultFacing = ADULT_CATEGORIES.includes(category);
   const title = String(printable?.title || "Printable");
   const coreLine = GRADE_LINES[gradeBand] || GRADE_LINES["Grade 1"];
+  const atBand = gradeBand ? ` at ${gradeBand}` : "";
 
   const versions = [
     {
@@ -495,8 +498,8 @@ export function buildPack(printable, standards, relatedBook) {
     answerKey: {
       label: adultFacing ? "What to look for" : "Answer key",
       note: adultFacing
-        ? `What a finished note or plan looks like for ${title} at ${gradeBand}.`
-        : `Model responses for ${title} at ${gradeBand}. Print the sheet once per version; this key names what a secure answer looks like.`,
+        ? `What a finished note or plan looks like for ${title}${atBand}.`
+        : `Model responses for ${title}${atBand}. Print the sheet once per version; this key names what a secure answer looks like.`,
       items: copy.key,
     },
   };

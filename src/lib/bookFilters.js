@@ -13,12 +13,15 @@ import { isColoringBook } from "@/lib/coloringBooks";
 import {
   BOOK_TYPE_ORDER,
   bookMatchesCategory,
+  bookTypeLabel,
   bookTypeOf,
   isBundleType,
   isNonFictionType,
   isPrintableType,
   isStoryType,
 } from "@/lib/bookType";
+import { categoryLabel } from "@/lib/categoryLabels";
+import { catalogSearchBits } from "@/lib/bookSearchText";
 
 // Fiction and non-fiction, read from the book's own type: only Non-Fiction is
 // factual, and Storybook, Novel and Bundle/Collection are stories. A coloring book
@@ -642,6 +645,11 @@ export function filterBooks(
         // languages it can be read in, so both are searchable by name.
         levelName(book.reading_level),
         bookLanguages(book).map(languageLabel).join(" "),
+        // Catalogue number (ST-0142 or 142), book type, and the category name
+        // a parent reads on the shelf.
+        catalogSearchBits(book).join(" "),
+        bookTypeLabel(book),
+        categoryLabel(book.category),
       ]
         .filter(Boolean)
         .join(" ")

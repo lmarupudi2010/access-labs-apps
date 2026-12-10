@@ -58,7 +58,7 @@ export default function NavDropdown({ group }) {
       {columns ? (
         <DropdownMenuContent
           align="start"
-          className={`${columns.length > 2 ? "w-[660px]" : "w-[440px]"} max-w-[calc(100vw-2rem)] rounded-2xl p-4`}
+          className={`${columns.length > 2 ? "w-[660px]" : "w-[440px]"} z-[80] max-w-[calc(100vw-2rem)] rounded-2xl p-4`}
         >
           {group.search && (
             <div className="mb-3 rounded-xl border border-border bg-muted/40 p-2.5">

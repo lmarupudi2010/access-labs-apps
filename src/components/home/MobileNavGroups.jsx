@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AgeThemeSelect from "@/components/books/AgeThemeSelect";
-import { Search } from "lucide-react";
+import ReadSearchBar from "@/components/home/ReadSearchBar";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
 // Mobile menu: the same groups as the desktop dropdowns, listed under small
@@ -35,14 +35,9 @@ export default function MobileNavGroups({ groups, isAuthenticated, onNavigate, o
           )}
 
           {group.search && (
-            <Link
-              to={group.search.to}
-              onClick={onNavigate}
-              className={`${row} gap-2 border border-border bg-muted/50`}
-            >
-              <Search className="w-5 h-5 text-primary" />
-              {t(group.search.label)}
-            </Link>
+            <div className="px-3 pb-2">
+              <ReadSearchBar onNavigate={onNavigate} />
+            </div>
           )}
 
           {group.columns &&

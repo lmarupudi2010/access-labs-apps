@@ -3,9 +3,9 @@ import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
 
-// The search bar at the top of the Read tab. A title, an author or a genre typed
-// here opens the library already narrowed to it (the library reads `q` from the
-// address), so the reader keeps browsing the shelf instead of a blank results page.
+// The search bar at the top of the Read menu. A book number, name, theme or
+// category opens the library already narrowed to it (the library reads `q`
+// from the address).
 export default function ReadSearchBar({ onNavigate }) {
   const [value, setValue] = useState("");
   const navigate = useNavigate();
@@ -33,8 +33,8 @@ export default function ReadSearchBar({ onNavigate }) {
           // The Read panel is a menu, and a menu watches the keys pressed inside
           // it. Stopping them here leaves typing (and Enter to search) to the field.
           onKeyDown={(event) => event.stopPropagation()}
-          placeholder={t("Title, author or genre…")}
-          aria-label={t("Search books by title, author or genre")}
+          placeholder={t("Book number, name, theme or category…")}
+          aria-label={t("Search books by number, name, theme or category")}
           className="w-full h-11 pl-9 pr-3 rounded-xl border border-border bg-card text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary transition-colors"
         />
       </div>

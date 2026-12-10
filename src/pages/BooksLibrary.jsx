@@ -27,6 +27,9 @@ import { viewedIds } from "@/lib/recommendations";
 import { readLocalProgress } from "@/lib/localProgress";
 import { freeHalfStoriesByBand } from "@/lib/freeHalfStories";
 import FreeHalfStories from "@/components/books/FreeHalfStories";
+import NewCategoryBar from "@/components/books/NewCategoryBar";
+import NewCatalogResults from "@/components/books/NewCatalogResults";
+import { bookInNewKind, isBookNewKind, isCatalogNewKind } from "@/lib/newKinds";
 import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
 import { STAGE_BANDS, stageCounts } from "@/lib/levelBands";
 import { BOOK_COUNT_NOTE } from "@/components/shared/BookCountNote";
@@ -120,7 +123,23 @@ export default function BooksLibrary() {
   const sort = BOOK_SORTS.some((option) => option.id === wantedSort) ? wantedSort : "newest";
   const onSort = (value) => {
     const next = new URLSearchParams(params);
-    next.set("sort", BOOK_SORTS.some((option) => option.id === value) ? value : "newest");
+    const chosen = BOOK_SORTS.some((option) => option.id === value) ? value : "newest";
+    next.set("sort", chosen);
+    // The category buttons belong to the new-items library. Another sort
+    // leaves that library, so the category choice does not follow.
+    if (chosen !== "newest") next.delete("newKind");
+    setParams(next, { replace: true });
+  };
+  // New opens /books?sort=newest. The category buttons live on that page.
+  const newView = wantedSort === "newest";
+  const newKind = newView ? params.get("newKind") || "" : "";
+  const bookNewKind = isBookNewKind(newKind) ? newKind : "";
+  const catalogNewKind = isCatalogNewKind(newKind) ? newKind : "";
+  const selectNewKind = (id) => {
+    const next = new URLSearchParams(params);
+    next.set("sort", "newest");
+    if (next.get("newKind") === id) next.delete("newKind");
+    else next.set("newKind", id);
     setParams(next, { replace: true });
   };
   const { toast } = useToast();
@@ -390,9 +409,12 @@ export default function BooksLibrary() {
               categories: state.categories.filter((choice) => choice !== "Non-Fiction"),
             }
           : state;
-      return booksForOccasion(sortBooks(filterBooks(base, narrowed), sort), state.occasion);
+      const matched = booksForOccasion(sortBooks(filterBooks(base, narrowed), sort), state.occasion);
+      // Stories, coloring books and activity books are separate. A coloring
+      // book never appears under Activity books, and the reverse is true too.
+      return bookNewKind ? matched.filter((book) => bookInNewKind(book, bookNewKind)) : matched;
     },
-    [standardScoped, sort, tab, params.toString(), historyView, openedIds]
+    [standardScoped, sort, tab, params.toString(), historyView, openedIds, bookNewKind]
   );
 
   const justAdded = useMemo(
@@ -412,7 +434,8 @@ export default function BooksLibrary() {
     state.ageTheme !== "" ||
     state.storyAge !== "" ||
     state.nfAge !== "" ||
-    state.topic !== "";
+    state.topic !== "" ||
+    bookNewKind !== "";
 
   const page = useLibraryPage({
     ids: filtered.map((book) => book.id), sort, active: hasActive,
@@ -458,6 +481,7 @@ export default function BooksLibrary() {
     next.delete("nfAge");
     next.delete("topic");
     next.delete("shelf");
+    next.delete("newKind");
     setParams(next, { replace: true });
 
   };
@@ -507,16 +531,21 @@ export default function BooksLibrary() {
         </nav>
 
         <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">
-          {historyView ? "History" : freeHalfView ? "Free half stories" : "The Library"}
+          {historyView ? "History" : freeHalfView ? "Free half stories" : newView ? "New" : "The Library"}
         </h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
           {historyView
             ? "Books you have opened on this device."
             : freeHalfView
               ? "Three stories for each age. The set changes every week, and the first half of each story is free. Sign in to read the rest."
-              : "Picture books, chapter books and the rest of the library. A Read for Me edition, vocabulary, thinking questions and a note for parents are on the titles that have them."}
+              : newView
+                ? "The newest items in the library. Choose a category to see only the new items of that kind."
+                : "Picture books, chapter books and the rest of the library. A Read for Me edition, vocabulary, thinking questions and a note for parents are on the titles that have them."}
         </p>
-        {!freeHalfView && !(historyView && !page.total) && (
+        {newView && !freeHalfView && !historyView && (
+          <NewCategoryBar selected={newKind} onSelect={selectNewKind} />
+        )}
+        {!freeHalfView && !catalogNewKind && !(historyView && !page.total) && (
         <p className="mt-1 text-sm text-muted-foreground">
           {gridLoading
              ? "Loading…"
@@ -547,11 +576,11 @@ export default function BooksLibrary() {
 
         {/* The newest titles, above the filters, so a returning visitor sees what
             has just been added before the grid. */}
-        {!freeHalfView && <JustAddedShelf className="mt-8" contained={false} books={justAdded} />}
+        {!freeHalfView && !catalogNewKind && <JustAddedShelf className="mt-8" contained={false} books={justAdded} />}
 
         {/* Stories and non-fiction share one shelf. The switch inside it keeps
             each set reachable, with the count of books behind each choice. */}
-        {!freeHalfView && (
+        {!freeHalfView && !catalogNewKind && !bookNewKind && (
           <div className="mt-6">
             <GenreTabs
               open={selection.open}
@@ -563,6 +592,9 @@ export default function BooksLibrary() {
           </div>
         )}
 
+        {catalogNewKind ? (
+          <NewCatalogResults kind={catalogNewKind} />
+        ) : (
         <div className="mt-8 grid lg:grid-cols-[260px_1fr] gap-8">
           <aside className="hidden lg:block">
             <div className="sticky top-24 rounded-2xl border border-border bg-card p-6 soft-shadow">{panel}</div>
@@ -724,6 +756,7 @@ export default function BooksLibrary() {
             )}
           </div>
         </div>
+        )}
 
         {/* The "Browse by theme and age" shortcuts, kept on this one catalogue
             page instead of a separate address. */}

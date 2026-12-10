@@ -20,6 +20,9 @@ export const navGroups = [
   { label: "Home", to: "/" },
   {
     label: "Read",
+    // The search field sits at the top of this panel. It opens the library
+    // already narrowed to a book number, name, theme or category.
+    search: { label: "Search books" },
     columns: [
       {
         title: "By age",
@@ -49,7 +52,7 @@ export const navGroups = [
         title: "Start here",
         links: [
           { label: "Search", to: "/search" },
-          { label: "Free half stories", to: "/books?price=free" },
+          { label: "Free preview story", to: "/books?price=free" },
           { label: "Newest books", to: "/books?sort=newest" },
           { label: "Bedtime", to: "/books?theme=bedtime" },
           { label: "What is Read for Me?", to: "/read-for-me" },
@@ -137,6 +140,7 @@ function localize(group, t) {
   return {
     ...group,
     label: t(group.label),
+    search: group.search ? { ...group.search, label: t(group.search.label) } : undefined,
     links: group.links ? group.links.map((link) => localizeLink(link, t)) : undefined,
     columns: group.columns
       ? group.columns.map((column) => ({

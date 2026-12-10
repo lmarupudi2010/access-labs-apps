@@ -1,16 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
-import ColoringCanvas from "@/components/coloring/ColoringCanvas";
 import PdfPageBatch from "@/components/printables/PdfPageBatch";
 import { publicFileUrl } from "@/lib/coverUrl";
-import { renderColoringLineArt } from "@/lib/coloringLineArt";
-import { partsForBook } from "@/lib/drawMatch";
-import { pageRenderPixels } from "@/lib/pdfPageBatch";
+import { drawPartChoices, partChoiceLabel, partsForBook } from "@/lib/drawMatch";
 
 function rowsOf(value) {
   if (Array.isArray(value)) return value;
@@ -24,12 +21,11 @@ async function loadBook(slug) {
   return base44.entities.Book.get(slug).catch(() => null);
 }
 
-// The drawing PDF for this book. A collection uses its own parts. A pair book
-// uses the complete-collection part that names the same books. The complete-book
-// files stay off the free shelf; this page only reads the URL already on the part.
+// The drawing PDFs for this book. Nothing here opens a file. Pages load
+// only after a part is chosen.
 async function loadDrawParts(book) {
   const own = partsForBook(book, []);
-  if (own.length) return own;
+  if (own.length) return drawPartChoices(book, []);
   const page = await base44.entities.Book.filter(
     { isPublished: true, title: { $regex: "Draw Every Animal" } },
     null,
@@ -37,25 +33,21 @@ async function loadDrawParts(book) {
   ).catch(() => []);
   const host = rowsOf(page).find((row) => partsForBook(row, []).length);
   if (!host) return [];
-  return partsForBook(book, partsForBook(host, []));
+  return drawPartChoices(book, partsForBook(host, []));
 }
 
-// Draw on the screen from a Draw Every Animal part PDF. One page at a time,
-// with the same colouring canvas used for the other drawing books.
+// A scanned code opens the parts first. Choosing one shows that part's pages
+// on this screen. No save step and no download.
 export default function DrawBookPage() {
-  const { slug, part: partParam } = useParams();
+  const { slug } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [book, setBook] = useState(null);
   const [parts, setParts] = useState([]);
   const [status, setStatus] = useState("loading");
-  const [page, setPage] = useState(1);
-  const [batch, setBatch] = useState(0);
-  const [lineArt, setLineArt] = useState("");
-  const [artError, setArtError] = useState("");
+  const [chosen, setChosen] = useState(null);
+  const pagesRef = useRef(null);
 
-  const requested = Number(partParam);
-  const partIndex = Number.isInteger(requested) && requested >= 1 ? requested - 1 : 0;
-  const current = parts[Math.min(partIndex, Math.max(parts.length - 1, 0))] || null;
+  const current = chosen == null ? null : parts[chosen] || null;
   const pdfUrl = current ? publicFileUrl(current.pdfUrl) : "";
 
   useEffect(() => {
@@ -80,43 +72,25 @@ export default function DrawBookPage() {
   }, [slug]);
 
   useEffect(() => {
-    setPage(1);
-    setBatch(0);
-    setLineArt("");
-  }, [pdfUrl]);
+    setChosen(null);
+  }, [slug]);
 
   useEffect(() => {
-    if (!pdfUrl) return undefined;
-    let cancelled = false;
-    setLineArt("");
-    setArtError("");
-    const css = Math.min(window.innerWidth - 32, 1100);
-    renderColoringLineArt(pdfUrl, page, pageRenderPixels(css, window.devicePixelRatio), 3)
-      .then((art) => {
-        if (cancelled) return;
-        setLineArt(art.url);
-        if (art.pageNumber !== page) setPage(art.pageNumber);
-      })
-      .catch(() => {
-        if (!cancelled) setArtError("This drawing page could not be opened.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [pdfUrl, page]);
+    if (chosen == null) return;
+    pagesRef.current?.scrollIntoView({ block: "start" });
+  }, [chosen]);
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
   const title = book?.title || "Draw on screen";
-  const shownPart = parts.length ? Math.min(partIndex, parts.length - 1) + 1 : 1;
 
   return (
     <PageShell
       setting={setting}
       seo={{
         title: `${title} — draw on screen`,
-        description: `Draw in ${title} on the screen. Pick a page, pick a colour, and draw on the picture.`,
-        path: partParam ? `/draw/${slug}/${partParam}` : `/draw/${slug}`,
+        description: `Choose a part of ${title}. Its pages open on the screen.`,
+        path: `/draw/${slug}`,
       }}
     >
       <div className="container-pad mx-auto max-w-pad py-8">
@@ -135,60 +109,49 @@ export default function DrawBookPage() {
           <>
             <h1 className="mt-4 font-display text-3xl font-extrabold text-foreground">{book.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Draw on the screen. The lines stay put.
-              {current?.books ? ` ${current.books}.` : ""}
+              Choose a part. Its pages open on this screen.
             </p>
 
-            {parts.length > 1 && (
-              <div className="mt-4 flex flex-wrap gap-2" aria-label="Parts of this book">
-                {parts.map((item, index) => (
-                  <Link
-                    key={item.pdfUrl}
-                    to={`/draw/${book.slug || book.id}/${index + 1}`}
-                    aria-current={index + 1 === shownPart ? "page" : undefined}
-                    className={`inline-flex min-h-11 items-center rounded-xl border px-3 text-sm font-bold ${
-                      index + 1 === shownPart
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-foreground"
-                    }`}
-                  >
-                    {item.label || `Part ${index + 1}`}
-                  </Link>
-                ))}
+            {parts.length > 0 && (
+              <div className="mt-6 grid gap-3 sm:grid-cols-3" role="group" aria-label="Parts of this book">
+                {parts.map((item, index) => {
+                  const selected = chosen === index;
+                  const label = partChoiceLabel(index + 1, parts.length);
+                  return (
+                    <button
+                      key={`${item.pdfUrl}-${label}`}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setChosen(index)}
+                      className={`min-h-24 rounded-2xl border px-4 py-4 text-left ${
+                        selected
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-foreground"
+                      }`}
+                    >
+                      <span className="block text-2xl font-extrabold">{label}</span>
+                      {item.books ? (
+                        <span className={`mt-1 block text-sm ${selected ? "text-primary-foreground/90" : "text-muted-foreground"}`}>
+                          {item.books}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
               </div>
             )}
 
-            {status === "nopdf" || !pdfUrl ? (
+            {status === "nopdf" ? (
               <p className="mt-6 text-sm text-muted-foreground">This book has no drawing PDF yet.</p>
-            ) : (
-              <>
-                <div className="mt-4">
-                  {lineArt ? (
-                    <ColoringCanvas
-                      key={`${pdfUrl}-${page}`}
-                      lineArtUrl={lineArt}
-                      title={`${book.title}, page ${page}`}
-                      slug={book.slug || book.id}
-                      pageNumber={page}
-                      pdfUrl={pdfUrl}
-                    />
-                  ) : (
-                    <p className="text-sm text-muted-foreground">{artError || "Opening the page…"}</p>
-                  )}
-                </div>
-                <div className="mt-6">
-                  <PdfPageBatch
-                    key={pdfUrl}
-                    url={pdfUrl}
-                    title={book.title}
-                    selected={page}
-                    batchIndex={batch}
-                    onBatchChange={setBatch}
-                    onSelect={setPage}
-                  />
-                </div>
-              </>
-            )}
+            ) : chosen != null && pdfUrl ? (
+              <div ref={pagesRef} className="mt-6">
+                <PdfPageBatch
+                  key={pdfUrl}
+                  url={pdfUrl}
+                  title={`${book.title}, ${partChoiceLabel(chosen + 1, parts.length)}`}
+                />
+              </div>
+            ) : null}
           </>
         )}
       </div>

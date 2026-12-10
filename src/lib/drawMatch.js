@@ -70,6 +70,22 @@ function overlaps(left, right) {
   return false;
 }
 
+// "1 of 3". The total is the number of parts this book actually has.
+export function partChoiceLabel(number, total) {
+  return `${number} of ${total}`;
+}
+
+// Parts shown before any page loads. A book with its own PDFs uses those.
+// One of the five Draw Every Animal books borrows the whole set, so the
+// buttons are 1 of 3, 2 of 3, and 3 of 3 when the set has three parts.
+export function drawPartChoices(book, hostParts) {
+  const own = drawingParts(book);
+  if (own.length) return own;
+  const available = Array.isArray(hostParts) ? hostParts : [];
+  if (isDrawEveryAnimalBook(book) && available.length) return available;
+  return partsForBook(book, available);
+}
+
 // Parts this book can be drawn from. A book that carries its own PDFs uses
 // those. A pair book uses the collection part that names the same books.
 export function partsForBook(book, hostParts) {

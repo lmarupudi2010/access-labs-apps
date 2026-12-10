@@ -44,6 +44,7 @@ import BookGuideLinks from "@/components/books/BookGuideLinks";
 import PrintAndPlayPanel from "@/components/books/PrintAndPlayPanel";
 import { useCheckoutReturn } from "@/hooks/useCheckoutReturn";
 import PrintableSamplePages from "@/components/books/PrintableSamplePages";
+import ReadingCheckPanel from "@/components/books/ReadingCheckPanel";
 import { hasText } from "@/lib/homeUtils";
 import { themeTags } from "@/lib/bookFilters";
 import { editionWorkKey } from "@/lib/bookEditions";
@@ -373,6 +374,11 @@ export default function BookPage() {
                 Guide, coloring pages and activity sheets — under the read
                 button. A book with none of them shows no panel. */}
             <PrintAndPlayPanel book={book} />
+
+            {/* One page read aloud, tricky words marked, then the book's own
+                questions. Offered to signed-in families whose account can open
+                this story; a guest or a book with nothing to read is unchanged. */}
+            {!comingSoon && <ReadingCheckPanel book={book} className="mt-6" />}
 
             {/* An Ask Tota book also offers its two editions and the free guide
                 for grown-ups, directly below the standard access gate. */}

@@ -18,6 +18,7 @@ import HabitLoopCard from "@/components/dashboard/HabitLoopCard";
 import PhonicsProgressCard from "@/components/dashboard/PhonicsProgressCard";
 import ProfileManager from "@/components/profiles/ProfileManager";
 import PlacementCard from "@/components/placement/PlacementCard";
+import ReadingCheckStats from "@/components/dashboard/ReadingCheckStats";
 import MyPrintables from "@/components/dashboard/MyPrintables";
 import ReadingList from "@/components/dashboard/ReadingList";
 import AllAccessPanel from "@/components/dashboard/AllAccessPanel";
@@ -246,6 +247,8 @@ export default function ParentDashboard() {
         <ProfileManager />
 
         <PlacementCard />
+
+        <ReadingCheckStats />
 
         <MyPrintables />
 

@@ -23,6 +23,7 @@ import HowItWorks from "@/components/home/HowItWorks";
 import PickOfTheMonth from "@/components/home/PickOfTheMonth";
 import ContinueReadingShelf from "@/components/home/ContinueReadingShelf";
 import JustAddedShelf from "@/components/books/JustAddedShelf";
+import WeeklyPrintableStrip from "@/components/home/WeeklyPrintableStrip";
 
 // Nine sections, in the order the page argues its case: what we are, what makes
 // the read-along different (a sample you can try), the four pillars, the proof
@@ -60,6 +61,9 @@ export default function Home() {
         <ContinueReadingShelf />
         <PickOfTheMonth />
         <JustAddedShelf className="mt-12" />
+        {/* This week's free printable, under the shelves. It hides itself when
+            no sheet is flagged for the week. */}
+        <WeeklyPrintableStrip className="mt-12" />
         {/* The printed Train Your Brain carries a QR code to this site, so its
             page has one clear door on the home page. */}
         <TrainYourBrainBand />

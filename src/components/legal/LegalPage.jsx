@@ -3,10 +3,12 @@ import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import LegalDraftBanner from "@/components/legal/LegalDraftBanner";
 
-export default function LegalPage({ title, lastUpdated, intro, sections }) {
+// showDraftBanner is on for the pages still awaiting review. The Privacy Policy
+// has been brought up to date with what the app stores, so it turns the banner off.
+export default function LegalPage({ title, lastUpdated, intro, sections, showDraftBanner = true }) {
   return (
     <div className="container-pad mx-auto max-w-pad py-10">
-      <LegalDraftBanner />
+      {showDraftBanner && <LegalDraftBanner />}
       <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
         <Link to="/" className="hover:text-primary">Home</Link>
         <ChevronRight className="w-3.5 h-3.5" />
@@ -50,6 +52,9 @@ export default function LegalPage({ title, lastUpdated, intro, sections }) {
                     </table>
                   </div>
                 )}
+                {(s.paragraphsAfter || []).map((p, j) => (
+                  <p key={`after-${j}`}>{p}</p>
+                ))}
               </div>
             </section>
           ))}

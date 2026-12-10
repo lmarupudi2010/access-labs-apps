@@ -78,18 +78,19 @@ export default async function (req) {
       return Response.json({ error: 'Profile not found' }, { status: 404 });
     }
 
-    const { ReadingProgress, ReadingSession, FinishedBook, ProfileFavourite, ProfileBadge, ReadingActivity, WeeklySummary } =
+    const { ReadingProgress, ReadingSession, FinishedBook, ProfileFavourite, ProfileBadge, ReadingActivity, WeeklySummary, PhonicsProgress } =
       base44.asServiceRole.entities;
 
     if (action === 'counts') {
-      const [progress, sessions, finished, favourites, badges] = await Promise.all([
+      const [progress, sessions, finished, favourites, badges, phonics] = await Promise.all([
         ReadingProgress.count({ profileId }),
         ReadingSession.count({ profileId }),
         FinishedBook.count({ profileId }),
         ProfileFavourite.count({ profileId }),
         ProfileBadge.count({ profileId }),
+        PhonicsProgress.count({ profileId }),
       ]);
-      return Response.json({ ok: true, counts: { progress, sessions, finished, favourites, badges } });
+      return Response.json({ ok: true, counts: { progress, sessions, finished, favourites, badges, phonics } });
     }
 
     if (action === 'delete') {
@@ -112,6 +113,9 @@ export default async function (req) {
         // profile too; without this they would outlive it.
         ReadingActivity.deleteMany({ profileId }),
         WeeklySummary.deleteMany({ profileId }),
+        // Learn to Read lesson progress is stored against the profile too, so it
+        // is removed with it rather than left behind.
+        PhonicsProgress.deleteMany({ profileId }),
       ]);
       await profiles.delete(profileId);
 

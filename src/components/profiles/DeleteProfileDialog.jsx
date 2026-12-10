@@ -55,6 +55,7 @@ export default function DeleteProfileDialog({ profile, open, onOpenChange, onDel
         ["finished books", counts.finished],
         ["saved favourites", counts.favourites],
         ["badges", counts.badges],
+        ["phonics lessons", counts.phonics],
       ]
     : [];
 

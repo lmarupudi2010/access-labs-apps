@@ -1,7 +1,6 @@
 import React from "react";
 import { applySeo } from "@/lib/seo";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
-import { useAuth } from "@/lib/AuthContext";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import LegalPage from "@/components/legal/LegalPage";
@@ -11,6 +10,9 @@ import { BUSINESS_EMAIL } from "@/lib/businessLine";
 // prints the plan record's name). Update this one constant if the plan is
 // renamed, so the policy never names a plan the site no longer offers.
 const MEMBERSHIP_PLAN_NAME = "Reader";
+
+// The date this policy was last reviewed against what the app actually stores.
+const LAST_UPDATED = "December 10, 2026";
 
 // "Delete my data" does exactly this and no more. These two sentences are used
 // everywhere the policy describes it, so the lists can never drift apart.
@@ -72,12 +74,12 @@ const sections = [
   {
     heading: "1. Who we are and how to reach us",
     paragraphs: [
-      "Access Labs Apps publishes children's stories, family safety tools and printables at www.accesslabsapps.com.",
+      "Access Labs Apps publishes children's stories, family safety tools and printables at www.accesslabsapps.com. We are based in Frisco, Texas, in the United States.",
       // The contact line: the business name, the town saved in Admin → Site and
       // the one email address. No street address and no phone number.
       "{{contact}}",
       "For anything to do with this policy, your account or your data, write to contact@accesslabsapps.com. A parent or guardian can also use the Contact page.",
-      "This policy explains what we collect when an adult uses this site, why we collect it, how long we keep it, and how to have it removed or corrected.",
+      `This policy explains what we collect when an adult uses this site, why we collect it, how long we keep it, and how to have it removed or corrected. It was last updated on ${LAST_UPDATED} and applies to this website and the apps we publish.`,
     ],
   },
   {
@@ -86,7 +88,7 @@ const sections = [
       "An email address is the only thing every form here has in common. This is every form on the site that asks for one, what that form keeps, and how long we keep it.",
       "Purchase records are not a form: when you buy something we keep which item you bought, the amount and currency, the licence key that unlocks it, and its status (active, refunded or cancelled). Your card or bank details are entered on the payment provider's own page and never reach us.",
       "Every public form is also rate limited, so one person cannot flood it. That check keeps a one-way hash of the caller's network address, never the address itself, together with a counter that resets every hour.",
-      "What we do not collect on this site: no child email address, full name, photograph, date of birth, school or location, and this website never asks for your location. The only place a child is described at all is a child reading profile a parent creates, and it holds the three things listed in section 4 and nothing else: a nickname the parent types, an avatar chosen from a fixed set of illustrations, and an age band.",
+      "What we do not collect on this site: no child email address, full name, photograph, date of birth, school or location, and this website never asks for your location. The only place a child is described at all is a child reading profile a parent creates inside their own account; section 4 lists exactly what that profile holds, who can see it, how long we keep it and how it is deleted.",
     ],
     table: FORMS_TABLE,
   },
@@ -102,20 +104,45 @@ const sections = [
     ],
   },
   {
-    heading: "4. Children's privacy",
+    heading: "4. Children's privacy: exactly what is stored, who sees it, and how it is deleted",
     paragraphs: [
       "This site is for parents, guardians, teachers and other adults. Children do not create accounts and do not sign in. A parent can create up to four child reading profiles inside their own account, and every page is designed to be used by that adult with the child.",
-      "A child profile holds three things and nothing else: a nickname the parent types (up to 24 characters), a picture chosen from a fixed set of illustrations already printed in our books, and an age band chosen from the bands our book catalogue already uses. A profile has no email address, no full name, no photograph, no date of birth, no gender, no school and no location, and there is no field in the app that can store any of them. A child's exact age is never asked for, on a profile or on a waitlist.",
-      "What reading activity is recorded against a profile: which books it has opened and the page it reached, which stories it has finished, the reading sessions a parent scheduled for it, the books a parent saved as its favourites, and the badges it has earned. All of it stays inside the parent's own account; only that parent and our administrators can see it.",
-      "Badges stay private to the profile that earned them. They are never shown on a public page, never shared, and no page here can share one to another site.",
-      "A parent can delete a child profile and its history in one step: a single action, with a confirmation that lists what will go, deletes the profile together with its reading progress, sessions, finished books, favourites and badges. Nothing else in the account is touched.",
+      "A child reading profile is the only place on this site where a child is described. This table is the complete list of what it holds and what happens to it.",
+    ],
+    table: {
+      columns: ["About a child", "Exactly what we store"],
+      rows: [
+        [
+          "What a profile holds",
+          "A nickname the parent types (up to 24 characters), one picture chosen from the fixed set of illustrations already printed in our books, and an age band chosen from the bands our book catalogue already uses. If the parent uses them, it also holds a reading level from 1 to 12 placed by the placement check, the date that level was placed, a daily reading goal in minutes, and the books the parent pinned to or hid from the child's \"Up next\" path.",
+        ],
+        [
+          "What is recorded as the child reads",
+          "Which books were opened and the furthest page reached, how many minutes were read on each day, which books were finished, the reading sessions a parent scheduled, the books a parent saved as favourites, the badges earned, the weekly reading summary, and which Learn to Read phonics lessons were finished. Answers a child types into a book's thinking questions are saved to the parent's account, not to the child's profile.",
+        ],
+        [
+          "Who can see it",
+          "Only the parent account that created the profile, and our administrators. A profile and its history never appear on a public page, are never shared to another site, and badges are visible only to that parent. Classroom mode is separate: a student joins with a nickname and nothing else, and that class's teacher sees that nickname and its reading progress for their own class only.",
+        ],
+        [
+          "How long we keep it",
+          "Until the parent deletes the profile, or until the account is closed. Nothing is kept in a separate archive.",
+        ],
+        [
+          "How it is deleted",
+          "In one step in the Reading Dashboard. The confirmation lists what will go, and deleting the profile removes it together with its reading progress, reading sessions, finished books, favourites, badges, daily reading time, weekly summaries and Learn to Read lesson progress. Nothing else in the account is touched. When we close an account, we delete every profile and its history with it.",
+        ],
+        [
+          "What is never stored",
+          "No email address, full name, photograph, date of birth, gender, school or location. There is no field in the app that can hold any of them, and a child's exact age is never asked for, on a profile or on a waitlist.",
+        ],
+      ],
+    },
+    paragraphsAfter: [
       "Leaving a child's profile in the reader asks for the parent's PIN only if the parent has already set one. If no PIN is set, switching back to the parent view takes one click, and the reader says so.",
-      "We do not knowingly collect personal information from a child under 13. Beyond a nickname and an age band chosen by a parent, there is no field on this site that asks a child for their name, birthday, photograph, school or location.",
-      "Two things a parent may choose to save, and both stay in the parent's own account: a recording of a child reading aloud, and a storybook PDF the parent uploads. Only that account and our administrators can see them.",
-      "If we learn that a child under 13 has given us personal information, we delete it. Write to contact@accesslabsapps.com and we will confirm what is held, delete the child's information, and tell you when it is done — normally within 30 days. We will not require the child to give us more information to make the request.",
-      "A parent can review and delete a child's information without contacting us: the Reading Dashboard lists every child profile and deletes one, with its reading history, in a single step.",
-      DELETE_MY_DATA_DOES,
-      DELETE_MY_DATA_DOES_NOT,
+      "Two things a parent may choose to save, and both stay in the parent's own account rather than on a child profile: a recording of a child reading aloud, and a storybook PDF the parent uploads. Only that account and our administrators can see them. They are not removed when a child profile is deleted; write to contact@accesslabsapps.com and we will delete them, normally within 30 days.",
+      "We do not knowingly collect personal information from a child under 13. Beyond the nickname, picture and age band a parent chooses, and the reading activity recorded against that profile, there is no field on this site that asks a child for their name, birthday, photograph, school or location.",
+      "If we learn that a child under 13 has given us personal information, we delete it. Write to contact@accesslabsapps.com and we will confirm what is held, delete the child's information, and tell you when it is done, normally within 30 days. We will not require the child to give us more information to make the request.",
     ],
   },
   {
@@ -139,16 +166,18 @@ const sections = [
       columns: ["What we hold", "How long we keep it"],
       rows: [
         ["Account data — sign-in email, saved sheets, reading progress, preferences", "Until the account is deleted."],
-        ["Child reading profiles — nickname, avatar, age band and the reading activity recorded against them", "Until the parent deletes the profile, or the account is deleted."],
+        ["Child reading profiles — nickname, picture, age band, reading level, daily goal, pinned and hidden books, and the reading history recorded against them", "Until the parent deletes the profile, or the account is deleted."],
         ["Narration recordings — the audio a parent records for a book", "Until the parent asks us to delete the recording, or the account is deleted."],
         ["Uploaded storybooks — the PDF a parent uploads, and its pages", "Until the parent asks us to delete the file, or the account is deleted."],
         ["Saved sheets — filled-in printables kept on the profile", "Until the parent deletes the sheet, or the account is deleted."],
+        ["Classroom records — a student's nickname and its reading progress", "While the class exists. A teacher can ask us to delete a class and its student records."],
         ["Purchase records — order confirmation, licence keys, amount paid", "7 years, because tax records must be kept."],
         ["Email list — newsletter, starter pack, bookplate, Practice Stars chart and notify-me addresses", "Until the person unsubscribes."],
         ["Contact messages", "24 months from the message."],
         ["School quote requests", "24 months from the request."],
         ["Gift records — buyer, recipient and gift message", "12 months after the gift is sent."],
         ["App waitlists — SafeCircle, Health Plan 360, Nutri Plan 360", "Until that app opens, or until the person asks to be removed."],
+        ["Rate-limit counters — a one-way hash of the caller's network address and a counter", "One hour, then reset."],
         ["Analytics — page views, device type, country, referring site, events", "14 months."],
         ["SafeCircle location history — only once SafeCircle launches", "30 days, as the app is designed. No such record exists today."],
       ],
@@ -159,27 +188,15 @@ const sections = [
     paragraphs: [
       "Analytics: press Decline on the banner, or change your choice later with \"Cookie settings\" in the footer, which reopens it.",
       "Email: unsubscribe from the link in any email we send, or ask us to remove the address.",
-      "Saved content: a filled-in sheet can be deleted from My Printables while you are signed in. Recordings and uploaded storybooks cannot be removed from a page yet — write to contact@accesslabsapps.com and we will delete them for you.",
+      "Saved content: a filled-in sheet can be deleted from My Printables while you are signed in. Recordings and uploaded storybooks cannot be removed from a page yet — write to contact@accesslabsapps.com and we will delete them, normally within 30 days.",
       DELETE_MY_DATA_DOES,
       DELETE_MY_DATA_DOES_NOT,
-      "To close the account itself, write to contact@accesslabsapps.com from the address on the account and ask us to delete it; we will confirm once it is done, normally within 30 days.",
+      "To close the account itself, write to contact@accesslabsapps.com from the address on the account and ask us to delete it; we will confirm once it is done, normally within 30 days. When we close the account, we delete its child reading profiles and their history with it.",
+      "You can ask us at any time for a copy of what we hold about you, to correct it, or to delete it. We answer every such request, normally within 30 days, and we do not charge for it.",
       `We keep a purchase record for as long as tax and accounting law requires, and then delete it. Book licences stay as the Refund Policy sets out, and a ${MEMBERSHIP_PLAN_NAME} membership runs until it is cancelled or refunded.`,
-      "Changes to this policy are posted on this page with a new \"Last updated\" date.",
+      `Changes to this policy are posted on this page with a new "Last updated" date. This policy was last updated on ${LAST_UPDATED}.`,
     ],
   },
-];
-
-const TO_CONFIRM = [
-  "Business location: the owner's own location, Frisco, Texas 75035, is saved in Admin → Site and printed in the footer, on the Contact page, beside the checkout's seller line, in section 1 here and in the Organization structured data. It carries no street address and no phone number. Say if that should change.",
-  "Retention periods that are commitments rather than anything the app enforces: contact messages 24 months, school quote requests 24 months, gift records 12 months after the gift is sent, app waitlists until the app opens. Confirm these numbers or tell us what to use.",
-  "Recordings and uploaded storybooks cannot be deleted by a parent from any page yet, so the policy tells people to email us. Say if you would rather those get a delete control.",
-  "The membership is named in the policy as \"" + MEMBERSHIP_PLAN_NAME + "\", because that is the plan the /membership page sells today. If the plan is renamed, update MEMBERSHIP_PLAN_NAME in the policy file.",
-  "Legal review of child data wording — sections 2 and 4 describe a child profile as a nickname, an avatar and an age band chosen by a parent, with no child email, full name, photo, birthday, school or location. A lawyer must review that wording before it is relied on.",
-  "Section 5 (SafeCircle): the app is not open. The description of location handling, who sees it, the 30-day history and the deletion route are written from the app's published description and must be checked against the shipped app before it launches.",
-  "Section 6 retention: the 7-year purchase retention holds, and the 14-month analytics retention and the 30-day SafeCircle history are commitments to confirm.",
-  "Section 3: the site's own events are held until Accept. Page-view counts are collected by the platform that hosts the site — confirm with Base44 whether the saved consent signal holds those back too.",
-  "Payment wording in section 2: purchases run through Base44 Payments, and no product currently uses an outside checkout link. Terms and Refund now name Base44 Payments too. Re-check if an outside checkout link is ever added.",
-  "Final wording to be reviewed against the amended COPPA Rule.",
 ];
 
 export default function Privacy() {
@@ -187,12 +204,11 @@ export default function Privacy() {
     applySeo({
       title: "Privacy Policy",
       description:
-        "What we collect from adults form by form, the analytics we use, children's privacy, SafeCircle location data, and how long we keep each record.",
+        "What we collect from adults form by form, the analytics we use, exactly what child data is stored and who can see it, SafeCircle location data, and how long we keep each record.",
       path: "/privacy",
     });
   }, []);
   const { setting, loading } = useSiteSetting();
-  const { user } = useAuth();
   if (loading) return <PageLoader />;
 
   // Contact details come from the site's own settings, so the policy always
@@ -207,29 +223,20 @@ export default function Privacy() {
   const renderedSections = sections.map((s) => ({
     ...s,
     paragraphs: (s.paragraphs || []).map((p) => p.split("{{contact}}").join(contactLine)),
+    paragraphsAfter: (s.paragraphsAfter || []).map((p) =>
+      p.split("{{contact}}").join(contactLine)
+    ),
   }));
 
   return (
     <PageShell setting={setting}>
       <LegalPage
         title="Privacy Policy"
-        lastUpdated="November 15, 2026"
-        intro="Your privacy matters to us. This policy describes exactly how Access Labs Apps handles information, and what it does not collect."
+        lastUpdated={LAST_UPDATED}
+        showDraftBanner={false}
+        intro="This policy describes exactly how Access Labs Apps handles information, what it keeps about a child, who can see it, and what it does not collect at all."
         sections={renderedSections}
       />
-
-      {user?.role === "admin" && (
-        <section className="container-pad mx-auto max-w-3xl pb-16">
-          <div className="rounded-2xl border-2 border-dashed border-destructive/40 bg-destructive/5 p-5">
-            <p className="font-bold text-destructive">TO CONFIRM — admin only, not shown to visitors</p>
-            <ul className="mt-2 list-disc pl-5 space-y-1.5 text-sm text-foreground/80">
-              {TO_CONFIRM.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
     </PageShell>
   );
 }

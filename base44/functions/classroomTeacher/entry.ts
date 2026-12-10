@@ -45,6 +45,7 @@ export default async function (req) {
       QuizResult,
       BookStandard,
       Standard,
+      ClassReadingCheck,
     } = base44.asServiceRole.entities;
 
     if (action === 'create') {
@@ -224,6 +225,54 @@ export default async function (req) {
       });
     }
 
+    // One reading check for one student of this class: accuracy, words per
+    // minute and comprehension. The student is confirmed to belong to this
+    // classroom, and saving again on the same day updates that day's scores
+    // rather than filing a second check.
+    if (action === 'saveReadingCheck') {
+      const classroomStudentId = String(body.classroomStudentId || '');
+      const student = classroomStudentId
+        ? await ClassroomStudent.get(classroomStudentId).catch((e) =>
+            e.status === 404 ? null : Promise.reject(e)
+          )
+        : null;
+      if (!student || student.classroomId !== classroomId) {
+        return Response.json({ error: 'That student is not in this class.' }, { status: 404 });
+      }
+
+      const checkedOn = String(body.checkedOn || '').slice(0, 10) || new Date().toISOString().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(checkedOn)) {
+        return Response.json({ error: 'Please give the day of the check.' }, { status: 400 });
+      }
+
+      const bounded = (value, max) => {
+        const number = Number(value);
+        if (!Number.isFinite(number) || number < 0 || number > max) return null;
+        return Math.round(number);
+      };
+      const accuracyPct = bounded(body.accuracyPct, 100);
+      const wordsPerMinute = bounded(body.wordsPerMinute, 400);
+      const comprehensionPct = bounded(body.comprehensionPct, 100);
+      if (accuracyPct === null || wordsPerMinute === null || comprehensionPct === null) {
+        return Response.json(
+          { error: 'Accuracy and comprehension run from 0 to 100, and words per minute from 0 to 400.' },
+          { status: 400 }
+        );
+      }
+
+      const existing = await ClassReadingCheck.filter({
+        classroomId,
+        classroomStudentId,
+        checkedOn,
+      }).catch(() => []);
+      const scores = { accuracyPct, wordsPerMinute, comprehensionPct, checkedOn };
+      const check =
+        existing && existing.length > 0
+          ? await ClassReadingCheck.update(existing[0].id, scores)
+          : await ClassReadingCheck.create({ classroomId, classroomStudentId, ...scores });
+      return Response.json({ ok: true, check });
+    }
+
     // Everything a teacher needs to report on: per student, per assignment and
     // by standard. Reads only this class's own students, so no other classroom's
     // records can ever reach the numbers or the CSV built from them.
@@ -244,6 +293,11 @@ export default async function (req) {
           QuizResult.filter({ classroomStudentId: { $in: studentIds } }, '-completed_at', 500).catch(() => []),
         ]);
       }
+
+      // This class's own reading checks only: the query is scoped to the
+      // classroom, and the student is matched against this class's roster
+      // below, so no other classroom's scores can reach the report or the PDF.
+      const checkRows = await ClassReadingCheck.filter({ classroomId }, '-checkedOn', 500).catch(() => []);
 
       const bookIds = [
         ...new Set(
@@ -299,6 +353,24 @@ export default async function (req) {
           lastActiveAt: student.lastActiveAt || null,
         };
       });
+
+      // Each student's most recent reading check, keyed by student id. A
+      // student with no check simply has no entry, and the PDF says so.
+      const checks = {};
+      for (const student of students || []) {
+        const latest = (checkRows || [])
+          .filter((row) => row.classroomStudentId === student.id)
+          .sort((a, b) => String(b.checkedOn || '').localeCompare(String(a.checkedOn || '')))[0];
+        if (!latest) continue;
+        checks[student.id] = {
+          studentId: student.id,
+          nickname: student.nickname,
+          checkedOn: latest.checkedOn || null,
+          accuracyPct: Number(latest.accuracyPct) || 0,
+          wordsPerMinute: Number(latest.wordsPerMinute) || 0,
+          comprehensionPct: Number(latest.comprehensionPct) || 0,
+        };
+      }
 
       const assignmentRows = (assignments || []).map((assignment) => {
         let finished = 0;
@@ -379,6 +451,7 @@ export default async function (req) {
         termStart,
         students: studentRows,
         assignments: assignmentRows,
+        checks,
         coverage,
       });
     }

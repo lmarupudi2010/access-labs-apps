@@ -197,6 +197,10 @@ export default function TeacherDashboard() {
                       students={progress?.students || []}
                       assignments={progress?.assignments || []}
                       statuses={progress?.statuses || {}}
+                      classroomId={activeId}
+                      className={activeClassroom?.className}
+                      checks={report?.checks || {}}
+                      onCheckSaved={() => loadReport(activeId)}
                     />
                     <ClassReportCard
                       report={report}

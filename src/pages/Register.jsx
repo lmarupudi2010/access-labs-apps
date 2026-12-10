@@ -11,6 +11,9 @@ import GoogleIcon from "@/components/GoogleIcon";
 import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import LegalLinks from "@/components/legal/LegalLinks";
+import MfaFlow from "@/components/MfaFlow";
+import { MfaScreen } from "@/components/MfaParts";
+import { signInWithProvider } from "@/lib/authMfaFlow";
 
 function scorePassword(pw) {
   let score = 0;
@@ -40,6 +43,8 @@ export default function Register() {
   const [showOtp, setShowOtp] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [verified, setVerified] = useState(false);
+  // A verified sign-up that needs a second step continues on the two-factor screen.
+  const [challenge, setChallenge] = useState(null);
 
   const strength = useMemo(() => scorePassword(password), [password]);
 
@@ -77,8 +82,6 @@ export default function Register() {
     setLoading(true);
     try {
       const result = await base44.auth.verifyOtp({ email, otpCode });
-      if (result?.access_token) base44.auth.setToken(result.access_token);
-      setVerified(true);
       // Stash registration context for onboarding to consume after the redirect.
       sessionStorage.setItem("pendingRegistration", JSON.stringify({
         displayName: displayName.trim(),
@@ -86,6 +89,12 @@ export default function Register() {
         termsAcceptedAt: new Date().toISOString(),
         privacyAcceptedAt: new Date().toISOString(),
       }));
+      if (result?.mfa_required) {
+        setChallenge(result);
+        return;
+      }
+      if (result?.access_token) base44.auth.setToken(result.access_token);
+      setVerified(true);
       setTimeout(() => { window.location.href = "/onboarding"; }, 1200);
     } catch (err) {
       setError(err.message || "Invalid verification code");
@@ -104,9 +113,22 @@ export default function Register() {
     }
   };
 
-  const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", safeReturnTo());
+  const handleGoogle = async () => {
+    setError("");
+    try {
+      await signInWithProvider("google", safeReturnTo());
+    } catch (err) {
+      setError(err.message || "Could not start sign-in");
+    }
   };
+
+  if (challenge) {
+    return (
+      <MfaScreen>
+        <MfaFlow challenge={challenge} returnTo={safeReturnTo()} />
+      </MfaScreen>
+    );
+  }
 
   if (showOtp) {
     return (

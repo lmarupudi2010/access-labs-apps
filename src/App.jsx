@@ -93,6 +93,8 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+// Finishes a sign-in that needs a second step, and holds the two-factor settings.
+import Mfa from './pages/Mfa';
 import ConfirmSubscription from './pages/ConfirmSubscription';
 import Unsubscribe from './pages/Unsubscribe';
 // ?? Route-split pages ????????????????????????????????????????????????????????
@@ -204,6 +206,7 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/mfa" element={<Mfa />} />
       <Route path="/confirm-subscription" element={<ConfirmSubscription />} />
       {/* Public one-click unsubscribe for the app's own emails, reached from the
           footer of every marketing email. Never behind auth. */}

@@ -15,6 +15,8 @@ import ProductPagePreviews from "@/components/catalog/ProductPagePreviews";
 import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { applySeo, productJsonLd } from "@/lib/seo";
+import { publicDownloadUrl } from "@/lib/downloadUrl";
+import PdfPageBatch from "@/components/printables/PdfPageBatch";
 
 const LICENSE_LINE =
   "For personal, family and single-classroom use. Please don\u2019t resell or share the files.";
@@ -28,6 +30,7 @@ export default function DigitalProductDetail() {
   const [product, setProduct] = useState(null);
   const [status, setStatus] = useState("loading");
   const [activeImage, setActiveImage] = useState(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
 
 
@@ -35,6 +38,7 @@ export default function DigitalProductDetail() {
     let cancelled = false;
     (async () => {
       setStatus("loading");
+      setPreviewOpen(false);
       try {
         const found = await base44.entities.DigitalProduct.get(id);
         if (cancelled) return;
@@ -182,6 +186,23 @@ export default function DigitalProductDetail() {
                 <div className="mt-6">
                   <DigitalProductActions product={product} inviteAfterDownload />
                 </div>
+                {publicDownloadUrl(product.downloadUrl) && (
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewOpen((value) => !value)}
+                      aria-expanded={previewOpen}
+                      className="inline-flex min-h-11 items-center rounded-xl border border-primary/30 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
+                    >
+                      {previewOpen ? "Hide preview" : "Open on screen"}
+                    </button>
+                    {previewOpen && (
+                      <div className="mt-4">
+                        <PdfPageBatch url={publicDownloadUrl(product.downloadUrl)} title={product.title} />
+                      </div>
+                    )}
+                  </div>
+                )}
                 {!hasText(product.downloadUrl) &&
                   (product.category === "Book Collection" || product.category === "Bundle") && (
                   <p className="mt-4 text-sm text-muted-foreground">

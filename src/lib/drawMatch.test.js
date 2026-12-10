@@ -3,8 +3,10 @@ import test from "node:test";
 import {
   animalBookNumber,
   bookNumbers,
+  drawPartChoices,
   guideDrawPath,
   isDrawEveryAnimalBook,
+  partChoiceLabel,
   partsForBook,
 } from "./drawMatch.js";
 
@@ -35,6 +37,25 @@ test("each parent-guide book opens its drawing PDF", () => {
   assert.equal(guideDrawPath({ title: "Draw Every Animal Book 4 - Parents and Teachers Guide" }), "/draw/draw-every-animal-complete-5-book-collection/2");
   assert.equal(guideDrawPath({ title: "Draw Every Animal Book 5 - Parents and Teachers Guide" }), "/draw/draw-every-animal-complete-5-book-collection/3");
   assert.equal(guideDrawPath({ title: "The Little Mouse" }), "");
+});
+
+test("each of the five books offers every real part before any page opens", () => {
+  const titles = [1, 2, 3, 4, 5].map((n) => `Draw Every Animal Book ${n}`);
+  for (const title of titles) {
+    const choices = drawPartChoices({ title, parts: [] }, host);
+    assert.equal(choices.length, 3);
+    assert.deepEqual(
+      choices.map((_, index) => partChoiceLabel(index + 1, choices.length)),
+      ["1 of 3", "2 of 3", "3 of 3"]
+    );
+  }
+});
+
+test("a book with its own parts uses that count", () => {
+  const book = { title: "Draw Every Animal: Complete 5-Book Collection", parts: host };
+  const choices = drawPartChoices(book, []);
+  assert.equal(choices.length, host.length);
+  assert.equal(partChoiceLabel(2, choices.length), "2 of 3");
 });
 
 test("only Draw Every Animal books are recognised", () => {

@@ -9,9 +9,10 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Image } from "@/components/ui/image";
 import { loadColoringPages } from "@/lib/coloringPages";
-import { renderPdfThumbnails } from "@/lib/pdfThumbs";
+import { listBatch } from "@/lib/pdfPageBatch";
+import usePdfPageImages from "@/hooks/usePdfPageImages";
+import { PageBatchControls } from "@/components/printables/PdfPageBatch";
 import { printColoringBook } from "@/lib/printColoringBook";
 import { printPdfPages } from "@/lib/printColoringPdf";
 
@@ -19,14 +20,13 @@ import { printPdfPages } from "@/lib/printColoringPdf";
 // want, and the system print dialog opens straight away with just those pages.
 export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, title }) {
   const [pages, setPages] = useState([]);
-  const [thumbs, setThumbs] = useState({});
+  const [batch, setBatch] = useState(0);
   const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState([]);
   const [printing, setPrinting] = useState(false);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
-  // True once every page picture has been drawn (or could not be drawn), so the
-  // preview can tell "still loading" apart from "there are no pictures".
+  // True once the visible batch has been drawn (or could not be drawn).
   const [thumbsDone, setThumbsDone] = useState(false);
   // The page opened in the zoom preview, if any.
   const [zoomPage, setZoomPage] = useState(null);
@@ -39,6 +39,7 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
     setProgress(null);
     setPages([]);
     setSelected([]);
+    setBatch(0);
     setThumbsDone(false);
     loadColoringPages({ book, pdfUrl })
       .then((list) => {
@@ -57,33 +58,23 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
     };
   }, [open, book?.id, pdfUrl]);
 
-  // The pages of a PDF are drawn into thumbnails one after another, so the
-  // chooser opens at once and fills in with real page pictures.
+  const view = listBatch(pages, batch);
+  const fromPdf = open && Boolean(pdfUrl) && pages.length > 0 && pages.every((page) => !page.imageUrl);
+  const { frameRef, images, status } = usePdfPageImages(
+    fromPdf ? pdfUrl : "",
+    fromPdf ? view.items.map((page) => page.pageNumber) : [],
+    "grid"
+  );
+  const thumbs = Object.fromEntries(images.map((page) => [page.pageNumber, page.imageUrl]));
+
   useEffect(() => {
-    if (!open || !pages.length) return undefined;
-    if (!pdfUrl || pages.some((page) => page.imageUrl)) {
+    if (!open || !pages.length) return;
+    if (!fromPdf) {
       setThumbsDone(true);
-      return undefined;
+      return;
     }
-    let cancelled = false;
-    setThumbs({});
-    renderPdfThumbnails(
-      pdfUrl,
-      pages.map((page) => page.pageNumber),
-      (pageNumber, imageUrl) => {
-        if (!cancelled) setThumbs((current) => ({ ...current, [pageNumber]: imageUrl }));
-      }
-    )
-      .catch(() => {
-        // A page that could not be drawn simply is not previewed.
-      })
-      .finally(() => {
-        if (!cancelled) setThumbsDone(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, pdfUrl, pages]);
+    if (status === "ready" || status === "error") setThumbsDone(true);
+  }, [open, pages.length, fromPdf, status]);
 
   const toggle = (pageNumber) =>
     setSelected((current) =>
@@ -92,10 +83,10 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
 
   const chosen = pages.filter((p) => selected.includes(p.pageNumber)).map((p) => p.pageNumber);
 
-  // Only pages that carry a real picture are previewed, so the preview never
-  // shows (or prints) a blank sheet.
-  const shown = pages.filter((p) => p.imageUrl || thumbs[p.pageNumber]);
-  const shownSelected = shown.filter((p) => selected.includes(p.pageNumber)).length;
+  // The open batch is what gets drawn. Pages outside it stay selected for
+  // printing, but their pictures are not loaded yet.
+  const visible = view.items;
+  const shownSelected = selected.length;
 
   const runPrint = async (list) => {
     if (!list.length || printing) return;
@@ -132,22 +123,22 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* One column that never scrolls as a whole: the pages scroll inside it,
           so the Print button always stays visible, on a phone too. */}
-      <DialogContent className="!flex max-w-3xl max-h-[92dvh] flex-col gap-3 overflow-hidden p-4 sm:p-6">
+      <DialogContent className="!flex max-w-5xl max-h-[92dvh] flex-col gap-3 overflow-hidden p-4 sm:p-6">
         <DialogHeader className="shrink-0 pr-6">
           <DialogTitle>Choose the pages to print</DialogTitle>
           <DialogDescription>
             {title ? `${title} · ` : ""}
             {loading
               ? "Getting the colouring pages ready…"
-              : `${shownSelected} of ${shown.length || pages.length} pages selected`}
+              : `${shownSelected} of ${pages.length} pages selected`}
           </DialogDescription>
         </DialogHeader>
 
-        {!loading && shown.length > 0 && (
+        {!loading && pages.length > 0 && (
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setSelected(shown.map((p) => p.pageNumber))}
+              onClick={() => setSelected(pages.map((p) => p.pageNumber))}
               className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold hover:border-primary/40"
             >
               Select all
@@ -159,18 +150,28 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
             >
               Clear
             </button>
+            <PageBatchControls
+              start={visible[0]?.pageNumber}
+              end={visible[visible.length - 1]?.pageNumber}
+              total={pages[pages.length - 1]?.pageNumber || pages.length}
+              hasPrevious={view.hasPrevious}
+              hasNext={view.hasNext}
+              onPrevious={() => setBatch((value) => value - 1)}
+              onNext={() => setBatch((value) => value + 1)}
+            />
           </div>
         )}
 
-        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-          {loading || (!thumbsDone && !shown.length) ? (
+        <div ref={frameRef} className="min-h-0 flex-1 overflow-y-auto pr-1">
+          {loading ? (
             <div className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" /> Loading pages…
             </div>
-          ) : shown.length ? (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-5">
-              {shown.map((page) => {
+          ) : visible.length ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {visible.map((page) => {
                 const on = selected.includes(page.pageNumber);
+                const image = page.imageUrl || thumbs[page.pageNumber];
                 return (
                   <div key={page.pageNumber} className="relative">
                     <button
@@ -178,23 +179,28 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
                       onClick={() => toggle(page.pageNumber)}
                       aria-pressed={on}
                       aria-label={`Page ${page.pageNumber}${on ? ", selected" : ""}`}
-                      className={`relative block aspect-[3/4] w-full overflow-hidden rounded-xl border-2 bg-muted transition ${
+                      className={`relative block w-full overflow-hidden rounded-xl border-2 bg-white transition ${
                         on ? "border-primary ring-2 ring-primary/25" : "border-border hover:border-primary/40"
                       }`}
                     >
-                      <Image
-                        src={page.imageUrl || thumbs[page.pageNumber]}
-                        alt={`Coloring page ${page.pageNumber}`}
-                        fittingType="fit"
-                        loading="lazy"
-                        className="h-full w-full"
-                      />
-                      <span className="absolute bottom-1 left-1 rounded bg-card/90 px-1.5 text-[11px] font-semibold text-foreground">
+                      {image ? (
+                        <img
+                          src={image}
+                          alt={`Coloring page ${page.pageNumber}`}
+                          className="h-auto w-full"
+                          decoding="async"
+                        />
+                      ) : (
+                        <span className="flex aspect-[3/4] w-full items-center justify-center text-sm font-semibold text-muted-foreground">
+                          {thumbsDone && status === "error" ? "Page unavailable" : "Opening…"}
+                        </span>
+                      )}
+                      <span className="absolute bottom-2 left-2 rounded bg-card/90 px-1.5 text-xs font-semibold text-foreground">
                         {page.pageNumber}
                       </span>
                       {on && (
-                        <span className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-foreground">
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="absolute right-2 top-2 rounded-full bg-primary p-0.5 text-primary-foreground">
+                          <Check className="h-4 w-4" aria-hidden="true" />
                         </span>
                       )}
                     </button>
@@ -203,9 +209,9 @@ export default function ColoringPagePicker({ open, onOpenChange, book, pdfUrl, t
                       type="button"
                       onClick={() => setZoomPage(page.pageNumber)}
                       aria-label={`Look closely at page ${page.pageNumber}`}
-                      className="absolute bottom-1 right-1 inline-flex items-center justify-center rounded-md bg-card/90 p-1.5 text-foreground shadow-sm hover:bg-card"
+                      className="absolute bottom-2 right-2 inline-flex items-center justify-center rounded-md bg-card/90 p-1.5 text-foreground shadow-sm hover:bg-card"
                     >
-                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Maximize2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 );

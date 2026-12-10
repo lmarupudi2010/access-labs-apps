@@ -28,10 +28,12 @@ function lowestAge(printable) {
 }
 
 // Pre-K covers ages 3-4, Kindergarten age 5, then one grade per year to Grade 5.
-export function gradeBandFor(printable) {
+// A guide with no age of its own takes the age of the book it belongs to.
+export function gradeBandFor(printable, relatedBook) {
   const stored = String(printable?.grade_band || "").trim();
   if (GRADE_BANDS.includes(stored)) return stored;
-  const age = lowestAge(printable);
+  const own = lowestAge(printable);
+  const age = own !== null ? own : lowestAge(relatedBook);
   if (age === null) return "";
   if (age <= 4) return "Pre-K";
   if (age === 5) return "Kindergarten";
@@ -109,8 +111,8 @@ export function pickStandards(printable, standards, gradeBand) {
 }
 
 // What the tagging pass writes onto each record.
-export function curriculumTags(printable, standards) {
-  const gradeBand = gradeBandFor(printable);
+export function curriculumTags(printable, standards, relatedBook) {
+  const gradeBand = gradeBandFor(printable, relatedBook);
   const matched = pickStandards(printable, standards, gradeBand);
   const tags = {
     standard_ids: matched.map((standard) => standard.id),
@@ -437,8 +439,8 @@ const TIER_PURPOSE = {
 
 // The complete pack for one sheet: where it sits, which standards it practises,
 // the three versions and the answer key, all generated from this record.
-export function buildPack(printable, standards) {
-  const gradeBand = gradeBandFor(printable) || "Kindergarten";
+export function buildPack(printable, standards, relatedBook) {
+  const gradeBand = gradeBandFor(printable, relatedBook) || "Kindergarten";
   const skill = skillKey(printable);
   const copy = copyFor(skill);
   const matched = pickStandards(printable, standards, gradeBand);

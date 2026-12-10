@@ -13,6 +13,19 @@ export default async function (req) {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || 'pack');
 
+    // A guide with no age of its own takes the age of the book it belongs to,
+    // so one lookup per batch covers the whole page.
+    const loadBooks = async (ids) => {
+      const unique = [...new Set((ids || []).filter(Boolean))];
+      if (!unique.length) return new Map();
+      const page = await base44.asServiceRole.entities.Book.filter(
+        { id: { $in: unique } },
+        { limit: unique.length }
+      );
+      const rows = Array.isArray(page) ? page : page?.items || [];
+      return new Map(rows.map((book) => [book.id, book]));
+    };
+
     if (action === 'tagAll') {
       const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
       if (!user || user.role !== 'admin') {
@@ -22,16 +35,17 @@ export default async function (req) {
       const standards = await base44.asServiceRole.entities.Standard.list();
       let cursor;
       let tagged = 0;
-      let batches = 0;
       let ready = 0;
+      let batches = 0;
       do {
         const page = await base44.asServiceRole.entities.Printable.filter(
           {},
           { limit: 100, ...(cursor ? { cursor } : {}) }
         );
         const rows = Array.isArray(page) ? page : page?.items || [];
+        const books = await loadBooks(rows.map((row) => row.related_book));
         const updates = rows.map((row) => {
-          const tags = curriculumTags(row, standards);
+          const tags = curriculumTags(row, standards, books.get(row.related_book));
           if (tags.curriculum_ready) ready += 1;
           return { id: row.id, ...tags };
         });
@@ -46,7 +60,6 @@ export default async function (req) {
       return Response.json({ tagged, ready, batches });
     }
 
-    const printableId = String(body.printableId || '').trim();
     if (action === 'tags') {
       const standards = await base44.asServiceRole.entities.Standard.list();
       const tags = {};
@@ -57,8 +70,9 @@ export default async function (req) {
           { limit: 200, ...(cursor ? { cursor } : {}) }
         );
         const rows = Array.isArray(page) ? page : page?.items || [];
+        const books = await loadBooks(rows.map((row) => row.related_book));
         rows.forEach((row) => {
-          const gradeBand = gradeBandFor(row);
+          const gradeBand = gradeBandFor(row, books.get(row.related_book));
           const matched = pickStandards(row, standards, gradeBand);
           tags[row.id] = {
             gradeBand,
@@ -71,6 +85,7 @@ export default async function (req) {
       return Response.json({ tags });
     }
 
+    const printableId = String(body.printableId || '').trim();
     if (!printableId) {
       return Response.json({ error: 'printableId is required' }, { status: 400 });
     }
@@ -82,7 +97,10 @@ export default async function (req) {
     }
 
     const standards = await base44.asServiceRole.entities.Standard.list();
-    return Response.json(buildPack(printable, standards));
+    const book = printable.related_book
+      ? (await loadBooks([printable.related_book])).get(printable.related_book)
+      : null;
+    return Response.json(buildPack(printable, standards, book));
   } catch (error) {
     console.error('printableCurriculum failed', error);
     return Response.json({ error: error.message }, { status: 500 });

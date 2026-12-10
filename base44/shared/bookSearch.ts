@@ -864,6 +864,12 @@ export async function runBookSearch(base44: any, request: BookSearchRequest) {
   });
   const onlyIds = Array.isArray(request?.onlyIds) ? request.onlyIds.map(String).filter(Boolean) : null;
 
+  // The term is matched here rather than as a database regex on the stored
+  // fields: a book answers to words its record only implies — its language
+  // ("Spanish" from the edition flag), the name of its reading-level band, a
+  // theme label derived from free text — and narrowing the query first would
+  // drop those real matches. The catalogue is read once and kept for a few
+  // seconds, so a search is still a single round trip.
   const catalogue = await readSearchableBooks(base44);
   let matched = catalogue.filter((book) => matchesNormalised(book, filters));
   if (onlyIds) {

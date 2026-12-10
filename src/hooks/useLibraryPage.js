@@ -34,6 +34,9 @@ export default function useLibraryPage({ q = "", filters = {}, onlyIds = null, s
       };
     },
     getNextPageParam: (page) => (page.has_more ? page.next_cursor : undefined),
+    // The grid keeps the results it already has while the next search is on its
+    // way, so typing never blanks the shelf or flashes placeholders.
+    placeholderData: (previous) => previous,
     staleTime: 30_000,
   });
 

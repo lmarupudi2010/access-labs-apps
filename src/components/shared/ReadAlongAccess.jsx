@@ -7,6 +7,7 @@ import { digitalPriceOf, formatUsd } from "@/lib/bookPrices";
 import { usePreviewCountry } from "@/lib/previewMode";
 import useClubMembership from "@/hooks/useClubMembership";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
+import AddToBasketButton from "@/components/basket/AddToBasketButton";
 import { hasReadAlong } from "@/lib/bookFilters";
 
 // Read-Along access control for the book detail page. Checks entitlement server-side via
@@ -126,6 +127,18 @@ export default function ReadAlongAccess({ book, pending = false }) {
             <CreditCard className="w-4 h-4" /> Buy Digital Read-Along Only
             {priceLabel ? ` · ${priceLabel}` : ""}
           </Link>
+        )}
+        {!expired && (
+          <AddToBasketButton
+            item={{
+              kind: "book",
+              id: book.id,
+              title: book.title,
+              unitPrice: digital || 0,
+              imageUrl: book.coverImageUrl || "",
+              href: `/books/${book.slug || book.id}`,
+            }}
+          />
         )}
         {book.subscriptionEligible !== false && !expired && (
           <Link

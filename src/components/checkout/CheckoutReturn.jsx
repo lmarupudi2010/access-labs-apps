@@ -5,6 +5,8 @@ import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { fetchDigitalDownload } from "@/lib/digitalCheckout";
 import { purchaseDestination } from "@/lib/checkout";
+import { encodeBasket } from "@/lib/basket";
+import { useBasket } from "@/components/basket/BasketProvider";
 import { bookCheckoutHref, planCheckoutHref, productCheckoutHref } from "@/lib/checkoutLinks";
 import RateInvite from "@/components/reviews/RateInvite";
 import CheckoutStarterOptIn from "@/components/newsletter/CheckoutStarterOptIn";
@@ -42,6 +44,7 @@ function trackPurchase(purchaseKey, row) {
 const LINK = "inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold transition-colors";
 
 function retryHref(dest) {
+  if (dest.kind === "basket") return `/Checkout?basket=${encodeURIComponent(encodeBasket(dest.items))}`;
   if (dest.kind === "book") return bookCheckoutHref(dest.bookId);
   if (dest.kind === "plan") return planCheckoutHref(dest.planId, dest.term);
   if (dest.kind === "product") return productCheckoutHref(dest.productId);
@@ -50,6 +53,7 @@ function retryHref(dest) {
 
 export default function CheckoutReturn({ status, purchaseKey }) {
   const { toast } = useToast();
+  const { clear: clearBasket } = useBasket();
   const cancelled = status === "cancelled";
   const [state, setState] = useState(cancelled ? "cancelled" : "confirming");
   const [busy, setBusy] = useState(false);
@@ -79,6 +83,8 @@ export default function CheckoutReturn({ status, purchaseKey }) {
           if (!stopped) {
             setBuyerEmail(row.buyerEmail || "");
             setState("paid");
+            // A paid basket has been bought, so it is emptied.
+            if (dest.kind === "basket") clearBasket();
             // The server has confirmed the payment, so this is a real purchase.
             trackPurchase(purchaseKey, row);
           }
@@ -106,7 +112,7 @@ export default function CheckoutReturn({ status, purchaseKey }) {
       stopped = true;
       if (timer) clearTimeout(timer);
     };
-  }, [cancelled, purchaseKey]);
+  }, [cancelled, purchaseKey, dest.kind, clearBasket]);
 
   const download = async () => {
     if (dest.kind !== "product") return;
@@ -178,6 +184,17 @@ export default function CheckoutReturn({ status, purchaseKey }) {
             <div className="mt-3">
               <RateInvite to={`/books/${dest.bookId}`} label="Rate this book" />
             </div>
+          </>
+        )}
+        {dest.kind === "basket" && (
+          <>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Everything in your basket is unlocked on your account — the stories open in the
+              read-along and the downloads are ready for you.
+            </p>
+            <Link to="/library" className={`mt-4 ${LINK} bg-accent text-accent-foreground hover:bg-accent/90`}>
+              Go to your library
+            </Link>
           </>
         )}
         {dest.kind === "plan" && (

@@ -200,7 +200,12 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     // A book collection has no file: paying unlocks its stories in the reader, so the
     // grant here is one active BookEntitlement per story. Throws on failure, which makes
     // the handler answer 500 and Wix retry — the grant itself is idempotent per purchase.
-    if (targetUserId && !parsedKey.startsWith("book:") && !parsedKey.startsWith("plan:")) {
+    if (
+      targetUserId &&
+      !parsedKey.startsWith("book:") &&
+      !parsedKey.startsWith("plan:") &&
+      !parsedKey.startsWith("basket:")
+    ) {
       const product = await db.entities.DigitalProduct.get(parsedKey).catch(() => null);
       if (product && product.series_slug) {
         const granted = await grantBundleEntitlements(db, product, purchase, targetUserId);
@@ -210,6 +215,47 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
           granted,
         });
       }
+    }
+    // A basket paid in one session: each line becomes its own paid purchase row, so
+    // the book and download checks find exactly what they look for. The rows are
+    // written already paid under a synthetic key of their own, so a duplicate Wix
+    // delivery can never match one of them as the pending purchase.
+    if (parsedKey.startsWith("basket:")) {
+      const lines = Array.isArray(purchase.items) ? purchase.items : [];
+      for (const line of lines) {
+        const kind = String(line?.kind || "");
+        const id = String(line?.id || "").trim();
+        if (!id || (kind !== "book" && kind !== "product")) continue;
+        const itemKey = `${checkoutId}:item:${kind}:${id}`;
+        const already = await db.entities.Base44Purchase.filter({ checkoutSessionId: itemKey });
+        if (already && already.length > 0) continue;
+        await db.entities.Base44Purchase.create({
+          checkoutSessionId: itemKey,
+          status: "paid",
+          orderId: orderId ?? null,
+          appUserId: targetUserId ?? null,
+          buyerEmail: accountEmail ?? null,
+          // The same key a single-item purchase of this record would carry.
+          productId: kind === "book" ? `book:${id}` : id,
+          productName: String(line?.title || "") || (kind === "book" ? "Book" : "Digital download"),
+          quantity: Math.max(1, Math.floor(Number(line?.quantity) || 1)),
+          amount: String(line?.amount || purchase.amount || "0.00"),
+          currency: purchase.currency || "USD",
+          paidAt: new Date().toISOString(),
+        });
+        // A collection bought in the basket unlocks its stories the same way a
+        // single purchase of it does: one entitlement per story.
+        if (kind === "product" && targetUserId) {
+          const product = await db.entities.DigitalProduct.get(id).catch(() => null);
+          if (product && product.series_slug) {
+            await grantBundleEntitlements(db, product, purchase, targetUserId);
+          }
+        }
+      }
+      console.log("payments-webhook: basket lines granted", {
+        purchaseId: purchase.id,
+        lines: lines.length,
+      });
     }
   }
 

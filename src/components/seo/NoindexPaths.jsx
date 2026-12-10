@@ -14,6 +14,7 @@ const EXACT = {
   "/reset-password": "Choose a new password",
   "/mfa": "Two-factor authentication",
   "/checkout": "Checkout",
+  "/basket": "Your basket",
   "/redeem": "Redeem a code",
   "/confirm-subscription": "Confirm your subscription",
   "/unsubscribe": "Email preferences",

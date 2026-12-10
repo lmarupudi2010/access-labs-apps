@@ -8,6 +8,7 @@ import { formatProductPrice, isFreeProduct } from "@/lib/digitalProducts";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import NotifyMeLink from "@/components/catalog/NotifyMeLink";
 import { productCheckoutHref } from "@/lib/checkoutLinks";
+import AddToBasketButton from "@/components/basket/AddToBasketButton";
 import { publicDownloadUrl } from "@/lib/downloadUrl";
 import RateInvite from "@/components/reviews/RateInvite";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
@@ -134,6 +135,20 @@ export default function DigitalProductActions({ product, inviteAfterDownload = f
                 Buy – {priceLabel}
               </Link>
             ))}
+
+        {!storeBuild && onSale && !external && (
+          <AddToBasketButton
+            className={ACTION}
+            item={{
+              kind: "product",
+              id: product.id,
+              title: product.title,
+              unitPrice: Number(product.price_usd) > 0 ? Number(product.price_usd) : 0,
+              imageUrl: product.imageUrl || "",
+              href: `/catalog/digital/${product.id}`,
+            }}
+          />
+        )}
 
         {buildPending && (
           <span

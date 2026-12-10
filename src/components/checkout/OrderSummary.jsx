@@ -24,6 +24,22 @@ export default function OrderSummary({ item, children }) {
           )}
         </div>
       </div>
+      {/* A basket lists what is in it, line by line, before the total. */}
+      {Array.isArray(item?.lines) && item.lines.length > 0 && (
+        <ul className="mt-4 space-y-2 border-t border-border pt-4">
+          {item.lines.map((line, index) => (
+            <li key={`${line.title}-${index}`} className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-foreground">
+                {line.title}
+                {line.quantity > 1 ? ` × ${line.quantity}` : ""}
+              </span>
+              <span className="font-semibold text-foreground">
+                ${(Number(line.amount) * Number(line.quantity)).toFixed(2)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {children}
     </div>
   );

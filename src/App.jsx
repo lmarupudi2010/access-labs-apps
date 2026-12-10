@@ -15,6 +15,8 @@ import Pricing from './pages/Pricing';
 import RedeemCode from './pages/RedeemCode';
 import Account from './pages/Account';
 const Checkout = lazy(() => import('./pages/Checkout'));
+// The basket behind the header's cart icon: several items, one checkout.
+const Basket = lazy(() => import('./pages/Basket'));
 const AppsCatalog = lazy(() => import('./pages/catalog/AppsCatalog'));
 // One catalogue only: /catalog/books now redirects to /books (see the routes
 // below). The page file stays on disk, unpublished.
@@ -166,6 +168,7 @@ import LowercasePaths from '@/components/seo/LowercasePaths';
 import NoindexPaths from '@/components/seo/NoindexPaths';
 import BookIdRedirect from '@/components/books/BookIdRedirect';
 import ConsentBanner from '@/components/ConsentBanner';
+import BasketProvider from '@/components/basket/BasketProvider';
 import OfferBanner from '@/components/site/OfferBanner';
 import PendingAccessCodeSync from '@/components/PendingAccessCodeSync';
 import StoreModeProvider from '@/components/store/StoreModeProvider';
@@ -217,6 +220,7 @@ const AuthenticatedApp = () => {
           entered with no account and no payment. */}
       <Route path="/redeem" element={<RedeemCode />} />
       <Route path="/checkout" element={<Checkout />} />
+      <Route path="/basket" element={<Basket />} />
       {/* The app catalogue and one named page per app (/apps/nutri-plan-360).
           The old /Catalog/Apps address leads to the catalogue, and an old
           /Catalog/Apps/{id} link resolves to the app's named address. */}
@@ -471,7 +475,9 @@ function App() {
                 <ConsentBanner />
                 <OfferBanner />
                 <PendingAccessCodeSync />
-                <AuthenticatedApp />
+                <BasketProvider>
+                  <AuthenticatedApp />
+                </BasketProvider>
               </SiteLanguageProvider>
             </StoreModeProvider>
           </Router>

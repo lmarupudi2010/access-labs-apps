@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ShieldCheck, Menu, X, Search, Lock, ShoppingCart } from "lucide-react";
+import { ShieldCheck, Menu, X, Search, Lock } from "lucide-react";
+import BasketButton from "@/components/basket/BasketButton";
 import PinGateModal from "@/components/parentzone/PinGateModal";
 import { useAuth } from "@/lib/AuthContext";
 import { hasText } from "@/lib/homeUtils";
@@ -127,16 +128,8 @@ export default function SiteHeader() {
             </>
           )}
 
-          {/* Shop and checkout sit behind this cart icon, never in the menu. It is
-              reachable by keyboard and shows a focus ring like every other control. */}
-          <Link
-            to="/shop"
-            aria-label={t("Shop and checkout")}
-            title={t("Shop and checkout")}
-            className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            <ShoppingCart className="w-5 h-5" />
-          </Link>
+          {/* The cart icon opens the basket itself, with what is waiting in it. */}
+          <BasketButton />
 
           {isAuthenticated && (
             <button

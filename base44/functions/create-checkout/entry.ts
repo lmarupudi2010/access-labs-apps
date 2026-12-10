@@ -44,6 +44,52 @@ function downloadPrice(record: any): number {
   return Number.isFinite(display) && display > 0 ? display : 0;
 }
 
+// One line of a basket, checked and priced by exactly the rules a single-item
+// checkout uses: the record is the only source of the title and the amount, so a
+// tampered basket can neither change a price nor sell an unpublished item.
+async function resolveBookLine(base44: any, bookId: string) {
+  const book = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
+  const configured = bookDigitalPriceUsd(book);
+  if (!book || !book.isPublished || book.isFree || book.readAlongEnabled === false) {
+    console.error("create-checkout: basket book is not sellable", { bookId });
+    return { error: "This book isn't available to buy", status: 400 };
+  }
+  if (!(configured >= 0.5)) {
+    console.error("create-checkout: basket book has no price", { bookId });
+    return { error: "This book has no price set yet", status: 400 };
+  }
+  return { name: String(book.title || "Book"), price: configured, currency: "USD" };
+}
+
+async function resolveDownloadLine(base44: any, productId: string) {
+  const record = await base44.asServiceRole.entities.DigitalProduct.get(productId).catch(() => null);
+  if (!record || !record.isPublished || record.isFree || !(downloadPrice(record) > 0)) {
+    return { error: "Unknown product", status: 400 };
+  }
+  // Never charge for a download this app cannot hand over: a public file, a file
+  // it can sign, or a collection that unlocks real stories.
+  const publicUrl = String(record.downloadUrl || "").trim();
+  const fileUri = String(record.file_uri || "").trim();
+  let deliverable = !!publicUrl;
+  if (!deliverable && fileUri) {
+    const signed = await signPrivateFileRef(base44.asServiceRole, fileUri, 60).catch(() => null);
+    deliverable = !!signed;
+  }
+  if (!deliverable && record.series_slug) {
+    const unlocked = await resolveBundleBooks(base44.asServiceRole, record).catch(() => []);
+    deliverable = unlocked.length > 0;
+  }
+  if (!deliverable) {
+    console.error("create-checkout: basket download is not deliverable", { productId });
+    return { error: "This download isn't ready yet — please try again later", status: 409 };
+  }
+  return {
+    name: String(record.title || "Digital download"),
+    price: downloadPrice(record),
+    currency: String(record.currency || "USD").toUpperCase(),
+  };
+}
+
 Deno.serve(async (req: Request) => {
   try {
     if (req.method !== "POST") {
@@ -126,7 +172,13 @@ Deno.serve(async (req: Request) => {
       yearly: { cycle: "YEAR", field: "yearly_usd", label: "yearly" },
     };
 
-    let productId = String(body.productId ?? (body.bookId || body.planId ? "" : "all_access_monthly"));
+    // A request that names `items` is a basket, even an empty one: it must never
+    // fall through to the default plan below and start a subscription.
+    const hasBasket = Array.isArray(body.items);
+    const basketItems: any[] = hasBasket ? body.items : [];
+    let productId = String(
+      body.productId ?? (body.bookId || body.planId || hasBasket ? "" : "all_access_monthly")
+    );
     const plan = PLAN_KEYS[productId];
     let planName = "All Access Books";
     let unitPrice = plan ? plan.fallback : 0;
@@ -140,7 +192,73 @@ Deno.serve(async (req: Request) => {
       ? { cycle: plan.cycle, label: plan.label }
       : null;
 
-    if (!plan && body.bookId) {
+    // A basket: several records paid for in one session. Each line is resolved and
+    // priced here exactly as a single-item checkout prices it, so the buyer is
+    // charged the same amount either way. The client sends ids and quantities only.
+    let cartItems: Array<{ name: string; quantity: number; price: string }> | null = null;
+    let purchaseItems: Array<Record<string, unknown>> | null = null;
+    if (!plan && hasBasket) {
+      const seen = new Set<string>();
+      const lines: Array<{ name: string; quantity: number; price: string }> = [];
+      const stored: Array<Record<string, unknown>> = [];
+      let basketTotal = 0;
+      for (const raw of basketItems.slice(0, 20)) {
+        const kind = String((raw as any)?.kind || "");
+        const id = String((raw as any)?.id || "").trim();
+        const quantity = Math.min(9, Math.max(1, Math.floor(Number((raw as any)?.quantity) || 1)));
+        if (!id || (kind !== "book" && kind !== "product")) {
+          console.error("create-checkout: unknown basket line", { kind, id });
+          return new Response(JSON.stringify({ error: "One item in your basket can't be bought" }), { status: 400 });
+        }
+        const key = `${kind}:${id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const resolved: any =
+          kind === "book"
+            ? await resolveBookLine(base44, id)
+            : await resolveDownloadLine(base44, id);
+        if (resolved.error) {
+          return new Response(JSON.stringify({ error: resolved.error }), { status: resolved.status || 400 });
+        }
+        const linePrice = Number(resolved.price) || 0;
+        if (!(linePrice > 0)) {
+          return new Response(JSON.stringify({ error: "One item in your basket has no price" }), { status: 400 });
+        }
+        // One session is charged in one currency: everything sold here is priced in
+        // dollars, and a record in another currency is bought on its own.
+        if (String(resolved.currency || "USD").toUpperCase() !== "USD") {
+          console.error("create-checkout: basket line in another currency", { kind, id, currency: resolved.currency });
+          return new Response(
+            JSON.stringify({ error: "These items can't be bought together — please buy them one at a time" }),
+            { status: 400 }
+          );
+        }
+        basketTotal += linePrice * quantity;
+        lines.push({ name: String(resolved.name), quantity, price: linePrice.toFixed(2) });
+        stored.push({
+          kind,
+          id,
+          title: String(resolved.name),
+          quantity,
+          amount: (linePrice * quantity).toFixed(2),
+        });
+      }
+      if (!lines.length) {
+        return new Response(JSON.stringify({ error: "Your basket is empty" }), { status: 400 });
+      }
+      if (!(basketTotal >= 0.5)) {
+        return new Response(JSON.stringify({ error: "Amount must be at least 0.50" }), { status: 400 });
+      }
+      cartItems = lines;
+      purchaseItems = stored;
+      // The key both the return leg and the webhook use: the lines themselves.
+      productId = `basket:${stored
+        .map((line) => `${String(line.kind)}:${String(line.id)}*${String(line.quantity)}`)
+        .join(",")}`;
+      planName = stored.length === 1 ? String(stored[0].title) : `Your basket (${stored.length} items)`;
+      unitPrice = basketTotal;
+      subscription = null;
+    } else if (!plan && body.bookId) {
       // (a) A Book: title and price come from the book's own record. The read-along IS the
       // deliverable, so a free, unpublished or read-along-disabled book is not sold here.
       const bookId = String(body.bookId);
@@ -351,7 +469,11 @@ Deno.serve(async (req: Request) => {
 
     const constructBody = {
       cart: {
-        items: [{ name: productName, quantity, price, ...(subscriptionInfo ? { subscriptionInfo } : {}) }],
+        // A basket hands over its own lines (each with its own quantity and price);
+        // everything else is the single item priced above.
+        items: cartItems ?? [
+          { name: productName, quantity, price, ...(subscriptionInfo ? { subscriptionInfo } : {}) },
+        ],
         // Prefill the signed-in buyer's email if we have one; anonymous buyers enter it on Wix.
         ...(appUser?.email ? { customerInfo: { email: appUser.email } } : {}),
       },
@@ -398,6 +520,9 @@ Deno.serve(async (req: Request) => {
       // The server-resolved product key — the webhook grant reads this to decide what to unlock.
       productId,
       productName,
+      // A basket keeps its own lines on the purchase, so the webhook can grant each
+      // one as its own entitlement without trusting anything the browser sends later.
+      ...(purchaseItems ? { items: purchaseItems } : {}),
       // Persist the validated quantity so the webhook's grant can award the RIGHT count
       // (seats/credits/items) for a multi-unit purchase — the grant runs later from this row and has
       // no other authoritative count. (Fixed-entitlement plans keep quantity 1.)

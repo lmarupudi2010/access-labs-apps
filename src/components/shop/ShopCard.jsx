@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Download, Eye, FileText, Pencil, Printer, Star } from "lucide-react";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
+import AddToBasketButton from "@/components/basket/AddToBasketButton";
 import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 import { formatProductPrice, productCategoryLabel } from "@/lib/digitalProducts";
@@ -159,7 +160,21 @@ export default function ShopCard({ product, rating }) {
               )}
             </>
           ) : (
-            <DigitalBuyButton product={product} />
+            <>
+              <DigitalBuyButton product={product} />
+              {!storeBuild && product.status === "on_sale" && !hasText(product.buy_url) && (
+                <AddToBasketButton
+                  item={{
+                    kind: "product",
+                    id: product.id,
+                    title: product.title,
+                    unitPrice: Number(product.price_usd) > 0 ? Number(product.price_usd) : 0,
+                    imageUrl: product.imageUrl || "",
+                    href: `/catalog/digital/${product.id}`,
+                  }}
+                />
+              )}
+            </>
           )}
         </div>
       </div>

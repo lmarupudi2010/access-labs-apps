@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { digitalPrice } from "@/lib/bookPricing";
+import { decodeBasket, encodeBasket } from "@/lib/basket";
 
 // The in-app checkout, shared by the /Checkout route and its return legs.
 //
@@ -18,6 +19,21 @@ const TERM_FIELDS = {
 // The purchase key the server stores on Base44Purchase.productId — one form per kind of
 // purchase, so the checkout page can find its own purchase again on the way back.
 export function checkoutRequest(params) {
+  // A basket of several items, paid for in one session. The URL carries the
+  // record ids and quantities only; the server prices every line itself.
+  const basket = params.get("basket");
+  if (basket) {
+    const items = decodeBasket(basket);
+    if (items.length) {
+      return {
+        payload: { items },
+        key: `basket:${encodeBasket(items)}`,
+        kind: "basket",
+        items,
+      };
+    }
+  }
+
   const productId = params.get("product");
   if (productId) return { payload: { productId }, key: productId, kind: "product", id: productId };
 
@@ -43,6 +59,7 @@ export function checkoutRequest(params) {
 
 export function purchaseDestination(key) {
   const value = String(key || "");
+  if (value.startsWith("basket:")) return { kind: "basket", items: decodeBasket(value.slice(7)) };
   if (value.startsWith("book:")) return { kind: "book", bookId: value.slice(5) };
   if (value.startsWith("plan:")) {
     const [, planId, term] = value.split(":");
@@ -55,6 +72,7 @@ export function purchaseDestination(key) {
 // name what was bought (for the summary and the retry link).
 export function requestFromKey(key) {
   const dest = purchaseDestination(key);
+  if (dest.kind === "basket") return { kind: "basket", items: dest.items, key };
   if (dest.kind === "book") return { kind: "book", id: dest.bookId, key };
   if (dest.kind === "plan") return { kind: "plan", id: dest.planId, term: dest.term, key };
   if (dest.kind === "product") return { kind: "product", id: dest.productId, key };
@@ -66,6 +84,30 @@ export function requestFromKey(key) {
 export async function loadCheckoutItem(request) {
   if (!request) return null;
   try {
+    if (request.kind === "basket") {
+      const items = Array.isArray(request.items) ? request.items : [];
+      const lines = [];
+      for (const item of items) {
+        if (item.kind === "book") {
+          const book = await base44.entities.Book.get(item.id);
+          lines.push({ title: book.title, quantity: item.quantity, amount: digitalPrice(book).usd });
+        } else if (item.kind === "product") {
+          const product = await base44.entities.DigitalProduct.get(item.id);
+          lines.push({
+            title: product.title,
+            quantity: item.quantity,
+            amount: Number(product.price_usd) > 0 ? Number(product.price_usd) : 0,
+          });
+        }
+      }
+      const total = lines.reduce((sum, line) => sum + line.amount * line.quantity, 0);
+      return {
+        title: lines.length === 1 ? lines[0].title : `Your basket (${lines.length} items)`,
+        subtitle: "Your basket",
+        amount: `$${total.toFixed(2)}`,
+        lines,
+      };
+    }
     if (request.kind === "product") {
       const product = await base44.entities.DigitalProduct.get(request.id);
       const amount = Number(product.price_usd);

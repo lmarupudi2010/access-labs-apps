@@ -1,14 +1,9 @@
 import { base44 } from "@/api/base44Client";
 
-// Main-navigation categories a reader can open directly.
-// Free Unpaid Printables keeps the current /free-printables address. The
-// unmerged rename pull request owns the move to /free-unpaid-printables.
-export const CATEGORY_NAV = [
-  { label: "Digital Products", to: "/catalog/digital" },
-  { label: "Activity Packs", to: "/activity-packs" },
-  { label: "Storybook Printables", to: "/storybook-printables" },
-  { label: "Free Unpaid Printables", to: "/free-printables" },
-];
+// Digital Products already has its own menu. Activity Packs, Story Printables,
+// Free Printables and Paid Printables live inside the Print menu, so they are
+// not added again as top-level links.
+export const CATEGORY_NAV = [{ label: "Digital Products", to: "/catalog/digital" }];
 
 // These used to sit in the Print menu. Coloring packs and bundles belong on
 // Digital Products. Activity packs has its own page. Matching is by address,

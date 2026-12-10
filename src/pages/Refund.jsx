@@ -21,7 +21,7 @@ const sections = [
     ],
   },
   {
-    heading: "3. Free Unpaid Printables",
+    heading: "3. Free Printables",
     paragraphs: [
       "Free printables cost nothing, so there is nothing to refund. If one will not open or print properly, tell us and we will put it right.",
     ],

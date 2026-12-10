@@ -27,7 +27,7 @@ export default function PillarsBundle() {
       Icon: Palette,
       title: "Printables",
       line: withCount(counts?.printables, "free printable", "free printables"),
-      to: "/free-unpaid-printables",
+      to: "/free-printables",
       cta: "Print",
       tint: "bg-accent/15 text-accent-foreground",
     },

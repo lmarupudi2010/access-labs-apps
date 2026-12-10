@@ -11,6 +11,8 @@ import { loadPublished } from "@/lib/categoryBrowse";
 import { publicFileUrl } from "@/lib/coverUrl";
 import { hasText } from "@/lib/homeUtils";
 import { resolveImage } from "@/lib/recordImage";
+import { isActivityPackPrintable, isStoryPrintable } from "@/lib/printTabs";
+import PrintSectionTabs from "@/components/printables/PrintSectionTabs";
 
 function fileUrl(value) {
   const text = String(value || "").trim();
@@ -52,10 +54,9 @@ export default function StorybookPrintables() {
     (async () => {
       try {
         const rows = await loadPublished("Printable");
-        const complete = rows.filter((row) => {
-          const category = String(row?.category || "").trim().toLowerCase();
-          return (category === "complete books" || category === "complete book") && hasText(row?.title);
-        });
+        const complete = rows.filter(
+          (row) => isStoryPrintable(row) && !isActivityPackPrintable(row) && hasText(row?.title)
+        );
         complete.sort((a, b) => String(a.title).localeCompare(String(b.title)));
         const found = await loadBooks(complete.map((row) => row.related_book));
         if (cancelled) return;
@@ -80,7 +81,7 @@ export default function StorybookPrintables() {
     <PageShell
       setting={setting}
       seo={{
-        title: "Storybook Printables",
+        title: "Story Printables",
         description:
           "Complete storybook files with the cover, the interior, the PDF, and the download.",
         path: "/storybook-printables",
@@ -90,12 +91,13 @@ export default function StorybookPrintables() {
         <nav className="mb-6 flex items-center gap-1.5 text-sm text-muted-foreground">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="h-3.5 w-3.5" />
-          <span className="font-medium text-foreground">Storybook Printables</span>
+          <span className="font-medium text-foreground">Story Printables</span>
         </nav>
-        <h1 className="text-4xl font-extrabold text-foreground md:text-5xl">Storybook Printables</h1>
+        <h1 className="text-4xl font-extrabold text-foreground md:text-5xl">Story Printables</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Complete books, each with its cover, interior, PDF, and download.
         </p>
+        <PrintSectionTabs current="story-printables" />
         {loading ? (
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -109,7 +111,7 @@ export default function StorybookPrintables() {
         ) : (
           <>
             <p className="mt-6 text-sm text-muted-foreground">
-              {items.length} storybook printable{items.length === 1 ? "" : "s"}
+              {items.length} story printable{items.length === 1 ? "" : "s"}
             </p>
             <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {items.map((item) => {

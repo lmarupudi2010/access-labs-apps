@@ -108,6 +108,15 @@ export default async function (req: Request): Promise<Response> {
 
       const existing = String(record.catalogNumber || "").trim();
       if (existing) {
+        // A number that is already permanent can still be missing its label.
+        // The label follows the number's own prefix, so it is filled here
+        // without touching the number.
+        const label = String(record.catalogCategory || "").trim();
+        const strand = strandForPrefix(prefixOf(existing));
+        if (!label && strand) {
+          await Entity.updateMany({ id }, { $set: { catalogCategory: strand } });
+          return Response.json({ catalogNumber: existing, catalogCategory: strand });
+        }
         return Response.json({ catalogNumber: existing, catalogCategory: record.catalogCategory || null });
       }
       if (!strandFor(entityName, record)) {

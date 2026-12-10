@@ -1,10 +1,12 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
+import { digitalPrice } from "@/lib/bookPricing";
 
 const MAX_MESSAGE = 300;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
@@ -13,16 +15,20 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
-// The gift form. It writes a GiftOrder record only — nothing is charged and the
-// checkout is untouched. The email goes out on the chosen date from the app's
-// own gift workflow.
-export default function GiftBookForm({ book, onScheduled }) {
+// The gift form. It writes the gift — who it is for, the note, the day it goes —
+// and then hands the buyer to the store's own checkout for that book. Nothing is
+// unlocked and no email goes out until Base44 Payments confirms the payment.
+export default function GiftBookForm({ book, onStarted }) {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [recipientEmail, setRecipientEmail] = useState("");
   const [message, setMessage] = useState("");
   const [sendDate, setSendDate] = useState(today());
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const usd = digitalPrice(book).usd;
+  const priceLine = usd > 0 ? `$${usd.toFixed(2)}` : "";
 
   const submit = async (event) => {
     event.preventDefault();
@@ -46,7 +52,7 @@ export default function GiftBookForm({ book, onScheduled }) {
     }
     setBusy(true);
     try {
-      await base44.entities.GiftOrder.create({
+      const gift = await base44.entities.GiftOrder.create({
         bookId: book.id,
         bookTitle: book.title,
         buyerUserId: user.id,
@@ -54,10 +60,11 @@ export default function GiftBookForm({ book, onScheduled }) {
         recipientEmail: email,
         giftMessage: message.trim(),
         sendDate,
-        status: "scheduled",
+        status: "pending_payment",
         createdAt: new Date().toISOString(),
       });
-      onScheduled({ email, sendDate });
+      onStarted?.();
+      navigate(`/Checkout?gift=${encodeURIComponent(gift.id)}`);
     } catch {
       setError("That didn't save just now. Please try again.");
     } finally {
@@ -130,10 +137,15 @@ export default function GiftBookForm({ book, onScheduled }) {
         className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-coral px-5 py-3 font-semibold text-coral-foreground hover:bg-coral/90 disabled:opacity-60"
       >
         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-        {busy ? "Saving…" : "Schedule this gift"}
+        {busy
+          ? "Opening checkout…"
+          : priceLine
+            ? `Continue to payment — ${priceLine}`
+            : "Continue to payment"}
       </button>
       <p className="text-xs text-muted-foreground">
-        No payment is taken here. The gift email is sent on the date you choose.
+        You pay for the book now on the secure payment page. The gift email goes out on the date you
+        choose, and only once the payment has cleared.
       </p>
     </form>
   );

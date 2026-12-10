@@ -126,7 +126,9 @@ Deno.serve(async (req: Request) => {
       yearly: { cycle: "YEAR", field: "yearly_usd", label: "yearly" },
     };
 
-    let productId = String(body.productId ?? (body.bookId || body.planId ? "" : "all_access_monthly"));
+    let productId = String(
+      body.productId ?? (body.bookId || body.planId || body.giftId ? "" : "all_access_monthly")
+    );
     const plan = PLAN_KEYS[productId];
     let planName = "All Access Books";
     let unitPrice = plan ? plan.fallback : 0;
@@ -140,7 +142,52 @@ Deno.serve(async (req: Request) => {
       ? { cycle: plan.cycle, label: plan.label }
       : null;
 
-    if (!plan && body.bookId) {
+    if (!plan && body.giftId) {
+      // (a0) A GIFT: the buyer pays for the book now, and the payments webhook
+      // unlocks it for the recipient once the charge is confirmed. The gift
+      // record names the book, so the title and price are read from that book —
+      // never from the request. A gift belongs to the account that created it.
+      if (!appUser) {
+        return new Response(JSON.stringify({ error: "Please sign in to send a gift" }), { status: 401 });
+      }
+      const giftId = String(body.giftId);
+      const gift = await base44.asServiceRole.entities.GiftOrder.get(giftId).catch(() => null);
+      if (!gift || String(gift.buyerUserId || "") !== appUser.id) {
+        console.error("create-checkout: gift not found for this buyer", { giftId });
+        return new Response(JSON.stringify({ error: "This gift isn't yours to pay for" }), { status: 404 });
+      }
+      if (gift.status === "paid" || gift.status === "sent") {
+        return new Response(JSON.stringify({ error: "This gift has already been paid for" }), { status: 409 });
+      }
+      if (!String(gift.recipientEmail || "").trim()) {
+        console.error("create-checkout: gift has no recipient", { giftId });
+        return new Response(JSON.stringify({ error: "This gift has no recipient yet" }), { status: 400 });
+      }
+      const giftBook = await base44.asServiceRole.entities.Book.get(String(gift.bookId)).catch(() => null);
+      const printable = ["Coloring Book", "Activity/Workbook"].includes(String(giftBook?.bookType || ""));
+      const giftPrice = bookDigitalPriceUsd(giftBook);
+      if (
+        !giftBook ||
+        !giftBook.isPublished ||
+        giftBook.isFree ||
+        giftBook.readAlongEnabled === false ||
+        printable
+      ) {
+        console.error("create-checkout: gift book is not sellable", { giftId, bookId: gift.bookId });
+        return new Response(
+          JSON.stringify({ error: "This book isn't available to give as a gift" }),
+          { status: 400 }
+        );
+      }
+      if (!(giftPrice >= 0.5)) {
+        console.error("create-checkout: gift book has no price", { giftId });
+        return new Response(JSON.stringify({ error: "This book has no price set yet" }), { status: 400 });
+      }
+      productId = `gift:${gift.id}`;
+      planName = `Gift: ${String(giftBook.title || "Book")}`;
+      unitPrice = giftPrice;
+      subscription = null;
+    } else if (!plan && body.bookId) {
       // (a) A Book: title and price come from the book's own record. The read-along IS the
       // deliverable, so a free, unpublished or read-along-disabled book is not sold here.
       const bookId = String(body.bookId);

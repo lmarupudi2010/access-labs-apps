@@ -6,7 +6,11 @@ import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 
 const STATUS_STYLE = {
-  scheduled: "bg-primary/10 text-primary",
+  pending_payment: "bg-muted text-muted-foreground",
+  paid: "bg-accent/15 text-foreground",
+  // Legacy: gifts created before gifting was a purchase. Nothing was paid for
+  // them, so they are never emailed.
+  scheduled: "bg-muted text-muted-foreground",
   sent: "bg-primary/10 text-primary",
   cancelled: "bg-muted text-muted-foreground",
   failed: "bg-coral/10 text-coral",
@@ -77,11 +81,11 @@ export default function AdminGifts() {
           <AlertTriangle className="h-4 w-4" /> TO CONFIRM: gift email delivery
         </p>
         <p className="mt-1 text-muted-foreground">
-          Gifts are emailed with the app&rsquo;s own email service on the send date. That service
-          always reaches registered app users; reaching any other address needs a verified custom
-          sending domain on the app. Until that is set up, a gift to an address that is not an app
-          user is kept as failed with the reason, and never marked sent. No digital access is granted
-          to a recipient who has no account.
+          A gift is only emailed once Base44 Payments has confirmed its payment, and the recipient
+          opens the book from the link in that email by signing in with the address it was sent to.
+          The app&rsquo;s email service always reaches registered app users; reaching any other address
+          needs a verified custom sending domain on the app. Until that is set up, a gift to an
+          address that is not an app user is kept as failed with the reason, and never marked sent.
         </p>
       </div>
 

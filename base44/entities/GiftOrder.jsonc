@@ -35,19 +35,43 @@
     "status": {
       "type": "string",
       "enum": [
+        "pending_payment",
+        "paid",
         "scheduled",
         "sent",
         "cancelled",
         "failed"
       ],
       "enumColors": [
+        "gray",
         "blue",
+        "gray",
         "green",
         "gray",
         "red"
       ],
-      "default": "scheduled",
-      "description": "scheduled = waiting for its send date; sent = the email really went; cancelled = the buyer stopped it; failed = the send attempt failed and the record was kept."
+      "default": "pending_payment",
+      "description": "pending_payment = waiting for the buyer's payment; paid = Base44 Payments confirmed it and the book is unlocked for the recipient; sent = the email really went; failed = the send attempt failed and the record was kept; cancelled = stopped. 'scheduled' is a legacy value from gifts created before gifting was a purchase: nothing was paid for those and they are never emailed."
+    },
+    "purchaseId": {
+      "type": "string",
+      "description": "The Base44Purchase record the buyer's payment was stored as. Written by the payments webhook; empty until the gift is paid for."
+    },
+    "paidAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the payment was confirmed."
+    },
+    "claimToken": {
+      "type": "string",
+      "description": "Random key in the link of the gift email. Only a paid gift carries one; it is what lets the recipient open the book."
+    },
+    "recipientUserId": {
+      "type": "string",
+      "description": "The recipient's own account, once one exists with the address the gift was sent to. Their BookEntitlement is what opens the book."
+    },
+    "claimedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the recipient opened the gift link and claimed it."
     },
     "createdAt": {
       "type": "string",
@@ -94,16 +118,9 @@
       ]
     },
     "update": {
-      "$or": [
-        {
-          "data.buyerUserId": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "delete": {
       "user_condition": {

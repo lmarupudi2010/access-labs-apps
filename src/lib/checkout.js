@@ -21,6 +21,9 @@ export function checkoutRequest(params) {
   const productId = params.get("product");
   if (productId) return { payload: { productId }, key: productId, kind: "product", id: productId };
 
+  const giftId = params.get("gift");
+  if (giftId) return { payload: { giftId }, key: `gift:${giftId}`, kind: "gift", id: giftId };
+
   const bookId = params.get("book");
   if (bookId) return { payload: { bookId }, key: `book:${bookId}`, kind: "book", id: bookId };
 
@@ -43,6 +46,7 @@ export function checkoutRequest(params) {
 
 export function purchaseDestination(key) {
   const value = String(key || "");
+  if (value.startsWith("gift:")) return { kind: "gift", giftId: value.slice(5) };
   if (value.startsWith("book:")) return { kind: "book", bookId: value.slice(5) };
   if (value.startsWith("plan:")) {
     const [, planId, term] = value.split(":");
@@ -55,6 +59,7 @@ export function purchaseDestination(key) {
 // name what was bought (for the summary and the retry link).
 export function requestFromKey(key) {
   const dest = purchaseDestination(key);
+  if (dest.kind === "gift") return { kind: "gift", id: dest.giftId, key };
   if (dest.kind === "book") return { kind: "book", id: dest.bookId, key };
   if (dest.kind === "plan") return { kind: "plan", id: dest.planId, term: dest.term, key };
   if (dest.kind === "product") return { kind: "product", id: dest.productId, key };
@@ -70,6 +75,18 @@ export async function loadCheckoutItem(request) {
       const product = await base44.entities.DigitalProduct.get(request.id);
       const amount = Number(product.price_usd);
       return { title: product.title, subtitle: "Digital download", amount: amount > 0 ? `$${amount.toFixed(2)}` : "" };
+    }
+    if (request.kind === "gift") {
+      // A gift is charged at the same price as the book itself, which is what the
+      // server reads too. The record names who it is for.
+      const gift = await base44.entities.GiftOrder.get(request.id);
+      const book = await base44.entities.Book.get(gift.bookId);
+      const amount = digitalPrice(book).usd;
+      return {
+        title: book.title,
+        subtitle: `Gift for ${gift.recipientEmail}`,
+        amount: amount > 0 ? `$${amount.toFixed(2)}` : "",
+      };
     }
     if (request.kind === "book") {
       const book = await base44.entities.Book.get(request.id);

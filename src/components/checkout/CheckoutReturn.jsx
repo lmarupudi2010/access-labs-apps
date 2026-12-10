@@ -5,7 +5,8 @@ import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { fetchDigitalDownload } from "@/lib/digitalCheckout";
 import { purchaseDestination } from "@/lib/checkout";
-import { bookCheckoutHref, planCheckoutHref, productCheckoutHref } from "@/lib/checkoutLinks";
+import { bookCheckoutHref, giftCheckoutHref, planCheckoutHref, productCheckoutHref } from "@/lib/checkoutLinks";
+import GiftReturnNote from "@/components/checkout/GiftReturnNote";
 import RateInvite from "@/components/reviews/RateInvite";
 import CheckoutStarterOptIn from "@/components/newsletter/CheckoutStarterOptIn";
 
@@ -42,6 +43,7 @@ function trackPurchase(purchaseKey, row) {
 const LINK = "inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold transition-colors";
 
 function retryHref(dest) {
+  if (dest.kind === "gift") return giftCheckoutHref(dest.giftId);
   if (dest.kind === "book") return bookCheckoutHref(dest.bookId);
   if (dest.kind === "plan") return planCheckoutHref(dest.planId, dest.term);
   if (dest.kind === "product") return productCheckoutHref(dest.productId);
@@ -190,6 +192,7 @@ export default function CheckoutReturn({ status, purchaseKey }) {
             </Link>
           </>
         )}
+        {dest.kind === "gift" && <GiftReturnNote giftId={dest.giftId} />}
         <CheckoutStarterOptIn email={buyerEmail} />
       </div>
     );

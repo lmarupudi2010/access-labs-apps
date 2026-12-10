@@ -13,6 +13,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
 import { importSPKI, jwtVerify } from "npm:jose@5.9.6";
 import { grantBundleEntitlements } from "../../shared/bundleUnlocks.ts";
+import { grantGiftAccess, sendGiftEmail } from "../../shared/giftOrder.ts";
 
 // Wix event types (verbatim from Wix docs).
 const ORDER_APPROVED = "wix.ecom.v1.order_approved";
@@ -48,6 +49,31 @@ function extractBuyerEmail(order: any): string | null {
     order?.billingInfo?.contactDetails?.email ??
     order?.billingInfo?.email ??
     null
+  );
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// An approved event is not proof of payment on its own: the order must be
+// approved AND paid, at exactly the amount and currency this app's checkout
+// asked for. Anything else stays pending and is retried, never granted.
+function paymentConfirmed(order: any, purchase: any): boolean {
+  const status = String(order?.status || "").toUpperCase();
+  const paymentStatus = String(order?.paymentStatus || "").toUpperCase();
+  const charged = Number(order?.priceSummary?.total?.amount);
+  const expected = Number(purchase?.amount);
+  const currency = String(order?.currency || "").toUpperCase();
+  const expectedCurrency = String(purchase?.currency || "").toUpperCase();
+  return (
+    status === "APPROVED" &&
+    paymentStatus === "PAID" &&
+    Number.isFinite(charged) &&
+    Number.isFinite(expected) &&
+    Math.abs(charged - expected) < 0.005 &&
+    !!currency &&
+    currency === expectedCurrency
   );
 }
 
@@ -192,6 +218,39 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     }
   }
 
+  // A gift is paid for by the buyer but read by the recipient, so it never rides
+  // on the buyer's own purchase row. Nothing is unlocked until the order is
+  // confirmed as paid at exactly the amount and currency this app asked for.
+  let giftToNotify: any = null;
+  if (parsedKey.startsWith("gift:")) {
+    const giftId = parsedKey.slice(5);
+    const gift = await db.entities.GiftOrder.get(giftId).catch(() => null);
+    if (!gift) {
+      console.error("payments-webhook: paid gift has no record", { purchaseId: purchase.id, giftId });
+      return new Response("Gift not found", { status: 500 });
+    }
+    if (!paymentConfirmed(order, purchase)) {
+      console.error("payments-webhook: gift order is not confirmed as paid", {
+        purchaseId: purchase.id,
+        orderId,
+        status: order?.status,
+        paymentStatus: order?.paymentStatus,
+      });
+      return new Response("Payment not confirmed yet", { status: 500 });
+    }
+    const granted = await grantGiftAccess(db, gift, purchase);
+    // The email only ever goes out for a gift whose send date has arrived; a
+    // future date is left to the daily gift run.
+    const due = String(granted.sendDate || "") && String(granted.sendDate) <= todayIso();
+    giftToNotify = due ? granted : null;
+    console.log("payments-webhook: gift paid and unlocked", {
+      purchaseId: purchase.id,
+      giftId,
+      recipientHasAccount: !!granted.recipientUserId,
+      emailedNow: !!giftToNotify,
+    });
+  }
+
   if (!isSubscription) {
     console.log("payments-webhook: one-off purchase paid", {
       purchaseId: purchase.id,
@@ -200,7 +259,12 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     // A book collection has no file: paying unlocks its stories in the reader, so the
     // grant here is one active BookEntitlement per story. Throws on failure, which makes
     // the handler answer 500 and Wix retry — the grant itself is idempotent per purchase.
-    if (targetUserId && !parsedKey.startsWith("book:") && !parsedKey.startsWith("plan:")) {
+    if (
+      targetUserId &&
+      !parsedKey.startsWith("book:") &&
+      !parsedKey.startsWith("plan:") &&
+      !parsedKey.startsWith("gift:")
+    ) {
       const product = await db.entities.DigitalProduct.get(parsedKey).catch(() => null);
       if (product && product.series_slug) {
         const granted = await grantBundleEntitlements(db, product, purchase, targetUserId);
@@ -282,6 +346,19 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     buyerEmail: buyerEmail ?? purchase.buyerEmail ?? null,
     paidAt: new Date().toISOString(),
   });
+
+  // ===== APP-SPECIFIC: the gift email =====
+  // Sent only now, after the purchase row says paid, so the email can never
+  // promise a book that has not been unlocked. A failure is written on the gift
+  // and retried by the daily gift run, never silently dropped.
+  if (giftToNotify) {
+    const outcome = await sendGiftEmail(db, giftToNotify).catch((err) => {
+      console.error("payments-webhook: gift email failed", err);
+      return { sent: false, reason: "send failed" };
+    });
+    console.log("payments-webhook: gift email", { giftId: giftToNotify.id, sent: outcome.sent });
+  }
+  // ===== END APP-SPECIFIC =====
 
   console.log("payments-webhook: fulfilled purchase", { purchaseId: purchase.id, checkoutId, orderId });
   return new Response("OK", { status: 200 });

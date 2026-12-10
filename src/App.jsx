@@ -95,6 +95,9 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import ConfirmSubscription from './pages/ConfirmSubscription';
 import Unsubscribe from './pages/Unsubscribe';
+// The link in a gift email: it resolves the paid gift and opens the book for
+// the recipient. Public, because the link itself is what they arrive with.
+const GiftClaim = lazy(() => import('./pages/GiftClaim'));
 // ?? Route-split pages ????????????????????????????????????????????????????????
 // The reader, the classroom tools, the printables workspace and the whole admin
 // area are fetched only when a visitor opens them, so the first bundle a family
@@ -208,6 +211,9 @@ const AuthenticatedApp = () => {
       {/* Public one-click unsubscribe for the app's own emails, reached from the
           footer of every marketing email. Never behind auth. */}
       <Route path="/unsubscribe" element={<Unsubscribe />} />
+      {/* The link in a gift email. Only a paid gift resolves; the book unlocks
+          for the account that holds the address it was sent to. */}
+      <Route path="/gift/:token" element={<GiftClaim />} />
       <Route path="/" element={<Home />} />
       <Route path="/shop" element={<Shop />} />
       <Route path="/membership" element={<Membership />} />

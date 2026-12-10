@@ -11,6 +11,12 @@ export function bookCheckoutHref(bookId) {
   return `/Checkout?book=${encodeURIComponent(bookId)}`;
 }
 
+// A gift is paid for through the same checkout: the link names the gift record,
+// and the server reads the book and its price from that record.
+export function giftCheckoutHref(giftId) {
+  return `/Checkout?gift=${encodeURIComponent(giftId)}`;
+}
+
 // The join link for a whole plan record: the checkout link the tier itself
 // carries when it has one, otherwise the in-app checkout built from its id and
 // term. Either way the amount is resolved server-side from this same record.

@@ -444,13 +444,28 @@ const TIER_PURPOSE = {
 export function buildPack(printable, standards, relatedBook) {
   const gradeBand = gradeBandFor(printable, relatedBook);
   const skill = skillKey(printable);
-  const copy = copyFor(skill);
-  const matched = pickStandards(printable, standards, gradeBand);
   const category = String(printable?.category || "").trim().toLowerCase();
   const adultFacing = ADULT_CATEGORIES.includes(category);
+  const skillCopy = copyFor(skill);
+  // A guide written for the grown-up uses the guide copy, whatever skill its
+  // sheet practises.
+  const copy = adultFacing ? SKILL_COPY.default : skillCopy;
+  const matched = pickStandards(printable, standards, gradeBand);
   const title = String(printable?.title || "Printable");
   const coreLine = GRADE_LINES[gradeBand] || GRADE_LINES["Grade 1"];
   const atBand = gradeBand ? ` at ${gradeBand}` : "";
+  // How each version opens, in the grown-up's terms or the child's.
+  const opener = adultFacing
+    ? {
+        support: "Read one section at a time and start with the part that matters most this week.",
+        core: "Read the guide as written and note what fits this child and what does not.",
+        challenge: "Adapt the guide to this child and decide what to change first.",
+      }
+    : {
+        support: "An adult reads every instruction and completes the first item with the child.",
+        core: coreLine,
+        challenge: "The child works alone, then explains the answer to an adult or a partner.",
+      };
 
   const versions = [
     {
@@ -458,24 +473,21 @@ export function buildPack(printable, standards, relatedBook) {
       label: "Support",
       purpose: TIER_PURPOSE.support,
       summary: copy.support.summary,
-      steps: ["An adult reads every instruction and completes the first item with the child.", ...copy.support.steps],
+      steps: [opener.support, ...copy.support.steps],
     },
     {
       key: "core",
       label: "Core",
       purpose: TIER_PURPOSE.core,
       summary: copy.core.summary,
-      steps: [coreLine, ...copy.core.steps],
+      steps: [opener.core, ...copy.core.steps],
     },
     {
       key: "challenge",
       label: "Challenge",
       purpose: TIER_PURPOSE.challenge,
       summary: copy.challenge.summary,
-      steps: [
-        "The child works alone, then explains the answer to an adult or a partner.",
-        ...copy.challenge.steps,
-      ],
+      steps: [opener.challenge, ...copy.challenge.steps],
     },
   ];
 
@@ -484,7 +496,7 @@ export function buildPack(printable, standards, relatedBook) {
     slug: printable?.slug || printable?.id || "",
     title,
     gradeBand,
-    skill: { slug: skill, label: copy.label },
+    skill: { slug: skill, label: skillCopy.label },
     category: printable?.category || "",
     adultFacing,
     standards: matched.map((standard) => ({

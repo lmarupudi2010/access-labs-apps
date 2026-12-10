@@ -43,6 +43,7 @@ import { useAuth } from "@/lib/AuthContext";
 const NAV = [
   { to: "/admin", label: "Dashboard", Icon: LayoutDashboard, end: true },
   { to: "/admin/books", label: "Books", Icon: BookOpen },
+  { to: "/admin/series", label: "Series", Icon: Layers },
   { to: "/admin/covers", label: "Covers to replace", Icon: ImageOff },
   { to: "/admin/readinglevels", label: "Reading Levels", Icon: Gauge },
   { to: "/admin/phonics", label: "Learn to Read", Icon: Sparkles },

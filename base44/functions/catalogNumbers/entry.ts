@@ -1,7 +1,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.63";
 import { internalError } from "../../shared/internalError.ts";
 import { isPlatformAuthorized } from "../../shared/functionAuth.ts";
-import { CATALOG_STRANDS, planAssignments, prefixOf, strandFor } from "../../shared/catalogNumbers.ts";
+import { CATALOG_STRANDS, planAssignments, prefixOf, strandFor, strandForPrefix } from "../../shared/catalogNumbers.ts";
 
 // Catalogue numbering for Book and DigitalProduct.
 //

@@ -37,6 +37,7 @@ import {
   ImageOff,
   Quote,
   ListChecks,
+  CalendarDays,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -60,6 +61,7 @@ const NAV = [
   { to: "/admin/digitalproducts", label: "Digital Products", Icon: FileText },
   { to: "/admin/printables", label: "Printables", Icon: Printer },
   { to: "/admin/safetyprintables", label: "Safety Printables", Icon: ShieldCheck },
+  { to: "/admin/weekly-menus", label: "Weekly Menus", Icon: CalendarDays },
   { to: "/admin/tpt", label: "TpT Prep (export)", Icon: Download },
   { to: "/admin/gifts", label: "Gift queue", Icon: Gift },
   { to: "/admin/countries", label: "Countries", Icon: Globe },

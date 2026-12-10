@@ -129,6 +129,7 @@ const AdminSite = lazy(() => import('./pages/admin/AdminSite'));
 const AdminMessages = lazy(() => import('./pages/admin/AdminMessages'));
 const AdminReviews = lazy(() => import('./pages/admin/AdminReviews'));
 const AdminTestimonials = lazy(() => import('./pages/admin/AdminTestimonials'));
+const AdminWeeklyMenus = lazy(() => import('./pages/admin/AdminWeeklyMenus'));
 const AdminSearchConsole = lazy(() => import('./pages/admin/AdminSearchConsole'));
 const AdminNarrationCoverage = lazy(() => import('./pages/admin/AdminNarrationCoverage'));
 // Which published books are still missing the fields their pages rely on.
@@ -413,6 +414,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/messages" element={<AdminMessages />} />
           <Route path="/admin/reviews" element={<AdminReviews />} />
           <Route path="/admin/testimonials" element={<AdminTestimonials />} />
+          <Route path="/admin/weekly-menus" element={<AdminWeeklyMenus />} />
           <Route path="/admin/searchconsole" element={<AdminSearchConsole />} />
           <Route path="/admin/narrationcoverage" element={<AdminNarrationCoverage />} />
           <Route path="/admin/catalog-health" element={<AdminCatalogHealth />} />

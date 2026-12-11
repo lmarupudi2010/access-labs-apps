@@ -287,15 +287,67 @@
       "format": "rich"
     },
     "readAlongUrl": {
-      "type": "string"
+      "type": "string",
+      "description": "URL of this title's Read for Me edition. Readable by everyone on a free book; on a paid book only admins and the record's creator read it here, and readers get it from verifyBookAccess or getBookFiles once their purchase or membership is confirmed.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "data.isFree": true
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "readToMyselfUrl": {
       "type": "string",
-      "description": "Public URL of this title's Read to Myself edition, the same book without narration. Shown as a link on the book page; empty when the title has no such edition."
+      "description": "URL of this title's Read to Myself edition, the same book without narration. Readable by everyone on a free book; on a paid book only admins and the record's creator read it here, and readers get it from getBookFiles once their access is confirmed.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "data.isFree": true
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "completePdfUrl": {
       "type": "string",
-      "description": "Public URL of the complete book PDF for this title. Shown as a download link on the book page; empty when the title has no complete PDF."
+      "description": "URL of the complete book PDF for this title. Readable by everyone on a free book; on a paid book only admins and the record's creator read it here, and readers get it from getBookFiles once their access is confirmed.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "data.isFree": true
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "specs": {
       "type": "string",

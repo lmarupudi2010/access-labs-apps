@@ -46,7 +46,10 @@ function publicFileUrl(url: string): string {
 // a purchase, a membership or an admin). Anyone else gets no private link from
 // here: the preview never becomes a way to read a paid book for free.
 async function completePdfUrl(base44: any, book: any, entitled: boolean): Promise<string | null> {
-  const ref = entitled ? String(book?.sourcePdfUrl || "").trim() : "";
+  // Every file below is the whole book, so a caller who is not entitled gets
+  // none of them: handing over the address would hand over the book.
+  if (!entitled) return null;
+  const ref = String(book?.sourcePdfUrl || "").trim();
   if (ref) {
     const signed = await signPrivateFileRef(base44, ref, 300).catch(() => null);
     if (signed) return signed;

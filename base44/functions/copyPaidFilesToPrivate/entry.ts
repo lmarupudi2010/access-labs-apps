@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
-import { uploadPrivateAsset } from '../../shared/r2Storage.ts';
+import { uploadPrivateAsset, uploadPrivateAssetFromUrl } from '../../shared/r2Storage.ts';
 import { isStoryFile } from '../../shared/bookFiles.ts';
 import { readMyselfS3Url } from '../../shared/readMyselfS3.ts';
 
@@ -24,7 +24,9 @@ const MAX_MAX_FILES = 200;
 const TIME_BUDGET_MS = 170 * 1000;
 // A file larger than this cannot be held in memory for the upload, so it is
 // reported and skipped instead of killing the whole run.
-const MAX_BYTES = 24 * 1024 * 1024;
+const MAX_BYTES = 10 * 1024 * 1024;
+// Files are copied a few at a time, so three of them may be in memory at once.
+const WORKERS = 3;
 
 const KINDS = [
   {
@@ -68,6 +70,27 @@ async function readAll(entity: any, query: any, fields: string[]): Promise<any[]
     cursor = next;
   }
   return rows;
+}
+
+async function contentLength(url: string): Promise<number> {
+  try {
+    const res = await fetch(url, {
+      method: 'HEAD',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(20000),
+    });
+    return Number(res.headers.get('content-length') || 0);
+  } catch {
+    return 0;
+  }
+}
+
+// A small file is read once and stored; a large one is streamed into storage in
+// parts, so a print-ready book of a few hundred MB never has to sit in memory.
+async function store(key: string, source: string, contentType: string): Promise<string> {
+  const size = await contentLength(source);
+  if (size > MAX_BYTES) return await uploadPrivateAssetFromUrl(key, source, contentType, size);
+  return await uploadPrivateAsset(key, await download(source), contentType);
 }
 
 async function download(url: string): Promise<Uint8Array> {
@@ -175,56 +198,64 @@ export default async function (req: Request): Promise<Response> {
     const full = () => copied >= maxFiles;
     const stop = () => outOfTime() || full();
 
-    for (const item of bookWork) {
-      if (stop()) break;
-      const patch: Record<string, string> = {};
-      for (const kind of item.pending) {
-        if (stop()) break;
-        try {
-          const bytes = await download(kind.source);
-          patch[kind.key] = await uploadPrivateAsset(
-            `intake/private-books/${item.book.id}/${kind.key}`,
-            bytes,
-            kind.contentType
-          );
-          copied += 1;
-        } catch (error: any) {
-          failed.push({
-            bookId: item.book.id,
-            title: item.book.title,
-            kind: kind.key,
-            error: error?.message || 'failed',
-          });
+    // Each file has to come down from storage and go back up, so a few are
+    // copied at a time; one at a time would leave most of a run waiting.
+    const queue = [
+      ...bookWork.map((item) => ({ type: 'book', item })),
+      ...printableWork.map((row) => ({ type: 'printable', row })),
+    ];
+    const worker = async () => {
+      for (;;) {
+        if (stop()) return;
+        const task: any = queue.shift();
+        if (!task) return;
+        if (task.type === 'book') {
+          const { book, refs, pending } = task.item;
+          const patch: Record<string, string> = {};
+          for (const kind of pending) {
+            if (stop()) break;
+            try {
+              patch[kind.key] = await store(
+                `intake/private-books/${book.id}/${kind.key}`,
+                kind.source,
+                kind.contentType
+              );
+              copied += 1;
+            } catch (error: any) {
+              failed.push({
+                bookId: book.id,
+                title: book.title,
+                kind: kind.key,
+                error: error?.message || 'failed',
+              });
+            }
+          }
+          if (Object.keys(patch).length) {
+            await db.entities.Book.update(book.id, { privateFiles: { ...refs, ...patch } });
+          }
+        } else {
+          const row = task.row;
+          try {
+            const source = String(row.lockedDownloadUrl || row.downloadUrl || '').trim();
+            const ref = await store(
+              `intake/private-books/${row.related_book}/printable-${row.id}`,
+              source,
+              'application/pdf'
+            );
+            await db.entities.Printable.update(row.id, { privateFileRef: ref });
+            copied += 1;
+          } catch (error: any) {
+            failed.push({
+              printableId: row.id,
+              title: row.title,
+              kind: 'printable',
+              error: error?.message || 'failed',
+            });
+          }
         }
       }
-      if (Object.keys(patch).length) {
-        await db.entities.Book.update(item.book.id, {
-          privateFiles: { ...item.refs, ...patch },
-        });
-      }
-    }
-
-    for (const row of printableWork) {
-      if (stop()) break;
-      try {
-        const source = String(row.lockedDownloadUrl || row.downloadUrl || '').trim();
-        const bytes = await download(source);
-        const ref = await uploadPrivateAsset(
-          `intake/private-books/${row.related_book}/printable-${row.id}`,
-          bytes,
-          'application/pdf'
-        );
-        await db.entities.Printable.update(row.id, { privateFileRef: ref });
-        copied += 1;
-      } catch (error: any) {
-        failed.push({
-          printableId: row.id,
-          title: row.title,
-          kind: 'printable',
-          error: error?.message || 'failed',
-        });
-      }
-    }
+    };
+    await Promise.all(Array.from({ length: WORKERS }, () => worker()));
 
     const remaining = Math.max(filesToCopy - copied, 0);
     console.log('copyPaidFilesToPrivate', {

@@ -5,6 +5,8 @@
 // are read here with the service role and handed out only after the caller's
 // purchase, membership or other entitlement has been confirmed.
 
+import { readMyselfS3Url } from "./readMyselfS3.ts";
+
 const APP_FILE_PATH = /^\/api\/apps\/[^/]+\/files\/mp\/public\/([^/]+)\/(.+)$/;
 
 // A stored app-file address rewritten to the media host browsers open directly.
@@ -74,6 +76,8 @@ export async function readBookFiles(base44: any, bookId: string) {
       completePdf: browserFileUrl(completePdf),
       readForMe: String(book.readAlongUrl || "").trim(),
       readToMyself: String(book.readToMyselfUrl || "").trim(),
+      // The Read to Myself classroom-reader PDF kept in the backup bucket.
+      readToMyselfPdf: readMyselfS3Url(book),
     },
   };
 }

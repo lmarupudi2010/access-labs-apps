@@ -45,6 +45,7 @@ export default async function (req: Request): Promise<Response> {
       completePdf: !!files.completePdf,
       readForMe: !!files.readForMe,
       readToMyself: !!files.readToMyself,
+      readToMyselfPdf: !!files.readToMyselfPdf,
     };
     const isFree = book.isFree === true;
     const unlocked = isFree || opensPaidFiles(access);

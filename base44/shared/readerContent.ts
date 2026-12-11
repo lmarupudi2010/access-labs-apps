@@ -8,6 +8,7 @@ import { estimateTimings, hasWordTimings, ESTIMATED_TIMING_SOURCE } from './timi
 import { signPrivateFileRef } from './r2Storage.ts';
 import { parseReadForMeHtml } from './readForMeHtml.ts';
 import { isSafeExternalUrl } from './ssrfGuard.ts';
+import { buildReadForMeAudio } from './readForMeAudio.js';
 
 // An edition file is a few megabytes of HTML; nothing larger is a book.
 const MAX_EDITION_BYTES = 16 * 1024 * 1024;
@@ -200,5 +201,9 @@ export async function fetchReaderContent(base44, book) {
       // Provenance: the reader refuses to karaoke-highlight estimated timings.
       timingSource: p.timingSource || null,
     })),
+    // What the Read-for-Me player can play: the recorded tracks (one per page)
+    // and whether the other pages are read aloud on demand. Only ever returned
+    // with the pages it belongs to, after the caller's access check.
+    readForMeAudio: buildReadForMeAudio(pages, book),
   };
 }

@@ -292,7 +292,23 @@ export default function AdminField({ field, value, onChange, error }) {
       return (
         <div>
           {labelEl}
-          <Input id={id} value={value || ""} onChange={(e) => onChange(e.target.value)} className="mt-1.5" placeholder={field.placeholder} />
+          <Input
+            id={id}
+            value={value || ""}
+            onChange={(e) => onChange(e.target.value)}
+            className="mt-1.5"
+            placeholder={field.placeholder}
+            list={field.suggestions ? `${id}-suggestions` : undefined}
+          />
+          {/* Suggestions are offered, not enforced: a value typed another way
+              is kept as it is. */}
+          {field.suggestions && (
+            <datalist id={`${id}-suggestions`}>
+              {field.suggestions.map((option) => (
+                <option key={option} value={option} />
+              ))}
+            </datalist>
+          )}
           {helperEl}
           {errorEl}
         </div>

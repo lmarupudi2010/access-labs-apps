@@ -3,8 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Sparkles, PenLine } from "lucide-react";
 
-// One book's row on the questions screen: how many of its three questions are
-// approved, and the one action that moves it forward — draft, or review.
+// One book's row on the questions screen: how many of its Let's Talk quiz
+// questions are approved, and the one action that moves it forward — draft, or
+// review.
 export default function QuestionBookRow({ book, approved, draft, onReview, onDraft, busy }) {
   const ready = approved > 0 && draft === 0;
   const tone = ready
@@ -18,7 +19,7 @@ export default function QuestionBookRow({ book, approved, draft, onReview, onDra
       <div className="min-w-0">
         <p className="truncate text-sm font-bold text-foreground">{book.title}</p>
         <p className="text-xs text-muted-foreground">
-          {approved > 0 ? `${approved} of 3 approved` : "Nothing approved"}
+          {approved > 0 ? `${approved} of ${approved + draft} approved` : "Nothing approved"}
           {draft > 0 ? ` · ${draft} waiting to be read` : ""}
         </p>
       </div>
@@ -33,7 +34,7 @@ export default function QuestionBookRow({ book, approved, draft, onReview, onDra
         ) : (
           <Button size="sm" onClick={onDraft} disabled={busy}>
             {busy ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Sparkles className="w-4 h-4 mr-1" />}
-            Draft questions
+            Draft from Let's Talk
           </Button>
         )}
       </div>

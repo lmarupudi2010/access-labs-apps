@@ -5,8 +5,9 @@ import QuizPanel from "@/components/reader/QuizPanel";
 import StoryTalkCheck from "@/components/reader/StoryTalkCheck";
 
 // The end-of-book surface, in the order a child meets it: the end card, then the
-// book's own approved story check, then the completion screen (with the optional
-// AI quiz) once the check is finished or skipped.
+// book's own approved Let's Talk quiz, then the completion screen once the quiz is
+// finished or skipped. Its "Try the quiz" button asks the same approved questions
+// again, or an AI quiz for a book that has none approved yet.
 export default function ReaderCompletion({
   book,
   // "story" for a picture book, "book" for a long one.
@@ -38,7 +39,7 @@ export default function ReaderCompletion({
       />
     );
   }
-  if (showQuiz) return <QuizPanel book={book} userId={userId} onBack={onCloseQuiz} />;
+  if (showQuiz) return <QuizPanel book={book} userId={userId} approvedQuestions={checkQuestions} onBack={onCloseQuiz} />;
   return (
     <CompletionScreen
       book={book}

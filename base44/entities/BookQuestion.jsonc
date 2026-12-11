@@ -4,11 +4,11 @@
   "properties": {
     "book_id": {
       "type": "string",
-      "description": "The Book this question belongs to. Its three questions are read in `order` after the last page."
+      "description": "The Book this question belongs to. Its Let's Talk quiz (three to five questions) is read in `order` after the last page."
     },
     "order": {
       "type": "number",
-      "description": "Position in the check: 1, 2 or 3. The reader shows them one per screen in this order."
+      "description": "Position in the quiz, from 1 to 5. The reader shows them one per screen in this order."
     },
     "question_text": {
       "type": "string",
@@ -42,6 +42,10 @@
     "explanation": {
       "type": "string",
       "description": "One friendly sentence shown after any answer, gently naming what happens in the story. Never says the child was wrong."
+    },
+    "source_prompt": {
+      "type": "string",
+      "description": "The book's Let's Talk prompt (from discussionQuestions or thinking_questions) this question was written from, shown to the admin who reviews it. Empty for a question drawn from the story text alone or written by hand."
     },
     "audio_url": {
       "type": "string",

@@ -10,9 +10,11 @@ import StoryTalkQuestion from "@/components/reader/StoryTalkQuestion";
 import StoryTalkCelebration from "@/components/reader/StoryTalkCelebration";
 
 // "Let's talk about the story" — the short check that follows the last page once
-// a book has approved questions. Three questions, one per screen, each read aloud
+// a book has approved questions. Three to five questions, one per screen, each read aloud
 // in the narrator voice the family chose. A child may skip at any point; a
 // finished check is saved once, against the child profile that was reading.
+const COUNT_WORDS = ["", "One quick question", "Two quick questions", "Three quick questions", "Four quick questions", "Five quick questions"];
+
 export default function StoryTalkCheck({ book, questions, userId, voiceURI, onReadAgain, onSkip }) {
   const [phase, setPhase] = useState("intro"); // intro | ask | done
   const [index, setIndex] = useState(0);
@@ -90,7 +92,8 @@ export default function StoryTalkCheck({ book, questions, userId, voiceURI, onRe
         </div>
         <h2 className="text-3xl md:text-4xl font-extrabold text-foreground">Let's talk about the story</h2>
         <p className="mt-3 text-muted-foreground">
-          Three quick questions about “{book?.title}”. Listen, then tap the answer you like best.
+          {COUNT_WORDS[questions.length] || `${questions.length} quick questions`} about “{book?.title}”. Listen, then
+          tap the answer you like best.
         </p>
         <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
           <Volume2 className="w-4 h-4" /> Every question is read aloud to you.

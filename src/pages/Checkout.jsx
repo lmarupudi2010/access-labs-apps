@@ -16,6 +16,7 @@ import { sellerLine } from "@/lib/businessLine";
 //   /Checkout?product=<DigitalProduct id>        one paid download
 //   /Checkout?book=<Book id>                     one book's eBook + Read-Along
 //   /Checkout?plan=<Plans id>&term=monthly|yearly|six_month
+//   /Checkout?topup=<Plans id>                   one-time rest-of-the-month top-up
 //
 // The query names the record only — the amount is always resolved on the server. The
 // payments page returns the buyer here with ?status=success|cancelled, and the purchase

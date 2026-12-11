@@ -13,6 +13,13 @@
 import { createClientFromRequest } from "npm:@base44/sdk";
 import { importSPKI, jwtVerify } from "npm:jose@5.9.6";
 import { grantBundleEntitlements } from "../../shared/bundleUnlocks.ts";
+import { capAccountFor, subscriberPlan } from "../../shared/readCap.ts";
+import {
+  monthEndsAt,
+  monthKey,
+  parseTopUpPurchaseKey,
+  planIdFromPurchaseKey,
+} from "../../shared/bookCap.js";
 
 // Wix event types (verbatim from Wix docs).
 const ORDER_APPROVED = "wix.ecom.v1.order_approved";
@@ -158,6 +165,8 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
   // cannot create a second subscription or reset a member's key.
   const parsedKey = String(purchase.productId || "");
   const isSubscription = parsedKey.startsWith("plan:");
+  // The Plans record behind a membership, so the monthly book cap can read its limit.
+  const boughtPlanId = planIdFromPurchaseKey(parsedKey);
   const planName = String(purchase.productName || "Membership");
 
   let targetUserId: string | null = purchase.appUserId ?? null;
@@ -193,7 +202,40 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     // A book collection has no file: paying unlocks its stories in the reader, so the
     // grant here is one active BookEntitlement per story. Throws on failure, which makes
     // the handler answer 500 and Wix retry — the grant itself is idempotent per purchase.
-    if (targetUserId && !parsedKey.startsWith("book:") && !parsedKey.startsWith("plan:")) {
+    // A rest-of-the-month top-up lifts the member's monthly book cap: one BookCapTopUp per
+    // purchase, for the account the cap counts against, until the end of the month the
+    // payment lands in. Throws on a failed write so Wix retries; the purchase_id check
+    // keeps a repeated delivery from writing a second row.
+    const topUp = parseTopUpPurchaseKey(parsedKey);
+    if (topUp) {
+      if (!targetUserId) {
+        console.error("payments-webhook: top-up paid with no account to grant", { purchaseId: purchase.id });
+      } else {
+        const already = await db.entities.BookCapTopUp.filter({ purchase_id: purchase.id });
+        if (!already || already.length === 0) {
+          const owner = await db.entities.User.get(targetUserId).catch(() => null);
+          const member = { id: targetUserId, email: owner?.email || accountEmail || "" };
+          const account = capAccountFor(member, await subscriberPlan(db, member));
+          const month = monthKey();
+          await db.entities.BookCapTopUp.create({
+            account_key: account.key,
+            owner_user_id: account.ownerUserId,
+            month,
+            unlimited_until: monthEndsAt(month),
+            plan_id: topUp.planId,
+            purchase_id: purchase.id,
+            amount: purchase.amount ?? null,
+            currency: purchase.currency ?? null,
+          });
+          console.log("payments-webhook: monthly cap topped up", {
+            purchaseId: purchase.id,
+            account: account.key,
+            month,
+          });
+        }
+      }
+    }
+    if (targetUserId && !topUp && !parsedKey.startsWith("book:") && !parsedKey.startsWith("plan:")) {
       const product = await db.entities.DigitalProduct.get(parsedKey).catch(() => null);
       if (product && product.series_slug) {
         const granted = await grantBundleEntitlements(db, product, purchase, targetUserId);
@@ -216,12 +258,14 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
       if (open) {
         await db.entities.UserSubscription.update(open.id, {
           planName,
+          planId: boughtPlanId ?? open.planId ?? null,
           subscriptionId: subscriptionId ?? open.subscriptionId ?? null,
         });
       } else {
         await db.entities.UserSubscription.create({
           userId: targetUserId,
           planName,
+          planId: boughtPlanId,
           status: "active",
           startedDate: new Date().toISOString(),
           currentPeriodEnd: null,

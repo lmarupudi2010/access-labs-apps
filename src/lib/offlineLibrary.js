@@ -154,7 +154,8 @@ export async function downloadBookForOffline(bookId, opts = {}) {
   // 1. Entitled content (enforced server-side).
   const contentRes = await base44.functions.invoke("getBookReaderContent", { bookId });
   const content = contentRes?.data;
-  if (!content || !content.hasAccess) throw new Error("no_access");
+  // A sample (past the plan's monthly book cap) is never saved as the book.
+  if (!content || !content.hasAccess || content.halfPreview) throw new Error("no_access");
 
   // The book's end-of-story check, so a child can answer it with no connection.
   let questions = [];
@@ -332,7 +333,8 @@ export async function estimateDownloadSize(bookId) {
   if (!bookId) return 0;
   try {
     const { base44 } = await import("@/api/base44Client");
-    const res = await base44.functions.invoke("getBookReaderContent", { bookId });
+    // peek: a size estimate must not use up one of the month's books.
+    const res = await base44.functions.invoke("getBookReaderContent", { bookId, peek: true });
     const content = res?.data;
     if (!content || !content.hasAccess) return 0;
     const pages = buildPagesFromBookPages(

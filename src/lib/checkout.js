@@ -24,6 +24,16 @@ export function checkoutRequest(params) {
   const bookId = params.get("book");
   if (bookId) return { payload: { bookId }, key: `book:${bookId}`, kind: "book", id: bookId };
 
+  const topupPlanId = params.get("topup");
+  if (topupPlanId) {
+    return {
+      payload: { topupPlanId },
+      key: `topup:${topupPlanId}`,
+      kind: "topup",
+      id: topupPlanId,
+    };
+  }
+
   const planId = params.get("plan");
   if (planId) {
     const term = PLAN_TERMS.includes(params.get("term")) ? params.get("term") : "monthly";
@@ -44,6 +54,7 @@ export function checkoutRequest(params) {
 export function purchaseDestination(key) {
   const value = String(key || "");
   if (value.startsWith("book:")) return { kind: "book", bookId: value.slice(5) };
+  if (value.startsWith("topup:")) return { kind: "topup", planId: value.split(":")[1] || "" };
   if (value.startsWith("plan:")) {
     const [, planId, term] = value.split(":");
     return { kind: "plan", planId, term: term || "monthly" };
@@ -56,6 +67,7 @@ export function purchaseDestination(key) {
 export function requestFromKey(key) {
   const dest = purchaseDestination(key);
   if (dest.kind === "book") return { kind: "book", id: dest.bookId, key };
+  if (dest.kind === "topup") return { kind: "topup", id: dest.planId, key };
   if (dest.kind === "plan") return { kind: "plan", id: dest.planId, term: dest.term, key };
   if (dest.kind === "product") return { kind: "product", id: dest.productId, key };
   return null;
@@ -79,6 +91,14 @@ export async function loadCheckoutItem(request) {
       return { title: book.title, subtitle: "Digital Read-Along Only", amount: amount > 0 ? `$${amount.toFixed(2)}` : "" };
     }
     const plan = await base44.entities.Plans.get(request.id);
+    if (request.kind === "topup") {
+      const amount = Number(plan.month_topup_usd);
+      return {
+        title: `${plan.name} top-up`,
+        subtitle: "One-time · unlimited books until the end of this month",
+        amount: amount > 0 ? `$${amount.toFixed(2)}` : "",
+      };
+    }
     const currency = request.currency === "INR" ? "INR" : "USD";
     const inrField = request.term === "yearly" ? "yearly_inr" : request.term === "monthly" ? "monthly_inr" : "";
     const usdAmount = Number(plan[TERM_FIELDS[request.term] || TERM_FIELDS.monthly]);

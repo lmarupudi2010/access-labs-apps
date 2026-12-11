@@ -29,6 +29,7 @@ import FictionLock from "@/components/books/FictionLock";
 import { isRestrictedBook, readFictionUnlock } from "@/lib/restrictedBooks";
 import TotaEditionReader from "@/components/reader/TotaEditionReader";
 import { isTotaBook } from "@/lib/totaEditions";
+import ReadCapPrompt from "@/components/membership/ReadCapPrompt";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -132,6 +133,12 @@ export default function ReadAlong() {
         const halfSample =
           new URLSearchParams(window.location.search).get("sample") === "half" && !isAuthenticated;
         if (halfSample && data.reason !== "read_along_disabled") {
+          setStatus("checking");
+          return;
+        }
+        // A member past the plan's monthly book cap still gets the sample; the
+        // reader then shows the top-up.
+        if (!data.hasAccess && data.reason === "book_limit_reached") {
           setStatus("checking");
           return;
         }
@@ -431,6 +438,19 @@ export default function ReadAlong() {
     return <TotaEditionReader book={book} userId={user?.id} onExit={backToBook} />;
   }
 
+  if (pastHalf && content?.limitReached) {
+    return (
+      <PageShell setting={setting}>
+        <div className="container-pad mx-auto max-w-xl py-16">
+          <h1 className="text-center text-2xl md:text-3xl font-extrabold text-foreground">
+            That&rsquo;s the end of the sample
+          </h1>
+          <ReadCapPrompt readCap={content.readCap} className="mt-6" />
+        </div>
+      </PageShell>
+    );
+  }
+
   if (pastHalf) {
     const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
     return (
@@ -556,6 +576,9 @@ export default function ReadAlong() {
         onExit={backToBook}
         autoListen={scannedQr}
         notice={passNotice}
+        inlineNotice={
+          content?.limitReached ? <ReadCapPrompt readCap={content.readCap} compact /> : null
+        }
         languageSwitch={editionSwitch}
         prevBook={neighbours.prev}
         nextBook={neighbours.next}

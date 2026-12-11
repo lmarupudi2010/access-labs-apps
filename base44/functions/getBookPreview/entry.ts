@@ -100,7 +100,7 @@ export default async function (req: Request): Promise<Response> {
     // PDF of its first pages, built here, so a look inside never hands over the
     // full file.
     const fromPdf = async () => {
-      const access: any = await checkBookAccess(base44, user, book.id).catch(() => ({ hasAccess: false }));
+      const access: any = await checkBookAccess(base44, user, book.id, { readCap: "opened" }).catch(() => ({ hasAccess: false }));
       const entitled = access?.hasAccess === true && access?.accessType !== "guest_pass";
       const pdfUrl = await completePdfUrl(base44, book, entitled);
       if (!pdfUrl) return Response.json({ title, spreads: [] });

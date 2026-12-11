@@ -18,18 +18,35 @@
 import { isStoryFile } from "./bookFiles.ts";
 
 // Labels in the specs text whose link is the whole book in some form.
-const PAID_LABEL = /^(read for me|read to myself|complete book|classroom reader|print interior|kindle ebook)$/i;
+const PAID_LABEL = /^(read for me|read to myself|complete book|classroom reader|print interior|kindle ebook)(\s+(pdf|edition|html))?$/i;
 const LABELLED_LINK = /(<strong>\s*([^<]{1,60}?)\s*:?\s*<\/strong>\s*)<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
+// Plain-text specs ("Complete Book PDF: https://...") on a line of their own.
+const PLAIN_LINK = /(^|\n|<br\s*\/?>)([ \t]*)([A-Za-z][A-Za-z ]{1,40}?)[ \t]*:[ \t]*(https?:\/\/[^\s<"]+)/gi;
+
+// "Complete Book PDF" and "Read for Me edition" file under the same key as
+// "Complete book" and "Read for Me".
+function labelKey(label: string) {
+  return String(label || "")
+    .replace(/:$/, "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+(pdf|edition|html)$/, "");
+}
 
 export function stripPaidSpecLinks(specs: string) {
   const links: Record<string, string> = {};
   const text = String(specs || "");
-  const cleaned = text.replace(LABELLED_LINK, (whole, lead, label, href, inner) => {
-    const key = String(label || "").replace(/:$/, "").trim().toLowerCase();
-    if (!PAID_LABEL.test(key)) return whole;
-    links[key] = String(href || "").trim();
-    return `${lead}${inner}`;
-  });
+  const cleaned = text
+    .replace(LABELLED_LINK, (whole, lead, label, href, inner) => {
+      if (!PAID_LABEL.test(String(label || "").replace(/:$/, "").trim())) return whole;
+      links[labelKey(label)] = String(href || "").trim();
+      return `${lead}${inner}`;
+    })
+    .replace(PLAIN_LINK, (whole, start, indent, label, href) => {
+      if (!PAID_LABEL.test(String(label || "").trim())) return whole;
+      links[labelKey(label)] = String(href || "").trim();
+      return `${start}${indent}${String(label).trim()}: included with the book`;
+    });
   return { specs: cleaned, links, changed: cleaned !== text };
 }
 

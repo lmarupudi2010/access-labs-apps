@@ -1,62 +1,27 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
+import {
+  QUIZ_RESPONSE_SCHEMA,
+  buildQuizPrompt,
+  chooseQuizQuestions,
+  cleanText,
+  hasLetsTalk,
+  letsTalkSourceOf,
+  validQuestion,
+} from '../../shared/letsTalkQuiz.js';
 
-// Drafts the three end-of-story questions for a book from its own page text:
-// one recall, one inference and one about how a character felt. Everything it
-// writes is a draft, so nothing reaches a child until an admin reads it on
+// Drafts a book's Let's Talk quiz: 3-5 questions written from its Let's Talk
+// content (the "Talk about this story" prompts, thinking questions, what we
+// learn and the parents' note) and checked against its own page text, with at
+// least one recall, one inference and one feeling question. Everything it writes
+// is a draft, so nothing reaches a child until an admin reads it on
 // Admin > Book Questions and approves it. Admins only.
 
 const MAX_PAGES = 200;
 const MAX_TEXT_CHARS = 12000;
 const DEFAULT_BATCH = 5;
 const MAX_BATCH = 20;
-const TYPES = ['recall', 'inference', 'feeling'];
 
 const asRows = (result) => (Array.isArray(result) ? result : result?.items || []);
-
-const PROMPT = `You are writing a gentle comprehension check for a young child who has just finished the picture book below.
-
-Write exactly three questions, in this order:
-1. type "recall" - about something that happens in the story (what a character did, found, or where they went).
-2. type "inference" - about why something happened, or what a moment means.
-3. type "feeling" - about how a character felt, and why.
-
-Rules:
-- Only use what the story actually says. Never invent a character, a place or an event.
-- Each question is one short, kind sentence a 4-8 year old can understand when it is read aloud.
-- Give 3 or 4 answer choices. Each choice is 1-6 words, child-friendly, and plausible.
-- Exactly one choice is the best answer; set correct_option to its zero-based index in the choices array.
-- The explanation is ONE friendly sentence naming what happens in the story and why that answer fits. Never say "wrong", "incorrect", "no", or grade the child.
-- Do not ask about illustrations the text does not describe.
-
-Return JSON only.`;
-
-function cleanText(text) {
-  return String(text || '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function validQuestion(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  const type = TYPES.includes(raw.question_type) ? raw.question_type : null;
-  const text = cleanText(raw.question_text).slice(0, 240);
-  const options = (Array.isArray(raw.options) ? raw.options : [])
-    .map((option) => cleanText(option).slice(0, 120))
-    .filter(Boolean);
-  const correct = Number(raw.correct_option);
-  const explanation = cleanText(raw.explanation).slice(0, 300);
-  if (!type || !text || options.length < 3 || options.length > 4) return null;
-  if (!Number.isInteger(correct) || correct < 0 || correct >= options.length) return null;
-  if (!explanation) return null;
-  return {
-    question_type: type,
-    question_text: text,
-    options,
-    correct_option: correct,
-    explanation,
-  };
-}
 
 async function draftForBook(base44, book) {
   const pages = asRows(
@@ -67,44 +32,22 @@ async function draftForBook(base44, book) {
     .filter(Boolean)
     .join('\n')
     .slice(0, MAX_TEXT_CHARS);
+  // The answers have to come from the story itself, so a book with no page text
+  // is left for later even when it has Let's Talk prompts.
   if (storyText.length < 60) {
     return { skipped: 'No page text to read yet' };
   }
 
+  const source = letsTalkSourceOf(book);
   const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
-    prompt: `${PROMPT}\n\nBook title: ${book.title}\n\nStory text:\n${storyText}`,
-    response_json_schema: {
-      type: 'object',
-      properties: {
-        questions: {
-          type: 'array',
-          minItems: 3,
-          maxItems: 3,
-          items: {
-            type: 'object',
-            properties: {
-              question_type: { type: 'string', enum: TYPES },
-              question_text: { type: 'string' },
-              options: {
-                type: 'array',
-                items: { type: 'string' },
-                minItems: 3,
-                maxItems: 4,
-              },
-              correct_option: { type: 'number' },
-              explanation: { type: 'string' },
-            },
-            required: ['question_type', 'question_text', 'options', 'correct_option', 'explanation'],
-          },
-        },
-      },
-      required: ['questions'],
-    },
+    prompt: buildQuizPrompt(book, source, storyText),
+    response_json_schema: QUIZ_RESPONSE_SCHEMA,
   });
 
-  const drafted = (result?.questions || []).map(validQuestion).filter(Boolean);
-  const chosen = TYPES.map((type) => drafted.find((question) => question.question_type === type)).filter(Boolean);
-  if (chosen.length < 3) {
+  const chosen = chooseQuizQuestions(
+    (result?.questions || []).map((question) => validQuestion(question, source))
+  );
+  if (chosen.length === 0) {
     return { skipped: 'The draft did not come back complete' };
   }
 
@@ -127,7 +70,7 @@ async function draftForBook(base44, book) {
     }))
   );
 
-  return { created: 3 };
+  return { created: chosen.length, fromLetsTalk: hasLetsTalk(source) };
 }
 
 export default async function (req) {
@@ -167,7 +110,12 @@ export default async function (req) {
         await base44.asServiceRole.entities.BookQuestion.filter({}, 'book_id', 2000)
       );
       const busy = new Set(drafted.map((question) => question.book_id));
-      targets = books.filter((book) => !busy.has(book.id)).slice(0, batch);
+      // Books with Let's Talk content are drafted first: their quizzes follow the
+      // prompts a grown-up already reads with the child.
+      targets = books
+        .filter((book) => !busy.has(book.id))
+        .sort((a, b) => Number(hasLetsTalk(letsTalkSourceOf(b))) - Number(hasLetsTalk(letsTalkSourceOf(a))))
+        .slice(0, batch);
     }
 
     if (targets.length === 0) {
@@ -195,6 +143,7 @@ export default async function (req) {
 
     return Response.json({
       drafted: results.filter((row) => row.created).length,
+      fromLetsTalk: results.filter((row) => row.created && row.fromLetsTalk).length,
       skipped: results.filter((row) => row.skipped),
       remaining: published.filter((book) => !covered.has(book.id)).length,
     });

@@ -4,7 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2 } from "lucide-react";
+import { MessageCircle, Plus, Trash2 } from "lucide-react";
 
 const TYPES = [
   { value: "recall", label: "Remembering" },
@@ -13,8 +13,9 @@ const TYPES = [
 ];
 
 // One question, as an admin edits it: what it asks, how, the choices and which
-// one is best, plus the friendly sentence the child reads afterwards.
-export default function QuestionFields({ index, draft, onChange }) {
+// one is best, plus the friendly sentence the child reads afterwards, and the
+// Let's Talk prompt it was written from.
+export default function QuestionFields({ index, draft, onChange, onRemove }) {
   const set = (patch) => onChange({ ...draft, ...patch });
   const options = draft.options || [];
 
@@ -28,19 +29,35 @@ export default function QuestionFields({ index, draft, onChange }) {
     <div className="rounded-xl border border-border bg-card p-4 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm font-bold text-foreground">Question {index + 1}</p>
-        <div className="w-40">
-          <Select value={draft.question_type} onValueChange={(value) => set({ question_type: value })}>
-            <SelectTrigger aria-label={`Question ${index + 1} type`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TYPES.map((type) => (
-                <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="flex items-center gap-1">
+          <div className="w-40">
+            <Select value={draft.question_type} onValueChange={(value) => set({ question_type: value })}>
+              <SelectTrigger aria-label={`Question ${index + 1} type`}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TYPES.map((type) => (
+                  <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          {onRemove && (
+            <Button type="button" variant="ghost" size="icon" aria-label={`Remove question ${index + 1}`} onClick={onRemove}>
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          )}
         </div>
       </div>
+
+      {draft.source_prompt && (
+        <p className="flex items-start gap-1.5 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+          <MessageCircle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+          <span>
+            <span className="font-semibold text-foreground">From Let's Talk:</span> {draft.source_prompt}
+          </span>
+        </p>
+      )}
 
       <div>
         <Label htmlFor={`q-${draft.id}`}>Question</Label>

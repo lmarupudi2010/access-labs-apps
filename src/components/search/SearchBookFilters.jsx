@@ -2,8 +2,9 @@ import React from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { AGE_BANDS } from "@/lib/ageBands";
 import { THEME_ORDER, bandForLowestAge, themeLabel, themeTags } from "@/lib/bookFilters";
+import { readingLevelOptionsFor } from "@/lib/bookLevelFacts";
 
-// The genre, age and series checkboxes offered on the search page. Every option
+// The genre, age, reading-level and series checkboxes offered on the search page. Every option
 // comes from the books the search actually found, so no checkbox can lead to an
 // empty shelf.
 export function filterOptionsFor(books) {
@@ -50,7 +51,11 @@ function Check({ label, checked, onChange }) {
 
 export default function SearchBookFilters({ books, state, onToggle, onClear }) {
   const options = filterOptionsFor(books);
-  const activeCount = state.genres.length + state.ages.length + state.series.length;
+  const levelOptions = readingLevelOptionsFor(books);
+  const levels = state.levels || [];
+  const labels = state.labels || [];
+  const activeCount =
+    state.genres.length + state.ages.length + levels.length + labels.length + state.series.length;
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 mb-6">
@@ -69,7 +74,7 @@ export default function SearchBookFilters({ books, state, onToggle, onClear }) {
         )}
       </div>
 
-      <div className="mt-5 grid gap-6 sm:grid-cols-3">
+      <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <Group title="Genre">
           {options.genres.length === 0 ? (
             <p className="text-sm text-muted-foreground/70">No genres in these results.</p>
@@ -97,6 +102,38 @@ export default function SearchBookFilters({ books, state, onToggle, onClear }) {
                 onChange={() => onToggle("age", band.id)}
               />
             ))
+          )}
+        </Group>
+
+        {/* The site's 1–12 scale first, then the label printed on the book
+            itself; a label is never turned into a number. */}
+        <Group title="Reading level">
+          {levelOptions.bands.length === 0 && levelOptions.labels.length === 0 ? (
+            <p className="text-sm text-muted-foreground/70">No reading levels in these results.</p>
+          ) : (
+            <>
+              {levelOptions.bands.map((band) => (
+                <Check
+                  key={band.id}
+                  label={band.label}
+                  checked={levels.includes(band.id)}
+                  onChange={() => onToggle("level", band.id)}
+                />
+              ))}
+              {levelOptions.labels.length > 0 && (
+                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Book&rsquo;s own label
+                </p>
+              )}
+              {levelOptions.labels.map((option) => (
+                <Check
+                  key={option.label}
+                  label={option.label}
+                  checked={labels.includes(option.label)}
+                  onChange={() => onToggle("readingLevel", option.label)}
+                />
+              ))}
+            </>
           )}
         </Group>
 

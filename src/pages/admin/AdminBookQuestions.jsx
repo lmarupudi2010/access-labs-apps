@@ -26,9 +26,9 @@ async function loadAll(entity, query, sort) {
   return rows;
 }
 
-// The review screen for the end-of-story check. Drafts are written from each
-// book's own text; an admin reads them here, fixes the wording, and approves
-// them. Only approved questions reach a child.
+// The review screen for the Let's Talk quiz. Drafts are written from each book's
+// Let's Talk content and checked against its own text; an admin reads them here,
+// fixes the wording, and approves them. Only approved questions reach a child.
 export default function AdminBookQuestions() {
   const { toast } = useToast();
   const [books, setBooks] = useState([]);
@@ -116,7 +116,12 @@ export default function AdminBookQuestions() {
       const data = response?.data || {};
       toast({
         title: `${data.drafted || 0} book${data.drafted === 1 ? "" : "s"} drafted`,
-        description: data.remaining ? `${data.remaining} still have no questions.` : "Every published book now has questions to review.",
+        description: [
+          data.drafted ? `${data.fromLetsTalk || 0} from Let's Talk prompts, the rest from the story text.` : "",
+          data.remaining ? `${data.remaining} still have no questions.` : "Every published book now has questions to review.",
+        ]
+          .filter(Boolean)
+          .join(" "),
       });
       await load();
     } catch (error) {
@@ -134,10 +139,11 @@ export default function AdminBookQuestions() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-foreground">Story questions</h1>
+          <h1 className="text-2xl font-extrabold text-foreground">Let's Talk quizzes</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Three questions after the last page of a book. Drafts are written from each book's own text — read them, fix
-            anything, then approve. Only approved questions are ever shown to a child.
+            Three to five questions after the last page of a book. Drafts are written from each book's Let's Talk
+            prompts and checked against its own text — read them, fix anything, then approve. Only approved questions
+            are ever shown to a child.
           </p>
         </div>
         <Button onClick={draftBatch} disabled={drafting}>

@@ -73,7 +73,8 @@
       "description": "Occasions this title genuinely suits, taken only from its own title or description: birthday, first-day-of-school, bedtime, new-sibling. Written by the backfillBookOccasions function. Empty when nothing in the record supports an occasion, and an empty list keeps the book out of that occasion's shelf."
     },
     "ageRange": {
-      "type": "string"
+      "type": "string",
+      "description": "Optional recommended age range as written for parents, e.g. '3-7'. Shown on the book page and read by the library and search age filters (age_min / age_max win when both are set)."
     },
     "age_min": {
       "type": "number",
@@ -89,7 +90,7 @@
     },
     "readingLevel": {
       "type": "string",
-      "description": "Reading level label, e.g. Pre-Reader, Early Reader, Beginning Reader, Fluent Reader"
+      "description": "Optional reading level label, e.g. Pre-Reader, Early Reader, Beginning Reader, Fluent Reader. Shown on the book page and offered as its own search filter; it is never converted to the 1-12 reading_level."
     },
     "reading_level": {
       "type": "number",
@@ -398,6 +399,10 @@
           ]
         }
       }
+    },
+    "folderNumber": {
+      "type": "string",
+      "description": "The three-digit number of the Drive intake folder this title was published from, e.g. '007' for '007_Bunnys-Calm-Pillow'. Written by publishDriveBooks and used to find the record again on a re-run."
     },
     "sourceFolder": {
       "type": "string",

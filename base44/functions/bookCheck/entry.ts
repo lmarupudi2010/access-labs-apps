@@ -1,14 +1,13 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { checkIpRateLimit } from '../../shared/ipRateLimit.ts';
 import { checkBookAccess } from '../../shared/entitlements.ts';
+import { approvedQuizQuestions } from '../../shared/letsTalkQuiz.js';
 
 // The end-of-story check. Approved BookQuestion records are only ever handed to
 // a child through this function: the entity itself is admin-read, so a draft can
 // never reach the reader, and the best answer never leaves the server until the
 // child has answered. Answers are scored here, and the finished check is stored
 // as one QuizResult tied to the child profile.
-
-const MAX_QUESTIONS = 3;
 
 const asRows = (result) => (Array.isArray(result) ? result : result?.items || []);
 
@@ -31,10 +30,7 @@ async function loadApproved(base44, bookId) {
       20
     )
   );
-  return rows
-    .filter((row) => Array.isArray(row.options) && row.options.length >= 2 && row.question_text)
-    .sort((a, b) => Number(a.order) - Number(b.order))
-    .slice(0, MAX_QUESTIONS);
+  return approvedQuizQuestions(rows);
 }
 
 // The check belongs to a story, so it opens only to a reader who can open that

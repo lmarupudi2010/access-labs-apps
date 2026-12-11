@@ -3,6 +3,7 @@ import EntityManager from "@/components/admin/EntityManager";
 import BookPrintableFiles from "@/components/admin/BookPrintableFiles";
 import { base44 } from "@/api/base44Client";
 import { newBookPriceFields } from "@/lib/newBookPrice";
+import { READING_LEVEL_LABELS } from "@/lib/bookLevelFacts";
 
 const columns = [
   { key: "coverImageUrl", label: "Cover", type: "image" },
@@ -13,6 +14,8 @@ const columns = [
   { key: "author", label: "Author" },
   { key: "themes", label: "Themes" },
   { key: "ageRange", label: "Age" },
+  { key: "readingLevel", label: "Reading level" },
+  { key: "reading_level", label: "Level (1–12)" },
   { key: "price", label: "Price" },
   { key: "featured", label: "Featured", type: "toggle" },
   { key: "is_pick_of_month", label: "Pick of month", type: "toggle" },
@@ -28,7 +31,33 @@ const fields = [
   { name: "author", label: "Author", type: "text" },
   { name: "category", label: "Category", type: "select", options: ["Picture Book", "Chapter Book", "Guide", "Anthology"] },
   { name: "themes", label: "Themes", type: "text" },
-  { name: "ageRange", label: "Age Range", type: "text" },
+  {
+    name: "ageRange",
+    label: "Age Range",
+    type: "text",
+    placeholder: "3-7",
+    helper: "Shown on the book page and used by the age filters in the library and search, e.g. 3-7.",
+  },
+  {
+    name: "readingLevel",
+    label: "Reading level",
+    type: "text",
+    suggestions: READING_LEVEL_LABELS,
+    helper: "The book's own label, shown on the book page and offered as a search filter. Pick a standard label or type another.",
+  },
+  {
+    name: "reading_level",
+    label: "Reading level on the 1–12 scale",
+    type: "number",
+    helper: "1-2 First Words, 3-4 Early Reader, 5-6 Developing, 7-8 Confident, 9-10 Independent, 11-12 Advanced. Drives the level badge and level filters.",
+  },
+  {
+    name: "level_source",
+    label: "Where the 1–12 level came from",
+    type: "select",
+    options: ["estimated", "reviewed"],
+    helper: "Choose reviewed once you have checked the level. The badge shows only when this is set, and says 'estimated' until it is reviewed.",
+  },
   { name: "price", label: "Price", type: "number" },
   { name: "isFree", label: "Free", type: "boolean" },
   {

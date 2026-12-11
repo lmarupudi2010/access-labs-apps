@@ -51,6 +51,12 @@ async function completePdfUrl(base44: any, book: any, entitled: boolean): Promis
     const signed = await signPrivateFileRef(base44, ref, 300).catch(() => null);
     if (signed) return signed;
   }
+  // The book's own Complete PDF comes before any other file stored beside the
+  // title: the pages of a guide or a classroom edition are not the book's own
+  // pages, and a story must never show another document as its look inside.
+  const ownPdf = String(book?.completePdfUrl || "").trim();
+  if (ownPdf) return publicFileUrl(ownPdf);
+
   const printable = await base44.asServiceRole.entities.Printable
     .filter({ related_book: book.id, downloadUrl: { $regex: "\\S" } }, { sort: "sortOrder", limit: 1 })
     .catch(() => null);

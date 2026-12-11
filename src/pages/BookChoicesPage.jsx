@@ -5,7 +5,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { resolveReadBook } from "@/lib/readBookResolve";
 import { findBookPrintable } from "@/lib/bookPrintable";
-import { publicFileUrl } from "@/lib/coverUrl";
+import { fileForViewing } from "@/lib/protectedDownloads";
 import { printPdfPages } from "@/lib/printColoringPdf";
 import { readMyselfS3Url } from "@/lib/readMyselfS3";
 import {
@@ -35,7 +35,8 @@ export default function BookChoicesPage() {
         return;
       }
       const printable = await findBookPrintable(book).catch(() => null);
-      const pdfUrl = printable?.downloadUrl ? publicFileUrl(String(printable.downloadUrl).trim()) : "";
+      // The whole file for an entitled reader, the sample pages for everyone else.
+      const pdfUrl = printable ? (await fileForViewing("printable", printable.id).catch(() => null))?.url || "" : "";
       const readMyselfPdf = readMyselfS3Url(book);
       if (cancelled) return;
       setState({

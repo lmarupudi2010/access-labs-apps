@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import { Link } from "react-router-dom";
 import { Check, Download, FileText, Mail, Send } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -99,7 +100,6 @@ export default function WeeklyFreePrintable() {
   };
 
   const image = item ? resolveImage(item) : null;
-  const file = item ? String(item.downloadUrl || "").trim() : "";
 
   return (
     <section className="container-pad mx-auto max-w-pad py-16">
@@ -125,15 +125,17 @@ export default function WeeklyFreePrintable() {
               <p className="mt-2 text-sm text-muted-foreground">
                 We&rsquo;ll email this week&rsquo;s printable shortly. You can unsubscribe at any time.
               </p>
-              {hasText(file) && (
-                <a
-                  href={file}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-                >
-                  <Download className="w-4 h-4" /> Download it now
-                </a>
+              {item?.id && (
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <ProtectedDownloadButton
+                    kind="printable"
+                    id={item.id}
+                    title={item.title}
+                    label="Download it now"
+                    icon={<Download className="w-4 h-4" />}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 disabled:opacity-60 transition-colors"
+                  />
+                </div>
               )}
             </div>
           ) : (

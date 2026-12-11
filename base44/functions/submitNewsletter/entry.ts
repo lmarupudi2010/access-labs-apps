@@ -135,7 +135,7 @@ export default async function (req: Request): Promise<Response> {
       band,
       starter,
       weeklyPrintable: item
-        ? { id: item.id, title: item.title, url: item.downloadUrl || null }
+        ? { id: item.id, title: item.title, path: `/Catalog/Printables/${item.id}` }
         : null,
     });
   } catch (error) {

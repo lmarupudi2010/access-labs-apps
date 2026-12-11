@@ -1,0 +1,219 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  PRIVATE_FILE_FIELDS,
+  decideDownload,
+  isStoryFile,
+  membershipFrom,
+  previewImagesOf,
+  productNeedsFamilyPlus,
+  samplePageCount,
+  storedFileOf,
+  withoutFileFields,
+} from "./downloadAccess.js";
+import * as clientLabels from "../../src/lib/downloadMessages.js";
+
+const FREE = ["maya", "ant", "tree"];
+const visitor = null;
+const reader = { id: "u1", role: "user", email: "r@example.com" };
+const admin = { id: "a1", role: "admin" };
+const familyPlus = { member: true, familyPlus: true };
+const readerPlan = { member: true, familyPlus: false };
+const nobody = { member: false, familyPlus: false };
+const bought = { hasAccess: true, accessType: "purchase" };
+const subscribed = { hasAccess: true, accessType: "subscription" };
+const guestPass = { hasAccess: true, accessType: "guest_pass" };
+const freeAccess = { hasAccess: true, accessType: "free" };
+
+const decide = (args) => decideDownload({ freeBookIds: FREE, membership: nobody, ...args });
+
+test("a free read-along book's PDF and its printables download for everyone", () => {
+  const book = { id: "maya", isFree: true, isPublished: true };
+  assert.deepEqual(decide({ kind: "book", record: book, user: visitor }), { allowed: true, reason: "free_book" });
+  const sheet = { id: "p1", related_book: "maya", category: "Coloring Pages" };
+  assert.equal(decide({ kind: "printable", record: sheet, user: visitor }).allowed, true);
+  const story = { id: "p2", related_book: "ant", category: "Complete Books", title: "The Clever Little Ant Complete Book" };
+  assert.equal(decide({ kind: "printable", record: story, user: visitor }).allowed, true);
+});
+
+test("a book flagged isFree but not in the free list stays gated", () => {
+  const book = { id: "other", isFree: true };
+  assert.equal(decide({ kind: "book", record: book, user: visitor }).allowed, false);
+});
+
+test("every other printable is sample-only for a visitor or a signed-in reader without a plan", () => {
+  const sheet = { id: "p3", related_book: "paid-book", category: "Worksheets" };
+  assert.deepEqual(decide({ kind: "printable", record: sheet, user: visitor }), { allowed: false, reason: "auth_required" });
+  assert.deepEqual(decide({ kind: "printable", record: sheet, user: reader }), { allowed: false, reason: "plan_required" });
+  const loose = { id: "p4", category: "Planners" };
+  assert.equal(decide({ kind: "printable", record: loose, user: reader }).allowed, false);
+});
+
+test("Family Plus includes every printable, story files included", () => {
+  const sheet = { id: "p3", related_book: "paid-book", category: "Worksheets" };
+  assert.deepEqual(decide({ kind: "printable", record: sheet, user: reader, membership: familyPlus }), {
+    allowed: true,
+    reason: "family_plus",
+  });
+  const story = { id: "p5", related_book: "paid-book", category: "Complete Books" };
+  assert.equal(decide({ kind: "printable", record: story, user: reader, membership: familyPlus }).allowed, true);
+});
+
+test("a book's buyers and subscribers keep its complete-book file, not the other sheets", () => {
+  const story = { id: "p5", related_book: "paid-book", category: "Complete Books" };
+  assert.deepEqual(decide({ kind: "printable", record: story, user: reader, bookAccess: bought }), {
+    allowed: true,
+    reason: "book_entitlement",
+  });
+  assert.equal(decide({ kind: "printable", record: story, user: reader, bookAccess: subscribed }).allowed, true);
+  const sheet = { id: "p3", related_book: "paid-book", category: "Worksheets" };
+  assert.equal(
+    decide({ kind: "printable", record: sheet, user: reader, bookAccess: bought, membership: readerPlan }).allowed,
+    false
+  );
+  assert.deepEqual(decide({ kind: "printable", record: story, user: reader }), {
+    allowed: false,
+    reason: "purchase_required",
+  });
+});
+
+test("a guest pass or a free-access answer does not unlock a full file", () => {
+  const story = { id: "p5", related_book: "paid-book", category: "Complete Books" };
+  assert.equal(decide({ kind: "printable", record: story, user: reader, bookAccess: guestPass }).allowed, false);
+  const book = { id: "paid-book" };
+  assert.equal(decide({ kind: "book", record: book, user: reader, bookAccess: guestPass }).allowed, false);
+  assert.equal(decide({ kind: "book", record: book, user: reader, bookAccess: freeAccess }).allowed, false);
+});
+
+test("a book's PDF goes to its buyers, subscribers and Family Plus", () => {
+  const book = { id: "paid-book" };
+  assert.equal(decide({ kind: "book", record: book, user: visitor }).reason, "auth_required");
+  assert.equal(decide({ kind: "book", record: book, user: reader }).reason, "purchase_required");
+  assert.equal(decide({ kind: "book", record: book, user: reader, bookAccess: bought }).allowed, true);
+  assert.equal(decide({ kind: "book", record: book, user: reader, bookAccess: subscribed }).allowed, true);
+  assert.equal(decide({ kind: "book", record: book, user: reader, membership: familyPlus }).allowed, true);
+});
+
+test("digital products: buyers, Family Plus, and members for Reader items", () => {
+  const pack = { id: "d1", category: "Printable Pack", isFree: false };
+  const ebook = { id: "d2", category: "eBook", isFree: false };
+  const freebie = { id: "d3", category: "Coloring Book", isFree: true };
+  assert.equal(decide({ kind: "digital", record: pack, user: visitor }).reason, "auth_required");
+  assert.equal(decide({ kind: "digital", record: pack, user: reader }).reason, "purchase_required");
+  assert.deepEqual(decide({ kind: "digital", record: pack, user: reader, purchased: true }), {
+    allowed: true,
+    reason: "purchase",
+  });
+  assert.equal(decide({ kind: "digital", record: pack, user: reader, membership: familyPlus }).allowed, true);
+  assert.equal(decide({ kind: "digital", record: pack, user: reader, membership: readerPlan }).allowed, false);
+  assert.deepEqual(decide({ kind: "digital", record: ebook, user: reader, membership: readerPlan }), {
+    allowed: true,
+    reason: "membership",
+  });
+  assert.equal(decide({ kind: "digital", record: freebie, user: reader }).reason, "plan_required");
+  assert.equal(decide({ kind: "digital", record: freebie, user: reader, membership: familyPlus }).allowed, true);
+});
+
+test("an admin always gets the file; an unpublished record is hidden from everyone else", () => {
+  const draft = { id: "p9", isPublished: false, category: "Worksheets" };
+  assert.equal(decide({ kind: "printable", record: draft, user: admin }).allowed, true);
+  assert.equal(decide({ kind: "printable", record: draft, user: reader, membership: familyPlus }).reason, "not_found");
+  assert.equal(decide({ kind: "printable", record: null, user: reader }).reason, "not_found");
+  assert.equal(decide({ kind: "other", record: { id: "x" }, user: reader }).allowed, false);
+});
+
+test("membershipFrom: only a live plan named like a Plans record with every printable is Family Plus", () => {
+  const plans = [
+    { name: "Family Plus", printables_access: "all", is_active: true },
+    { name: "Reader", printables_access: "none", is_active: true },
+    { name: "Old Plus", printables_access: "all", is_active: false },
+  ];
+  const now = new Date("2026-12-11T00:00:00Z");
+  assert.deepEqual(
+    membershipFrom({ subscriptions: [{ status: "active", planName: "family plus" }], plans, now }).familyPlus,
+    true
+  );
+  assert.equal(membershipFrom({ subscriptions: [{ status: "active", planName: "Reader" }], plans, now }).familyPlus, false);
+  assert.equal(membershipFrom({ subscriptions: [{ status: "active", planName: "Reader" }], plans, now }).member, true);
+  assert.equal(membershipFrom({ subscriptions: [{ status: "active", planName: "Old Plus" }], plans, now }).familyPlus, false);
+  assert.equal(membershipFrom({ subscriptions: [{ status: "cancelled", planName: "Family Plus" }], plans, now }).member, false);
+  assert.equal(
+    membershipFrom({
+      subscriptions: [{ status: "active", planName: "Family Plus", currentPeriodEnd: "2026-01-01T00:00:00Z" }],
+      plans,
+      now,
+    }).member,
+    false
+  );
+  assert.equal(membershipFrom({ clubRows: [{ status: "active", plan: "Family Plus" }], plans, now }).familyPlus, true);
+  assert.deepEqual(membershipFrom(), { member: false, familyPlus: false, planNames: [] });
+});
+
+test("a sample never carries the whole file", () => {
+  assert.equal(samplePageCount(0), 0);
+  assert.equal(samplePageCount(1), 0);
+  assert.equal(samplePageCount(2), 1);
+  assert.equal(samplePageCount(3), 1);
+  assert.equal(samplePageCount(4), 2);
+  assert.equal(samplePageCount(6), 3);
+  assert.equal(samplePageCount(240), 3);
+  assert.equal(samplePageCount("x"), 0);
+});
+
+test("story files are recognised by category or title", () => {
+  assert.equal(isStoryFile({ category: "Complete Books" }), true);
+  assert.equal(isStoryFile({ category: "storybook" }), true);
+  assert.equal(isStoryFile({ title: "Maya - Classroom Reader" }), true);
+  assert.equal(isStoryFile({ category: "Worksheets", title: "Maya worksheet" }), false);
+});
+
+test("the stored file is read from the record, then the book for a story file", () => {
+  assert.deepEqual(storedFileOf("printable", { downloadUrl: " https://x/a.pdf " }, null), { url: "https://x/a.pdf", privateRef: "" });
+  assert.deepEqual(storedFileOf("printable", {}, { completePdfUrl: "https://x/b.pdf" }), { url: "https://x/b.pdf", privateRef: "" });
+  assert.deepEqual(storedFileOf("digital", { file_uri: "private/c.pdf" }), { url: "", privateRef: "private/c.pdf" });
+  assert.deepEqual(storedFileOf("book", { completePdfUrl: "https://x/d.pdf" }), { url: "https://x/d.pdf", privateRef: "" });
+});
+
+test("previews only list picture addresses, never the file", () => {
+  const sheet = { downloadUrl: "https://x/a.pdf", imageUrl: "https://x/a.png", galleryImages: ["https://x/b.png", "nope"] };
+  assert.deepEqual(previewImagesOf("printable", sheet), ["https://x/b.png", "https://x/a.png"]);
+  const book = { completePdfUrl: "https://x/d.pdf", coverImageUrl: "https://x/cover.png" };
+  assert.deepEqual(previewImagesOf("book", book), ["https://x/cover.png"]);
+});
+
+test("withoutFileFields strips every private field and keeps the rest", () => {
+  const product = { id: "d1", title: "Pack", downloadUrl: "u", file_uri: "f", legacy_files: ["l"] };
+  assert.deepEqual(withoutFileFields("digital", product), { id: "d1", title: "Pack" });
+  assert.equal(product.downloadUrl, "u");
+});
+
+test("the client's Family Plus label matches the server's rule", () => {
+  for (const category of ["", "Printable Pack", "Bundle", "Coloring Book", "eBook", "Book Collection", "Parent Guide"]) {
+    assert.equal(clientLabels.productNeedsFamilyPlus({ category }), productNeedsFamilyPlus({ category }), category);
+  }
+});
+
+test("every locked reason has a message; sign-in and plan reasons offer the next step", () => {
+  assert.equal(clientLabels.lockedMessageFor("auth_required").action.login, true);
+  assert.equal(clientLabels.lockedMessageFor("plan_required").action.to, "/Membership");
+  assert.equal(clientLabels.lockedMessageFor("purchase_required", "digital").action.to, "/Membership");
+  assert.equal(clientLabels.lockedMessageFor("rate_limited").action, null);
+  assert.ok(clientLabels.lockedMessageFor("anything").text);
+});
+
+test("the stored file fields are hidden from every non-admin entity read", () => {
+  const entity = { printable: "Printable", digital: "DigitalProduct", book: "Book" };
+  for (const [kind, fields] of Object.entries(PRIVATE_FILE_FIELDS)) {
+    const schema = JSON.parse(readFileSync(new URL(`../entities/${entity[kind]}.jsonc`, import.meta.url), "utf8"));
+    for (const field of fields) {
+      const property = schema.properties[field];
+      assert.ok(property, `${entity[kind]}.${field} exists`);
+      const read = property.rls?.read;
+      assert.ok(read, `${entity[kind]}.${field} has a read rule`);
+      const text = JSON.stringify(read);
+      assert.match(text, /"role":"admin"/, `${entity[kind]}.${field} admits admins`);
+      assert.doesNotMatch(text, /"role":"user"/, `${entity[kind]}.${field} is not readable by every user`);
+    }
+  }
+});

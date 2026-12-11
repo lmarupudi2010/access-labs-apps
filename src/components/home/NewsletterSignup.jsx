@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import { Mail, Send, Check } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import LegalLinks from "@/components/legal/LegalLinks";
@@ -82,19 +83,19 @@ export default function NewsletterSignup({ variant = "dark", showHeading = true 
           <p className={`inline-flex items-center gap-2 text-sm font-semibold ${label}`}>
             <Check className="w-4 h-4" /> Check your inbox to confirm — then your starter arrives.
           </p>
-          {bookplate?.downloadUrl && (
-            <p className="mt-2">
-              <a
-                href={bookplate.downloadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ${
+          {bookplate?.id && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <ProtectedDownloadButton
+                kind="printable"
+                id={bookplate.id}
+                title={bookplate.title}
+                label="Download your bookplate"
+                icon={null}
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60 ${
                   light ? "border border-border bg-card text-foreground" : "bg-background text-foreground"
                 }`}
-              >
-                Download your free bookplate
-              </a>
-            </p>
+              />
+            </div>
           )}
         </div>
       ) : (

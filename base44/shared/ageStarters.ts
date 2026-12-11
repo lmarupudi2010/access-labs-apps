@@ -131,8 +131,8 @@ export async function resolveStarter(base44: any, band: string) {
   const printable = printables && printables[0];
   if (printable) {
     out.printable = {
+      id: printable.id,
       title: printable.title,
-      url: printable.downloadUrl || null,
       path: `/Catalog/Printables/${printable.id}`,
     };
   }

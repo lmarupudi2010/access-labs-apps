@@ -294,7 +294,14 @@
     },
     "completePdfUrl": {
       "type": "string",
-      "description": "Public URL of the complete book PDF for this title. Shown as a download link on the book page; empty when the title has no complete PDF."
+      "description": "URL of the complete book PDF for this title. Readable by admins only: the book page's download button asks getProtectedDownload, which hands it over only for a free book or an entitled reader. Empty when the title has no complete PDF.",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "specs": {
       "type": "string",

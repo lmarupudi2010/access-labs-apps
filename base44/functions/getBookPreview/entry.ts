@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from "../../shared/internalError.ts";
 import { signPrivateFileRef } from "../../shared/r2Storage.ts";
 import { checkBookAccess } from "../../shared/entitlements.ts";
+import { samplePdfFromUrl } from "../../shared/protectedDownload.ts";
 import {
   bundleSpreads,
   pictureSpreads,
@@ -41,10 +42,9 @@ function publicFileUrl(url: string): string {
 // (signed, because it is stored privately), else the linked printable's PDF,
 // else the colouring product that carries the same title.
 //
-// The book's own interior PDF is the whole book, so its signed link is handed
-// only to a caller the server has confirmed is entitled to read it (a free book,
-// a purchase, a membership or an admin). Anyone else gets no private link from
-// here: the preview never becomes a way to read a paid book for free.
+// The signed private interior is looked up only for a caller the server has
+// confirmed may read the book. Every other address is only read here; whether
+// the browser gets it is decided by the caller (see fromPdf).
 async function completePdfUrl(base44: any, book: any, entitled: boolean): Promise<string | null> {
   const ref = entitled ? String(book?.sourcePdfUrl || "").trim() : "";
   if (ref) {
@@ -94,11 +94,20 @@ export default async function (req: Request): Promise<Response> {
 
     // A page picture that does not exist: the book's own Complete PDF answers
     // instead, so the strip still shows three real pages of the book.
+    //
+    // Only a reader who may have the whole file (a free book, a purchase, a
+    // membership or an admin) is given its address. Everyone else gets a new
+    // PDF of its first pages, built here, so a look inside never hands over the
+    // full file.
     const fromPdf = async () => {
-      const access = await checkBookAccess(base44, user, book.id).catch(() => ({ hasAccess: false }));
-      const pdfUrl = await completePdfUrl(base44, book, access?.hasAccess === true);
-      return pdfUrl
-        ? Response.json({ title, spreads: [], needsPdf: true, pdfUrl })
+      const access: any = await checkBookAccess(base44, user, book.id).catch(() => ({ hasAccess: false }));
+      const entitled = access?.hasAccess === true && access?.accessType !== "guest_pass";
+      const pdfUrl = await completePdfUrl(base44, book, entitled);
+      if (!pdfUrl) return Response.json({ title, spreads: [] });
+      if (entitled) return Response.json({ title, spreads: [], needsPdf: true, pdfUrl });
+      const sample = await samplePdfFromUrl(pdfUrl, title);
+      return sample
+        ? Response.json({ title, spreads: [], needsPdf: true, pdfBase64: sample.pdfBase64 })
         : Response.json({ title, spreads: [] });
     };
 

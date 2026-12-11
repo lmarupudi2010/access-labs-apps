@@ -76,15 +76,36 @@
     },
     "downloadUrl": {
       "type": "string",
-      "description": "The printable's PDF file URL. The only file field the app reads."
+      "description": "The printable's PDF file URL. Readable by admins only: every visitor gets the file through getProtectedDownload, which checks the free read-along books, a purchase or a plan first.",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "drive_file_id": {
       "type": "string",
-      "description": "Google Drive file id of this sheet's automatic backup. Set by the Drive backup function; empty until the copy is made, and empty for printables that are not activity sheets."
+      "description": "Google Drive file id of this sheet's automatic backup. Set by the Drive backup function; empty until the copy is made, and empty for printables that are not activity sheets.",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "drive_backup_url": {
       "type": "string",
-      "description": "Link to the backed-up copy in the dedicated Google Drive folder, for opening it from Drive."
+      "description": "Link to the backed-up copy in the dedicated Google Drive folder, for opening it from Drive.",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "drive_backed_up_at": {
       "type": "string",

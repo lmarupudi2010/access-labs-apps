@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import { Link } from "react-router-dom";
 import { Mail, Check, BookOpen, Download, Eye } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -161,17 +162,17 @@ export default function AgeBandSignup({ source = "home", variant = "section" }) 
                 </Link>
               </p>
             ))}
-          {bookplate?.downloadUrl && (
-            <p className="mt-4">
-              <a
-                href={bookplate.downloadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 font-semibold text-foreground hover:border-primary/40"
-              >
-                <Download className="h-4 w-4" /> Download your free bookplate
-              </a>
-            </p>
+          {bookplate?.id && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <ProtectedDownloadButton
+                kind="printable"
+                id={bookplate.id}
+                title={bookplate.title}
+                label="Download your bookplate"
+                icon={<Download className="h-4 w-4" />}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 font-semibold text-foreground hover:border-primary/40 disabled:opacity-60"
+              />
+            </div>
           )}
           {!result.band && (
             <p className="mt-3 text-sm text-muted-foreground">

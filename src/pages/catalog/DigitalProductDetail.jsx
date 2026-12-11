@@ -8,7 +8,8 @@ import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
 import { isActivityPackProduct, isFreeProduct, productMeta } from "@/lib/digitalProducts";
-import { isGoogleDriveFileUrl } from "@/lib/paidDownloads";
+import { includedLabel } from "@/lib/downloadMessages";
+import { recordHasFile, useDownloadableIds, useFileForViewing } from "@/lib/protectedDownloads";
 import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
 import DigitalProductActions from "@/components/catalog/DigitalProductActions";
 import BundleColoringBooks from "@/components/catalog/BundleColoringBooks";
@@ -16,7 +17,6 @@ import ProductPagePreviews from "@/components/catalog/ProductPagePreviews";
 import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { applySeo, productJsonLd } from "@/lib/seo";
-import { publicDownloadUrl } from "@/lib/downloadUrl";
 import PdfPageBatch from "@/components/printables/PdfPageBatch";
 
 const LICENSE_LINE =
@@ -32,6 +32,9 @@ export default function DigitalProductDetail() {
   const [status, setStatus] = useState("loading");
   const [activeImage, setActiveImage] = useState(null);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const downloadableIds = useDownloadableIds("digital");
+  const viewing = useFileForViewing("digital", product?.id, previewOpen);
+  const hasFile = recordHasFile("digital", product, downloadableIds);
 
 
 
@@ -176,7 +179,7 @@ export default function DigitalProductDetail() {
                 )}
                 <div className="mt-4">
                   {isFreeProduct(product) ? (
-                    <span className="text-3xl font-extrabold text-primary">Free</span>
+                    <span className="text-3xl font-extrabold text-primary">{includedLabel(product)}</span>
                   ) : (
                     <DigitalPriceChip product={product} size="lg" />
                   )}
@@ -187,11 +190,7 @@ export default function DigitalProductDetail() {
                 <div className="mt-6">
                   <DigitalProductActions product={product} inviteAfterDownload />
                 </div>
-                {publicDownloadUrl(product.downloadUrl) &&
-                  !(
-                    isActivityPackProduct(product) &&
-                    (!isFreeProduct(product) || isGoogleDriveFileUrl(product.downloadUrl))
-                  ) && (
+                {hasFile && (
                   <div className="mt-4">
                     <button
                       type="button"
@@ -203,12 +202,18 @@ export default function DigitalProductDetail() {
                     </button>
                     {previewOpen && (
                       <div className="mt-4">
-                        <PdfPageBatch url={publicDownloadUrl(product.downloadUrl)} title={product.title} />
+                        {viewing.isSample && viewing.url && (
+                          <p className="mb-2 text-sm text-muted-foreground">Sample pages</p>
+                        )}
+                        {!viewing.loading && !viewing.url && (
+                          <p className="text-sm text-muted-foreground">Sample pages aren&rsquo;t ready for this file yet.</p>
+                        )}
+                        <PdfPageBatch url={viewing.url} title={product.title} />
                       </div>
                     )}
                   </div>
                 )}
-                {!hasText(product.downloadUrl) &&
+                {downloadableIds && !hasFile &&
                   (product.category === "Book Collection" || product.category === "Bundle") && (
                   <p className="mt-4 text-sm text-muted-foreground">
                     These books open in the online reader. This page lists a download only when the collection includes a file.

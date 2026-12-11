@@ -90,15 +90,13 @@ export default function ConfirmSubscription() {
                     <BookOpen className="h-4 w-4" /> Open {state.data.starter.readAlong.title}
                   </Link>
                 )}
-                {state.data.starter?.printable?.url && (
-                  <a
-                    href={state.data.starter.printable.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                {state.data.starter?.printable?.path && (
+                  <Link
+                    to={state.data.starter.printable.path}
                     className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-coral px-5 py-3 font-semibold text-coral-foreground hover:bg-coral/90"
                   >
-                    <Download className="h-4 w-4" /> Download the printable pack
-                  </a>
+                    <Download className="h-4 w-4" /> Open the printable pack
+                  </Link>
                 )}
                 {/* Ages 9–12 get the free first-pages preview instead of a free
                     read-along; it is never called a free read-along. */}

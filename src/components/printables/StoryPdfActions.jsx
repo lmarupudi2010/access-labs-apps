@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { publicDownloadUrl } from "@/lib/downloadUrl";
 import { publicFileUrl } from "@/lib/coverUrl";
+import { fileForViewing } from "@/lib/protectedDownloads";
 
 const ACTION =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-primary hover:border-primary/40 disabled:opacity-60";
@@ -13,9 +14,11 @@ function openableUrl(url) {
   return publicDownloadUrl(publicFileUrl(String(url || "").trim()));
 }
 
-// Paid story PDFs are not linked on the card. A guest is sent to sign in.
-// A signed-in reader gets the file only after the server confirms the purchase,
-// membership, or other entitlement. onFile receives that address.
+// Paid story PDFs are not linked on the card. "Open on screen" shows the whole
+// file to an entitled reader and the sample pages to everyone else. Download
+// sends a guest to sign in, and a signed-in reader gets the file only after the
+// server confirms the purchase, membership, or other entitlement. onFile
+// receives the address and whether it is the sample.
 export default function StoryPdfActions({ printableId, bookSlug, previewing, onFile }) {
   const { isAuthenticated } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -28,6 +31,23 @@ export default function StoryPdfActions({ printableId, bookSlug, previewing, onF
   const requestFile = async (mode) => {
     if (mode === "preview" && previewing) {
       onFile("", "hide");
+      return;
+    }
+    if (mode === "preview") {
+      setBusy(true);
+      setNotice("");
+      try {
+        const result = await fileForViewing("printable", printableId);
+        if (result.reason === "rate_limited") {
+          setNotice("Too many downloads from here just now. Please try again in a little while.");
+        } else if (result.url) {
+          onFile(result.url, mode, { isSample: result.isSample });
+        } else {
+          setNotice("purchase_required");
+        }
+      } finally {
+        setBusy(false);
+      }
       return;
     }
     if (!isAuthenticated) {

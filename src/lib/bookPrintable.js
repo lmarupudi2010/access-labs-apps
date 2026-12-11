@@ -1,24 +1,29 @@
 import { base44 } from "@/api/base44Client";
+import { downloadableIds } from "@/lib/protectedDownloads";
 
 // Resolve the linked PDF first, using the same relationship as RelatedPrintables.
 // Legacy unlinked files can still match the book's title or slug. Never scan a
 // limited global catalog or retain a missing result for the rest of the session.
+// The file field is hidden from client reads, so "has a file" comes from the
+// server's list of ids rather than from a filter on that field.
 const escapeRegex = (value) => String(value || "").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export async function findBookPrintable(book) {
   if (!book?.id) return null;
-  const available = { isPublished: true, downloadUrl: { $regex: "\\S" } };
+  const withFile = await downloadableIds("printable");
+  const first = (page) => (page?.items || page || []).find((row) => withFile.has(String(row.id))) || null;
+  const available = { isPublished: true };
   const linked = await base44.entities.Printable.filter(
-    { ...available, related_book: book.id }, { sort: "sortOrder", limit: 1 }
+    { ...available, related_book: book.id }, { sort: "sortOrder", limit: 20 }
   );
-  if (linked.items[0]) return linked.items[0];
+  if (first(linked)) return first(linked);
 
   const names = [];
   if (book.slug) names.push({ slug: { $regex: `^${escapeRegex(book.slug)}(?:-|$)` } });
   if (book.title) names.push({ title: { $regex: `^${escapeRegex(book.title)}(?:\\s|-|$)` } });
   if (!names.length) return null;
   const page = await base44.entities.Printable.filter(
-    { ...available, $or: names }, { sort: "sortOrder", limit: 1 }
+    { ...available, $or: names }, { sort: "sortOrder", limit: 20 }
   );
-  return page.items[0] || null;
+  return first(page);
 }

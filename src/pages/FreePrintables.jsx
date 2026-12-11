@@ -16,7 +16,7 @@ import {
   columnIdFromCategory,
   FREE_PRINTABLE_COLUMNS,
 } from "@/lib/freePrintableColumns";
-import { hasText } from "@/lib/homeUtils";
+import { downloadableIds } from "@/lib/protectedDownloads";
 import { isFreePrintableItem, isPaidPrintableItem } from "@/lib/printTabs";
 import PrintSectionTabs from "@/components/printables/PrintSectionTabs";
 
@@ -91,7 +91,8 @@ export default function FreePrintables({ tier = "free" }) {
           cursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
         } while (cursor && !cancelled);
         if (cancelled) return;
-        const files = loaded.filter((r) => hasText(r.downloadUrl));
+        const withFile = await downloadableIds("printable");
+        const files = loaded.filter((r) => withFile.has(String(r.id)));
         setRows(files);
         setCovers(await loadPrintableCovers(files));
         if (cancelled) return;

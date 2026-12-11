@@ -6,17 +6,20 @@ import ColoringPageQr from "@/components/coloring/qr/ColoringPageQr";
 import useColoringBookPdf from "@/hooks/useColoringBookPdf";
 import ColoringPagePicker from "@/components/books/ColoringPagePicker";
 import ColoringPagesGrid from "@/components/books/ColoringPagesGrid";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import { printColoringBook } from "@/lib/printColoringBook";
 import { isActivityType } from "@/lib/bookType";
 
 // The two things a printable book offers: download the PDF, or tick the pages you
 // want and print them — the print dialog opens straight away with only those
-// pages. No read-along, no narration.
+// pages. No read-along, no narration. A visitor the server doesn't allow to
+// download the book sees and prints its sample pages only.
 export default function ColoringBookActions({ book, compact = false }) {
-  const { pdfUrl, loading, error } = useColoringBookPdf(book);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // The compact row on a shelf asks for the PDF only once its page chooser opens.
+  const { pdfUrl, loading, error, source, isSample } = useColoringBookPdf(book, { withFile: !compact || pickerOpen });
   // An activity workbook's pages are activity pages, not colouring pages.
   const noun = isActivityType(book) ? "activity page" : "coloring page";
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [pages, setPages] = useState([]);
   const [selected, setSelected] = useState([]);
   const [printing, setPrinting] = useState(false);
@@ -57,16 +60,15 @@ export default function ColoringBookActions({ book, compact = false }) {
   return (
     <div className="space-y-2">
       <div className={`flex flex-wrap items-center ${compact ? "gap-2" : "gap-3"}`}>
-        {pdfUrl && (
-          <a
-            href={pdfUrl}
-            download
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${base} bg-primary text-primary-foreground hover:bg-primary/90 soft-shadow`}
-          >
-            <Download className={icon} /> Download PDF
-          </a>
+        {source && (
+          <ProtectedDownloadButton
+            kind={source.kind}
+            id={source.id}
+            title={book?.title}
+            label="Download PDF"
+            icon={<Download className={icon} />}
+            className={`${base} bg-primary text-primary-foreground hover:bg-primary/90 soft-shadow disabled:opacity-60`}
+          />
         )}
         <button
           type="button"
@@ -99,6 +101,10 @@ export default function ColoringBookActions({ book, compact = false }) {
 
       {!compact && (
         <ColoringPageQr book={book} pageNumber={pages[0]?.pageNumber || 1} />
+      )}
+
+      {isSample && !loading && (
+        <p className="text-sm text-muted-foreground">Showing the sample pages. The whole book prints with Family Plus or a purchase.</p>
       )}
 
       {error && <p role="alert" className="text-sm text-destructive">The PDF could not be loaded. Refresh this page to try again.</p>}

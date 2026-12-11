@@ -6,7 +6,7 @@ import useAmazonStore from "@/hooks/useAmazonStore";
 import { AMAZON_STORES, AMAZON_STORE_KEYS, amazonListing, amazonMarketplace } from "@/lib/bookPricing";
 import { digitalPriceOf, formatUsd, paperbackPriceOf } from "@/lib/bookPrices";
 import { hasReadAlong, readAlongPath } from "@/lib/bookFilters";
-import { publicDownloadUrl } from "@/lib/downloadUrl";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import { isStoryType } from "@/lib/bookType";
 import { columnForPrintable } from "@/lib/freePrintableColumns";
 import PaperbackOffer from "@/components/books/PaperbackOffer";
@@ -117,7 +117,7 @@ export default function BookFormats({ book }) {
         key="printable"
         icon={Printer}
         name="Printable activity sheet (PDF)"
-        detail="A printable activity sheet for this book, free to download as a PDF."
+        detail="A printable activity sheet for this book, as a PDF. Family Plus members print it all; everyone can see the sample pages."
         action={
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <Link
@@ -126,16 +126,14 @@ export default function BookFormats({ book }) {
             >
               Get the printable
             </Link>
-            {printable.downloadUrl && (
-              <a
-                href={publicDownloadUrl(printable.downloadUrl)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${ACTION} border border-primary/40 bg-primary/5 text-primary hover:bg-primary/10`}
-              >
-                <Printer className="h-4 w-4" /> Print the PDF
-              </a>
-            )}
+            <ProtectedDownloadButton
+              kind="printable"
+              id={printable.id}
+              title={printable.title}
+              label="Print the PDF"
+              icon={<Printer className="h-4 w-4" />}
+              className={`${ACTION} border border-primary/40 bg-primary/5 text-primary hover:bg-primary/10 disabled:opacity-60`}
+            />
           </div>
         }
       />

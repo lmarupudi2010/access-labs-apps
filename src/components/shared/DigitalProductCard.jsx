@@ -3,12 +3,14 @@ import { Link } from "react-router-dom";
 import { Download, FileText, Pencil } from "lucide-react";
 import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
+import { recordHasFile, useDownloadableIds } from "@/lib/protectedDownloads";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import { isFillable } from "@/lib/printableFill";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
-import { publicDownloadUrl } from "@/lib/downloadUrl";
 
 export default function DigitalProductCard({ item }) {
-  const hasDownload = hasText(item.downloadUrl);
+  const downloadableIds = useDownloadableIds("digital");
+  const hasDownload = recordHasFile("digital", item, downloadableIds);
   return (
     <article className="group rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full hover:-translate-y-1 transition-transform duration-300">
       <div className="relative aspect-[3/4] overflow-hidden bg-muted">
@@ -28,14 +30,13 @@ export default function DigitalProductCard({ item }) {
           {item.isFree === false ? (
             <DigitalBuyButton product={item} />
           ) : hasDownload ? (
-            <a
-              href={publicDownloadUrl(item.downloadUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 transition-colors"
-            >
-              <Download className="w-4 h-4" /> Get It Free
-            </a>
+            <ProtectedDownloadButton
+              kind="digital"
+              id={item.id}
+              title={item.title}
+              icon={<Download className="w-4 h-4" />}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 disabled:opacity-60 transition-colors"
+            />
           ) : (
             <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed">
               Coming Soon

@@ -1,49 +1,15 @@
 import { createClientFromRequest } from 'npm:@base44/sdk';
 import { internalError } from "../../shared/internalError.ts";
-import { checkBookAccess } from "../../shared/entitlements.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { cleanText, readJsonBody } from "../../shared/formValidation.ts";
+import { isStoryFile } from "../../shared/downloadAccess.js";
+import { resolveDownload } from "../../shared/protectedDownload.ts";
 
-// Hands a storybook PDF to a reader who is allowed to have it.
-// A free book stays open. Every other complete-book file requires a signed-in
-// reader whose purchase, membership, or other entitlement covers that book.
-// A free-week pass opens the reader only. It does not unlock this download.
-// The stored address is returned only after that check.
-
-const APP_FILE_PATH = /^\/api\/apps\/[^/]+\/files\/mp\/public\/([^/]+)\/(.+)$/;
-
-function browserFileUrl(url: string): string {
-  const raw = String(url || "").trim();
-  if (!raw) return "";
-  try {
-    const parsed = new URL(raw);
-    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
-    if (host === "base44.app") {
-      const match = parsed.pathname.match(APP_FILE_PATH);
-      if (match) return `https://media.base44.com/files/public/${match[1]}/${match[2]}`;
-    }
-    return raw;
-  } catch {
-    return raw;
-  }
-}
-
-function isStoryFile(item: any): boolean {
-  const category = String(item?.category || "").trim().toLowerCase();
-  const title = String(item?.title || "");
-  if (
-    category === "complete books" ||
-    category === "complete book" ||
-    category === "storybook" ||
-    category === "storybooks"
-  ) {
-    return true;
-  }
-  if (/complete book/i.test(title)) return true;
-  if (/classroom reader/i.test(title)) return true;
-  return false;
-}
-
+// Hands a storybook PDF to a reader who is allowed to have it, through the
+// shared download rule: a free read-along book stays open, and every other
+// complete-book file needs a signed-in reader whose purchase, membership or
+// other entitlement covers that book (or Family Plus). A free-week pass opens
+// the reader only; it does not unlock this download.
 export default async function (req: Request): Promise<Response> {
   try {
     const body = await readJsonBody(req);
@@ -58,39 +24,19 @@ export default async function (req: Request): Promise<Response> {
     });
     if (!allowed) return Response.json({ error: "rate_limited" }, { status: 429 });
 
-    const printable = await base44.entities.Printable.get(printableId).catch(() => null);
+    const printable = await base44.asServiceRole.entities.Printable.get(printableId).catch(() => null);
     if (!printable || !printable.isPublished || !isStoryFile(printable)) {
       return Response.json({ error: "not_found" }, { status: 404 });
     }
 
-    const bookId = String(printable.related_book || "").trim();
-    if (!bookId) return Response.json({ error: "not_found" }, { status: 404 });
-
     const user = await base44.auth.me().catch(() => null);
-    const access = await checkBookAccess(base44, user, bookId);
-    const book = access.book;
-    if (!book || book.isPublished === false) {
-      return Response.json({ error: "not_found" }, { status: 404 });
+    const result = await resolveDownload(base44, user, "printable", printableId);
+    if (result.status === 404) return Response.json({ error: result.body.reason }, { status: 404 });
+    if (!result.body.allowed) {
+      const status = result.body.reason === "auth_required" ? 401 : 403;
+      return Response.json({ error: result.body.reason, ...result.body }, { status });
     }
-
-    const stored = String(printable.downloadUrl || book.completePdfUrl || "").trim();
-    if (!stored) return Response.json({ error: "no_file" }, { status: 404 });
-
-    if (book.isFree === true) {
-      return Response.json({ url: browserFileUrl(stored) });
-    }
-
-    if (!user) return Response.json({ error: "auth_required" }, { status: 401 });
-
-    const entitled =
-      access.hasAccess === true &&
-      access.accessType !== "guest_pass" &&
-      access.accessType !== "free";
-    if (!entitled) {
-      return Response.json({ error: "purchase_required" }, { status: 403 });
-    }
-
-    return Response.json({ url: browserFileUrl(stored) });
+    return Response.json({ url: result.body.url });
   } catch (error) {
     return internalError(error, "getStoryPrintableDownload");
   }

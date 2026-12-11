@@ -1,0 +1,155 @@
+// Who may download the full file of a Printable, a DigitalProduct or a Book.
+// Rao's rule: only the free read-along books (Book.isFree, the "three
+// read-along books free forever") are fully free. Every other file is
+// sample-only for a visitor who has not bought it or does not hold a plan that
+// includes it. Family Plus (a Plans record with printables_access "all")
+// includes every printable and every digital product. Plain JS so the Deno
+// functions and node:test load the same rules.
+
+export const SAMPLE_PAGES = 3;
+
+// How many opening pages a sample may carry: up to SAMPLE_PAGES, and never more
+// than half the file, so a short sheet is never handed over whole. A one-page
+// sheet has no sample; its preview pictures stand in.
+export function samplePageCount(totalPages) {
+  const total = Math.max(0, Math.floor(Number(totalPages) || 0));
+  return Math.min(SAMPLE_PAGES, Math.floor(total / 2));
+}
+
+const STORY_CATEGORIES = new Set(["complete books", "complete book", "storybook", "storybooks"]);
+
+const lower = (value) => String(value ?? "").trim().toLowerCase();
+
+// A complete-book file stored as a Printable. Its access follows the book it
+// belongs to, so a reader who bought or subscribed to the book keeps its PDF.
+export function isStoryFile(printable) {
+  if (STORY_CATEGORIES.has(lower(printable?.category))) return true;
+  const title = String(printable?.title || "");
+  return /complete book/i.test(title) || /classroom reader/i.test(title);
+}
+
+// A DigitalProduct the store labels "Included in Family Plus": a printable
+// pack, kit or bundle, a coloring book, or a record with no category (which
+// the catalogue shows as a printable). Anything else (an eBook, a collection
+// of stories, a parent guide) is "Included in Reader".
+export function productNeedsFamilyPlus(product) {
+  const category = String(product?.category || "").trim();
+  if (!category) return true;
+  return /printable|bundle|coloring/i.test(category);
+}
+
+// What the caller's live memberships open, from their active UserSubscription
+// and ClubMember rows and the app's Plans records. A plan counts as Family Plus
+// only when its stored name matches a Plans record whose printables_access is
+// "all"; a name that matches nothing (an older tier) opens the books only.
+export function membershipFrom({ subscriptions = [], clubRows = [], plans = [], now = new Date() } = {}) {
+  const liveSubs = (subscriptions || []).filter(
+    (s) => s && s.status === "active" && (!s.currentPeriodEnd || new Date(s.currentPeriodEnd) >= now)
+  );
+  const liveClub = (clubRows || []).filter((c) => c && c.status === "active");
+  const names = [...liveSubs.map((s) => s.planName), ...liveClub.map((c) => c.plan)].map(lower).filter(Boolean);
+  const allPrintables = new Set(
+    (plans || [])
+      .filter((p) => p && p.is_active !== false && lower(p.printables_access) === "all")
+      .map((p) => lower(p.name))
+      .filter(Boolean)
+  );
+  return {
+    member: liveSubs.length > 0 || liveClub.length > 0,
+    familyPlus: names.some((name) => allPrintables.has(name)),
+    planNames: names,
+  };
+}
+
+const allow = (reason) => ({ allowed: true, reason });
+const deny = (reason) => ({ allowed: false, reason });
+
+// The one decision. `kind` is "printable", "digital" or "book".
+//   record      the Printable, DigitalProduct or Book (read with the service role)
+//   user        the signed-in caller, or null
+//   freeBookIds ids of the published free books
+//   membership  membershipFrom(...)
+//   bookAccess  checkBookAccess(...) for the book the file belongs to, if any
+//   purchased   true when a paid Base44Purchase of this DigitalProduct is the caller's
+export function decideDownload({ kind, record, user, freeBookIds = [], membership, bookAccess, purchased = false }) {
+  if (!record) return deny("not_found");
+  if (user && user.role === "admin") return allow("admin");
+  if (record.isPublished === false) return deny("not_found");
+
+  const free = new Set((freeBookIds || []).map(String));
+  const plan = membership || { member: false, familyPlus: false };
+  const bookEntitled =
+    !!bookAccess &&
+    bookAccess.hasAccess === true &&
+    bookAccess.accessType !== "free" &&
+    bookAccess.accessType !== "guest_pass";
+
+  if (kind === "book") {
+    if (record.isFree === true && free.has(String(record.id))) return allow("free_book");
+    if (!user) return deny("auth_required");
+    if (bookEntitled) return allow("book_entitlement");
+    if (plan.familyPlus) return allow("family_plus");
+    return deny("purchase_required");
+  }
+
+  if (kind === "printable") {
+    const bookId = String(record.related_book || "").trim();
+    if (bookId && free.has(bookId)) return allow("free_book");
+    if (!user) return deny("auth_required");
+    if (plan.familyPlus) return allow("family_plus");
+    if (isStoryFile(record) && bookEntitled) return allow("book_entitlement");
+    return deny(isStoryFile(record) ? "purchase_required" : "plan_required");
+  }
+
+  if (kind === "digital") {
+    if (!user) return deny("auth_required");
+    if (purchased) return allow("purchase");
+    if (plan.familyPlus) return allow("family_plus");
+    if (plan.member && !productNeedsFamilyPlus(record)) return allow("membership");
+    return deny(record.isFree === true || record.status === "free" ? "plan_required" : "purchase_required");
+  }
+
+  return deny("not_found");
+}
+
+// The stored address of the full file, read only on the server after
+// decideDownload allowed it. A Printable's own PDF, then (for a complete-book
+// file) its book's PDF.
+export function storedFileOf(kind, record, book) {
+  const pick = (...values) => values.map((v) => String(v || "").trim()).find(Boolean) || "";
+  if (kind === "printable") return { url: pick(record?.downloadUrl, book?.completePdfUrl), privateRef: "" };
+  if (kind === "digital") return { url: pick(record?.downloadUrl), privateRef: pick(record?.file_uri) };
+  if (kind === "book") return { url: pick(record?.completePdfUrl), privateRef: "" };
+  return { url: "", privateRef: "" };
+}
+
+// The pictures every visitor may see in place of the file: a printable's
+// image and gallery, a product's previews, a book's gallery and cover.
+export function previewImagesOf(kind, record) {
+  const list = (...values) =>
+    values
+      .flat()
+      .map((v) => String(v || "").trim())
+      .filter((v) => /^https?:\/\//i.test(v));
+  if (kind === "printable") return [...new Set(list(record?.galleryImages || [], record?.imageUrl))].slice(0, 8);
+  if (kind === "digital") {
+    return [...new Set(list(record?.page_previews || [], record?.preview_images || [], record?.imageUrl))].slice(0, 8);
+  }
+  if (kind === "book") return [...new Set(list(record?.galleryImages || [], record?.coverImageUrl))].slice(0, 8);
+  return [];
+}
+
+// The fields a browser must never receive. Field-level read rules hide them
+// from entity reads; functions that hand a record to the client strip them too.
+export const PRIVATE_FILE_FIELDS = {
+  printable: ["downloadUrl", "drive_file_id", "drive_backup_url"],
+  digital: ["downloadUrl", "file_uri", "legacy_files"],
+  book: ["completePdfUrl"],
+};
+
+export function withoutFileFields(kind, record) {
+  if (!record || typeof record !== "object") return record;
+  const copy = { ...record };
+  for (const field of PRIVATE_FILE_FIELDS[kind] || []) delete copy[field];
+  return copy;
+}

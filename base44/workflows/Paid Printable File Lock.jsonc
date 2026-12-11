@@ -10,7 +10,7 @@
         "update"
       ]
     },
-    "condition": "${ (.trigger.data.related_book // \"\") != \"\" and (((.trigger.data.category // \"\") | IN(\"Complete Books\", \"Complete Book\", \"Storybook\", \"Storybooks\")) or ((.trigger.data.title // \"\") | test(\"complete book|classroom reader\"; \"i\"))) }"
+    "condition": "${ (.trigger.data.related_book // \"\") != \"\" and ((.trigger.data.category // \"\") | IN(\"Complete Books\", \"Complete Book\", \"Storybook\", \"Storybooks\")) }"
   },
   "definition": {
     "document": {

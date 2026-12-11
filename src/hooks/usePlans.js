@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { planHrefForRecord } from "@/lib/checkoutLinks";
 import { CACHE_KEYS, forgetCached, loadOnce } from "@/lib/visitCache";
+import { booksLabel } from "@/lib/bookCap";
 
 // The membership tiers live in the Plans entity — one record per tier, read in
 // sort_order — so names, prices, badges and features all change without a code
@@ -46,6 +47,8 @@ function decorate(plan, currency) {
   const monthly = termPrice(plan, "monthly", currency);
   const sixMonth = termPrice(plan, "six_month", currency);
   const yearly = termPrice(plan, "yearly", currency);
+  const isFree = !monthly && !sixMonth && !yearly;
+  const isSchool = /classroom|school/i.test(name);
   return {
     id: plan.id,
     name,
@@ -74,9 +77,12 @@ function decorate(plan, currency) {
       yearly: planHrefForRecord(plan, "yearly", currency),
     },
     // A tier with no price at all is the free one.
-    isFree: !monthly && !sixMonth && !yearly,
+    isFree,
     // Classroom is sold as a yearly licence and is opened from the schools page.
-    isSchool: /classroom|school/i.test(name),
+    isSchool,
+    // The paid tiers' monthly book allowance, from monthly_book_limit and
+    // cap_scope: "100 books a month", "… shared by the family", "Unlimited books".
+    booksLabel: isFree || isSchool ? "" : booksLabel(plan),
   };
 }
 

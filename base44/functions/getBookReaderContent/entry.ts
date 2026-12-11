@@ -18,8 +18,12 @@ export default async function(req) {
     const body = await req.json().catch(() => ({}));
     const bookId = body.bookId;
     if (!bookId) return Response.json({ error: 'bookId required' }, { status: 400 });
+    // `peek` (the offline size estimate) never records an open, so on a capped
+    // plan it gets the pages only of a book already opened this month.
+    const peek = body.peek === true;
     const access = await checkBookAccess(base44, user, bookId, {
       guestPassToken: body.guestPassToken,
+      readCap: peek ? "opened" : "count",
     });
     // A Free half stories sample: a guest may read the first half, and no more.
     // The rest of the pages, the PDF, and the HTML edition stay on the server.
@@ -52,13 +56,38 @@ export default async function(req) {
         book: { ...full.book, pageCount: pages.length },
       });
     }
+    // A member past the plan's monthly cap gets the same sample a guest gets
+    // (the first half, no PDF, no HTML edition), flagged so the reader offers
+    // the top-up. Nothing is recorded for it.
+    if (access.reason === "book_limit_reached" && access.book && !peek) {
+      const full = await fetchReaderContent(base44, access.book);
+      const pages = firstHalfPages(full.pages);
+      return Response.json({
+        hasAccess: true,
+        accessType: "limit_sample",
+        halfPreview: true,
+        limitReached: true,
+        readCap: access.readCap,
+        totalPageCount: (full.pages || []).filter((page) => Number(page?.pageNumber) > 0).length,
+        ...full,
+        readerHtml: null,
+        pdfSignedUrl: null,
+        pages,
+        readForMeAudio: readForMeAudioForReader(full.readForMeAudio, { samplePages: pages }),
+        book: { ...full.book, pageCount: pages.length },
+      });
+    }
     if (!access.hasAccess) {
-      return Response.json({ hasAccess: false, reason: access.reason }, { status: 403 });
+      return Response.json(
+        { hasAccess: false, reason: access.reason, readCap: access.readCap || null },
+        { status: 403 }
+      );
     }
     const content = await fetchReaderContent(base44, access.book);
     return Response.json({
       hasAccess: true,
       accessType: access.accessType,
+      readCap: access.readCap || null,
       ...content,
     });
   } catch (error) {

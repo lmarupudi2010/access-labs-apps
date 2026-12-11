@@ -19,6 +19,8 @@ import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { resolveBundleBooks } from "../../shared/bundleUnlocks.ts";
 import { bookDigitalPriceUsd } from "../../shared/bookPrice.ts";
 import { signPrivateFileRef } from "../../shared/r2Storage.ts";
+import { capAccountFor, subscriberPlan } from "../../shared/readCap.ts";
+import { activeTopUp, monthKey, monthName, topUpPurchaseKey } from "../../shared/bookCap.js";
 
 const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
 
@@ -95,6 +97,7 @@ Deno.serve(async (req: Request) => {
     //   book:<Book id>            one book's eBook + Read-Along
     //   plan:<Plans id>:<term>       a membership subscription in dollars
     //   plan:<Plans id>:<term>:inr  the same term charged from its rupee field
+    //   topup:<Plans id>:<YYYY-MM>  a one-time rest-of-the-month top-up priced from that plan
     // Throttle per IP before any Wix call or record write. Starting a checkout creates a real
     // Wix session AND a pending purchase row, so an unthrottled endpoint can be scripted to
     // generate both without limit. The cap sits far above what one buyer needs, so nobody
@@ -140,7 +143,46 @@ Deno.serve(async (req: Request) => {
       ? { cycle: plan.cycle, label: plan.label }
       : null;
 
-    if (!plan && body.bookId) {
+    if (!plan && body.topupPlanId) {
+      // (d) A one-time rest-of-the-month top-up for a member whose plan has reached its
+      // monthly book cap: unlimited books for the whole account until the month ends, with
+      // their own subscription unchanged. Sold only when the member's plan offers it
+      // (offers_month_topup) and names this plan as its upgrade; the price is this plan
+      // record's own month_topup_usd. It needs the member's account, so a signed-out
+      // buyer is turned back rather than charged for a grant that could not land.
+      if (!appUser?.id) {
+        return new Response(JSON.stringify({ error: "Sign in to top up your plan" }), { status: 400 });
+      }
+      const db = base44.asServiceRole;
+      const memberPlan = await subscriberPlan(db, appUser);
+      const target = await db.entities.Plans.get(String(body.topupPlanId)).catch(() => null);
+      const topUpPrice = Number(target?.month_topup_usd);
+      if (
+        !memberPlan ||
+        memberPlan.offers_month_topup !== true ||
+        String(memberPlan.upgrade_to_plan || "") !== String(target?.id || "") ||
+        !target ||
+        target.is_active === false ||
+        !Number.isFinite(topUpPrice) ||
+        topUpPrice <= 0
+      ) {
+        console.error("create-checkout: top-up not offered", { topupPlanId: body.topupPlanId });
+        return new Response(JSON.stringify({ error: "This top-up isn't available on your plan" }), { status: 400 });
+      }
+      const month = monthKey();
+      const account = capAccountFor(appUser, memberPlan);
+      const existing = await db.entities.BookCapTopUp.filter({ account_key: account.key, month }).catch(() => []);
+      if (activeTopUp(existing, month)) {
+        return new Response(
+          JSON.stringify({ error: `You already have unlimited books until the end of ${monthName(month)}` }),
+          { status: 409 }
+        );
+      }
+      productId = topUpPurchaseKey(target.id, month);
+      planName = `${String(target.name || "Unlimited")} for the rest of ${monthName(month)}`;
+      unitPrice = topUpPrice;
+      subscription = null;
+    } else if (!plan && body.bookId) {
       // (a) A Book: title and price come from the book's own record. The read-along IS the
       // deliverable, so a free, unpublished or read-along-disabled book is not sold here.
       const bookId = String(body.bookId);

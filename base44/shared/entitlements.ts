@@ -3,6 +3,8 @@
 // BookEntitlement / UserSubscription reads are RLS-scoped to the user, so a guest
 // (no user.id) naturally gets no records.
 
+import { readCapCheck } from "./readCap.ts";
+
 // A free-week pass, looked up by its random key. It is the only thing an
 // anonymous scanner holds, so it is checked here with the service role (the
 // entity takes no client reads) and only a live pass for this book comes back.
@@ -20,6 +22,35 @@ async function guestPassFor(base44, token, bookId) {
   } catch {
     return null;
   }
+}
+
+// A membership grant passes through the plan's monthly book cap. Past the cap
+// the book is refused with reason "book_limit_reached" and the cap details
+// (counts, reset date, the upgrade and top-up on offer). options.readCap is
+// "count" (default: a full open is recorded), "peek" (verifyBookAccess: answer
+// without recording) or "opened" (previews and size estimates: only a book
+// already opened this month, recording nothing). A failure reading the cap
+// leaves the member's access as it was.
+const READ_CAP_MODES = ["count", "peek", "opened"];
+
+async function withReadCap(base44, user, book, options, granted) {
+  let cap;
+  try {
+    const mode = options && READ_CAP_MODES.includes(options.readCap) ? options.readCap : "count";
+    cap = await readCapCheck(base44, user, book.id, { mode });
+  } catch (error) {
+    console.error("checkBookAccess: read cap check failed", error);
+    return granted;
+  }
+  if (!cap.capped) return granted;
+  if (cap.allowed) return { ...granted, readCap: cap.info };
+  return {
+    hasAccess: false,
+    accessType: granted.accessType,
+    reason: cap.notOpened ? "not_opened_this_month" : "book_limit_reached",
+    book,
+    readCap: cap.info,
+  };
 }
 
 export async function checkBookAccess(base44, user, bookId, options = {}) {
@@ -72,22 +103,6 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   // Non-free books require an authenticated user.
   if (!user) {
     return { hasAccess: false, accessType: null, reason: "auth_required", book };
-  }
-  // (a) Active membership — written by the payments webhook when a Base44
-  // Payments subscription is paid, so a member unlocks with no key to enter.
-  // Skipped while previewing as a visitor, so the membership lock stays visible.
-  if (!previewVisitor) {
-    try {
-      const clubRows = await base44.entities.ClubMember.filter({
-        user_email: user.email,
-        status: "active",
-      });
-      if (clubRows && clubRows.length > 0) {
-        return { hasAccess: true, accessType: "club", reason: "active_club", book };
-      }
-    } catch {
-      /* ignore — treat as no Club membership */
-    }
   }
   // (b) A direct book purchase bought before the store moved to Base44 Payments (Gumroad key).
   try {
@@ -174,22 +189,53 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   } catch {
     /* ignore — treat as no paid purchase */
   }
+  // (a) Active membership — written by the payments webhook when a Base44
+  // Payments subscription is paid, so a member unlocks with no key to enter.
+  // Checked after the purchases above, so a book the member owns outright never
+  // counts against the plan's monthly cap. Skipped while previewing as a
+  // visitor, so the membership lock stays visible.
+  if (!previewVisitor) {
+    let isMember = false;
+    try {
+      const clubRows = await base44.entities.ClubMember.filter({
+        user_email: user.email,
+        status: "active",
+      });
+      isMember = !!(clubRows && clubRows.length > 0);
+    } catch {
+      /* ignore — treat as no Club membership */
+    }
+    if (isMember) {
+      return await withReadCap(base44, user, book, options, {
+        hasAccess: true,
+        accessType: "club",
+        reason: "active_club",
+        book,
+      });
+    }
+  }
   // (d) Active subscription, only if the book is subscription-eligible.
   if (book.subscriptionEligible !== false) {
+    let hasActive = false;
     try {
       const subs = await base44.entities.UserSubscription.filter({
         userId: user.id,
         status: "active",
       });
       const now = new Date();
-      const hasActive = (subs || []).some(
+      hasActive = (subs || []).some(
         (s) => !s.currentPeriodEnd || new Date(s.currentPeriodEnd) >= now
       );
-      if (hasActive) {
-        return { hasAccess: true, accessType: "subscription", reason: "active_subscription", book };
-      }
     } catch {
       /* ignore */
+    }
+    if (hasActive) {
+      return await withReadCap(base44, user, book, options, {
+        hasAccess: true,
+        accessType: "subscription",
+        reason: "active_subscription",
+        book,
+      });
     }
     // (e) Expired / cancelled subscription -> renewal prompt (progress preserved).
     try {

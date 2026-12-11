@@ -95,7 +95,7 @@ export default async function (req: Request): Promise<Response> {
     // A page picture that does not exist: the book's own Complete PDF answers
     // instead, so the strip still shows three real pages of the book.
     const fromPdf = async () => {
-      const access = await checkBookAccess(base44, user, book.id).catch(() => ({ hasAccess: false }));
+      const access = await checkBookAccess(base44, user, book.id, { readCap: "opened" }).catch(() => ({ hasAccess: false }));
       const pdfUrl = await completePdfUrl(base44, book, access?.hasAccess === true);
       return pdfUrl
         ? Response.json({ title, spreads: [], needsPdf: true, pdfUrl })

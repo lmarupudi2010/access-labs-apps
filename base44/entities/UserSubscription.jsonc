@@ -8,6 +8,10 @@
     "planName": {
       "type": "string"
     },
+    "planId": {
+      "type": "string",
+      "description": "The Plans record this subscription was bought from, written by the payments webhook. The monthly book cap reads the plan's limit from it."
+    },
     "status": {
       "type": "string",
       "enum": [

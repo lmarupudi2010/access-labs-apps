@@ -21,7 +21,7 @@ export default async function (req: Request): Promise<Response> {
     const allowed = await checkIpRateLimit(base44, req, {
       prefix: "book_files",
       windowMs: 60 * 60 * 1000,
-      max: 300,
+      max: 1500,
     });
     if (!allowed) return Response.json({ error: "rate_limited" }, { status: 429 });
 

@@ -21,7 +21,10 @@ const PAGE = 200;
 const DEFAULT_MAX_FILES = 20;
 const MAX_MAX_FILES = 200;
 // Files are large: a run stops before the platform's 5 minute limit.
-const TIME_BUDGET_MS = 60 * 1000;
+const TIME_BUDGET_MS = 170 * 1000;
+// A file larger than this cannot be held in memory for the upload, so it is
+// reported and skipped instead of killing the whole run.
+const MAX_BYTES = 24 * 1024 * 1024;
 
 const KINDS = [
   {
@@ -32,16 +35,19 @@ const KINDS = [
   {
     key: 'readForMe',
     contentType: 'text/html',
+    browserFetched: true,
     source: (book: any) => String(book.readAlongUrl || '').trim(),
   },
   {
     key: 'readToMyself',
     contentType: 'text/html',
+    browserFetched: true,
     source: (book: any) => String(book.readToMyselfUrl || '').trim(),
   },
   {
     key: 'readToMyselfPdf',
     contentType: 'application/pdf',
+    browserFetched: true,
     source: (book: any) => readMyselfS3Url(book),
   },
 ];
@@ -67,8 +73,13 @@ async function readAll(entity: any, query: any, fields: string[]): Promise<any[]
 async function download(url: string): Promise<Uint8Array> {
   const res = await fetch(url, { signal: AbortSignal.timeout(60000), redirect: 'follow' });
   if (!res.ok) throw new Error(`download failed (${res.status})`);
+  const declared = Number(res.headers.get('content-length') || 0);
+  if (declared > MAX_BYTES) {
+    throw new Error(`too large to copy in memory (${Math.round(declared / 1024 / 1024)} MB)`);
+  }
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (!bytes.length) throw new Error('downloaded an empty file');
+  if (bytes.length > MAX_BYTES) throw new Error('too large to copy in memory');
   return bytes;
 }
 
@@ -82,6 +93,11 @@ export default async function (req: Request): Promise<Response> {
     if (user.role !== 'admin') return Response.json({ error: 'Admins only' }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
+    // The HTML editions and the reader PDF are opened by the browser itself
+    // (fetch for the editions, pdf.js for the PDF), so a signed storage link
+    // only works once the bucket allows reads from the site's own origin. Until
+    // an admin asks for them, they keep their current address.
+    const includeBrowserFetched = body?.includeBrowserFetched === true;
     const requested = Number(body?.maxFiles);
     const maxFiles = Number.isFinite(requested) && requested > 0
       ? Math.min(Math.floor(requested), MAX_MAX_FILES)
@@ -118,6 +134,7 @@ export default async function (req: Request): Promise<Response> {
     // What is still to copy, counted before anything is copied.
     const bookWork: any[] = [];
     let alreadyPrivate = 0;
+    let deferred = 0;
     for (const book of books) {
       const refs =
         book.privateFiles && typeof book.privateFiles === 'object' ? book.privateFiles : {};
@@ -127,6 +144,10 @@ export default async function (req: Request): Promise<Response> {
         if (!source) continue;
         if (String(refs[kind.key] || '').trim()) {
           alreadyPrivate += 1;
+          continue;
+        }
+        if (kind.browserFetched && !includeBrowserFetched) {
+          deferred += 1;
           continue;
         }
         pending.push({ ...kind, source });
@@ -219,11 +240,14 @@ export default async function (req: Request): Promise<Response> {
       paidBooks: books.length,
       filesToCopy,
       alreadyPrivate,
+      deferred,
       copied,
       failed,
       remaining,
       finished: remaining === 0,
-      note: 'Copy only: public files and every existing address are untouched.',
+      note: includeBrowserFetched
+        ? 'Copy only: public files and every existing address are untouched.'
+        : `${deferred} browser-fetched file(s) held back until the bucket allows reads from the site's origin; run again with includeBrowserFetched: true to copy them.` ,
     });
   } catch (error) {
     return internalError(error, 'copyPaidFilesToPrivate');

@@ -6,8 +6,10 @@ import ColoringPagePicker from "@/components/books/ColoringPagePicker";
 // A one-click Print for a coloring book, wherever it is listed: it opens the
 // page chooser, and the print dialog follows straight away.
 export default function ColoringPrintButton({ book, className = "" }) {
-  const { pdfUrl } = useColoringBookPdf(book);
+  const { pdfUrl, locked } = useColoringBookPdf(book);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // A paid book this reader has not bought has no PDF to print from here.
+  if (locked) return null;
 
   return (
     <>

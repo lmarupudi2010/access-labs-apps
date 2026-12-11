@@ -24,7 +24,14 @@ const EDITION_PACING_SOURCE = 'edition_proportional';
 // other instead of showing a placeholder. The write is what makes this a
 // one-time cost — the next open reads the pages straight from the records.
 async function pagesFromReadAlongEdition(base44, book) {
-  const url = String(book?.readAlongUrl || '').trim();
+  let url = String(book?.readAlongUrl || '').trim();
+  // On a paid book the edition address is hidden from ordinary reads, so the
+  // caller's copy may not carry it: read it again with the service role. It is
+  // only fetched here on the server and never returned.
+  if (!url && book?.id) {
+    const row = await base44.asServiceRole.entities.Book.get(book.id).catch(() => null);
+    url = String(row?.readAlongUrl || '').trim();
+  }
   if (!/^https?:\/\//i.test(url) || !isSafeExternalUrl(url)) return [];
 
   const existing = await base44.asServiceRole.entities.BookPage

@@ -4,7 +4,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { resolveReadBook } from "@/lib/readBookResolve";
-import { findBookPrintable } from "@/lib/bookPrintable";
+import { findBookPdfPrintable } from "@/lib/bookPrintable";
 import { publicFileUrl } from "@/lib/coverUrl";
 import { printPdfPages } from "@/lib/printColoringPdf";
 import { fetchBookFiles } from "@/lib/bookFiles";
@@ -34,7 +34,7 @@ export default function BookChoicesPage() {
         setState({ status: "missing" });
         return;
       }
-      const printable = await findBookPrintable(book).catch(() => null);
+      const printable = await findBookPdfPrintable(book).catch(() => null);
       // A paid book's own files come from the server, and only to a reader its
       // purchase or membership covers; everyone else is sent to the site's
       // reader, which checks access itself.

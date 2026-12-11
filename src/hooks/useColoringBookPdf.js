@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { loadColoringProducts, matchColoringProduct } from "@/lib/coloringBooks";
 import { isPrintableType } from "@/lib/bookType";
-import { findBookPrintable } from "@/lib/bookPrintable";
+import { findBookPdfPrintable } from "@/lib/bookPrintable";
 import { publicFileUrl } from "@/lib/coverUrl";
 
 // The linked published Printable is authoritative. Only look for an older
@@ -17,7 +17,7 @@ export default function useColoringBookPdf(book) {
     enabled: printableType && !!book?.id,
     staleTime: 30000,
     queryFn: async () => {
-      const printable = await findBookPrintable(book);
+      const printable = await findBookPdfPrintable(book);
       if (printable) return { printable, pdfUrl: publicFileUrl(printable.downloadUrl.trim()), locked: false };
       const product = matchColoringProduct(book, await loadColoringProducts());
       const productUrl = String(product?.downloadUrl || "").trim();

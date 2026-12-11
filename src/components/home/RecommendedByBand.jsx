@@ -18,7 +18,7 @@ const CARD_FIELDS = [
   "id", "slug", "title", "author", "category", "coverImageUrl", "ageRange",
   "age_min", "age_max", "age_band", "themes", "theme_tags", "price", "isFree",
   "price_digital_inr", "price_paper_usd", "price_paper_inr", "amazon_url",
-  "kindle_url", "readAlongEnabled", "readAlongUrl", "reading_level", "level_source",
+  "kindle_url", "readAlongEnabled", "readAlongUrl", "hasReadForMe", "hasReadToMyself", "reading_level", "level_source",
   "reading_time_minutes", "word_count", "featured", "sortOrder",
 ];
 

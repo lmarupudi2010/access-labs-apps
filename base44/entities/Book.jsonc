@@ -301,6 +301,40 @@
       "type": "string",
       "format": "rich"
     },
+    "hasReadForMe": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the book has a Read for Me edition (readAlongUrl). Public, so cards and filters can show the edition while the address itself stays hidden. Kept in step by syncPaidFileLocks."
+    },
+    "hasReadToMyself": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the book has a Read to Myself edition (readToMyselfUrl). Public; the address itself stays hidden. Kept in step by syncPaidFileLocks."
+    },
+    "hasCompletePdf": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the book has a complete PDF (completePdfUrl, or a complete-book printable stored beside it). Public; the address itself stays hidden. Kept in step by syncPaidFileLocks."
+    },
+    "specsWithFileLinks": {
+      "type": "string",
+      "format": "rich",
+      "description": "The specs text as it was before syncPaidFileLocks turned a paid book's full-file links (Read for Me, Read to Myself, Complete book, Classroom reader, Print interior, Kindle eBook) into plain text. Kept so nothing is lost; readable only by the record's creator and admins.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
+    },
     "galleryImages": {
       "type": "array",
       "items": {

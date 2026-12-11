@@ -76,7 +76,25 @@
     },
     "downloadUrl": {
       "type": "string",
-      "description": "The printable's PDF file URL. The only file field the app reads."
+      "description": "The printable's PDF file URL. The only file field the app reads. Empty on a paid book's complete-book file, whose address is kept in lockedDownloadUrl instead."
+    },
+    "lockedDownloadUrl": {
+      "type": "string",
+      "description": "The address of a paid book's complete-book file, kept out of the public record. Readable only by the record's creator and admins; getBookFiles and getStoryPrintableDownload hand it out only to a reader whose purchase or membership covers the book. Written by syncPaidFileLocks, which moves it back to downloadUrl if the book becomes free.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "drive_file_id": {
       "type": "string",

@@ -3,6 +3,7 @@ import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
 import { fetchReaderContent } from '../../shared/readerContent.ts';
 import { checkIpRateLimit } from '../../shared/ipRateLimit.ts';
+import { readForMeAudioForReader } from '../../shared/readForMeAudio.js';
 
 function firstHalfPages(pages) {
   const story = (pages || []).filter((page) => Number(page?.pageNumber) > 0);
@@ -47,6 +48,7 @@ export default async function(req) {
         readerHtml: null,
         pdfSignedUrl: null,
         pages,
+        readForMeAudio: readForMeAudioForReader(full.readForMeAudio, { samplePages: pages }),
         book: { ...full.book, pageCount: pages.length },
       });
     }

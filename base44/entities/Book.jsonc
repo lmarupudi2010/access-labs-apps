@@ -392,6 +392,10 @@
         }
       }
     },
+    "folderNumber": {
+      "type": "string",
+      "description": "The three-digit number of the Drive intake folder this title was published from, e.g. '007' for '007_Bunnys-Calm-Pillow'. Written by publishDriveBooks and used to find the record again on a re-run."
+    },
     "sourceFolder": {
       "type": "string",
       "description": "The intake folder this title's production files were delivered in, e.g. '007_Bunnys-Calm-Pillow'. Provenance only; no page reads it."

@@ -28,6 +28,9 @@ export default async function (req: Request): Promise<Response> {
     const user = await base44.auth.me().catch(() => null);
     const access = await checkBookAccess(base44, user, bookId, {
       forFiles: true,
+      // The book page asks on every visit, so a member's monthly book cap is
+      // checked without recording an open, as verifyBookAccess does.
+      readCap: "peek",
       previewVisitor: body?.previewVisitor === true,
     });
     if (!access.book || (access.book.isPublished === false && access.accessType !== "admin")) {

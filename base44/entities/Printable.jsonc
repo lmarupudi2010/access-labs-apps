@@ -96,6 +96,24 @@
         }
       }
     },
+    "privateFileRef": {
+      "type": "string",
+      "description": "Private copy of this printable's file, kept out of public storage: an r2private:// reference written by copyPaidFilesToPrivate. Readable only by the record's creator and admins; getStoryPrintableDownload mints a short-lived signed link for a reader whose purchase or membership covers the book.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
+    },
     "drive_file_id": {
       "type": "string",
       "description": "Google Drive file id of this sheet's automatic backup. Set by the Drive backup function; empty until the copy is made, and empty for printables that are not activity sheets."

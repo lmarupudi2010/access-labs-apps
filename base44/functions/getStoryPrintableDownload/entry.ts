@@ -3,6 +3,7 @@ import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from "../../shared/entitlements.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { cleanText, readJsonBody } from "../../shared/formValidation.ts";
+import { PDF_LINK_SECONDS, privateOrPublicLink } from "../../shared/bookFiles.ts";
 
 // Hands a storybook PDF to a reader who is allowed to have it.
 // A free book stays open. Every other complete-book file requires a signed-in
@@ -81,7 +82,15 @@ export default async function (req: Request): Promise<Response> {
     const stored = String(
       printable.downloadUrl || printable.lockedDownloadUrl || bookRow?.completePdfUrl || ""
     ).trim();
-    if (!stored) return Response.json({ error: "no_file" }, { status: 404 });
+    // The private copy made by copyPaidFilesToPrivate, when there is one: handed
+    // out as a short-lived signed link instead of the public address. A printable
+    // with no address of its own falls back to the book's own private copy.
+    const printableUrl = String(printable.downloadUrl || printable.lockedDownloadUrl || "").trim();
+    const privateRef =
+      String(printable.privateFileRef || "").trim() ||
+      (!printableUrl ? String(bookRow?.privateFiles?.completePdf || "").trim() : "");
+
+    if (!stored && !privateRef) return Response.json({ error: "no_file" }, { status: 404 });
 
     if (book.isFree === true) {
       return Response.json({ url: browserFileUrl(stored) });
@@ -97,7 +106,13 @@ export default async function (req: Request): Promise<Response> {
       return Response.json({ error: "purchase_required" }, { status: 403 });
     }
 
-    return Response.json({ url: browserFileUrl(stored) });
+    const url = await privateOrPublicLink(
+      base44,
+      privateRef,
+      browserFileUrl(stored),
+      PDF_LINK_SECONDS
+    );
+    return Response.json({ url });
   } catch (error) {
     return internalError(error, "getStoryPrintableDownload");
   }

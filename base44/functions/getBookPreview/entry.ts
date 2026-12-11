@@ -54,16 +54,33 @@ async function completePdfUrl(base44: any, book: any, entitled: boolean): Promis
     const signed = await signPrivateFileRef(base44, ref, 300).catch(() => null);
     if (signed) return signed;
   }
+  // The private copy made by copyPaidFilesToPrivate, when there is one: a
+  // short-lived signed link instead of the public address.
+  const privatePdf = String(book?.privateFiles?.completePdf || "").trim();
+  if (privatePdf) {
+    const signed = await signPrivateFileRef(base44, privatePdf, 900).catch(() => null);
+    if (signed) return signed;
+  }
   // The book's own Complete PDF comes before any other file stored beside the
   // title: the pages of a guide or a classroom edition are not the book's own
   // pages, and a story must never show another document as its look inside.
   const ownPdf = String(book?.completePdfUrl || "").trim();
   if (ownPdf) return publicFileUrl(ownPdf);
 
+  // A file stored beside the title: its private copy first, then its address.
   const printable = await base44.asServiceRole.entities.Printable
-    .filter({ related_book: book.id, downloadUrl: { $regex: "\\S" } }, { sort: "sortOrder", limit: 1 })
+    .filter({ related_book: book.id }, { sort: "sortOrder", limit: 20 })
     .catch(() => null);
-  const printableUrl = String(printable?.items?.[0]?.downloadUrl || "").trim();
+  const storedFiles = printable?.items || [];
+  const privatePrintableRef = storedFiles
+    .map((row: any) => String(row?.privateFileRef || "").trim())
+    .find(Boolean);
+  if (privatePrintableRef) {
+    const signed = await signPrivateFileRef(base44, privatePrintableRef, 900).catch(() => null);
+    if (signed) return signed;
+  }
+  const printableUrl =
+    storedFiles.map((row: any) => String(row?.downloadUrl || "").trim()).find(Boolean) || "";
   if (printableUrl) return publicFileUrl(printableUrl);
   const products = await base44.asServiceRole.entities.DigitalProduct
     .filter({ title: book.title }, { limit: 3 })

@@ -77,7 +77,10 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   if (!book.isPublished && !allowUnpublishedPreview) {
     return { hasAccess: false, accessType: null, reason: "not_found", book: null };
   }
-  if (book.readAlongEnabled === false) {
+  // `forFiles` asks about the book's own files (its complete PDF and editions),
+  // not the online reader, so a title whose reader is switched off still opens
+  // its files to the people who bought it.
+  if (book.readAlongEnabled === false && !(options && options.forFiles === true)) {
     return { hasAccess: false, accessType: null, reason: "read_along_disabled", book };
   }
   // Free books are open to everyone, including guests.

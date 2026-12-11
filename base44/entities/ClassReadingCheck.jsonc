@@ -1,0 +1,58 @@
+{
+  "name": "ClassReadingCheck",
+  "type": "object",
+  "properties": {
+    "classroomId": {
+      "type": "string",
+      "description": "The Classroom this reading check belongs to. The classroomTeacher function is the only writer, and it never stores a check against a class the signed-in teacher does not own."
+    },
+    "classroomStudentId": {
+      "type": "string",
+      "description": "The ClassroomStudent who read. Verified against the same class before anything is saved, so a check can never be filed against another classroom's student."
+    },
+    "checkedOn": {
+      "type": "string",
+      "format": "date",
+      "description": "The day of the check (ISO YYYY-MM-DD). One check per student per day: saving again on the same day updates that day's scores."
+    },
+    "accuracyPct": {
+      "type": "number",
+      "description": "Accuracy: words read correctly as a share of words attempted, 0-100."
+    },
+    "wordsPerMinute": {
+      "type": "number",
+      "description": "Words read correctly in one minute."
+    },
+    "comprehensionPct": {
+      "type": "number",
+      "description": "Comprehension: the share of the check's questions answered correctly, 0-100."
+    }
+  },
+  "required": [
+    "classroomId",
+    "classroomStudentId",
+    "checkedOn"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

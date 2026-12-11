@@ -112,7 +112,7 @@ export default function ColoringCanvasPage() {
   }, [parsed?.bookId]);
 
   useEffect(() => {
-    if (!book || pdfLoading) return undefined;
+    if (!book || pdfLoading || readerPdfLoading) return undefined;
     let cancelled = false;
     setArtError("");
     setLineArt("");
@@ -147,7 +147,7 @@ export default function ColoringCanvasPage() {
     return () => {
       cancelled = true;
     };
-  }, [book, artPdf, pdfLoading, parsed?.pageNumber]);
+  }, [book, artPdf, pdfLoading, readerPdfLoading, parsed?.pageNumber]);
 
   if (settingLoading || status === "loading") return <PageLoader />;
 

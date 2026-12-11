@@ -78,7 +78,9 @@ export default async function (req: Request): Promise<Response> {
 
     // The book's own complete PDF is hidden from ordinary reads too.
     const bookRow = await base44.asServiceRole.entities.Book.get(book.id).catch(() => null);
-    const stored = String(printable.downloadUrl || bookRow?.completePdfUrl || "").trim();
+    const stored = String(
+      printable.downloadUrl || printable.lockedDownloadUrl || bookRow?.completePdfUrl || ""
+    ).trim();
     if (!stored) return Response.json({ error: "no_file" }, { status: 404 });
 
     if (book.isFree === true) {

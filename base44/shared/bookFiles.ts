@@ -65,10 +65,11 @@ export async function readBookFiles(base44: any, bookId: string) {
     const rows = await db.entities.Printable
       .filter({ related_book: book.id, isPublished: true }, "sortOrder", 50)
       .catch(() => []);
+    const fileOf = (row: any) => String(row?.downloadUrl || row?.lockedDownloadUrl || "").trim();
     const story = (Array.isArray(rows) ? rows : rows?.items || []).find(
-      (row: any) => isStoryFile(row) && String(row.downloadUrl || "").trim()
+      (row: any) => isStoryFile(row) && fileOf(row)
     );
-    completePdf = String(story?.downloadUrl || "").trim();
+    completePdf = fileOf(story);
   }
   return {
     book,

@@ -7,7 +7,7 @@ import { resolveReadBook } from "@/lib/readBookResolve";
 import { findBookPrintable } from "@/lib/bookPrintable";
 import { publicFileUrl } from "@/lib/coverUrl";
 import { printPdfPages } from "@/lib/printColoringPdf";
-import { readMyselfS3Url } from "@/lib/readMyselfS3";
+import { fetchBookFiles } from "@/lib/bookFiles";
 import {
   coloringChoiceUrl,
   kindleChoiceUrl,
@@ -35,14 +35,24 @@ export default function BookChoicesPage() {
         return;
       }
       const printable = await findBookPrintable(book).catch(() => null);
-      const pdfUrl = printable?.downloadUrl ? publicFileUrl(String(printable.downloadUrl).trim()) : "";
-      const readMyselfPdf = readMyselfS3Url(book);
+      // A paid book's own files come from the server, and only to a reader its
+      // purchase or membership covers; everyone else is sent to the site's
+      // reader, which checks access itself.
+      const bookFiles = await fetchBookFiles(book.id);
+      const unlocked = bookFiles?.files || {};
+      const pdfUrl = printable?.downloadUrl
+        ? publicFileUrl(String(printable.downloadUrl).trim())
+        : String(unlocked.completePdf || "").trim();
+      const readMyselfPdf = String(unlocked.readToMyselfPdf || "").trim();
       if (cancelled) return;
       setState({
         status: "ready",
         title: book.title || "This book",
         readForMe: readForMeUrl(book),
-        readMyself: readMyselfChoiceUrl(book, pdfUrl || readMyselfPdf),
+        readMyself: readMyselfChoiceUrl(
+          { ...book, readToMyselfUrl: unlocked.readToMyself || "" },
+          pdfUrl || readMyselfPdf
+        ),
         readMyselfPdf,
         kindle: kindleChoiceUrl(book),
         coloring: coloringChoiceUrl(book, coloringPage),

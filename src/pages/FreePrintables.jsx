@@ -23,11 +23,11 @@ import PrintSectionTabs from "@/components/printables/PrintSectionTabs";
 const SHELVES = {
   free: {
     id: "free-printables",
-    title: "Free Printables",
-    seoTitle: "Free Printables for kids: coloring pages & activity sheets",
-    description: "Five free printables, each under 10 pages. Download any of them straight away, no email needed.",
+    title: "Free Printable Samples",
+    seoTitle: "Free printable samples for kids: coloring pages & activity sheets",
+    description: "Five printables to try for free. Open a sample of the first pages straight away, no email needed.",
     path: "/free-printables",
-    empty: "No free printables match your filters.",
+    empty: "No free samples match your filters.",
     keep: isFreePrintableItem,
   },
   paid: {

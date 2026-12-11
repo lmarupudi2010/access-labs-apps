@@ -1,12 +1,29 @@
 // Who may download the full file of a Printable, a DigitalProduct or a Book.
 // Rao's rule: only the free read-along books (Book.isFree, the "three
-// read-along books free forever") are fully free. Every other file is
-// sample-only for a visitor who has not bought it or does not hold a plan that
-// includes it. Family Plus (a Plans record with printables_access "all")
+// read-along books free forever") and coloring books of at most
+// FREE_COLORING_MAX_PAGES pages are fully free. Every other file, including one
+// marked free, is sample-only for a visitor who has not bought it or does not
+// hold a plan that includes it. Family Plus (a Plans record with printables_access "all")
 // includes every printable and every digital product. Plain JS so the Deno
 // functions and node:test load the same rules.
 
+import { currentPlanNames, isCurrentPlan, planBaseName } from "./currentPlans.js";
+
 export const SAMPLE_PAGES = 3;
+
+// A coloring book this short is a full free download. The page count is the one
+// stored on the record (Book.pageCount, DigitalProduct.page_count); a record with
+// no page count is treated as longer.
+export const FREE_COLORING_MAX_PAGES = 3;
+
+const isColoring = (value) => /coloring/i.test(String(value || ""));
+
+export function isFreeColoringBook(kind, record) {
+  if (!record) return false;
+  const pages = Number(kind === "digital" ? record.page_count : record.pageCount);
+  const coloring = kind === "digital" ? isColoring(record.category) : isColoring(record.bookType);
+  return coloring && Number.isFinite(pages) && pages > 0 && pages <= FREE_COLORING_MAX_PAGES;
+}
 
 // How many opening pages a sample may carry: up to SAMPLE_PAGES, and never more
 // than half the file, so a short sheet is never handed over whole. A one-page
@@ -39,19 +56,24 @@ export function productNeedsFamilyPlus(product) {
 }
 
 // What the caller's live memberships open, from their active UserSubscription
-// and ClubMember rows and the app's Plans records. A plan counts as Family Plus
-// only when its stored name matches a Plans record whose printables_access is
-// "all"; a name that matches nothing (an older tier) opens the books only.
+// and ClubMember rows and the app's Plans records (null when they could not be
+// read). A row counts only when its plan is a current paid plan (see
+// currentPlans.js); it is Family Plus when that plan's printables_access is "all".
 export function membershipFrom({ subscriptions = [], clubRows = [], plans = [], now = new Date() } = {}) {
+  const current = plans ? currentPlanNames(plans) : null;
   const liveSubs = (subscriptions || []).filter(
-    (s) => s && s.status === "active" && (!s.currentPeriodEnd || new Date(s.currentPeriodEnd) >= now)
+    (s) =>
+      s &&
+      s.status === "active" &&
+      (!s.currentPeriodEnd || new Date(s.currentPeriodEnd) >= now) &&
+      isCurrentPlan(s.planName, current)
   );
-  const liveClub = (clubRows || []).filter((c) => c && c.status === "active");
-  const names = [...liveSubs.map((s) => s.planName), ...liveClub.map((c) => c.plan)].map(lower).filter(Boolean);
+  const liveClub = (clubRows || []).filter((c) => c && c.status === "active" && isCurrentPlan(c.plan, current));
+  const names = [...liveSubs.map((s) => s.planName), ...liveClub.map((c) => c.plan)].map(planBaseName).filter(Boolean);
   const allPrintables = new Set(
     (plans || [])
       .filter((p) => p && p.is_active !== false && lower(p.printables_access) === "all")
-      .map((p) => lower(p.name))
+      .map((p) => planBaseName(p.name))
       .filter(Boolean)
   );
   return {
@@ -71,7 +93,8 @@ const deny = (reason) => ({ allowed: false, reason });
 //   membership  membershipFrom(...)
 //   bookAccess  checkBookAccess(...) for the book the file belongs to, if any
 //   purchased   true when a paid Base44Purchase of this DigitalProduct is the caller's
-export function decideDownload({ kind, record, user, freeBookIds = [], membership, bookAccess, purchased = false }) {
+//   book        for a printable, the Book it belongs to (a Printable has no page count)
+export function decideDownload({ kind, record, user, freeBookIds = [], membership, bookAccess, purchased = false, book = null }) {
   if (!record) return deny("not_found");
   if (user && user.role === "admin") return allow("admin");
   if (record.isPublished === false) return deny("not_found");
@@ -86,6 +109,7 @@ export function decideDownload({ kind, record, user, freeBookIds = [], membershi
 
   if (kind === "book") {
     if (record.isFree === true && free.has(String(record.id))) return allow("free_book");
+    if (isFreeColoringBook("book", record)) return allow("free_coloring");
     if (!user) return deny("auth_required");
     if (bookEntitled) return allow("book_entitlement");
     if (plan.familyPlus) return allow("family_plus");
@@ -95,6 +119,7 @@ export function decideDownload({ kind, record, user, freeBookIds = [], membershi
   if (kind === "printable") {
     const bookId = String(record.related_book || "").trim();
     if (bookId && free.has(bookId)) return allow("free_book");
+    if (bookId && book && String(book.id) === bookId && isFreeColoringBook("book", book)) return allow("free_coloring");
     if (!user) return deny("auth_required");
     if (plan.familyPlus) return allow("family_plus");
     if (isStoryFile(record) && bookEntitled) return allow("book_entitlement");
@@ -102,6 +127,7 @@ export function decideDownload({ kind, record, user, freeBookIds = [], membershi
   }
 
   if (kind === "digital") {
+    if (isFreeColoringBook("digital", record)) return allow("free_coloring");
     if (!user) return deny("auth_required");
     if (purchased) return allow("purchase");
     if (plan.familyPlus) return allow("family_plus");

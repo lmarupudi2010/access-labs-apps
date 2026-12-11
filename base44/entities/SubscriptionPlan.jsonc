@@ -7,7 +7,7 @@
     },
     "tier": {
       "type": "string",
-      "description": "Internal tier key, e.g. all_access"
+      "description": "Internal tier key."
     },
     "price_inr": {
       "type": "number",

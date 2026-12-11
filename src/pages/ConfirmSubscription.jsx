@@ -95,7 +95,7 @@ export default function ConfirmSubscription() {
                     to={state.data.starter.printable.path}
                     className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-coral px-5 py-3 font-semibold text-coral-foreground hover:bg-coral/90"
                   >
-                    <Download className="h-4 w-4" /> Open the printable pack
+                    <Download className="h-4 w-4" /> Open the printable pack sample
                   </Link>
                 )}
                 {/* Ages 9–12 get the free first-pages preview instead of a free

@@ -20,7 +20,7 @@ import ProfileManager from "@/components/profiles/ProfileManager";
 import PlacementCard from "@/components/placement/PlacementCard";
 import MyPrintables from "@/components/dashboard/MyPrintables";
 import ReadingList from "@/components/dashboard/ReadingList";
-import AllAccessPanel from "@/components/dashboard/AllAccessPanel";
+import MembershipPanel from "@/components/dashboard/MembershipPanel";
 import { getBadgeStats, computeReadingStreak } from "@/lib/badges";
 import { Image } from "@/components/ui/image";
 import BookCover from "@/components/shared/BookCover";
@@ -99,7 +99,7 @@ export default function ParentDashboard() {
         <HabitLoopCard />
         <PhonicsProgressCard />
 
-        <AllAccessPanel setting={setting} />
+        <MembershipPanel />
 
         {/* Stat tiles */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">

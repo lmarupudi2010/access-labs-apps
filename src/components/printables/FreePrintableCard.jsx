@@ -51,7 +51,7 @@ export default function FreePrintableCard({ item, coverUrl, book }) {
               )}
               {worksheets && (
                 <span className="rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-accent-foreground">
-                  Free worksheets
+                  Free sample
                 </span>
               )}
             </div>

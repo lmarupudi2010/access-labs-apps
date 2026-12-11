@@ -2,6 +2,12 @@
 // `base44` is a user-scoped client (createClientFromRequest). `user` may be null (guest).
 // BookEntitlement / UserSubscription reads are RLS-scoped to the user, so a guest
 // (no user.id) naturally gets no records.
+// A membership row unlocks only while its plan is a current paid plan
+// (currentPlans.js), so rows left on a retired plan grant nothing.
+
+import { isCurrentPlan, loadCurrentPlanNames } from "./currentPlans.js";
+
+const plansClient = (base44) => base44.asServiceRole ?? base44;
 
 // A free-week pass, looked up by its random key. It is the only thing an
 // anonymous scanner holds, so it is checked here with the service role (the
@@ -78,11 +84,11 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   // Skipped while previewing as a visitor, so the membership lock stays visible.
   if (!previewVisitor) {
     try {
-      const clubRows = await base44.entities.ClubMember.filter({
-        user_email: user.email,
-        status: "active",
-      });
-      if (clubRows && clubRows.length > 0) {
+      const [clubRows, plans] = await Promise.all([
+        base44.entities.ClubMember.filter({ user_email: user.email, status: "active" }),
+        loadCurrentPlanNames(plansClient(base44)),
+      ]);
+      if ((clubRows || []).some((c) => isCurrentPlan(c.plan, plans))) {
         return { hasAccess: true, accessType: "club", reason: "active_club", book };
       }
     } catch {
@@ -177,13 +183,13 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   // (d) Active subscription, only if the book is subscription-eligible.
   if (book.subscriptionEligible !== false) {
     try {
-      const subs = await base44.entities.UserSubscription.filter({
-        userId: user.id,
-        status: "active",
-      });
+      const [subs, plans] = await Promise.all([
+        base44.entities.UserSubscription.filter({ userId: user.id, status: "active" }),
+        loadCurrentPlanNames(plansClient(base44)),
+      ]);
       const now = new Date();
       const hasActive = (subs || []).some(
-        (s) => !s.currentPeriodEnd || new Date(s.currentPeriodEnd) >= now
+        (s) => (!s.currentPeriodEnd || new Date(s.currentPeriodEnd) >= now) && isCurrentPlan(s.planName, plans)
       );
       if (hasActive) {
         return { hasAccess: true, accessType: "subscription", reason: "active_subscription", book };
@@ -229,11 +235,11 @@ export async function reviewerEvidence(base44, user) {
   // (a) Active membership — written by the payments webhook on a paid
   // Base44 Payments subscription.
   try {
-    const club = await base44.entities.ClubMember.filter({
-      user_email: user.email,
-      status: "active",
-    });
-    if (club && club.length > 0) evidence.push("club");
+    const [club, plans] = await Promise.all([
+      base44.entities.ClubMember.filter({ user_email: user.email, status: "active" }),
+      loadCurrentPlanNames(plansClient(base44)),
+    ]);
+    if ((club || []).some((c) => isCurrentPlan(c.plan, plans))) evidence.push("club");
   } catch {
     /* ignore — treat as no Club membership */
   }

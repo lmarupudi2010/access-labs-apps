@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Award, RotateCcw, BookOpen, Compass, Sparkles, Brain } from "lucide-react";
 import confetti from "canvas-confetti";
-import AllAccessButton from "@/components/shared/AllAccessButton";
+import MembershipPlansButton from "@/components/shared/MembershipPlansButton";
 import DiscussionQuestionsCard from "@/components/reader/DiscussionQuestionsCard";
 import AgeBandSignup from "@/components/newsletter/AgeBandSignup";
 import UpNextNextButton from "@/components/upnext/UpNextNextButton";
@@ -117,7 +117,7 @@ export default function CompletionScreen({ book, bookNoun = "story", earnedBadge
           Unlock unlimited reading and full narration for every book.
         </p>
         <div className="mt-4 flex justify-center">
-          <AllAccessButton label="Get All Access" />
+          <MembershipPlansButton />
         </div>
       </div>
     </div>

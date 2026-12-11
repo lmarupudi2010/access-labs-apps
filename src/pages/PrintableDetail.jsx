@@ -140,7 +140,7 @@ export default function PrintableDetail() {
   if (settingLoading || status === "loading") return <PageLoader />;
 
   const section = (printable && tabForPrintable(printable)) || {
-    label: "Free Printables",
+    label: "Free Samples",
     to: "/free-printables",
   };
   const hasFile = recordHasFile("printable", printable, downloadableIds);

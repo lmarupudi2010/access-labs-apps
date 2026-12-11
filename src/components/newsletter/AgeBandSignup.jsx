@@ -76,8 +76,8 @@ export default function AgeBandSignup({ source = "home", variant = "section" }) 
         A free starter pack for your child&rsquo;s age band
       </h2>
       <p className="mt-2 max-w-xl text-muted-foreground">
-        Pick an age band and take its starter: a free read-along and a free printable pack for
-        ages 3&ndash;8, and one free printable pack for ages 9&ndash;12. Email address only &mdash;
+        Pick an age band and take its starter: a free read-along and a free printable pack sample for
+        ages 3&ndash;8, and one free printable pack sample for ages 9&ndash;12. Email address only &mdash;
         we never ask for a child&rsquo;s name.
       </p>
 
@@ -119,14 +119,14 @@ export default function AgeBandSignup({ source = "home", variant = "section" }) 
                   rel="noopener noreferrer"
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-coral px-5 py-3 font-semibold text-coral-foreground hover:bg-coral/90"
                 >
-                  <Download className="h-4 w-4" /> Download the printable pack
+                  <Download className="h-4 w-4" /> Open the printable pack sample
                 </a>
               ) : (
                 <Link
                   to={result.starter.printable.path}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-coral px-5 py-3 font-semibold text-coral-foreground hover:bg-coral/90"
                 >
-                  <Download className="h-4 w-4" /> Open the printable pack
+                  <Download className="h-4 w-4" /> Open the printable pack sample
                 </Link>
               ))}
             {result.starter?.preview && (
@@ -168,7 +168,7 @@ export default function AgeBandSignup({ source = "home", variant = "section" }) 
                 kind="printable"
                 id={bookplate.id}
                 title={bookplate.title}
-                label="Download your bookplate"
+                label="Open the bookplate sample"
                 icon={<Download className="h-4 w-4" />}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 font-semibold text-foreground hover:border-primary/40 disabled:opacity-60"
               />

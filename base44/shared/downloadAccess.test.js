@@ -125,18 +125,23 @@ test("an admin always gets the file; an unpublished record is hidden from everyo
 
 test("membershipFrom: only a live plan named like a Plans record with every printable is Family Plus", () => {
   const plans = [
-    { name: "Family Plus", printables_access: "all", is_active: true },
-    { name: "Reader", printables_access: "none", is_active: true },
-    { name: "Old Plus", printables_access: "all", is_active: false },
+    { name: "Family Plus", printables_access: "all", is_active: true, monthly_usd: 12.99 },
+    { name: "Reader", printables_access: "none", is_active: true, monthly_usd: 6.99 },
+    { name: "Old Plus", printables_access: "all", is_active: false, yearly_usd: 99 },
   ];
   const now = new Date("2026-12-11T00:00:00Z");
   assert.deepEqual(
     membershipFrom({ subscriptions: [{ status: "active", planName: "family plus" }], plans, now }).familyPlus,
     true
   );
+  assert.equal(
+    membershipFrom({ subscriptions: [{ status: "active", planName: "Family Plus (yearly)" }], plans, now }).familyPlus,
+    true
+  );
   assert.equal(membershipFrom({ subscriptions: [{ status: "active", planName: "Reader" }], plans, now }).familyPlus, false);
-  assert.equal(membershipFrom({ subscriptions: [{ status: "active", planName: "Reader" }], plans, now }).member, true);
+  assert.equal(membershipFrom({ subscriptions: [{ status: "active", planName: "Reader (monthly)" }], plans, now }).member, true);
   assert.equal(membershipFrom({ subscriptions: [{ status: "active", planName: "Old Plus" }], plans, now }).familyPlus, false);
+  assert.equal(membershipFrom({ subscriptions: [{ status: "active", planName: "Old Plus" }], plans, now }).member, true);
   assert.equal(membershipFrom({ subscriptions: [{ status: "cancelled", planName: "Family Plus" }], plans, now }).member, false);
   assert.equal(
     membershipFrom({
@@ -148,6 +153,48 @@ test("membershipFrom: only a live plan named like a Plans record with every prin
   );
   assert.equal(membershipFrom({ clubRows: [{ status: "active", plan: "Family Plus" }], plans, now }).familyPlus, true);
   assert.deepEqual(membershipFrom(), { member: false, familyPlus: false, planNames: [] });
+});
+
+test("membershipFrom: a row on a retired plan name or the free plan is no membership", () => {
+  const plans = [
+    { name: "Reader", monthly_usd: 6.99 },
+    { name: "Free", monthly_usd: 0, yearly_usd: 0 },
+  ];
+  for (const planName of ["All Access Books", "All Access Books (annual)", "Family Club", "Free", ""]) {
+    assert.equal(membershipFrom({ subscriptions: [{ status: "active", planName }], plans }).member, false, planName);
+    assert.equal(membershipFrom({ clubRows: [{ status: "active", plan: planName }], plans }).member, false, planName);
+  }
+  // Plans unreadable: rows are honoured rather than locking every member out.
+  assert.equal(membershipFrom({ subscriptions: [{ status: "active", planName: "Reader" }], plans: null }).member, true);
+});
+
+test("a coloring book of 3 pages or fewer is a free download; longer or uncounted ones are sample-only", () => {
+  for (const pages of [1, 2, 3]) {
+    const product = { id: `c${pages}`, category: "Coloring Book", page_count: pages, isPublished: true };
+    assert.deepEqual(decide({ kind: "digital", record: product, user: visitor }), { allowed: true, reason: "free_coloring" });
+    const book = { id: `b${pages}`, bookType: "Coloring Book", pageCount: pages, isPublished: true };
+    assert.deepEqual(decide({ kind: "book", record: book, user: visitor }), { allowed: true, reason: "free_coloring" });
+    const sheet = { id: `p${pages}`, related_book: `b${pages}`, category: "Coloring Pages" };
+    assert.deepEqual(decide({ kind: "printable", record: sheet, user: visitor, book }), { allowed: true, reason: "free_coloring" });
+  }
+  for (const pages of [4, 36, 0, null, undefined, "", "abc"]) {
+    const product = { id: "c", category: "Coloring Book", page_count: pages, isPublished: true, isFree: true };
+    assert.equal(decide({ kind: "digital", record: product, user: reader }).allowed, false, String(pages));
+    const book = { id: "b", bookType: "Coloring Book", pageCount: pages, isPublished: true };
+    assert.equal(decide({ kind: "book", record: book, user: reader }).allowed, false, String(pages));
+  }
+  // The page count only frees coloring books, and a printable only through its own book.
+  assert.equal(decide({ kind: "digital", record: { id: "x", category: "Printable Pack", page_count: 2 }, user: reader }).allowed, false);
+  const short = { id: "b1", bookType: "Coloring Book", pageCount: 2 };
+  assert.equal(decide({ kind: "printable", record: { id: "p", related_book: "other" }, user: reader, book: short }).allowed, false);
+});
+
+test("the client's free label matches the server's coloring rule", () => {
+  assert.equal(clientLabels.freeLabelFor("digital", { category: "Coloring Book", page_count: 3 }), "Free");
+  assert.equal(clientLabels.freeLabelFor("digital", { category: "Coloring Book", page_count: 4 }), "Free sample");
+  assert.equal(clientLabels.freeLabelFor("digital", { category: "Coloring Book" }), "Free sample");
+  assert.equal(clientLabels.freeLabelFor("digital", { category: "Printable Pack", page_count: 2 }), "Free sample");
+  assert.equal(clientLabels.isFreeColoringBook("book", { bookType: "Coloring Book", pageCount: 2 }), true);
 });
 
 test("a sample never carries the whole file", () => {

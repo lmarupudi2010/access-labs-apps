@@ -44,3 +44,18 @@ export function productNeedsFamilyPlus(product) {
 export function includedLabel(product) {
   return productNeedsFamilyPlus(product) ? "Included in Family Plus" : "Included in membership";
 }
+
+// Mirrors isFreeColoringBook in base44/shared/downloadAccess.js: a coloring book
+// with a stored page count of 3 or fewer is a full free download.
+export function isFreeColoringBook(kind, record) {
+  if (!record) return false;
+  const pages = Number(kind === "digital" ? record.page_count : record.pageCount);
+  const coloring = /coloring/i.test(String((kind === "digital" ? record.category : record.bookType) || ""));
+  return coloring && Number.isFinite(pages) && pages > 0 && pages <= 3;
+}
+
+// What an item marked free is called: everything except a free coloring book is
+// a free sample, never a free download.
+export function freeLabelFor(kind, record) {
+  return isFreeColoringBook(kind, record) ? "Free" : "Free sample";
+}

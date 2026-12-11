@@ -64,9 +64,9 @@ export async function membershipOf(base44: any, user: any) {
   const [subscriptions, clubRows, plans] = await Promise.all([
     db.entities.UserSubscription.filter({ userId: user.id, status: 'active' }).catch(() => []),
     user.email ? db.entities.ClubMember.filter({ user_email: user.email, status: 'active' }).catch(() => []) : [],
-    db.entities.Plans.list(null, 50).catch(() => []),
+    db.entities.Plans.list(null, 100).catch(() => null),
   ]);
-  return membershipFrom({ subscriptions: asRows(subscriptions), clubRows: asRows(clubRows), plans: asRows(plans) });
+  return membershipFrom({ subscriptions: asRows(subscriptions), clubRows: asRows(clubRows), plans: plans ? asRows(plans) : null });
 }
 
 async function purchasedProduct(base44: any, user: any, productId: string): Promise<boolean> {
@@ -94,7 +94,7 @@ export async function decideFor(base44: any, user: any, kind: DownloadKind, id: 
     kind === 'digital' ? purchasedProduct(base44, user, record.id) : false,
     kind === 'printable' && bookId ? db.entities.Book.get(bookId).catch(() => null) : null,
   ]);
-  const decision = decideDownload({ kind, record, user, freeBookIds: free, membership, bookAccess, purchased });
+  const decision = decideDownload({ kind, record, user, freeBookIds: free, membership, bookAccess, purchased, book });
   return { record, book: kind === 'book' ? record : book, decision };
 }
 

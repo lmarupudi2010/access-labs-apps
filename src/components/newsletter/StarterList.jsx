@@ -34,7 +34,7 @@ export default function StarterList({ starters, extra }) {
                   className="inline-flex items-center gap-1.5 font-semibold hover:text-primary"
                 >
                   <Download className="h-3.5 w-3.5 text-primary" /> {starter.printable.title} (free
-                  printable pack)
+                  sample)
                 </a>
               ) : (
                 <Link
@@ -42,7 +42,7 @@ export default function StarterList({ starters, extra }) {
                   className="inline-flex items-center gap-1.5 font-semibold hover:text-primary"
                 >
                   <Download className="h-3.5 w-3.5 text-primary" /> {starter.printable.title} (free
-                  printable pack)
+                  sample)
                 </Link>
               ))}
             {starter.preview && (
@@ -71,14 +71,14 @@ export default function StarterList({ starters, extra }) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 font-semibold text-foreground/85 hover:text-primary"
               >
-                <Download className="h-3.5 w-3.5 text-primary" /> {extra.title} (free PDF)
+                <Download className="h-3.5 w-3.5 text-primary" /> {extra.title} (free sample)
               </a>
             ) : (
               <Link
                 to={extra.path}
                 className="inline-flex items-center gap-1.5 font-semibold text-foreground/85 hover:text-primary"
               >
-                <Download className="h-3.5 w-3.5 text-primary" /> {extra.title} (free PDF)
+                <Download className="h-3.5 w-3.5 text-primary" /> {extra.title} (free sample)
               </Link>
             )}
           </div>

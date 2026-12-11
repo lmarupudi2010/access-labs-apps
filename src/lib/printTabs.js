@@ -8,7 +8,7 @@ import { columnForPrintable, isCompleteBookOrStoryFile } from "@/lib/freePrintab
 export const PRINT_TABS = [
   { id: "activity-packs", label: "Activity Packs", to: "/activity-packs" },
   { id: "story-printables", label: "Story Printables", to: "/storybook-printables" },
-  { id: "free-printables", label: "Free Printables", to: "/free-printables" },
+  { id: "free-printables", label: "Free Samples", to: "/free-printables" },
   { id: "paid-printables", label: "Paid Printables", to: "/paid-printables" },
 ];
 

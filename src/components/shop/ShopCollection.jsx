@@ -3,6 +3,7 @@ import ShopCollectionCard from "@/components/shop/ShopCollectionCard";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { formatProductPrice, productCategoryLabel } from "@/lib/digitalProducts";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { freeLabelFor } from "@/lib/downloadMessages";
 import BookFormatPrices from "@/components/books/BookFormatPrices";
 
 // One curated shelf in the Shop: a short heading, a line of context, and the
@@ -19,7 +20,7 @@ export default function ShopCollection({ collection }) {
           record={product}
           title={product.title}
           kicker={categoryLabel(productCategoryLabel(product))}
-          price={product.status === "free" ? "Free" : formatProductPrice(product, currency)}
+          price={product.status === "free" ? freeLabelFor("digital", product) : formatProductPrice(product, currency)}
           kind="product"
         />
       );

@@ -75,7 +75,7 @@ export default function NewsletterSignup({ variant = "dark", showHeading = true 
       )}
 
       <p className={`mt-2 text-sm font-semibold ${light ? "text-primary" : "text-background"}`}>
-        Get our free 'This book belongs to…' bookplate
+        Get a free sample of our 'This book belongs to…' bookplate
       </p>
 
       {done ? (
@@ -89,7 +89,7 @@ export default function NewsletterSignup({ variant = "dark", showHeading = true 
                 kind="printable"
                 id={bookplate.id}
                 title={bookplate.title}
-                label="Download your bookplate"
+                label="Open the bookplate sample"
                 icon={null}
                 className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60 ${
                   light ? "border border-border bg-card text-foreground" : "bg-background text-foreground"

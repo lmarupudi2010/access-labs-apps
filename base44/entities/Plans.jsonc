@@ -40,6 +40,34 @@
       "type": "number",
       "description": "Free-trial length in days for this plan (0 or empty = no trial). create-checkout sends it to Base44 Payments as the subscription's free-trial period, so the card is collected at checkout and the first charge happens when the trial ends."
     },
+    "monthly_book_limit": {
+      "type": "number",
+      "description": "How many distinct books a member on this plan may open in full each calendar month (UTC). Re-opening a book already read this month does not count again. Empty means unlimited. Past the limit the reader gives a sample and offers the plan named in upgrade_to_plan."
+    },
+    "cap_scope": {
+      "type": "string",
+      "enum": [
+        "user",
+        "family"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "description": "Who monthly_book_limit is counted against. 'user' = each signed-in member separately; 'family' = one shared count for the whole account that owns the subscription, including every child profile under it. Empty counts as 'user'."
+    },
+    "upgrade_to_plan": {
+      "type": "string",
+      "description": "The Plans record id a member is offered when this plan's monthly_book_limit is reached (the Recharge / Top up button). Offered only while that plan is active. Empty offers no upgrade."
+    },
+    "offers_month_topup": {
+      "type": "boolean",
+      "description": "True lets a member at this plan's limit buy a one-time top-up of the upgrade_to_plan tier: unlimited books for the whole account until the end of the current month, with this plan's own subscription unchanged. The price is the upgrade plan's month_topup_usd."
+    },
+    "month_topup_usd": {
+      "type": "number",
+      "description": "One-time price in US dollars for a rest-of-the-month top-up to this plan, sold to members of a plan whose upgrade_to_plan points here and whose offers_month_topup is true. Empty means no top-up is sold."
+    },
     "features": {
       "type": "array",
       "items": {

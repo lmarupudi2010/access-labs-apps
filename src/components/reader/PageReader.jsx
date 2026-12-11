@@ -68,6 +68,9 @@ export default function PageReader({
   // for example. It is laid out in the flow on a long book, so it can never
   // cover the page.
   notice = null,
+  // A line shown under the page text on every page, such as the monthly book
+  // cap's sample notice. It sits in the page itself, so it never covers controls.
+  inlineNotice = null,
   // A way to the other edition of this book, offered in the header.
   languageSwitch = null,
   // The books either side of this one in its series, offered in the control
@@ -398,8 +401,9 @@ export default function PageReader({
             install a voice in your device settings.
           </p>
         )}
+      {inlineNotice && <div className="mt-4">{inlineNotice}</div>}
     </>
-  ), [narration.audioFailed, narration.ttsSupported, narration.browserVoices.length, hasAudio, readLanguage, narration.missingVoiceFor, noVoicePanel, voiceHelpOpen]);
+  ), [narration.audioFailed, narration.ttsSupported, narration.browserVoices.length, hasAudio, readLanguage, narration.missingVoiceFor, noVoicePanel, voiceHelpOpen, inlineNotice]);
 
   useEffect(() => {
     restartRef.current = restartIfActive;
@@ -571,11 +575,14 @@ export default function PageReader({
   const advancePage = useCallback((auto) => {
     const next = pagesApi.pageIndexRef.current + 1;
     if (next >= pagesApi.pagesRef.current.length) {
-      completeBook();
+      // The end of a sample is not the end of the book: it leads on to the
+      // sample's own end screen rather than the finished card.
+      if (Number.isInteger(freeUntilIndex)) goToPage(next);
+      else completeBook();
       return;
     }
     goToPage(next, { keepPlaying: auto || playingRef.current });
-  }, [completeBook, goToPage, pagesApi.pagesRef, pagesApi.pageIndexRef, playingRef]);
+  }, [completeBook, goToPage, pagesApi.pagesRef, pagesApi.pageIndexRef, playingRef, freeUntilIndex]);
 
   // Read by Myself pacing: with Auto page turn on, a page turns itself when its
   // own narration would have finished, so the text stays in step with the
@@ -603,7 +610,8 @@ export default function PageReader({
 
   const handleNext = () => {
     if (pagesApi.pageIndex + 1 >= pagesApi.pages.length) {
-      completeBook();
+      if (Number.isInteger(freeUntilIndex)) goToPage(pagesApi.pageIndex + 1);
+      else completeBook();
       return;
     }
     goToPage(pagesApi.pageIndex + 1, { keepPlaying: narration.isPlaying || prefs.autoRead });

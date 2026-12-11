@@ -15,12 +15,18 @@ export default async function(req) {
       previewVisitor: body.previewVisitor === true,
       // The free-week pass an anonymous scanner holds, checked server-side.
       guestPassToken: body.guestPassToken,
+      // Reports the plan's monthly book cap without using up a place.
+      readCap: "peek",
     });
     return Response.json({
       hasAccess: result.hasAccess,
       accessType: result.accessType,
       subscriptionSource: result.hasAccess ? result.accessType : null,
       reason: result.reason,
+      // Set for a member on a capped plan: this month's count, when it resets,
+      // and the upgrade or top-up on offer once the cap is reached.
+      readCap: result.readCap || null,
+      limitReached: result.reason === "book_limit_reached",
       // Set only while a free-week pass is what opened the book, so the reader
       // can say what happened in plain words.
       guestPass: result.guestPass

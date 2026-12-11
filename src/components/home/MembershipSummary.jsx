@@ -4,21 +4,17 @@ import { ArrowRight, Check } from "lucide-react";
 import usePlans from "@/hooks/usePlans";
 import PlainTerm from "@/components/shared/PlainTerm";
 
-// The paid plans in one block, each priced from its own Plans record: Reader is
-// the read-along library, Family Plus adds the printables. Nothing is typed in,
-// so the home page can never quote a price the checkout does not charge.
+// Every paid plan in one block, in sort_order, each priced from its own Plans
+// record with its monthly book allowance. Nothing is typed in, so the home page
+// can never quote a price the checkout does not charge, and a tier that is not
+// active yet never appears.
 export default function MembershipSummary() {
   const { plans, loading } = usePlans();
-  const reader =
-    plans.find((p) => /^reader$/i.test(p.name)) ||
-    plans.find((p) => !p.isFree && !p.isSchool && p.monthly) ||
-    null;
-  const family = plans.find((p) => /family plus/i.test(p.name)) || null;
+  const cards = plans.filter((p) => !p.isFree && !p.isSchool && (p.monthly || p.yearly));
 
-  if (loading || !reader) return null;
+  if (loading || !cards.length) return null;
 
-  const cards = [reader, family].filter(Boolean);
-  const familyName = family?.name || "Family Plus";
+  const familyName = cards.find((p) => /family plus/i.test(p.name))?.name || "Family Plus";
 
   return (
     <section id="membership" className="scroll-mt-24 border-y border-border bg-background">
@@ -28,17 +24,17 @@ export default function MembershipSummary() {
             Membership
           </span>
           <h2 className="mt-3 font-display text-2xl font-extrabold text-foreground text-balance md:text-4xl">
-            Stories in {reader.name}; printables on {familyName}
+            Pick how many books a month
           </h2>
           <p className="mt-2 text-muted-foreground">
-            Free books stay free for everyone. {reader.name} unlocks the whole narrated library.{" "}
-            {familyName} adds every printable pack and kit, the family safety printables and up to
-            four child profiles.
+            Free books stay free for everyone. Every plan opens the narrated library, up to its
+            monthly book allowance. {familyName} adds every printable pack and kit, the family
+            safety printables and up to four child profiles.
           </p>
           <PlainTerm term="family-plus" className="mt-2" />
         </div>
 
-        <div className="mt-7 grid gap-4 sm:grid-cols-2">
+        <div className={`mt-7 grid gap-4 sm:grid-cols-2 ${cards.length >= 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
           {cards.map((plan) => {
             const headline = plan.monthly || plan.yearly;
             return (
@@ -62,8 +58,13 @@ export default function MembershipSummary() {
                     Or {plan.yearly.label} a year
                   </p>
                 )}
+                {plan.booksLabel && (
+                  <p className="mt-3 text-sm font-bold text-foreground" data-testid="books-label">
+                    {plan.booksLabel}
+                  </p>
+                )}
                 {plan.features.length > 0 && (
-                  <ul className="mt-3 space-y-1.5">
+                  <ul className="mt-2 space-y-1.5">
                     {plan.features.slice(0, 3).map((feature) => (
                       <li key={feature} className="flex gap-2 text-sm text-muted-foreground">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />

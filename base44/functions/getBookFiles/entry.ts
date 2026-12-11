@@ -30,7 +30,7 @@ export default async function (req: Request): Promise<Response> {
       forFiles: true,
       previewVisitor: body?.previewVisitor === true,
     });
-    if (!access.book || access.book.isPublished === false && access.accessType !== "admin") {
+    if (!access.book || (access.book.isPublished === false && access.accessType !== "admin")) {
       return Response.json({ error: "not_found" }, { status: 404 });
     }
 

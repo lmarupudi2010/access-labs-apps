@@ -58,7 +58,10 @@ export default async function (req: Request): Promise<Response> {
     });
     if (!allowed) return Response.json({ error: "rate_limited" }, { status: 429 });
 
-    const printable = await base44.entities.Printable.get(printableId).catch(() => null);
+    // Complete-book printables keep their address behind a field-level rule, so
+    // the row is read with the service role; the address is handed out below only
+    // after the access check.
+    const printable = await base44.asServiceRole.entities.Printable.get(printableId).catch(() => null);
     if (!printable || !printable.isPublished || !isStoryFile(printable)) {
       return Response.json({ error: "not_found" }, { status: 404 });
     }
@@ -67,13 +70,15 @@ export default async function (req: Request): Promise<Response> {
     if (!bookId) return Response.json({ error: "not_found" }, { status: 404 });
 
     const user = await base44.auth.me().catch(() => null);
-    const access = await checkBookAccess(base44, user, bookId);
+    const access = await checkBookAccess(base44, user, bookId, { forFiles: true });
     const book = access.book;
     if (!book || book.isPublished === false) {
       return Response.json({ error: "not_found" }, { status: 404 });
     }
 
-    const stored = String(printable.downloadUrl || book.completePdfUrl || "").trim();
+    // The book's own complete PDF is hidden from ordinary reads too.
+    const bookRow = await base44.asServiceRole.entities.Book.get(book.id).catch(() => null);
+    const stored = String(printable.downloadUrl || bookRow?.completePdfUrl || "").trim();
     if (!stored) return Response.json({ error: "no_file" }, { status: 404 });
 
     if (book.isFree === true) {

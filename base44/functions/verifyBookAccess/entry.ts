@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
+import { readBookFiles } from '../../shared/bookFiles.ts';
 
 export default async function(req) {
   try {
@@ -18,6 +19,13 @@ export default async function(req) {
       // Reports the plan's monthly book cap without using up a place.
       readCap: "peek",
     });
+    // The edition addresses are hidden from ordinary reads on paid books, so they
+    // are read with the service role and returned only to a reader the check above
+    // let in. A reader who is not let in learns only that an edition exists.
+    const found = result.book ? await readBookFiles(base44, result.book.id).catch(() => null) : null;
+    const readAlongUrl = result.hasAccess ? found?.files.readForMe || "" : "";
+    const readToMyselfUrl = result.hasAccess ? found?.files.readToMyself || "" : "";
+    const hasReadForMe = !!found?.files.readForMe;
     return Response.json({
       hasAccess: result.hasAccess,
       accessType: result.accessType,
@@ -52,7 +60,9 @@ export default async function(req) {
             price: result.book.price,
             subscriptionEligible: result.book.subscriptionEligible !== false,
             readAlongEnabled: result.book.readAlongEnabled !== false,
-            readAlongUrl: result.book.readAlongUrl || "",
+            readAlongUrl,
+            readToMyselfUrl,
+            hasReadForMe,
             coverImageUrl: result.book.coverImageUrl || "",
             author: result.book.author || "",
             // The one-line summary the reader's control panel shows.

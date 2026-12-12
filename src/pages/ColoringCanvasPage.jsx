@@ -12,7 +12,7 @@ import { loadColoringPages } from "@/lib/coloringPages";
 import { renderColoringLineArt } from "@/lib/coloringLineArt";
 import { coloringPagePath, parseColoringPageId } from "@/lib/coloringPageId";
 import { listBatch, pageRenderPixels, PAGE_BATCH_SIZE } from "@/lib/pdfPageBatch";
-import { readMyselfS3Url } from "@/lib/readMyselfS3";
+import { fetchBookFiles } from "@/lib/bookFiles";
 
 // Books that have pictures but no PDF still move ten pages at a time.
 function PageLinks({ book, pages, current }) {
@@ -65,7 +65,25 @@ export default function ColoringCanvasPage() {
   const [book, setBook] = useState(null);
   const [status, setStatus] = useState(parsed ? "loading" : "missing");
   const { pdfUrl, loading: pdfLoading } = useColoringBookPdf(book);
-  const artPdf = pdfUrl || (book ? readMyselfS3Url(book) : "");
+  // A story's Read to Myself PDF, when this reader may open it (a free book, or
+  // one their purchase or membership covers). Otherwise the page pictures are
+  // used, as for any book without a PDF.
+  const [readerPdf, setReaderPdf] = useState("");
+  const [readerPdfLoading, setReaderPdfLoading] = useState(true);
+  useEffect(() => {
+    if (!book?.id) return undefined;
+    let cancelled = false;
+    setReaderPdfLoading(true);
+    fetchBookFiles(book.id).then((data) => {
+      if (cancelled) return;
+      setReaderPdf(String(data?.files?.readToMyselfPdf || "").trim());
+      setReaderPdfLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [book?.id]);
+  const artPdf = pdfUrl || readerPdf;
   const [pages, setPages] = useState([]);
   const [lineArt, setLineArt] = useState("");
   const [artError, setArtError] = useState("");
@@ -94,7 +112,7 @@ export default function ColoringCanvasPage() {
   }, [parsed?.bookId]);
 
   useEffect(() => {
-    if (!book || pdfLoading) return undefined;
+    if (!book || pdfLoading || readerPdfLoading) return undefined;
     let cancelled = false;
     setArtError("");
     setLineArt("");
@@ -129,7 +147,7 @@ export default function ColoringCanvasPage() {
     return () => {
       cancelled = true;
     };
-  }, [book, artPdf, pdfLoading, parsed?.pageNumber]);
+  }, [book, artPdf, pdfLoading, readerPdfLoading, parsed?.pageNumber]);
 
   if (settingLoading || status === "loading") return <PageLoader />;
 

@@ -121,6 +121,7 @@ const STORED_FIELD = { printable: "downloadUrl", digital: "downloadUrl", book: "
 export function recordHasFile(kind, record, ids) {
   if (!record) return false;
   if (String(record[STORED_FIELD[kind]] || "").trim()) return true;
+  if (kind === "printable" && String(record.lockedDownloadUrl || record.privateFileRef || "").trim()) return true;
   if (kind === "digital" && String(record.file_uri || "").trim()) return true;
   return Boolean(ids && ids.has(String(record.id)));
 }

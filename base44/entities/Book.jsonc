@@ -287,26 +287,137 @@
       "format": "rich"
     },
     "readAlongUrl": {
-      "type": "string"
+      "type": "string",
+      "description": "URL of this title's Read for Me edition. Readable by everyone on a free book; on a paid book only admins and the record's creator read it here, and readers get it from verifyBookAccess or getBookFiles once their purchase or membership is confirmed.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "data.isFree": true
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "readToMyselfUrl": {
       "type": "string",
-      "description": "Public URL of this title's Read to Myself edition, the same book without narration. Shown as a link on the book page; empty when the title has no such edition."
+      "description": "URL of this title's Read to Myself edition, the same book without narration. Readable by everyone on a free book; on a paid book only admins and the record's creator read it here, and readers get it from getBookFiles once their access is confirmed.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "data.isFree": true
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "completePdfUrl": {
       "type": "string",
-      "description": "URL of the complete book PDF for this title. Readable by admins only: the book page's download button asks getProtectedDownload, which hands it over only for a free book or an entitled reader. Empty when the title has no complete PDF.",
+      "description": "URL of the complete book PDF for this title. Readable by everyone on a free book; on a paid book only admins and the record's creator read it here, and readers get it from getBookFiles once their access is confirmed.",
       "rls": {
         "read": {
-          "user_condition": {
-            "role": "admin"
-          }
+          "$or": [
+            {
+              "data.isFree": true
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
         }
       }
     },
     "specs": {
       "type": "string",
       "format": "rich"
+    },
+    "hasReadForMe": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the book has a Read for Me edition (readAlongUrl). Public, so cards and filters can show the edition while the address itself stays hidden. Kept in step by syncPaidFileLocks."
+    },
+    "hasReadToMyself": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the book has a Read to Myself edition (readToMyselfUrl). Public; the address itself stays hidden. Kept in step by syncPaidFileLocks."
+    },
+    "hasCompletePdf": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the book has a complete PDF (completePdfUrl, or a complete-book printable stored beside it). Public; the address itself stays hidden. Kept in step by syncPaidFileLocks."
+    },
+    "specsWithFileLinks": {
+      "type": "string",
+      "format": "rich",
+      "description": "The specs text as it was before syncPaidFileLocks turned a paid book's full-file links (Read for Me, Read to Myself, Complete book, Classroom reader, Print interior, Kindle eBook) into plain text. Kept so nothing is lost; readable only by the record's creator and admins.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "privateFiles": {
+      "type": "object",
+      "description": "Private copies of this book's full files, kept out of public storage: completePdf, readForMe, readToMyself and readToMyselfPdf, each an r2private:// reference written by copyPaidFilesToPrivate. Readable only by the record's creator and admins; the server mints a short-lived signed link for a reader whose purchase or membership covers the book.",
+      "properties": {
+        "completePdf": {
+          "type": "string"
+        },
+        "readForMe": {
+          "type": "string"
+        },
+        "readToMyself": {
+          "type": "string"
+        },
+        "readToMyselfPdf": {
+          "type": "string"
+        }
+      },
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "galleryImages": {
       "type": "array",

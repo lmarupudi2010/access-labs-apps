@@ -139,13 +139,22 @@ export function decideDownload({ kind, record, user, freeBookIds = [], membershi
 }
 
 // The stored address of the full file, read only on the server after
-// decideDownload allowed it. A Printable's own PDF, then (for a complete-book
-// file) its book's PDF.
+// decideDownload allowed it. A Printable's own PDF (downloadUrl, or
+// lockedDownloadUrl where syncPaidFileLocks moved a paid book's file), then (for
+// a complete-book file) its book's PDF. A private copy made by
+// copyPaidFilesToPrivate (an r2private:// reference) is preferred when present.
 export function storedFileOf(kind, record, book) {
   const pick = (...values) => values.map((v) => String(v || "").trim()).find(Boolean) || "";
-  if (kind === "printable") return { url: pick(record?.downloadUrl, book?.completePdfUrl), privateRef: "" };
+  const bookPrivate = (b) => (b?.privateFiles && typeof b.privateFiles === "object" ? b.privateFiles.completePdf : "");
+  if (kind === "printable") {
+    const own = pick(record?.downloadUrl, record?.lockedDownloadUrl);
+    return {
+      url: pick(own, book?.completePdfUrl),
+      privateRef: pick(record?.privateFileRef, own ? "" : bookPrivate(book)),
+    };
+  }
   if (kind === "digital") return { url: pick(record?.downloadUrl), privateRef: pick(record?.file_uri) };
-  if (kind === "book") return { url: pick(record?.completePdfUrl), privateRef: "" };
+  if (kind === "book") return { url: pick(record?.completePdfUrl), privateRef: pick(bookPrivate(record)) };
   return { url: "", privateRef: "" };
 }
 
@@ -168,9 +177,9 @@ export function previewImagesOf(kind, record) {
 // The fields a browser must never receive. Field-level read rules hide them
 // from entity reads; functions that hand a record to the client strip them too.
 export const PRIVATE_FILE_FIELDS = {
-  printable: ["downloadUrl", "drive_file_id", "drive_backup_url"],
+  printable: ["downloadUrl", "lockedDownloadUrl", "privateFileRef", "drive_file_id", "drive_backup_url"],
   digital: ["downloadUrl", "file_uri", "legacy_files"],
-  book: ["completePdfUrl"],
+  book: ["completePdfUrl", "privateFiles"],
 };
 
 export function withoutFileFields(kind, record) {

@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
 import { loadColoringProducts, matchColoringProduct } from "@/lib/coloringBooks";
 import { isPrintableType } from "@/lib/bookType";
 import { findBookPrintable } from "@/lib/bookPrintable";
-import { fileForViewing } from "@/lib/protectedDownloads";
+import { downloadableIds, fileForViewing } from "@/lib/protectedDownloads";
 
 // The linked published Printable is authoritative. Only look for an older
-// DigitalProduct when the book has no linked PDF, and share the resolved source.
+// DigitalProduct when the book has no linked PDF, then the book's own complete
+// PDF, and share the resolved source.
 // source names the record, so a download control can ask the server for the
 // full file. The PDF itself (fetched only when withFile is true, because a
 // sample is cut on the server) is the whole file for a visitor allowed to
@@ -20,7 +22,9 @@ export default function useColoringBookPdf(book, { withFile = true } = {}) {
       const printable = await findBookPrintable(book);
       if (printable) return { printable, source: { kind: "printable", id: printable.id } };
       const product = matchColoringProduct(book, await loadColoringProducts());
-      return { printable: null, source: product ? { kind: "digital", id: product.id } : null };
+      if (product) return { printable: null, source: { kind: "digital", id: product.id } };
+      const books = await downloadableIds("book");
+      return { printable: null, source: books.has(String(book.id)) ? { kind: "book", id: book.id } : null };
     },
   });
   const source = sourceQuery.data?.source || null;

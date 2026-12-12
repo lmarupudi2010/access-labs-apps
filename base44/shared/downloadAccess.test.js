@@ -222,6 +222,17 @@ test("the stored file is read from the record, then the book for a story file", 
   assert.deepEqual(storedFileOf("book", { completePdfUrl: "https://x/d.pdf" }), { url: "https://x/d.pdf", privateRef: "" });
 });
 
+test("a locked or privately copied file is still found", () => {
+  assert.deepEqual(storedFileOf("printable", { lockedDownloadUrl: "https://x/l.pdf", privateFileRef: "r2private://p" }, null), {
+    url: "https://x/l.pdf",
+    privateRef: "r2private://p",
+  });
+  const book = { completePdfUrl: "https://x/b.pdf", privateFiles: { completePdf: "r2private://b" } };
+  assert.deepEqual(storedFileOf("printable", {}, book), { url: "https://x/b.pdf", privateRef: "r2private://b" });
+  assert.deepEqual(storedFileOf("printable", { downloadUrl: "https://x/own.pdf" }, book), { url: "https://x/own.pdf", privateRef: "" });
+  assert.deepEqual(storedFileOf("book", book), { url: "https://x/b.pdf", privateRef: "r2private://b" });
+});
+
 test("previews only list picture addresses, never the file", () => {
   const sheet = { downloadUrl: "https://x/a.pdf", imageUrl: "https://x/a.png", galleryImages: ["https://x/b.png", "nope"] };
   assert.deepEqual(previewImagesOf("printable", sheet), ["https://x/b.png", "https://x/a.png"]);
@@ -261,6 +272,11 @@ test("the stored file fields are hidden from every non-admin entity read", () =>
       const text = JSON.stringify(read);
       assert.match(text, /"role":"admin"/, `${entity[kind]}.${field} admits admins`);
       assert.doesNotMatch(text, /"role":"user"/, `${entity[kind]}.${field} is not readable by every user`);
+      // Besides admins and the record's creator, only a free book's own PDF is open.
+      for (const branch of read.$or || []) {
+        const ok = branch.user_condition?.role === "admin" || branch.created_by_id || (kind === "book" && branch["data.isFree"] === true);
+        assert.ok(ok, `${entity[kind]}.${field} opens only to admins, the creator or a free book`);
+      }
     }
   }
 });

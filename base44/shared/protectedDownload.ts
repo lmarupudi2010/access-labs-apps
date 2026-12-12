@@ -183,7 +183,12 @@ export async function resolveDownload(
 // reads, so the browser asks here instead of looking at it.
 export async function availableIds(base44: any, kind: DownloadKind): Promise<string[]> {
   const entity = base44.asServiceRole.entities[ENTITY[kind]];
-  const fields = kind === 'book' ? ['id', 'completePdfUrl'] : kind === 'digital' ? ['id', 'downloadUrl', 'file_uri'] : ['id', 'downloadUrl'];
+  const fields =
+    kind === 'book'
+      ? ['id', 'completePdfUrl', 'privateFiles']
+      : kind === 'digital'
+        ? ['id', 'downloadUrl', 'file_uri']
+        : ['id', 'downloadUrl', 'lockedDownloadUrl', 'privateFileRef'];
   const ids: string[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < 20; page += 1) {

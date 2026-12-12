@@ -36,7 +36,7 @@ export async function readCatalogCounts(base44) {
   // Paginate only public metadata to build the totals and the two catalog
   // facets instead.
   const [metadata, seriesRecords] = await Promise.all([
-    readPages(Book, PUBLISHED_BOOKS, ["id", "slug", "category", "bookType", "series", "price", "isFree", "age_min", "age_max", "readAlongUrl"]),
+    readPages(Book, PUBLISHED_BOOKS, ["id", "slug", "category", "bookType", "series", "price", "isFree", "age_min", "age_max", "readAlongUrl", "hasReadForMe"]),
     readPages(base44.entities.Series, {}, ["id", "name", "slug"]),
   ]);
   // An archived copy is published but is not a book of its own, so no total and
@@ -56,7 +56,11 @@ export async function readCatalogCounts(base44) {
   const freeBooks = canonical.filter((book) => book.isFree === true).length;
   // The Read for Me editions: published books whose record carries a read-along
   // edition of its own. Never the whole story total, which is a different claim.
-  const readAlongEditions = canonical.filter((book) => String(book.readAlongUrl || "").trim()).length;
+  // On a paid book the edition address is hidden from ordinary reads, so the
+  // public hasReadForMe flag counts it too.
+  const readAlongEditions = canonical.filter(
+    (book) => book.hasReadForMe === true || String(book.readAlongUrl || "").trim()
+  ).length;
   const aliases = new Map();
   for (const record of seriesRecords) {
     const value = String(record.slug || record.name || record.id).trim();

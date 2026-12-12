@@ -1,0 +1,41 @@
+{
+  "name": "Paid Book File Lock",
+  "description": "On every book save, keeps a paid book's full-file links (Read for Me, Read to Myself, complete PDF) out of its public record and refreshes the flags that say which files it has.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Book",
+      "events": [
+        "create",
+        "update"
+      ]
+    },
+    "condition": null
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "paid_book_file_lock",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "lock_book_files": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncPaidFileLocks",
+            "args": {
+              "bookId": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Lock paid book files",
+            "description": "Hide full-file links on paid books"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -9,5 +9,7 @@ export function bindGrownUpGate(fn) {
 }
 
 export function requestGrownUp() {
-  return ask ? ask() : Promise.resolve(true);
+  // No gate is mounted: do not treat that as a pass. A payment or outbound
+  // link waits until the check can actually run.
+  return ask ? ask() : Promise.resolve(false);
 }

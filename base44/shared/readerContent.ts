@@ -66,7 +66,8 @@ async function pagesFromReadAlongEdition(base44, book) {
   return made;
 }
 
-export async function fetchReaderContent(base44, book) {
+export async function fetchReaderContent(base44, book, options: { readOnly?: boolean } = {}) {
+  const readOnly = options.readOnly === true;
   let pages = [];
   try {
     pages = await base44.asServiceRole.entities.BookPage.filter({ bookId: book.id, isPublished: true });
@@ -76,7 +77,7 @@ export async function fetchReaderContent(base44, book) {
   }
   // No pages stored, but the book carries a Read for Me edition: split that
   // edition into pages now rather than leaving the reader empty.
-  if (pages.length === 0) {
+  if (pages.length === 0 && !readOnly) {
     pages = await pagesFromReadAlongEdition(base44, book);
     pages.sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
   }
@@ -125,7 +126,7 @@ export async function fetchReaderContent(base44, book) {
       timingSource: ESTIMATED_TIMING_SOURCE,
     });
   }
-  if (timingUpdates.length > 0) {
+  if (!readOnly && timingUpdates.length > 0) {
     try {
       await base44.asServiceRole.entities.BookPage.bulkUpdate(timingUpdates);
     } catch {
@@ -147,8 +148,9 @@ export async function fetchReaderContent(base44, book) {
   // The reference itself is hidden from ordinary reads by a field-level rule,
   // so it is re-read here with the service role.
   let sourcePdfRef = book.sourcePdfUrl || null;
+  let bookRow = null;
   try {
-    const bookRow = await base44.asServiceRole.entities.Book.get(book.id);
+    bookRow = await base44.asServiceRole.entities.Book.get(book.id);
     if (bookRow && bookRow.sourcePdfUrl) sourcePdfRef = bookRow.sourcePdfUrl;
   } catch {
     /* keep the reference the caller's book already carried */
@@ -186,8 +188,8 @@ export async function fetchReaderContent(base44, book) {
       hasSpanishEdition: !!book.hasSpanishEdition,
       esTitle: book.esTitle || "",
       spanishReviewedByHuman: !!book.spanishReviewedByHuman,
-      hindiStoryText: book.hindiStoryText || "",
-      hindiPilot: !!book.hindiPilot,
+      hindiStoryText: (bookRow && bookRow.hindiStoryText) || book.hindiStoryText || "",
+      hindiPilot: !!((bookRow && bookRow.hindiPilot) || book.hindiPilot),
       discussionQuestions: Array.isArray(book.discussionQuestions) ? book.discussionQuestions : [],
     },
     pages: pages.map((p) => ({

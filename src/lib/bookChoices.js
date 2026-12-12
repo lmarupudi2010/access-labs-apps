@@ -42,13 +42,9 @@ export function kindleChoiceUrl(book) {
   return { asin: "", url: "", source: "missing" };
 }
 
-// A stored Read to Myself file wins, then the book's published PDF, then the
-// on-site reader opened on the silent edition.
-export function readMyselfChoiceUrl(book, pdfUrl) {
-  const direct = String(book?.readToMyselfUrl || book?.read_to_myself_url || "").trim();
-  if (direct) return { url: direct, source: "readToMyselfUrl" };
-  const pdf = String(pdfUrl || "").trim();
-  if (pdf) return { url: pdf, source: "printable" };
+// The silent edition opens in the reader, which checks access before any file
+// address is returned. A raw PDF is never the link on the public choices page.
+export function readMyselfChoiceUrl(book) {
   if (book?.id) {
     return {
       url: `${COLORING_PUBLIC_ORIGIN}/read-along/${book.id}?edition=myself`,

@@ -583,7 +583,15 @@
     "hindiStoryText": {
       "type": "string",
       "format": "rich",
-      "description": "Pilot Hindi translation of the story. Parallel to English storyText \u2014 never overwrites English storyText or BookPage pageText. Swappable: may be replaced with a final translation."
+      "description": "Pilot Hindi translation of the story. Served to an entitled reader, not on the public book record.",
+      "rls": {
+        "read": {
+          "$or": [
+            { "created_by_id": "{{user.id}}" },
+            { "user_condition": { "role": "admin" } }
+          ]
+        }
+      }
     },
     "hindiPilot": {
       "type": "boolean",

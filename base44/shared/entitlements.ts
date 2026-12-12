@@ -183,14 +183,31 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   // boolean leaves this function.
   try {
     const purchasesDb = base44.asServiceRole || base44;
-    const purchases = await purchasesDb.entities.Base44Purchase.filter({
-      productId: `book:${bookId}`,
-      status: "paid",
-    });
     const email = String(user.email || "").toLowerCase();
-    const owned = (purchases || []).some(
-      (p) => p.appUserId === user.id || (!!email && String(p.buyerEmail || "").toLowerCase() === email)
-    );
+    const productId = `book:${bookId}`;
+    const byUser = await purchasesDb.entities.Base44Purchase.filter({
+      productId,
+      status: "paid",
+      appUserId: user.id,
+    });
+    let owned = (byUser || []).some((p) => p.appUserId === user.id);
+    if (!owned && email) {
+      const byEmail = await purchasesDb.entities.Base44Purchase.filter({
+        productId,
+        status: "paid",
+        buyerEmail: user.email,
+      });
+      const byLower = email === String(user.email || "")
+        ? []
+        : await purchasesDb.entities.Base44Purchase.filter({
+            productId,
+            status: "paid",
+            buyerEmail: email,
+          });
+      owned = [...(byEmail || []), ...byLower].some(
+        (p) => String(p.buyerEmail || "").toLowerCase() === email
+      );
+    }
     if (owned) {
       return { hasAccess: true, accessType: "purchase", reason: "paid_book_purchase", book };
     }

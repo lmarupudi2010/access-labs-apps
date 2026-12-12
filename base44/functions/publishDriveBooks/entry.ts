@@ -9,13 +9,31 @@ import { assetKey, r2Client, r2Config, uploadPublicAsset } from '../../shared/r2
 import { findIntakeRoot } from '../../shared/driveIntake.ts';
 import { internalError } from '../../shared/internalError.ts';
 
-// Admin-only: turn finished Drive folders into published book records. For each
-// folder number it reads the folder's own KDP metadata file (title, age range,
-// page count, description, moral), copies the Complete Book PDF and the front
-// cover into the app's public asset storage, then creates or updates the Book
-// record and its "Complete Book" printable. Nothing is invented: a folder with
-// no complete PDF or no front cover is reported back untouched.
+// Admin-only batch publishing. It walks the Drive intake root for NNN_Title-Name
+// folders and turns each finished one into a Book record plus its "Complete Book"
+// printable: the folder's own KDP metadata file supplies title, description, age
+// range and page count, and the Complete Book PDF and front cover are copied into
+// the app's public asset storage.
+//
+// A folder whose cover art is missing (or whose cover cannot be copied) is saved
+// as a DRAFT, never published: a live book with a blank cover shows as an empty
+// card in the library.
+//
+// Body (all optional):
+//   folders?  — explicit folder numbers to publish; omit to walk the whole root
+//   maxBooks? — how many folders to publish in this run (default 8, max 40)
+//   force?    — publish folders that are already fully published
+//
+// A run stops before the platform's time limit and reports what is left, so it
+// is safe to run again: a folder already done is skipped, and a book that exists
+// is updated in place rather than duplicated.
+
 const PART_BYTES = 32 * 1024 * 1024;
+const DEFAULT_MAX_BOOKS = 8;
+const MAX_MAX_BOOKS = 40;
+// Copying a PDF takes tens of seconds, so a run stops well short of 5 minutes.
+const TIME_BUDGET_MS = 190 * 1000;
+const FOLDER_NAME = /^(\d{3})_/;
 
 async function driveList(auth: any, q: string, fields = 'files(id,name,mimeType,size)') {
   const items: any[] = [];
@@ -197,6 +215,123 @@ const tidyTitle = (folderName: string) => {
     .join(' ');
 };
 
+// The folder's Complete Book PDF: the finished interior, never a preview or a
+// Canva working file.
+function pickPdf(kids: any[]) {
+  return (
+    kids.find((k: any) => /_Complete-Book\.pdf$/i.test(k.name)) ||
+    kids.find((k: any) => /_Complete\.pdf$/i.test(k.name)) ||
+    kids.find((k: any) => /complete.*\.pdf$/i.test(k.name) && !/preview|canva/i.test(k.name)) ||
+    null
+  );
+}
+
+// One folder → one book record (and its Complete Book printable). Returns a
+// result the caller reports back; a folder with no complete PDF is skipped, and
+// a folder with no usable cover is saved as a draft.
+async function publishFolder(base44: any, auth: any, folder: any, job: any) {
+  const number = String(job.folder || folder.name.match(FOLDER_NAME)?.[1] || '').padStart(3, '0');
+  const kids = await driveList(auth, `'${folder.id}' in parents and trashed=false`);
+  const pdfFile = pickPdf(kids);
+  if (!pdfFile) return { folder: number, skipped: 'no Complete Book PDF in the folder' };
+
+  const folders = kids.filter((k: any) => k.mimeType.includes('folder'));
+  const coverDirs = folders.filter((k: any) => /01_Cover|04_Images|low-res|^images/i.test(k.name));
+  const images: any[] = [];
+  for (const dir of coverDirs) {
+    images.push(...(await driveList(auth, `'${dir.id}' in parents and trashed=false`)));
+  }
+  const cover = pickCover(images);
+
+  const meta = await readMetadata(auth, folder.id);
+  const existing = await base44.asServiceRole.entities.Book
+    .filter({ folderNumber: number }, { limit: 5 })
+    .then((page: any) => (page?.items || [])[0] || null);
+  // A title already on the record was curated by hand, so it wins over the
+  // folder's own file name.
+  const title = existing?.title || meta.title || tidyTitle(folder.name);
+
+  let coverUrl = existing?.coverImageUrl || '';
+  if (cover) coverUrl = await hostImage(auth, cover).catch(() => coverUrl);
+  const pdf = await hostPdf(auth, pdfFile.id, pdfFile.name);
+
+  // A title with no front cover is kept as a draft: a published book with an
+  // empty cover shows as a blank card in the library.
+  const live = Boolean(coverUrl);
+  const fields: any = {
+    title,
+    folderNumber: number,
+    sourceFolder: folder.name,
+    bookType: job.bookType || existing?.bookType || 'Storybook',
+    category: job.category || existing?.category || 'Picture Book',
+    price: Number(job.price ?? existing?.price ?? 6.99),
+    completePdfUrl: pdf.url,
+    hasCompletePdf: true,
+    status: live ? 'published' : 'draft',
+    isPublished: live,
+    language: 'en',
+    author: existing?.author || 'Rao Marupudi',
+    publicationDate: existing?.publicationDate || new Date().toISOString().slice(0, 10),
+  };
+  if (coverUrl) fields.coverImageUrl = coverUrl;
+  if (meta.subtitle) fields.subtitle = meta.subtitle;
+  if (meta.description) {
+    fields.description = meta.description;
+    fields.short_description = meta.description.split(/(?<=[.!?])\s/)[0].slice(0, 200);
+  }
+  if (meta.age_min && meta.age_max) {
+    fields.age_min = meta.age_min;
+    fields.age_max = meta.age_max;
+    fields.ageRange = `Ages ${meta.age_min}-${meta.age_max}`;
+  }
+  if (meta.pageCount) fields.pageCount = meta.pageCount;
+  if (meta.moral) fields.lesson_learned = meta.moral;
+  if (meta.theme) fields.themes = meta.theme;
+  fields.slug = existing?.slug || slugify(title);
+
+  let bookId = existing?.id || '';
+  if (bookId) {
+    await base44.asServiceRole.entities.Book.update(bookId, fields);
+  } else {
+    const made = await base44.asServiceRole.entities.Book.create(fields);
+    bookId = made.id;
+  }
+
+  const printableTitle = `${title} - Complete Book`;
+  const found = await base44.asServiceRole.entities.Printable
+    .filter({ related_book: bookId, category: 'Complete Books' }, { limit: 10 })
+    .then((page: any) => page?.items || []);
+  const printableFields: any = {
+    title: printableTitle,
+    category: 'Complete Books',
+    language: 'English',
+    related_book: bookId,
+    downloadUrl: pdf.url,
+    sortOrder: -1,
+    isPublished: live,
+    status: live ? 'published' : 'draft',
+    show_on_printables_shelf: false,
+  };
+  if (coverUrl) printableFields.imageUrl = coverUrl;
+  if (found.length) await base44.asServiceRole.entities.Printable.update(found[0].id, printableFields);
+  else await base44.asServiceRole.entities.Printable.create(printableFields);
+
+  console.log('publishDriveBooks', number, title, pdf.bytes, live ? 'published' : 'draft');
+  return {
+    folder: number,
+    bookId,
+    title,
+    created: !existing,
+    published: live,
+    needsCover: !live,
+    cover: Boolean(coverUrl),
+    coverFrom: cover?.name || null,
+    pdf: pdf.url,
+    pdfMb: +(pdf.bytes / 1048576).toFixed(1),
+    pageCount: meta.pageCount || null,
+  };
+}
+
 export default async function (req: any) {
   try {
     const base44 = createClientFromRequest(req);
@@ -205,8 +340,16 @@ export default async function (req: any) {
     if (user.role !== 'admin') return Response.json({ error: 'Admins only' }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
-    const jobs = Array.isArray(body?.folders) ? body.folders : [];
-    if (!jobs.length) return Response.json({ error: 'folders is required' }, { status: 400 });
+    const explicit = Array.isArray(body?.folders)
+      ? body.folders.map((f: any) => String(f?.folder ?? f ?? '').trim()).filter(Boolean)
+      : [];
+    const requested = Number(body?.maxBooks);
+    const maxBooks = Number.isFinite(requested) && requested > 0
+      ? Math.min(Math.floor(requested), MAX_MAX_BOOKS)
+      : DEFAULT_MAX_BOOKS;
+    const force = body?.force === true;
+    const jobFor = (folder: any) =>
+      (Array.isArray(body?.folders) ? body.folders.find((j: any) => String(j?.folder) === folder.number) : null) || {};
 
     const cfg = r2Config();
     if (!cfg.bucket || !cfg.publicDomain) return Response.json({ error: 'Asset storage is not configured' }, { status: 500 });
@@ -217,135 +360,88 @@ export default async function (req: any) {
     if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
     const rootKids = await driveList(auth, `'${root.id}' in parents and trashed=false`);
 
-    const results: any[] = [];
-    for (const job of jobs) {
-      const number = String(job.folder || '').padStart(3, '0');
-      try {
-        // A folder usually sits in the intake root, but a handful live in a
-        // different tree, so a number that is not there is looked up by name.
-        let folder = rootKids.find((k: any) => String(k.name).startsWith(`${number}_`));
+    // The folders to consider: the numbers asked for, or every NNN_ folder in the
+    // intake root in number order.
+    let candidates: any[] = [];
+    if (explicit.length) {
+      for (const number of explicit) {
+        const padded = String(number).padStart(3, '0');
+        let folder = rootKids.find((k: any) => String(k.name).startsWith(`${padded}_`));
         if (!folder) {
+          // A handful of folders live in another tree, so a number that is not in
+          // the root is looked up by name.
           const elsewhere = await driveList(
             auth,
-            `mimeType='application/vnd.google-apps.folder' and trashed=false and name contains '${number}_'`
+            `mimeType='application/vnd.google-apps.folder' and trashed=false and name contains '${padded}_'`
           );
-          folder = elsewhere.find((k: any) => String(k.name).startsWith(`${number}_`));
+          folder = elsewhere.find((k: any) => String(k.name).startsWith(`${padded}_`));
         }
-        if (!folder) {
-          results.push({ folder: number, skipped: 'folder not found in Drive' });
-          continue;
-        }
-        const kids = await driveList(auth, `'${folder.id}' in parents and trashed=false`);
-        const pdfFile =
-          kids.find((k: any) => /_Complete-Book\.pdf$/i.test(k.name)) ||
-          kids.find((k: any) => /_Complete\.pdf$/i.test(k.name)) ||
-          kids.find((k: any) => /complete.*\.pdf$/i.test(k.name) && !/preview|canva/i.test(k.name));
-        if (!pdfFile) {
-          results.push({ folder: number, skipped: 'no Complete Book PDF in the folder' });
-          continue;
-        }
+        if (folder) candidates.push(folder);
+        else candidates.push({ missing: padded });
+      }
+    } else {
+      candidates = rootKids
+        .filter((k: any) => k.mimeType.includes('folder') && FOLDER_NAME.test(String(k.name)))
+        .sort((a: any, b: any) => String(a.name).localeCompare(String(b.name)));
+    }
 
-        const folders = kids.filter((k: any) => k.mimeType.includes('folder'));
-        const coverDirs = folders.filter((k: any) => /01_Cover|04_Images|low-res|^images/i.test(k.name));
-        const images: any[] = [];
-        for (const dir of coverDirs) {
-          images.push(...(await driveList(auth, `'${dir.id}' in parents and trashed=false`)));
-        }
-        const cover = pickCover(images);
+    // Folders already fully published are skipped unless a run is forced, so the
+    // script can be run repeatedly and only pick up what is new.
+    const done = new Set<string>();
+    if (!force) {
+      const books = await base44.asServiceRole.entities.Book
+        .filter({}, { fields: ['folderNumber', 'coverImageUrl', 'completePdfUrl', 'status'], limit: 2000 })
+        .then((page: any) => page?.items || []);
+      for (const book of books) {
+        const number = String(book.folderNumber || '').padStart(3, '0');
+        if (!number || number === 'NaN') continue;
+        if (book.coverImageUrl && book.completePdfUrl && book.status === 'published') done.add(number);
+      }
+    }
 
-        const meta = await readMetadata(auth, folder.id);
-        const existing = await base44.asServiceRole.entities.Book
-          .filter({ folderNumber: number }, { limit: 5 })
-          .then((page: any) => (page?.items || [])[0] || null);
-        // A title already on the record was curated by hand, so it wins over the
-        // folder's own file name.
-        const title = existing?.title || meta.title || tidyTitle(folder.name);
+    const startedAt = Date.now();
+    const outOfTime = () => Date.now() - startedAt > TIME_BUDGET_MS;
+    const results: any[] = [];
+    let attempted = 0;
+    let remaining = 0;
 
-        let coverUrl = existing?.coverImageUrl || '';
-        if (cover) coverUrl = await hostImage(auth, cover).catch(() => coverUrl);
-        const pdf = await hostPdf(auth, pdfFile.id, pdfFile.name);
-
-        // A title with no front cover is kept as a draft: a published book with an
-        // empty cover shows as a blank card in the library.
-        const live = Boolean(coverUrl);
-        const fields: any = {
-          title,
-          folderNumber: number,
-          sourceFolder: folder.name,
-          bookType: job.bookType || 'Storybook',
-          category: job.category || 'Picture Book',
-          price: Number(job.price ?? 6.99),
-          completePdfUrl: pdf.url,
-          status: live ? 'published' : 'draft',
-          isPublished: live,
-          language: 'en',
-          author: 'Rao Marupudi',
-          publicationDate: new Date().toISOString().slice(0, 10),
-        };
-        if (coverUrl) fields.coverImageUrl = coverUrl;
-        if (meta.subtitle) fields.subtitle = meta.subtitle;
-        if (meta.description) {
-          fields.description = meta.description;
-          fields.short_description = meta.description.split(/(?<=[.!?])\s/)[0].slice(0, 200);
-        }
-        if (meta.age_min && meta.age_max) {
-          fields.age_min = meta.age_min;
-          fields.age_max = meta.age_max;
-          fields.ageRange = `Ages ${meta.age_min}-${meta.age_max}`;
-        }
-        if (meta.pageCount) fields.pageCount = meta.pageCount;
-        if (meta.moral) fields.lesson_learned = meta.moral;
-        if (meta.theme) fields.themes = meta.theme;
-        fields.slug = existing?.slug || slugify(title);
-
-        let bookId = existing?.id || '';
-        if (bookId) {
-          await base44.asServiceRole.entities.Book.update(bookId, fields);
-        } else {
-          const made = await base44.asServiceRole.entities.Book.create(fields);
-          bookId = made.id;
-        }
-
-        const printableTitle = `${title} - Complete Book`;
-        const found = await base44.asServiceRole.entities.Printable
-          .filter({ related_book: bookId, category: 'Complete Books' }, { limit: 10 })
-          .then((page: any) => page?.items || []);
-        const printableFields: any = {
-          title: printableTitle,
-          category: 'Complete Books',
-          language: 'English',
-          related_book: bookId,
-          downloadUrl: pdf.url,
-          sortOrder: -1,
-          isPublished: live,
-          status: live ? 'published' : 'draft',
-          show_on_printables_shelf: false,
-        };
-        if (coverUrl) printableFields.imageUrl = coverUrl;
-        if (found.length) await base44.asServiceRole.entities.Printable.update(found[0].id, printableFields);
-        else await base44.asServiceRole.entities.Printable.create(printableFields);
-
-        results.push({
-          folder: number,
-          bookId,
-          title,
-          created: !existing,
-          published: live,
-          needsCover: !live,
-          cover: Boolean(coverUrl),
-          coverFrom: cover?.name || null,
-          pdf: pdf.url,
-          pdfMb: +(pdf.bytes / 1048576).toFixed(1),
-          pageCount: meta.pageCount || null,
-        });
-        console.log('publishDriveBooks', number, title, pdf.bytes);
+    for (const folder of candidates) {
+      if (folder.missing) {
+        results.push({ folder: folder.missing, skipped: 'folder not found in Drive' });
+        continue;
+      }
+      const number = String(folder.name).match(FOLDER_NAME)?.[1] || '';
+      if (done.has(number)) continue;
+      if (attempted >= maxBooks || outOfTime()) {
+        remaining += 1;
+        continue;
+      }
+      attempted += 1;
+      try {
+        results.push(await publishFolder(base44, auth, folder, { folder: number, ...jobFor({ number }) }));
       } catch (error: any) {
         console.error('publishDriveBooks folder failed', number, error?.message);
         results.push({ folder: number, error: error?.message || 'failed' });
       }
     }
 
-    return Response.json({ ok: true, results });
+    const published = results.filter((r) => r.published).length;
+    const drafts = results.filter((r) => r.needsCover).length;
+    const failed = results.filter((r) => r.error).length;
+    console.log('publishDriveBooks run', { scanned: candidates.length, attempted, published, drafts, failed, remaining });
+
+    return Response.json({
+      ok: true,
+      scanned: candidates.length,
+      alreadyPublished: done.size,
+      attempted,
+      published,
+      drafts,
+      failed,
+      remaining,
+      finished: remaining === 0,
+      results,
+    });
   } catch (error) {
     return internalError(error, 'publishDriveBooks');
   }

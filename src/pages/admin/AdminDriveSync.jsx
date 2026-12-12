@@ -3,6 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Cloud, RefreshCw, Loader2, Download, AlertTriangle, FolderOpen, BookOpen } from "lucide-react";
 import DriveSyncGroup from "@/components/admin/drive/DriveSyncGroup";
+import BatchPublishCard from "@/components/admin/drive/BatchPublishCard";
 import { INTAKE_ROOT } from "@/lib/productionStages";
 
 export default function AdminDriveSync() {
@@ -136,6 +137,8 @@ export default function AdminDriveSync() {
           </button>
         </div>
       </header>
+
+      <BatchPublishCard />
 
       {error && (
         <div className="mb-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive flex items-start gap-2">

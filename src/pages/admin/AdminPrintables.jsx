@@ -54,7 +54,7 @@ export default function AdminPrintables() {
     <div className="p-8">
       <EntityManager
         entityName="Printable"
-        title="Free Printables"
+        title="Printables"
         columns={columns}
         fields={fields}
         sortBy="sortOrder"

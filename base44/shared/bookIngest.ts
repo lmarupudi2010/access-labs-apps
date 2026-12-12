@@ -8,6 +8,7 @@ import {
 import { norm } from './driveIntake.ts';
 import { parseMetadataCsv } from './intakeReview.ts';
 import { uploadPublicAsset, uploadPrivateAsset, assetKey } from './r2Storage.ts';
+import { newBookPriceFields } from './newBookPrice.ts';
 
 // Shared book-package ingestion core used by the admin "ingest" action
 // (ingestBookPackage) and the automated Drive watcher (driveWatchSync).
@@ -191,6 +192,7 @@ export async function ingestPackage(base44, { bookId, titleId, folders, reviewer
   if (book) {
     await base44.asServiceRole.entities.Book.update(book.id, bookPatch);
   } else {
+    const pageCount = Number(metadata.page_count) || 0;
     book = await base44.asServiceRole.entities.Book.create({
       title: parsedTitle || titleId,
       author: metadata.author || 'Namu Marupudi',
@@ -204,7 +206,10 @@ export async function ingestPackage(base44, { bookId, titleId, folders, reviewer
       isbn: bookPatch.isbn,
       trimSize: bookPatch.trimSize,
       versionNumber: bookPatch.versionNumber,
-      pageCount: Number(metadata.page_count) || 0,
+      pageCount,
+      // Only this new book. An existing book updated above keeps its price,
+      // and 100 pages or more is not given one here.
+      ...(newBookPriceFields(pageCount, false) || {}),
     });
   }
 

@@ -80,7 +80,7 @@ export default function ColoringBookFeedback({ book }) {
     <section className="mt-12 rounded-2xl border border-border bg-card p-6 soft-shadow md:p-8">
       <h2 className="font-display text-2xl font-extrabold text-foreground">How did it go?</h2>
       <p className="mt-2 text-muted-foreground">
-        Leave a star rating and a quick note about your child's experience with these printables.
+        Leave a star rating and a quick note about your child's favorite coloring pages.
       </p>
 
       <form onSubmit={submit} className="mt-6 flex flex-col gap-5">
@@ -93,12 +93,12 @@ export default function ColoringBookFeedback({ book }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <Label htmlFor="coloring-feedback-comment">What did your child enjoy?</Label>
+          <Label htmlFor="coloring-feedback-comment">Which coloring pages did your child love?</Label>
           <Textarea
             id="coloring-feedback-comment"
             value={comment}
             onChange={(event) => setComment(event.target.value)}
-            placeholder="A sentence or two is plenty."
+            placeholder="A sentence or two about the pages they loved most."
             maxLength={600}
             rows={3}
           />

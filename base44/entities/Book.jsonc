@@ -63,7 +63,7 @@
       "items": {
         "type": "string"
       },
-      "description": "The names of the characters this story is about, e.g. ['Barnaby']. Used only by the book search box, so a parent can find a story by the character a child asks for. Leave empty when the book has no named character."
+      "description": "The names of the characters this story is about, e.g. ['Barnaby']. Used only by the book search box, so a parent can find a story by the character the child asks for. Leave empty when the book has no named character."
     },
     "occasions": {
       "type": "array",
@@ -73,7 +73,8 @@
       "description": "Occasions this title genuinely suits, taken only from its own title or description: birthday, first-day-of-school, bedtime, new-sibling. Written by the backfillBookOccasions function. Empty when nothing in the record supports an occasion, and an empty list keeps the book out of that occasion's shelf."
     },
     "ageRange": {
-      "type": "string"
+      "type": "string",
+      "description": "Optional recommended age range as written for parents, e.g. '3-7'. Shown on the book page and read by the library and search age filters (age_min / age_max win when both are set)."
     },
     "age_min": {
       "type": "number",
@@ -89,7 +90,7 @@
     },
     "readingLevel": {
       "type": "string",
-      "description": "Reading level label, e.g. Pre-Reader, Early Reader, Beginning Reader, Fluent Reader"
+      "description": "Optional reading level label, e.g. Pre-Reader, Early Reader, Beginning Reader, Fluent Reader. Shown on the book page and offered as its own search filter; it is never converted to the 1-12 reading_level."
     },
     "reading_level": {
       "type": "number",
@@ -173,7 +174,7 @@
     },
     "kindle_url": {
       "type": "string",
-      "description": "Amazon listing URL for this book's Kindle edition. Shown in the format chooser on the book page as 'Sold on Amazon'; when empty the chooser says no Kindle edition is listed yet."
+      "description": "Amazon / KDP listing URL for this book's Kindle edition. Shown in the format chooser on the book page as 'Sold on Amazon'; when empty the chooser says no Kindle edition is listed yet."
     },
     "hardcover_url": {
       "type": "string",
@@ -287,36 +288,63 @@
     },
     "readAlongUrl": {
       "type": "string",
-      "description": "Private address of the Read for Me edition. The catalogue uses readAlongEnabled; the reader receives this address only after access is confirmed.",
+      "description": "URL of this title's Read for Me edition. Readable by everyone on a free book; on a paid book only admins and the record's creator read it here, and readers get it from verifyBookAccess or getBookFiles once their purchase or membership is confirmed.",
       "rls": {
         "read": {
           "$or": [
-            { "created_by_id": "{{user.id}}" },
-            { "user_condition": { "role": "admin" } }
+            {
+              "data.isFree": true
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
           ]
         }
       }
     },
     "readToMyselfUrl": {
       "type": "string",
-      "description": "Private address of this title's Read to Myself edition. Returned by getEditionFiles after an access check. Empty when the title has no such edition.",
+      "description": "URL of this title's Read to Myself edition, the same book without narration. Readable by everyone on a free book; on a paid book only admins and the record's creator read it here, and readers get it from getBookFiles once their access is confirmed.",
       "rls": {
         "read": {
           "$or": [
-            { "created_by_id": "{{user.id}}" },
-            { "user_condition": { "role": "admin" } }
+            {
+              "data.isFree": true
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
           ]
         }
       }
     },
     "completePdfUrl": {
       "type": "string",
-      "description": "Private address of the complete book PDF. Returned by getEditionFiles after an access check. Empty when the title has no complete PDF.",
+      "description": "URL of the complete book PDF for this title. Readable by everyone on a free book; on a paid book only admins and the record's creator read it here, and readers get it from getBookFiles once their access is confirmed.",
       "rls": {
         "read": {
           "$or": [
-            { "created_by_id": "{{user.id}}" },
-            { "user_condition": { "role": "admin" } }
+            {
+              "data.isFree": true
+            },
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
           ]
         }
       }
@@ -325,14 +353,119 @@
       "type": "string",
       "format": "rich"
     },
+    "hasReadForMe": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the book has a Read for Me edition (readAlongUrl). Public, so cards and filters can show the edition while the address itself stays hidden. Kept in step by syncPaidFileLocks."
+    },
+    "hasReadToMyself": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the book has a Read to Myself edition (readToMyselfUrl). Public; the address itself stays hidden. Kept in step by syncPaidFileLocks."
+    },
+    "hasCompletePdf": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the book has a complete PDF (completePdfUrl, or a complete-book printable stored beside it). Public; the address itself stays hidden. Kept in step by syncPaidFileLocks."
+    },
+    "specsWithFileLinks": {
+      "type": "string",
+      "format": "rich",
+      "description": "The specs text as it was before syncPaidFileLocks turned a paid book's full-file links (Read for Me, Read to Myself, Complete book, Classroom reader, Print interior, Kindle eBook) into plain text. Kept so nothing is lost; readable only by the record's creator and admins.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "privateFiles": {
+      "type": "object",
+      "description": "Private copies of this book's full files, kept out of public storage: completePdf, readForMe, readToMyself and readToMyselfPdf, each an r2private:// reference written by copyPaidFilesToPrivate. Readable only by the record's creator and admins; the server mints a short-lived signed link for a reader whose purchase or membership covers the book.",
+      "properties": {
+        "completePdf": {
+          "type": "string"
+        },
+        "readForMe": {
+          "type": "string"
+        },
+        "readToMyself": {
+          "type": "string"
+        },
+        "readToMyselfPdf": {
+          "type": "string"
+        }
+      },
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
+    },
     "galleryImages": {
       "type": "array",
       "items": {
         "type": "string"
       }
     },
+    "lookInsideCoverUrl": {
+      "type": "string",
+      "description": "Public URL of the picture the 'Look inside' panel shows as its cover. Empty shows the book's own front cover."
+    },
+    "manualSamples": {
+      "type": "boolean",
+      "default": false,
+      "description": "True makes the book's own galleryImages the three sample pages on the book page and in 'Look inside', instead of the three pages the server picks from its pages. Off for every book whose samples are chosen automatically."
+    },
     "pageCount": {
       "type": "number"
+    },
+    "parts": {
+      "type": "array",
+      "default": [],
+      "description": "For a collection sold in parts: one entry per part, in reading order. Each part carries its label, the books it contains, how many pages it runs to, its cover image and its own PDF. Empty for every other book.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "The part's own label, e.g. 'Part 1 of 3'."
+          },
+          "books": {
+            "type": "string",
+            "description": "The books this part contains, in plain words."
+          },
+          "pages": {
+            "type": "number",
+            "description": "How many pages this part runs to."
+          },
+          "coverImageUrl": {
+            "type": "string",
+            "description": "Public URL of this part's cover image."
+          },
+          "pdfUrl": {
+            "type": "string",
+            "description": "Public URL of this part's own PDF, opened by the part's Download Part PDF button."
+          }
+        }
+      }
     },
     "subscriptionEligible": {
       "type": "boolean",
@@ -377,6 +510,10 @@
           ]
         }
       }
+    },
+    "folderNumber": {
+      "type": "string",
+      "description": "The three-digit number of the Drive intake folder this title was published from, e.g. '007' for '007_Bunnys-Calm-Pillow'. Written by publishDriveBooks and used to find the record again on a re-run."
     },
     "sourceFolder": {
       "type": "string",

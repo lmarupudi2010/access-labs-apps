@@ -6,6 +6,7 @@ import { getSceneTheme, pageThemeName } from "@/lib/readerThemes";
 import { saveProgress } from "@/lib/readerProgress";
 import { awardCompletionBadge } from "@/lib/badges";
 import { logBookReadEvent } from "@/lib/bookReadEvents";
+import { promoPassToken } from "@/lib/promoPass";
 import { flatSentences } from "@/lib/readerPages";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { readSavedMode, saveMode } from "@/lib/readerMode";
@@ -40,6 +41,9 @@ import ReaderPageTurnButtons from "@/components/reader/ReaderPageTurnButtons";
 import ReaderLongFormFooter from "@/components/reader/ReaderLongFormFooter";
 import IllustrationLightbox from "@/components/reader/IllustrationLightbox";
 import ReaderContentsDrawer from "@/components/reader/ReaderContentsDrawer";
+import ReadForMePlayer from "@/components/reader/ReadForMePlayer";
+import { readForMeAudioOf } from "@/lib/readForMeAudio";
+import { DEFAULT_VOICE } from "@/lib/voices";
 import { computeWordOffsets } from "@/lib/readerNarration";
 import { chapterOpenings } from "@/lib/readerContents";
 
@@ -64,6 +68,9 @@ export default function PageReader({
   // for example. It is laid out in the flow on a long book, so it can never
   // cover the page.
   notice = null,
+  // A line shown under the page text on every page, such as the monthly book
+  // cap's sample notice. It sits in the page itself, so it never covers controls.
+  inlineNotice = null,
   // A way to the other edition of this book, offered in the header.
   languageSwitch = null,
   // The books either side of this one in its series, offered in the control
@@ -262,6 +269,27 @@ export default function PageReader({
   // chain, so the button never simply does nothing.
   const playNarration = useCallback(() => togglePlayPause(), [togglePlayPause]);
   const replayPage = useCallback(() => playCurrentPage(), [playCurrentPage]);
+  // What Read-for-Me can play: the book's recorded tracks and on-demand
+  // narration for the rest. Only an entitled reader or an approved sample
+  // receives it, with the pages it belongs to. The recordings are of the
+  // book's own text, so the Spanish view reads every page on demand.
+  const readForMeAudio = useMemo(() => {
+    const audio = readForMeAudioOf(content);
+    if (!(spanishAvailable && spanish)) return audio;
+    return { ...audio, tracks: [], pagesWithAudio: 0, pageSynced: false, available: audio.onDemand };
+  }, [content, spanishAvailable, spanish]);
+  // A recorded page plays the book's own recording, which is the default voice:
+  // a parent's recording or another chosen voice would otherwise play in its
+  // place. A page read on demand keeps the voice the reader chose.
+  const playReadForMe = useCallback(() => {
+    if (recs.activeRecordingRef.current) recs.selectRecording("");
+    const current = pagesApi.pagesRef.current[pagesApi.pageIndexRef.current];
+    const recorded = readForMeAudio.tracks.some((track) => track.pageNumber === current?.pageNumber);
+    if (recorded && prefs.narrationVoiceRef.current !== DEFAULT_VOICE) {
+      prefs.applySettings({ voiceName: DEFAULT_VOICE });
+    }
+    playCurrentPage();
+  }, [recs, prefs, pagesApi.pagesRef, pagesApi.pageIndexRef, readForMeAudio, playCurrentPage]);
   // A- / A+ step the text through the four saved sizes.
   const stepFontSize = (dir) => {
     const steps = ["small", "medium", "large", "xlarge"];
@@ -373,8 +401,9 @@ export default function PageReader({
             install a voice in your device settings.
           </p>
         )}
+      {inlineNotice && <div className="mt-4">{inlineNotice}</div>}
     </>
-  ), [narration.audioFailed, narration.ttsSupported, narration.browserVoices.length, hasAudio, readLanguage, narration.missingVoiceFor, noVoicePanel, voiceHelpOpen]);
+  ), [narration.audioFailed, narration.ttsSupported, narration.browserVoices.length, hasAudio, readLanguage, narration.missingVoiceFor, noVoicePanel, voiceHelpOpen, inlineNotice]);
 
   useEffect(() => {
     restartRef.current = restartIfActive;
@@ -410,7 +439,7 @@ export default function PageReader({
     if (!completed || !book?.id) return;
     let alive = true;
     base44.functions
-      .invoke("bookCheck", { action: "questions", bookId: book.id })
+      .invoke("bookCheck", { action: "questions", bookId: book.id, passToken: promoPassToken() })
       .then((response) => {
         if (alive) setCheckQuestions(response?.data?.questions || []);
       })
@@ -546,11 +575,14 @@ export default function PageReader({
   const advancePage = useCallback((auto) => {
     const next = pagesApi.pageIndexRef.current + 1;
     if (next >= pagesApi.pagesRef.current.length) {
-      completeBook();
+      // The end of a sample is not the end of the book: it leads on to the
+      // sample's own end screen rather than the finished card.
+      if (Number.isInteger(freeUntilIndex)) goToPage(next);
+      else completeBook();
       return;
     }
     goToPage(next, { keepPlaying: auto || playingRef.current });
-  }, [completeBook, goToPage, pagesApi.pagesRef, pagesApi.pageIndexRef, playingRef]);
+  }, [completeBook, goToPage, pagesApi.pagesRef, pagesApi.pageIndexRef, playingRef, freeUntilIndex]);
 
   // Read by Myself pacing: with Auto page turn on, a page turns itself when its
   // own narration would have finished, so the text stays in step with the
@@ -578,7 +610,8 @@ export default function PageReader({
 
   const handleNext = () => {
     if (pagesApi.pageIndex + 1 >= pagesApi.pages.length) {
-      completeBook();
+      if (Number.isInteger(freeUntilIndex)) goToPage(pagesApi.pageIndex + 1);
+      else completeBook();
       return;
     }
     goToPage(pagesApi.pageIndex + 1, { keepPlaying: narration.isPlaying || prefs.autoRead });
@@ -799,6 +832,30 @@ export default function PageReader({
     onToggleMute: narration.toggleMute,
     onVolume: narration.changeVolume,
   };
+  // No player when nothing can read the book aloud: a printable, a book with no
+  // audio of any kind, or a language neither this device nor the server voices.
+  const showReadForMe =
+    readForMeAudio.available &&
+    mode === "readToMe" &&
+    !silent &&
+    !noVoicePanel &&
+    !completed &&
+    !showEndCard &&
+    !enlarged;
+  const readForMePlayer = showReadForMe ? (
+    <ReadForMePlayer
+      audio={readForMeAudio}
+      pageNumber={page?.pageNumber}
+      audioRef={audioRef}
+      isPlaying={narration.isPlaying}
+      isPaused={narration.isPaused}
+      loading={narration.narrationLoading}
+      narrationAudioUrl={narrationAudioUrl}
+      onPlayPause={playNarration}
+      onPlayFromStart={playReadForMe}
+      autoTurn={prefs.autoRead}
+    />
+  ) : null;
   return (
     <div
       className={`reader-shell relative flex flex-col ${
@@ -818,6 +875,9 @@ export default function PageReader({
       {/* A pass notice: a slim line above the page on a long book, and the same
           notice floating above a picture book's spread. */}
       {notice && longForm && <div className="shrink-0 px-3 pt-2">{notice}</div>}
+      {readForMePlayer && longForm && (
+        <div className="flex shrink-0 justify-center px-3 pt-2">{readForMePlayer}</div>
+      )}
       {notice && !longForm && (
         <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-20 flex justify-center px-4">
           <div className="pointer-events-auto max-w-md">{notice}</div>
@@ -925,7 +985,9 @@ export default function PageReader({
               ? "container-pad mx-auto max-w-4xl py-10 pt-24"
               : longForm
                 ? "flex min-h-full w-full items-stretch justify-center px-3 py-2 sm:px-4 sm:py-3"
-                : "min-h-full w-full flex items-center justify-center px-4 pt-32 pb-80 md:pt-36 md:pb-72"
+                : `min-h-full w-full flex items-center justify-center px-4 pt-32 md:pt-36 ${
+                    readForMePlayer ? "pb-[25rem] md:pb-[24rem]" : "pb-80 md:pb-72"
+                  }`
           }
         >
           {completed ? (
@@ -991,6 +1053,17 @@ export default function PageReader({
           total={totalPages}
           classroom={selfRead}
         />
+      )}
+      {/* Read-for-Me sits just under the spread, above Back / Next, and fades
+          with the rest of the chrome so it never stays over the page. */}
+      {readForMePlayer && !longForm && (
+        <div
+          className={`reader-chrome fixed inset-x-0 bottom-[17.5rem] md:bottom-[18.5rem] z-30 flex justify-center px-4 ${
+            chromeVisible ? "" : "reader-chrome-hidden"
+          }`}
+        >
+          {readForMePlayer}
+        </div>
       )}
 
       {!completed && !showEndCard && longForm && (

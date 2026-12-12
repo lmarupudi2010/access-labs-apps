@@ -1,16 +1,16 @@
-import * as pdfjsLib from "pdfjs-dist";
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+import { openPdf } from "@/lib/pdfPageRender";
 
 // One coloring page, drawn in the browser from the book's existing PDF.
-// Sitting one does not store a separate line-art file.
-export async function renderColoringLineArt(pdfUrl, pageNumber, width = 1000) {
-  const pdf = await pdfjsLib.getDocument({ url: pdfUrl }).promise;
+// Sitting one does not store a separate line-art file. The file is not
+// prefetched past this page, and the picture is painted large enough to stay
+// sharp on a phone.
+export async function renderColoringLineArt(pdfUrl, pageNumber, width = 1600, maxScale = 3) {
+  const pdf = await openPdf(pdfUrl);
   try {
     const safe = Math.min(Math.max(1, pageNumber), pdf.numPages);
     const page = await pdf.getPage(safe);
     const base = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: Math.min(2, width / base.width) });
+    const viewport = page.getViewport({ scale: Math.min(maxScale, width / base.width) });
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(viewport.width);
     canvas.height = Math.round(viewport.height);

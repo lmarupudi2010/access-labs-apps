@@ -1,0 +1,117 @@
+{
+  "name": "ReadingCheck",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string",
+      "description": "The signed-in parent whose child took the check (mirrors created_by_id)."
+    },
+    "profileId": {
+      "type": "string",
+      "description": "The ReaderProfile that read aloud. The finished check is stored against this child's reading record."
+    },
+    "bookId": {
+      "type": "string",
+      "description": "The Book whose page was read aloud."
+    },
+    "bookTitle": {
+      "type": "string",
+      "description": "The book's title at the time of the check, so the dashboard reads without another lookup."
+    },
+    "pageNumber": {
+      "type": "number",
+      "description": "The page of the book that was read aloud. 0 when the passage came from the book's own story text rather than a numbered page."
+    },
+    "words": {
+      "type": "number",
+      "description": "Words in the passage that was read aloud, counted by the readingCheck function."
+    },
+    "seconds": {
+      "type": "number",
+      "description": "How long the read-aloud took, in seconds, as timed in the reading check."
+    },
+    "wpm": {
+      "type": "number",
+      "description": "Words per minute, computed by the readingCheck function from the passage's words and the time taken."
+    },
+    "trickyWords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The words the child marked as tricky while reading aloud, in the order they were marked."
+    },
+    "answers": {
+      "type": "string",
+      "format": "long",
+      "description": "JSON array of {question, selectedIndex, correct} for the comprehension questions answered after the reading."
+    },
+    "score": {
+      "type": "number",
+      "default": 0,
+      "description": "How many comprehension questions were answered correctly."
+    },
+    "totalQuestions": {
+      "type": "number",
+      "default": 0,
+      "description": "How many comprehension questions were asked."
+    },
+    "completed_at": {
+      "type": "string",
+      "description": "ISO timestamp of the moment the check was finished."
+    },
+    "completedDate": {
+      "type": "string",
+      "format": "date",
+      "description": "The day the check was finished (ISO YYYY-MM-DD)."
+    }
+  },
+  "required": [
+    "userId",
+    "bookId",
+    "words",
+    "seconds",
+    "wpm"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "data.userId": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.userId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

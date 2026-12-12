@@ -13,6 +13,7 @@ import { bookPath, hasReadAlong } from "@/lib/bookFilters";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
 import CardRating from "@/components/reviews/CardRating";
+import DrawBookQr from "@/components/books/DrawBookQr";
 
 export default function BookCard({ book }) {
   return (
@@ -44,6 +45,7 @@ export default function BookCard({ book }) {
           </p>
         )}
         <CardRating bookId={book.id} className="mt-1.5" />
+        <DrawBookQr book={book} compact />
         <BookFormatBadges book={book} className="mt-3" />
         <div className="mt-3 flex items-center justify-between gap-3">
           <BookPriceBlock book={book} compact />

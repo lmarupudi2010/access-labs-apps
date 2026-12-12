@@ -4,6 +4,9 @@
 // category says "Home & Fire" and whose title says "Safety".
 import { hasText } from "@/lib/homeUtils";
 import { themeLabel, themeTags } from "@/lib/bookFilters";
+import { catalogSearchBits } from "@/lib/bookSearchText";
+import { bookTypeLabel } from "@/lib/bookType";
+import { categoryLabel } from "@/lib/categoryLabels";
 import { bookLanguages, languageLabel } from "@/lib/languages";
 import { levelName, levelOf } from "@/lib/readingLevels";
 
@@ -25,6 +28,11 @@ export const SEARCH_FIELDS = {
     // story teaches, so both are searched alongside the title and themes.
     "character_names",
     "vocabulary_words",
+    "catalogNumber",
+    "catalog_number",
+    "catalogCategory",
+    "catalog_category",
+    "bookType",
   ],
   safety: ["title", "description", "category", "hazards", "regions", "audience"],
   printable: ["title", "description", "category", "themes", "skill", "ageRange"],
@@ -43,6 +51,9 @@ function extraText(kind, item) {
     bookLanguages(item).map(languageLabel).join(" "),
     levelName(levelOf(item)),
     item?.seriesName,
+    catalogSearchBits(item).join(" "),
+    bookTypeLabel(item),
+    categoryLabel(item?.category),
   ]
     .filter(hasText)
     .join(" ");

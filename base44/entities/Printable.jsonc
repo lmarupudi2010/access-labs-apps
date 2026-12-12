@@ -17,6 +17,7 @@
     },
     "category": {
       "type": "string",
+      "description": "Free Printables subcolumns are Activity Packs, Activity Sheets, Checklists (shown as Checklist; a Chocolates label is a checklist, not its own column), Coloring Pages, Dietitian Advice (shown as Nutrition Guides), Parent Guide (shown as Parent Guides), Planners and Worksheets. Complete Books is the story's full PDF, stored here so the book page can find it. It is not a Free Printables subcolumn and must not be shown under All.",
       "enum": [
         "Worksheets",
         "Activity Sheets",
@@ -75,7 +76,43 @@
     },
     "downloadUrl": {
       "type": "string",
-      "description": "The printable's PDF file URL. The only file field the app reads."
+      "description": "The printable's PDF file URL. The only file field the app reads. Empty on a paid book's complete-book file, whose address is kept in lockedDownloadUrl instead."
+    },
+    "lockedDownloadUrl": {
+      "type": "string",
+      "description": "The address of a paid book's complete-book file, kept out of the public record. Readable only by the record's creator and admins; getBookFiles and getStoryPrintableDownload hand it out only to a reader whose purchase or membership covers the book. Written by syncPaidFileLocks, which moves it back to downloadUrl if the book becomes free.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "privateFileRef": {
+      "type": "string",
+      "description": "Private copy of this printable's file, kept out of public storage: an r2private:// reference written by copyPaidFilesToPrivate. Readable only by the record's creator and admins; getStoryPrintableDownload mints a short-lived signed link for a reader whose purchase or membership covers the book.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "drive_file_id": {
       "type": "string",

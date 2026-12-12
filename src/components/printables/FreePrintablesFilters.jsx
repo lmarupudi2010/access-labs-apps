@@ -1,6 +1,6 @@
 import React from "react";
-import { categoryLabel } from "@/lib/categoryLabels";
 import { AGE_BANDS } from "@/lib/ageBands";
+import { FREE_PRINTABLE_COLUMNS } from "@/lib/freePrintableColumns";
 import {
   Select,
   SelectContent,
@@ -11,44 +11,39 @@ import {
 
 const ALL = "__all__";
 
-// Filter bar for the Free Printables grid: one row of category chips (All plus
-// every category that actually has sheets) and an age dropdown in the site's
-// own bands.
+// Filter bar for the Free Printables grid: All, then the eight printable
+// subcolumns. The list is fixed, so a story PDF cannot add a column.
 export default function FreePrintablesFilters({
-  categories,
-  activeCategory,
-  onCategoryChange,
+  activeColumn,
+  onColumnChange,
   activeAge,
   onAgeChange,
+  columns = FREE_PRINTABLE_COLUMNS,
 }) {
+  const chip = (id, label) => {
+    const on = activeColumn === id;
+    return (
+      <button
+        key={id || "all"}
+        type="button"
+        onClick={() => onColumnChange(id)}
+        aria-pressed={on}
+        className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors border ${
+          on
+            ? "bg-primary text-primary-foreground border-primary"
+            : "bg-card text-foreground border-border hover:border-primary hover:text-primary"
+        }`}
+      >
+        {label}
+      </button>
+    );
+  };
+
   return (
     <>
-      <div className="mt-8 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => onCategoryChange("")}
-          className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors border ${
-            activeCategory === ""
-              ? "bg-primary text-primary-foreground border-primary"
-              : "bg-card text-foreground border-border hover:border-primary hover:text-primary"
-          }`}
-        >
-          All
-        </button>
-        {categories.map((category) => (
-          <button
-            key={category}
-            type="button"
-            onClick={() => onCategoryChange(category)}
-            className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors border ${
-              activeCategory === category
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-card text-foreground border-border hover:border-primary hover:text-primary"
-            }`}
-          >
-            {categoryLabel(category)}
-          </button>
-        ))}
+      <div className="mt-8 flex flex-wrap items-center gap-2" role="group" aria-label="Printable types">
+        {chip("", "All")}
+        {columns.map((column) => chip(column.id, column.label))}
       </div>
 
       <div className="mt-4 mb-8">

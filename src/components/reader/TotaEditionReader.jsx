@@ -9,6 +9,19 @@ import { totaEditions } from "@/lib/totaEditions";
 // PAGES/IMGS data, and renders one spread at a time in an iframe (srcdoc) — the
 // pages turn with this reader's own controls, and progress is saved as they do.
 
+// The edition link comes from the Book record. Only a web address is ever
+// fetched, so a stored `javascript:` or `data:` value is never loaded here.
+function safeEditionUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw, window.location.href);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "";
+  } catch {
+    return "";
+  }
+}
+
 const FONTS =
   "https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Andika:ital,wght@0,400;0,700;1,400&display=swap";
 
@@ -289,8 +302,9 @@ export default function TotaEditionReader({ book, userId, onExit }) {
   const [resumed, setResumed] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const savedPage = useRef(0);
+  const frameRef = useRef(null);
 
-  const url = editions[edition];
+  const url = safeEditionUrl(editions[edition]);
 
   // 1. Fetch the edition and read its pages out of it.
   useEffect(() => {
@@ -366,6 +380,8 @@ export default function TotaEditionReader({ book, userId, onExit }) {
       else if (event.key === "ArrowLeft") go(-1);
     };
     const onMessage = (event) => {
+      // Only the spread's own frame may turn the page.
+      if (!frameRef.current || event.source !== frameRef.current.contentWindow) return;
       if (event.data?.tota === "next") go(1);
       if (event.data?.tota === "prev") go(-1);
     };
@@ -490,10 +506,14 @@ export default function TotaEditionReader({ book, userId, onExit }) {
         )}
       </div>
 
+      {/* The spread runs in a sandbox with its own opaque origin, so a script in
+          the fetched edition can never read this page's storage or session. */}
       <iframe
         key={`${edition}-${page}`}
+        ref={frameRef}
         title={`${book.title}, ${label || `page ${page + 1}`}`}
         srcDoc={document_}
+        sandbox="allow-scripts"
         className="min-h-0 w-full flex-1 border-0"
       />
 

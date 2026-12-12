@@ -1,7 +1,9 @@
-// Read Myself PDFs on access-labs-backup, keyed by the frozen read slug.
-// Server-only: the browser must not ship these file addresses. getEditionFiles
-// returns one URL after an access check.
-const READ_MYSELF_S3 = {
+// Read to Myself classroom-reader PDFs uploaded to access-labs-backup, keyed by the
+// frozen read slug. Each is a whole book, so this list lives on the server and an
+// address is handed out only after the reader's access to that book is confirmed
+// (see getBookFiles). It used to sit in the site's own code, where any visitor
+// could read every address.
+const READ_MYSELF_S3: Record<string, string> = {
   "20-wonderfully-funny-stories-for-kids": "https://access-labs-backup.s3.us-east-1.amazonaws.com/public/read-myself/016_20-Wonderfully-Funny-Stories-for-Kids_Read-to-Myself_Classroom-Reader.pdf",
   "a-global-journey-of-discovery": "https://access-labs-backup.s3.us-east-1.amazonaws.com/public/read-myself/085_A-Global-Journey-of-Discovery_Read-to-Myself_Classroom-Reader.pdf",
   "a-rainbow-on-rosies-plate": "https://access-labs-backup.s3.us-east-1.amazonaws.com/public/read-myself/117_A-Rainbow-on-Rosies-Plate_Read-to-Myself_Classroom-Reader.pdf",
@@ -359,7 +361,7 @@ const READ_MYSELF_S3 = {
   "zoe-and-the-tooth-counting-dentist": "https://access-labs-backup.s3.us-east-1.amazonaws.com/public/read-myself/165_Zoe-and-the-Tooth-Counting-Dentist_Read-to-Myself_Classroom-Reader.pdf",
 };
 
-export function readMyselfS3Url(book) {
+export function readMyselfS3Url(book: any): string {
   const slug = String(book?.slug || book?.title || "")
     .toLowerCase()
     .replace(/['\u2019]/g, "")

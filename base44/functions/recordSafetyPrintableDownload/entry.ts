@@ -137,14 +137,25 @@ export default async function (req: Request): Promise<Response> {
     });
     if (!allowed) return Response.json({ error: "rate_limited" }, { status: 429 });
 
-    const counts: Record<string, number> = { ...(record.variant_downloads || {}) };
-    counts[variant] = Number(counts[variant] || 0) + 1;
-    const total = Number(record.download_count || 0) + 1;
-
-    await base44.asServiceRole.entities.SafetyPrintable.update(record.id, {
-      download_count: total,
-      variant_downloads: counts,
+    // The same visitor counts once per sheet per day, whichever layout they
+    // pick: the PDF still downloads every time, but the published counters can
+    // no longer be inflated by a script.
+    const counted = await checkIpRateLimit(base44, req, {
+      prefix: `safety_printable_count_${printableId}`,
+      windowMs: 24 * 60 * 60 * 1000,
+      max: 1,
     });
+
+    const counts: Record<string, number> = { ...(record.variant_downloads || {}) };
+    let total = Number(record.download_count || 0);
+    if (counted) {
+      counts[variant] = Number(counts[variant] || 0) + 1;
+      total += 1;
+      await base44.asServiceRole.entities.SafetyPrintable.update(record.id, {
+        download_count: total,
+        variant_downloads: counts,
+      });
+    }
 
     // A signed-in verified teacher gets the stamped copy. Anything that fails
     // here — not a teacher, an unreadable source — falls back to the plain file.

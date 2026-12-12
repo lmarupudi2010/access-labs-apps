@@ -11,6 +11,7 @@ import { StarDisplay } from "@/components/reviews/StarRating";
 import { isFillable } from "@/lib/printableFill";
 import MembershipIncludedNote from "@/components/shop/MembershipIncludedNote";
 import { bundleSavings, includedInMembership } from "@/lib/shopPricing";
+import { publicDownloadUrl } from "@/lib/downloadUrl";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
 import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 
@@ -42,26 +43,26 @@ export default function ShopCard({ product, rating }) {
 
   return (
     <div className="group relative rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full">
-      {product.is_featured && (
-        <span className="absolute top-4 right-4 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent text-accent-foreground soft-shadow">
-          <Star className="w-3.5 h-3.5 fill-accent-foreground" /> Best value
-        </span>
-      )}
-
       <Link
         to={`/catalog/digital/${product.id}`}
         aria-label={`View ${product.title}`}
-        className="relative block bg-muted overflow-hidden aspect-square"
+        className="relative block bg-muted overflow-hidden aspect-[3/4]"
       >
         <RecordImage
           record={product}
           title={product.title}
           icon={FileText}
-          className="group-hover:scale-105 transition-transform duration-500"
+          fit="contain"
         />
       </Link>
 
       <div className="p-5 md:p-6 flex flex-col flex-1">
+        {product.is_featured && (
+          <span className="mb-2 inline-flex w-fit items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-accent text-accent-foreground">
+            <Star className="w-3.5 h-3.5 fill-accent-foreground" /> Best value
+          </span>
+        )}
+
         {hasText(category) && (
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[10px] font-bold uppercase tracking-wide text-primary bg-primary/10 rounded-full px-2.5 py-1">
@@ -123,7 +124,7 @@ export default function ShopCard({ product, rating }) {
               {hasText(product.downloadUrl) ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <a
-                    href={product.downloadUrl}
+                    href={publicDownloadUrl(product.downloadUrl)}
                     download
                     target="_blank"
                     rel="noopener noreferrer"
@@ -133,7 +134,7 @@ export default function ShopCard({ product, rating }) {
                   </a>
                   {coloring && (
                     <a
-                      href={product.downloadUrl}
+                      href={publicDownloadUrl(product.downloadUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       title="Opens the PDF ready to print"

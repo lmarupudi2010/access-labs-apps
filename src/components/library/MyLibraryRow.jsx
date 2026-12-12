@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import { authorCreditName } from "@/lib/authors";
 
 // One started book on the My Library shelf: cover, title, author, age range, how
 // far the reader got, and the way back into the reader at that page.
@@ -34,7 +35,7 @@ export default function MyLibraryRow({ book, progress }) {
           >
             {book.title}
           </Link>
-          {book.author ? <p className="text-sm text-muted-foreground">{book.author}</p> : null}
+          {authorCreditName(book.author) ? <p className="text-sm text-muted-foreground">{authorCreditName(book.author)}</p> : null}
           {book.ageRange ? <p className="text-xs text-muted-foreground">{book.ageRange}</p> : null}
 
           <div

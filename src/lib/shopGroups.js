@@ -26,7 +26,7 @@ export const SHOP_GROUPS = [
     key: "printables",
     title: "Printable packs",
     blurb: "Fillable family sheets and activity packs you print at home, as often as you like.",
-    cta: { label: "All printables", to: "/free-printables" },
+    cta: { label: "All printables", to: "/paid-printables" },
   },
   {
     key: "apps",

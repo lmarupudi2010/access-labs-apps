@@ -9,7 +9,16 @@ const ACTION =
 // The two editions of an Ask Tota book, side by side, plus the free guide for
 // grown-ups. Both editions open in the site's own reader.
 export default function TotaEditions({ book }) {
-  const { readForMe, readToMyself, guide } = totaEditions(book);
+  const editions = totaEditions(book);
+  // On a paid book the edition addresses are not in the public record; the
+  // hasReadForMe / hasReadToMyself flags say the editions exist. Both buttons
+  // open the site's own reader, which checks access before loading a file.
+  const readForMe = editions.readForMe || book?.hasReadForMe === true;
+  const readToMyself =
+    editions.readToMyself ||
+    String(book?.readToMyselfUrl || "").trim() ||
+    book?.hasReadToMyself === true;
+  const { guide } = editions;
 
   return (
     <div className="flex flex-wrap items-center gap-3">

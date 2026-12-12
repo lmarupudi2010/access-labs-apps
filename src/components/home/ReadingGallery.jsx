@@ -68,11 +68,7 @@ export default function ReadingGallery() {
           A peek inside the stories families read here — a different illustration from a different book in every frame.
         </p>
 
-        <div className="relative min-w-0 max-w-full">
-          {/* Edge fade hints */}
-          <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-secondary/80 to-transparent z-10 hidden md:block" />
-          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-secondary/80 to-transparent z-10 hidden md:block" />
-
+        <div className="min-w-0 max-w-full">
           <div
             ref={scrollRef}
             className="flex min-w-0 max-w-full gap-4 overflow-x-auto snap-x snap-mandatory pb-2 hide-scrollbar"
@@ -96,12 +92,12 @@ export default function ReadingGallery() {
           </div>
 
           {tiles.length > 1 && (
-            <>
+            <div className="mt-3 flex items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={prev}
                 aria-label="Previous illustration"
-                className="absolute left-1 top-1/3 -translate-y-1/2 z-20 w-10 h-10 rounded-full glass text-foreground flex items-center justify-center soft-shadow hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors"
+                className="w-10 h-10 rounded-full glass text-foreground flex items-center justify-center soft-shadow hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -109,11 +105,11 @@ export default function ReadingGallery() {
                 type="button"
                 onClick={next}
                 aria-label="Next illustration"
-                className="absolute right-1 top-1/3 -translate-y-1/2 z-20 w-10 h-10 rounded-full glass text-foreground flex items-center justify-center soft-shadow hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors"
+                className="w-10 h-10 rounded-full glass text-foreground flex items-center justify-center soft-shadow hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring transition-colors"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
-            </>
+            </div>
           )}
         </div>
 

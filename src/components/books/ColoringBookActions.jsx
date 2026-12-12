@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, Printer, HelpCircle, Loader2, Palette } from "lucide-react";
+import { Download, Printer, HelpCircle, Loader2, Palette, Lock } from "lucide-react";
 import { coloringPagePath } from "@/lib/coloringPageId";
 import ColoringPageQr from "@/components/coloring/qr/ColoringPageQr";
 import useColoringBookPdf from "@/hooks/useColoringBookPdf";
@@ -13,7 +13,7 @@ import { isActivityType } from "@/lib/bookType";
 // want and print them — the print dialog opens straight away with only those
 // pages. No read-along, no narration.
 export default function ColoringBookActions({ book, compact = false }) {
-  const { pdfUrl, loading, error } = useColoringBookPdf(book);
+  const { pdfUrl, loading, error, locked } = useColoringBookPdf(book);
   // An activity workbook's pages are activity pages, not colouring pages.
   const noun = isActivityType(book) ? "activity page" : "coloring page";
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -53,6 +53,18 @@ export default function ColoringBookActions({ book, compact = false }) {
     : isActivityType(book)
       ? "Print"
       : "Print coloring";
+
+  // A paid book this reader has not bought: its PDF stays with the people who
+  // bought it, so there is nothing to download or print here yet.
+  if (locked) {
+    return (
+      <div className="space-y-2">
+        <p className="inline-flex items-center gap-2 rounded-xl border border-border bg-muted/40 px-4 py-2 text-sm font-semibold text-muted-foreground">
+          <Lock className="h-4 w-4" aria-hidden="true" /> Buy this book to download and print every page.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-2">

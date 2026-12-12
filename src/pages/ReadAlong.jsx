@@ -29,6 +29,7 @@ import FictionLock from "@/components/books/FictionLock";
 import { isRestrictedBook, readFictionUnlock } from "@/lib/restrictedBooks";
 import TotaEditionReader from "@/components/reader/TotaEditionReader";
 import { isTotaBook } from "@/lib/totaEditions";
+import ReadCapPrompt from "@/components/membership/ReadCapPrompt";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -132,6 +133,12 @@ export default function ReadAlong() {
         const halfSample =
           new URLSearchParams(window.location.search).get("sample") === "half" && !isAuthenticated;
         if (halfSample && data.reason !== "read_along_disabled") {
+          setStatus("checking");
+          return;
+        }
+        // A member past the plan's monthly book cap still gets the sample; the
+        // reader then shows the top-up.
+        if (!data.hasAccess && data.reason === "book_limit_reached") {
           setStatus("checking");
           return;
         }
@@ -431,6 +438,19 @@ export default function ReadAlong() {
     return <TotaEditionReader book={book} userId={user?.id} onExit={backToBook} />;
   }
 
+  if (pastHalf && content?.limitReached) {
+    return (
+      <PageShell setting={setting}>
+        <div className="container-pad mx-auto max-w-xl py-16">
+          <h1 className="text-center text-2xl md:text-3xl font-extrabold text-foreground">
+            That&rsquo;s the end of the sample
+          </h1>
+          <ReadCapPrompt readCap={content.readCap} className="mt-6" />
+        </div>
+      </PageShell>
+    );
+  }
+
   if (pastHalf) {
     const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
     return (
@@ -508,9 +528,11 @@ export default function ReadAlong() {
   // ready — page-by-page reader with mode selection, word-by-word highlighting,
   // and browser Web Speech narration. The embedded HTML reader is bypassed so
   // all books use the new-generation read-along experience.
-  // A printed QR scan asks the reader to start on audio rather than the chooser.
+  // A printed QR scan, or a cover clicked on the home page, asks the reader to
+  // start on audio rather than the chooser.
+  const readerParams = new URLSearchParams(window.location.search);
   const scannedQr =
-    new URLSearchParams(window.location.search).get("source") === "qr";
+    readerParams.get("source") === "qr" || readerParams.get("mode") === "readToMe";
   // What opened the book, in plain words: a free week, with the way to see what
   // comes after it. The reader lays this out in its own flow, so it never covers
   // the page on a long book.
@@ -554,6 +576,9 @@ export default function ReadAlong() {
         onExit={backToBook}
         autoListen={scannedQr}
         notice={passNotice}
+        inlineNotice={
+          content?.limitReached ? <ReadCapPrompt readCap={content.readCap} compact /> : null
+        }
         languageSwitch={editionSwitch}
         prevBook={neighbours.prev}
         nextBook={neighbours.next}

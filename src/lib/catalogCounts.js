@@ -10,7 +10,7 @@ import { recallLastGood, rememberLastGood } from "@/lib/lastGood";
 // that formatter — never a number, a concatenation or a cached copy of its own:
 //
 //   books            all published Book records
-//   stories          published books of type Storybook or Bundle/Collection
+//   stories          published books of type Storybook or Novel
 //   collections      published Bundle/Collection records
 //   coloringBooks    Coloring Book plus Activity/Workbook records
 //   activityBooks    Activity/Workbook records on their own
@@ -19,11 +19,12 @@ import { recallLastGood, rememberLastGood } from "@/lib/lastGood";
 //   freeBooks        published Book records with isFree true
 //   series           distinct series referenced by published books
 //   illustratedPages the page records of published books
-//   printables       the free printables library: published Printable records
-//                    with a downloadable file — exactly the sheets the free
-//                    printables page lists, and the one figure every page quotes
+//   printables       the free printables library: every published Printable the
+//                    free printables page lists (guide, worksheets and the
+//                    complete book each keep a card), and the one figure every
+//                    page quotes
 //   safetySheets     published SafetyPrintable records
-//   digitalProducts  published paid DigitalProducts, excluding bundles and collections
+//   digitalProducts  every published DigitalProduct, the same set the shop lists
 //   publishedBooks   every published Book record, read-along or not
 //   seriesCount()    published Book records whose series is that series
 //
@@ -31,8 +32,6 @@ import { recallLastGood, rememberLastGood } from "@/lib/lastGood";
 // A count that has not loaded yet formats as "" — a blank is honest, a false 0
 // is not.
 // ─────────────────────────────────────────────────────────────────────────────
-
-export const DIGITAL_PRODUCTS_NOTE = "(paid downloads and packs)";
 
 // The visitor-facing label for each count. One list, used by the home page band
 // and the Shop's four-pillar hero, so the same figure is never called two
@@ -93,7 +92,7 @@ export function safetySheetsLabel(value) {
 
 export function digitalProductsLabel(value) {
   const n = whole(value);
-  return n === null ? "" : `${plural(n, "digital product", "digital products")} ${DIGITAL_PRODUCTS_NOTE}`;
+  return n === null ? "" : plural(n, "digital product", "digital products");
 }
 
 export function booksLabel(value) {
@@ -153,7 +152,7 @@ async function readCounts() {
     // The Read for Me editions on their own: published books whose record holds
     // a read-along edition. Never the story total, which claims something else.
     readAlongEditions: whole(counts.readAlongEditions),
-    // The Stories tab's own total — picture books, chapter books and collections.
+    // The Stories tab's own total — storybooks and novels. Collections are separate.
     fiction: whole(counts.fiction),
     nonFiction: whole(counts.nonFiction),
     illustratedPages: whole(counts.illustratedPages),

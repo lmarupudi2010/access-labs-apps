@@ -1,0 +1,70 @@
+{
+  "name": "BookMonthlyRead",
+  "type": "object",
+  "properties": {
+    "account_key": {
+      "type": "string",
+      "description": "The account the read counts against: 'user:<user id>' on a per-member plan, 'family:<owner user id>' on a family-shared plan."
+    },
+    "owner_user_id": {
+      "type": "string",
+      "description": "The user who holds the subscription the read counts against."
+    },
+    "reader_user_id": {
+      "type": "string",
+      "description": "The signed-in user who opened the book. Child profiles read under the parent's login, so this is the parent for them."
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "user",
+        "family"
+      ],
+      "description": "The plan's cap_scope when the book was opened."
+    },
+    "month": {
+      "type": "string",
+      "description": "Calendar month in UTC, YYYY-MM."
+    },
+    "book_id": {
+      "type": "string",
+      "description": "The Book opened in full."
+    },
+    "slot_key": {
+      "type": "string",
+      "description": "account_key|month|book_id. One row per slot; the monthly count is the number of distinct books, so a re-open never counts twice."
+    },
+    "plan_id": {
+      "type": "string",
+      "description": "The Plans record whose limit applied."
+    }
+  },
+  "required": [
+    "account_key",
+    "month",
+    "book_id",
+    "slot_key"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

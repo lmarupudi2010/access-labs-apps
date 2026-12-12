@@ -1,5 +1,5 @@
 // Grouped navigation config for the shared desktop and mobile menu:
-// Home, Search, Read, New, Fiction, Non-Fiction, Bookshelf, Print, Family Safety,
+// Home, Read, New, Fiction, Non-Fiction, Bookshelf, Print, Family Safety,
 // For Teachers, Blog, FAQ, Pricing.
 // Shop and checkout sit behind the header's cart icon, never in the menu, and
 // About, Contact and Accessibility live in the footer only. The advisor pages
@@ -18,11 +18,11 @@ export const navGroups = [
   // The way back to the front page, in the menu itself rather than only through
   // the wordmark. A plain link, first in the row.
   { label: "Home", to: "/" },
-  // Search used to sit inside the Read panel ("Search books"). It is a top-bar
-  // link so a family can open /search without opening Read first.
-  { label: "Search", to: "/search" },
   {
     label: "Read",
+    // The search field sits at the top of this panel. It opens the library
+    // already narrowed to a book number, name, theme or category.
+    search: { label: "Search books" },
     columns: [
       {
         title: "By age",
@@ -51,7 +51,8 @@ export const navGroups = [
       {
         title: "Start here",
         links: [
-          { label: "Free half stories", to: "/books?price=free" },
+          { label: "Search", to: "/search" },
+          { label: "Free preview story", to: "/books?price=free" },
           { label: "Newest books", to: "/books?sort=newest" },
           { label: "Bedtime", to: "/books?theme=bedtime" },
           { label: "What is Read for Me?", to: "/read-for-me" },
@@ -73,10 +74,17 @@ export const navGroups = [
   {
     label: "Print",
     links: [
-      { label: "Free printables", to: "/free-printables" },
-      { label: "Coloring packs", to: "/coloring-packs" },
-      { label: "Activity packs & planners", to: "/catalog/digital?category=Printable" },
-      { label: "Bundles", to: "/catalog/digital?category=Bundle" },
+      { label: "Activity Packs", to: "/activity-packs" },
+      { label: "Story Printables", to: "/storybook-printables" },
+      { label: "Free Printables", to: "/free-printables" },
+      { label: "Paid Printables", to: "/paid-printables" },
+    ],
+  },
+  {
+    label: "Digital Products",
+    links: [
+      { label: "Coloring packs", to: "/catalog/digital?category=Coloring%20Packs" },
+      { label: "Bundles", to: "/catalog/digital?category=Bundles" },
     ],
   },
   {
@@ -132,6 +140,7 @@ function localize(group, t) {
   return {
     ...group,
     label: t(group.label),
+    search: group.search ? { ...group.search, label: t(group.search.label) } : undefined,
     links: group.links ? group.links.map((link) => localizeLink(link, t)) : undefined,
     columns: group.columns
       ? group.columns.map((column) => ({

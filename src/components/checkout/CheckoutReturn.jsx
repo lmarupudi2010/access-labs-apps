@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { fetchDigitalDownload } from "@/lib/digitalCheckout";
 import { purchaseDestination } from "@/lib/checkout";
 import { bookCheckoutHref, planCheckoutHref, productCheckoutHref } from "@/lib/checkoutLinks";
+import { topUpCheckoutHref } from "@/lib/bookCap";
 import RateInvite from "@/components/reviews/RateInvite";
 import CheckoutStarterOptIn from "@/components/newsletter/CheckoutStarterOptIn";
 
@@ -44,6 +45,7 @@ const LINK = "inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold 
 function retryHref(dest) {
   if (dest.kind === "book") return bookCheckoutHref(dest.bookId);
   if (dest.kind === "plan") return planCheckoutHref(dest.planId, dest.term);
+  if (dest.kind === "topup") return topUpCheckoutHref(dest.planId);
   if (dest.kind === "product") return productCheckoutHref(dest.productId);
   return "/shop";
 }
@@ -178,6 +180,17 @@ export default function CheckoutReturn({ status, purchaseKey }) {
             <div className="mt-3">
               <RateInvite to={`/books/${dest.bookId}`} label="Rate this book" />
             </div>
+          </>
+        )}
+        {dest.kind === "topup" && (
+          <>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Your top-up is active — unlimited books for the whole account until the end of this
+              month. Your plan itself doesn't change, and its monthly count starts fresh next month.
+            </p>
+            <Link to="/library" className={`mt-4 ${LINK} bg-accent text-accent-foreground hover:bg-accent/90`}>
+              Keep reading
+            </Link>
           </>
         )}
         {dest.kind === "plan" && (

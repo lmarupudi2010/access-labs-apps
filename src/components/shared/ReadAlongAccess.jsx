@@ -8,6 +8,7 @@ import { usePreviewCountry } from "@/lib/previewMode";
 import useClubMembership from "@/hooks/useClubMembership";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
 import { hasReadAlong } from "@/lib/bookFilters";
+import ReadCapPrompt from "@/components/membership/ReadCapPrompt";
 
 // Read-Along access control for the book detail page. Checks entitlement server-side via
 // verifyBookAccess and shows the right state:
@@ -19,6 +20,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
   const { isAuthenticated } = useAuth();
   const [state, setState] = useState("checking"); // checking | accessible | locked | disabled | pending
   const [lockReason, setLockReason] = useState(null);
+  const [readCap, setReadCap] = useState(null);
   const { membershipLost } = useClubMembership({ autoReverify: true });
 
   // An admin previewing as a visitor sees the locked state a customer sees.
@@ -37,6 +39,7 @@ export default function ReadAlongAccess({ book, pending = false }) {
         previewVisitor: !!previewCountry,
       });
       setLockReason(res.data && res.data.reason);
+      setReadCap((res.data && res.data.readCap) || null);
       setState(res.data && res.data.hasAccess ? "accessible" : "locked");
     } catch {
       setState("locked");
@@ -82,6 +85,24 @@ export default function ReadAlongAccess({ book, pending = false }) {
       >
         <Headphones className="w-5 h-5" /> Read Along
       </Link>
+    );
+  }
+
+  // The member's plan has used this month's books: the sample still opens, and
+  // the prompt offers the top-up.
+  if (lockReason === "book_limit_reached" && readCap && !membershipLost) {
+    return (
+      <div className="space-y-3">
+        {hasReadAlong(book) && (
+          <Link
+            to={`/read-along/${book.id}`}
+            className="inline-flex items-center gap-2 px-5 py-3 bg-muted text-foreground font-semibold rounded-xl hover:bg-muted/70"
+          >
+            <Headphones className="w-5 h-5" /> Read a sample
+          </Link>
+        )}
+        <ReadCapPrompt readCap={readCap} />
+      </div>
     );
   }
 

@@ -40,6 +40,17 @@ export default async function (req: Request): Promise<Response> {
       if (!allowed) return Response.json({ error: "rate_limited" }, { status: 429 });
     }
 
+    // The same visitor counts once per printable per day: the file still opens
+    // every time, but a script can no longer inflate the published count.
+    const counted = await checkIpRateLimit(base44, req, {
+      prefix: `printable_count_${printableId}`,
+      windowMs: 24 * 60 * 60 * 1000,
+      max: 1,
+    });
+    if (!counted) {
+      return Response.json({ ok: true, url, download_count: Number(printable.download_count || 0) });
+    }
+
     const downloadCount = Number(printable.download_count || 0) + 1;
     await base44.asServiceRole.entities.Printable.update(printableId, { download_count: downloadCount });
 

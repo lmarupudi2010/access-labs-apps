@@ -16,6 +16,7 @@ import { sellerLine } from "@/lib/businessLine";
 //   /Checkout?product=<DigitalProduct id>        one paid download
 //   /Checkout?book=<Book id>                     one book's eBook + Read-Along
 //   /Checkout?plan=<Plans id>&term=monthly|yearly|six_month
+//   /Checkout?topup=<Plans id>                   one-time rest-of-the-month top-up
 //
 // The query names the record only — the amount is always resolved on the server. The
 // payments page returns the buyer here with ?status=success|cancelled, and the purchase
@@ -53,6 +54,17 @@ export default function Checkout() {
     }
     let cancelled = false;
     (async () => {
+      // A plan term with no stored price must not start a charge. That includes
+      // a yearly link when yearly_usd is empty, and an INR link with no rupee amount.
+      if (request.kind === "plan") {
+        const summary = await loadCheckoutItem(request);
+        if (cancelled) return;
+        if (!summary?.amount) {
+          setItem(summary);
+          setProblem(summary?.blocked || "This plan has no price for that term yet, so this checkout cannot start.");
+          return;
+        }
+      }
       try {
         const redirectUrl = await startCheckout(request.payload);
         if (cancelled) return;

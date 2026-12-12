@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { DIGITAL_PRODUCTS_NOTE, fetchCatalogCounts, showCount } from "@/lib/catalogCounts";
+import { fetchCatalogCounts, showCount } from "@/lib/catalogCounts";
 import { Heart, ShieldCheck, Leaf, Sparkles } from "lucide-react";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -114,11 +114,10 @@ export default function About() {
             {/* Every figure comes from the one shared count module; a count that
                 has not loaded yet renders nothing rather than a zero. */}
             {[
-              { value: showCount(totals.stories), label: "Read-along stories" },
+              { value: showCount(totals.stories), label: "Stories" },
               {
                 value: showCount(totals.digitalProducts),
-                label: "Paid digital products",
-                note: DIGITAL_PRODUCTS_NOTE,
+                label: "Digital products",
               },
               { value: showCount(totals.illustratedPages), label: "Illustrated story pages" },
             ]
@@ -138,7 +137,7 @@ export default function About() {
         <section className="mt-14">
           <h2 className="font-display text-2xl font-extrabold text-foreground">Print editions</h2>
           <p className="mt-3 text-muted-foreground max-w-2xl">
-            Every title is available as a paperback as well as a free read-along.
+            A paperback or hardcover price is shown on a book page when that edition has a store link. A Read for Me edition is on the titles that have one.
           </p>
           <p className="mt-5 inline-block rounded-xl bg-card border border-border px-5 py-3 font-semibold text-foreground">
             {IMPRINT}

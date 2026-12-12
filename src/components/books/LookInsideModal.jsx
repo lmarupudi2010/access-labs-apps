@@ -8,11 +8,19 @@ import useBookSamplePages from "@/hooks/useBookSamplePages";
 // art and page numbers only, never the story text. A collection labels each page
 // with the story it comes from, and a printable whose pages live in its PDF
 // shows three of the PDF's own pages.
-export default function LookInsideModal({ book, onClose }) {
-  const { spreads, loading, error } = useBookSamplePages(book);
+export default function LookInsideModal({ book, spreads: givenSpreads, onClose }) {
+  const { spreads, loading: serverLoading, error } = useBookSamplePages(book);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState(false);
-  const list = spreads || [];
+  // A book whose samples were chosen by hand hands them in, so the panel shows
+  // exactly those; every other book reads the pages the server picks for it.
+  const list = givenSpreads || spreads || [];
+  const loading = givenSpreads ? false : serverLoading;
+  // The book's own Look inside picture leads the panel; a book without one shows
+  // its front cover when its samples were chosen by hand.
+  const coverUrl =
+    String(book?.lookInsideCoverUrl || "").trim() ||
+    (givenSpreads ? String(book?.coverImageUrl || "").trim() : "");
 
   const viewPdf = async () => {
     setPdfBusy(true);
@@ -74,7 +82,7 @@ export default function LookInsideModal({ book, onClose }) {
             </div>
           )}
 
-          {!loading && (error || !list.length) && (
+          {!loading && (error || !list.length) && !coverUrl && (
             <div className="rounded-2xl border border-dashed border-border bg-muted/40 p-10 text-center">
               <BookOpen className="w-8 h-8 text-muted-foreground/50 mx-auto mb-3" strokeWidth={1.5} />
               <p className="text-muted-foreground">
@@ -87,6 +95,21 @@ export default function LookInsideModal({ book, onClose }) {
 
           {!loading && list.length > 0 && (
             <>
+              {/* The book's own cover leads the panel when its samples were
+                  chosen by hand, so the preview opens on the artwork itself. */}
+              {coverUrl && (
+                <figure className="overflow-hidden rounded-2xl bg-muted border border-border">
+                  <Image
+                    src={coverUrl}
+                    alt={`${book.title} cover`}
+                    className="mx-auto h-[50vh] w-full object-contain"
+                    fittingType="fit"
+                  />
+                  <figcaption className="px-3 py-2 text-xs font-semibold text-muted-foreground">
+                    Cover
+                  </figcaption>
+                </figure>
+              )}
               {/* The spreads fill the wide screen: two across on a tablet and
                   three across on a desktop, each one as large as the page allows. */}
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -98,8 +121,8 @@ export default function LookInsideModal({ book, onClose }) {
                     <Image
                       src={spread.illustrationUrl}
                       alt={`${book.title}, ${spread.label ? spread.label : `page ${spread.pageNumber}`}`}
-                      className="w-full aspect-[4/3] object-cover"
-                      fittingType="fill"
+                      className="w-full max-h-[60vh] bg-card object-contain"
+                      fittingType="fit"
                     />
                     <figcaption className="px-3 py-2 text-xs font-semibold text-muted-foreground">
                       {spread.label || `Page ${spread.pageNumber}`}

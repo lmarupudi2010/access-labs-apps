@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 
-const CARD_FIELDS = ["id", "title", "slug", "author", "category", "price", "isFree", "price_digital_inr", "price_paper_usd", "price_paper_inr", "coverImageUrl", "amazon_url", "kindle_url", "readAlongEnabled", "readAlongUrl", "reading_level", "level_source", "age_min", "age_max", "ageRange", "reading_time_minutes", "word_count", "themes", "theme_tags"];
+const CARD_FIELDS = ["id", "title", "slug", "author", "category", "price", "isFree", "price_digital_inr", "price_paper_usd", "price_paper_inr", "coverImageUrl", "amazon_url", "kindle_url", "readAlongEnabled", "readAlongUrl", "hasReadForMe", "hasReadToMyself", "reading_level", "level_source", "age_min", "age_max", "ageRange", "reading_time_minutes", "word_count", "themes", "theme_tags"];
 const PAGE_SIZE = 24;
 
 function serverSort(sort) {

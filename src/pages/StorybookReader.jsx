@@ -22,6 +22,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { Image } from "@/components/ui/image";
 import ActivityScreen from "@/components/storybook/ActivityScreen";
+import { authorCreditName } from "@/lib/authors";
 
 // Full-screen, mobile-first read-along for an imported storybook. Each page
 // shows the illustration + story text, with the built-in warm narrator. Since
@@ -453,8 +454,8 @@ export default function StorybookReader() {
             <h1 className="font-extrabold text-foreground truncate text-base md:text-lg">
               {book.title}
             </h1>
-            {book.author && (
-              <p className="text-xs text-muted-foreground truncate">by {book.author}</p>
+            {authorCreditName(book.author) && (
+              <p className="text-xs text-muted-foreground truncate">by {authorCreditName(book.author)}</p>
             )}
           </div>
           <div className="w-16 text-right text-xs font-semibold text-muted-foreground tabular-nums">

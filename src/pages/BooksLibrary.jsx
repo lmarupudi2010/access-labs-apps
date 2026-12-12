@@ -27,6 +27,9 @@ import { viewedIds } from "@/lib/recommendations";
 import { readLocalProgress } from "@/lib/localProgress";
 import { freeHalfStoriesByBand } from "@/lib/freeHalfStories";
 import FreeHalfStories from "@/components/books/FreeHalfStories";
+import NewCategoryBar from "@/components/books/NewCategoryBar";
+import NewCatalogResults from "@/components/books/NewCatalogResults";
+import { bookInNewKind, isBookNewKind, isCatalogNewKind } from "@/lib/newKinds";
 import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
 import { STAGE_BANDS, stageCounts } from "@/lib/levelBands";
 import { BOOK_COUNT_NOTE } from "@/components/shared/BookCountNote";
@@ -53,6 +56,33 @@ const BUCKETS = {
   language: "languages",
 };
 const FILTER_KEYS = Object.keys(BUCKETS);
+
+// The combined shelf lives in the address, beside the two older links.
+// shelf=both shows stories and non-fiction together. format=fiction and
+// category=Non-Fiction still open just one of those sets.
+const READING_SHELF = "both";
+
+function withoutReadingMarkers(params) {
+  const draft = new URLSearchParams(params);
+  const formats = draft.getAll("format").filter((value) => value !== "fiction");
+  const categories = draft.getAll("category").filter((value) => value !== "Non-Fiction");
+  draft.delete("format");
+  draft.delete("category");
+  draft.delete("shelf");
+  formats.forEach((value) => draft.append("format", value));
+  categories.forEach((value) => draft.append("category", value));
+  return draft;
+}
+
+function readingSelection(params) {
+  const fiction = params.getAll("format").includes("fiction");
+  const nonFiction = params.getAll("category").includes("Non-Fiction");
+  const both = params.get("shelf") === READING_SHELF;
+  if (fiction && !nonFiction) return { open: true, focus: "fiction" };
+  if (nonFiction && !fiction) return { open: true, focus: "non-fiction" };
+  if (both || (fiction && nonFiction)) return { open: true, focus: "all" };
+  return { open: false, focus: "all" };
+}
 
 // The public book library: every published title, searchable as you type and
 // filterable by age, category, price, theme, reading length and series, with a
@@ -93,7 +123,23 @@ export default function BooksLibrary() {
   const sort = BOOK_SORTS.some((option) => option.id === wantedSort) ? wantedSort : "newest";
   const onSort = (value) => {
     const next = new URLSearchParams(params);
-    next.set("sort", BOOK_SORTS.some((option) => option.id === value) ? value : "newest");
+    const chosen = BOOK_SORTS.some((option) => option.id === value) ? value : "newest";
+    next.set("sort", chosen);
+    // The category buttons belong to the new-items library. Another sort
+    // leaves that library, so the category choice does not follow.
+    if (chosen !== "newest") next.delete("newKind");
+    setParams(next, { replace: true });
+  };
+  // New opens /books?sort=newest. The category buttons live on that page.
+  const newView = wantedSort === "newest";
+  const newKind = newView ? params.get("newKind") || "" : "";
+  const bookNewKind = isBookNewKind(newKind) ? newKind : "";
+  const catalogNewKind = isCatalogNewKind(newKind) ? newKind : "";
+  const selectNewKind = (id) => {
+    const next = new URLSearchParams(params);
+    next.set("sort", "newest");
+    if (next.get("newKind") === id) next.delete("newKind");
+    else next.set("newKind", id);
     setParams(next, { replace: true });
   };
   const { toast } = useToast();
@@ -133,6 +179,7 @@ export default function BooksLibrary() {
     !state.storyAge &&
     !state.nfAge &&
     !state.topic &&
+    params.get("shelf") !== READING_SHELF &&
     FILTER_KEYS.every((key) => key === "price" || state[BUCKETS[key]].length === 0);
   const freeHalfGroups = useMemo(
     () => (freeHalfView ? freeHalfStoriesByBand(books) : []),
@@ -156,29 +203,23 @@ export default function BooksLibrary() {
     });
   }, [freeHalfView, ageLine, bookCount]);
 
-  // The two tabs are the address itself: format=fiction for the children's
-  // stories, category=Non-Fiction for the factual ones. A Novel stays off the
-  // Stories tab. Whichever the address holds is the tab that shows, so a reload
-  // or a shared link never loses the view.
-  const tab =
-    params.get("format") === "fiction"
-      ? "fiction"
-      : params.getAll("category").includes("Non-Fiction")
-        ? "non-fiction"
-        : "";
+  // One shelf, not two tabs. Opening it shows stories and non-fiction together.
+  // The switch inside keeps each set on its old address, so a shared link still
+  // lands on the same books. Collections stay on their own filter.
+  const selection = readingSelection(params);
+  const tab = !selection.open ? "" : selection.focus === "all" ? "both" : selection.focus;
 
-  // Switching tabs replaces the other tab's marker only, so every other filter
-  // the reader chose survives the switch.
-  const setTab = (next) => {
-    const draft = new URLSearchParams(params);
-    const formats = draft.getAll("format").filter((value) => value !== "fiction");
-    const categories = draft.getAll("category").filter((value) => value !== "Non-Fiction");
-    draft.delete("format");
-    draft.delete("category");
-    formats.forEach((value) => draft.append("format", value));
-    categories.forEach((value) => draft.append("category", value));
-    if (next === "fiction") draft.append("format", "fiction");
-    if (next === "non-fiction") draft.append("category", "Non-Fiction");
+  const setReadingOpen = (open) => {
+    const draft = withoutReadingMarkers(params);
+    if (open) draft.set("shelf", READING_SHELF);
+    setParams(draft, { replace: true });
+  };
+
+  const setReadingFocus = (focus) => {
+    const draft = withoutReadingMarkers(params);
+    if (focus === "fiction") draft.append("format", "fiction");
+    else if (focus === "non-fiction") draft.append("category", "Non-Fiction");
+    else draft.set("shelf", READING_SHELF);
     setParams(draft, { replace: true });
   };
 
@@ -358,9 +399,22 @@ export default function BooksLibrary() {
         };
         return booksForOccasion(sortBooks(filterBooks(pool, rest), sort), state.occasion);
       }
-      return booksForOccasion(sortBooks(filterBooks(base, state), sort), state.occasion);
+      // "All" is the union of the two sets. Leaving both markers in the filter
+      // would require a book to be a story and non-fiction at once.
+      const narrowed =
+        selection.focus === "all"
+          ? {
+              ...state,
+              formats: state.formats.filter((id) => id !== "fiction"),
+              categories: state.categories.filter((choice) => choice !== "Non-Fiction"),
+            }
+          : state;
+      const matched = booksForOccasion(sortBooks(filterBooks(base, narrowed), sort), state.occasion);
+      // Stories, coloring books and activity books are separate. A coloring
+      // book never appears under Activity books, and the reverse is true too.
+      return bookNewKind ? matched.filter((book) => bookInNewKind(book, bookNewKind)) : matched;
     },
-    [standardScoped, sort, tab, params.toString(), historyView, openedIds]
+    [standardScoped, sort, tab, params.toString(), historyView, openedIds, bookNewKind]
   );
 
   const justAdded = useMemo(
@@ -372,6 +426,7 @@ export default function BooksLibrary() {
   );
 
   const hasActive =
+    selection.open ||
     FILTER_KEYS.some((k) => state[BUCKETS[k]].length > 0) ||
     state.query.trim() !== "" ||
     state.occasion !== "" ||
@@ -379,7 +434,8 @@ export default function BooksLibrary() {
     state.ageTheme !== "" ||
     state.storyAge !== "" ||
     state.nfAge !== "" ||
-    state.topic !== "";
+    state.topic !== "" ||
+    bookNewKind !== "";
 
   const page = useLibraryPage({
     ids: filtered.map((book) => book.id), sort, active: hasActive,
@@ -424,6 +480,8 @@ export default function BooksLibrary() {
     next.delete("storyAge");
     next.delete("nfAge");
     next.delete("topic");
+    next.delete("shelf");
+    next.delete("newKind");
     setParams(next, { replace: true });
 
   };
@@ -473,16 +531,21 @@ export default function BooksLibrary() {
         </nav>
 
         <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">
-          {historyView ? "History" : freeHalfView ? "Free half stories" : "The Library"}
+          {historyView ? "History" : freeHalfView ? "Free half stories" : newView ? "New" : "The Library"}
         </h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
           {historyView
             ? "Books you have opened on this device."
             : freeHalfView
               ? "Three stories for each age. The set changes every week, and the first half of each story is free. Sign in to read the rest."
-              : "Every story we publish, with a Read for Me read-along, vocabulary, thinking questions and a note for parents."}
+              : newView
+                ? "The newest items in the library. Choose a category to see only the new items of that kind."
+                : "Picture books, chapter books and the rest of the library. A Read for Me edition, vocabulary, thinking questions and a note for parents are on the titles that have them."}
         </p>
-        {!freeHalfView && !(historyView && !page.total) && (
+        {newView && !freeHalfView && !historyView && (
+          <NewCategoryBar selected={newKind} onSelect={selectNewKind} />
+        )}
+        {!freeHalfView && !catalogNewKind && !(historyView && !page.total) && (
         <p className="mt-1 text-sm text-muted-foreground">
           {gridLoading
              ? "Loading…"
@@ -513,23 +576,32 @@ export default function BooksLibrary() {
 
         {/* The newest titles, above the filters, so a returning visitor sees what
             has just been added before the grid. */}
-        {!freeHalfView && <JustAddedShelf className="mt-8" contained={false} books={justAdded} />}
+        {!freeHalfView && !catalogNewKind && <JustAddedShelf className="mt-8" contained={false} books={justAdded} />}
 
-        {/* Stories and Non-Fiction, above the filter panel, each with the exact
-            number of books behind it. */}
-        {!freeHalfView && (
+        {/* Stories and non-fiction share one shelf. The switch inside it keeps
+            each set reachable, with the count of books behind each choice. */}
+        {!freeHalfView && !catalogNewKind && !bookNewKind && (
           <div className="mt-6">
-            <GenreTabs tab={tab} counts={tabCounts} onChange={setTab} />
+            <GenreTabs
+              open={selection.open}
+              focus={selection.focus}
+              counts={tabCounts}
+              onOpenChange={setReadingOpen}
+              onFocus={setReadingFocus}
+            />
           </div>
         )}
 
+        {catalogNewKind ? (
+          <NewCatalogResults kind={catalogNewKind} />
+        ) : (
         <div className="mt-8 grid lg:grid-cols-[260px_1fr] gap-8">
           <aside className="hidden lg:block">
             <div className="sticky top-24 rounded-2xl border border-border bg-card p-6 soft-shadow">{panel}</div>
           </aside>
 
           <div>
-            {tab === "non-fiction" && <NonFictionStrip books={books} />}
+            {selection.open && selection.focus !== "fiction" && <NonFictionStrip books={books} />}
 
             <JustRightRow books={books} />
 
@@ -649,11 +721,11 @@ export default function BooksLibrary() {
                 <p className="text-muted-foreground mb-4">
                   {historyView
                     ? "Open a book and it will appear here."
-                    : Object.values(state).some((v) => (Array.isArray(v) ? v.length > 0 : !!v))
+                    : hasActive
                       ? "No books match these filters yet."
                       : "No books are listed in the library yet."}
                 </p>
-                {Object.values(state).some((v) => (Array.isArray(v) ? v.length > 0 : !!v)) && (
+                {hasActive && (
                   <button
                     onClick={clearAll}
                     className="px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
@@ -684,6 +756,7 @@ export default function BooksLibrary() {
             )}
           </div>
         </div>
+        )}
 
         {/* The "Browse by theme and age" shortcuts, kept on this one catalogue
             page instead of a separate address. */}

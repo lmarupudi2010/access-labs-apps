@@ -10,4 +10,4 @@ Disallow: /readybooks/
 # Sitemap index: it references /sitemap-pages.xml (the fixed pages) and
 # /functions/sitemap (every published book, printable, guide, product, app, post
 # and Learn to Read unit, generated fresh on each request).
-Sitemap: https://www.accesslabsapps.com/sitemap.xml
+Sitemap: https://accesslabsapps.com/sitemap.xml

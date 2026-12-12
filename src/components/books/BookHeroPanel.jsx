@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Clock, FileText, GraduationCap, Headphones } from "lucide-react";
+import { BookOpenCheck, Clock, FileText, GraduationCap, Headphones } from "lucide-react";
 import BookCover from "@/components/shared/BookCover";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
@@ -9,9 +9,11 @@ import AmazonBuyButtons from "@/components/books/AmazonBuyButtons";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isActivityType, isPrintableType } from "@/lib/bookType";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { readingLevelLabelOf } from "@/lib/bookLevelFacts";
 import AuthorLink from "@/components/shared/AuthorLink";
 import BookEditionSwitch from "@/components/books/BookEditionSwitch";
 import SeriesPositionLabel from "@/components/books/SeriesPositionLabel";
+import DrawBookQr from "@/components/books/DrawBookQr";
 
 // The label a printable book wears: its own type, in the words the page uses.
 const printableLabel = (book) => (isActivityType(book) ? "Activity workbook" : "Coloring book");
@@ -31,6 +33,9 @@ export default function BookHeroPanel({
   const printable = isPrintableType(book);
   const tags = printable ? [] : themeTags(book);
   const minutes = printable ? 0 : readingMinutes(book);
+  // The book's own reading-level label ("Early Reader"); its 1–12 level is the
+  // badge further down the page.
+  const levelLabel = readingLevelLabelOf(book);
   const pages = Number(book.pageCount) > 0 ? `${book.pageCount} pages` : "";
   const description = printable
     ? String(book.long_description || book.description || "").trim()
@@ -48,7 +53,7 @@ export default function BookHeroPanel({
         {backCover && (
           <figure className="m-0">
             <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[2/3]">
-              <Image src={backCover} alt={`Back cover of ${book.title}`} className="w-full h-full object-cover" />
+              <Image src={backCover} alt={`Back cover of ${book.title}`} className="w-full h-full object-contain" fittingType="fit" />
             </div>
             <figcaption className="mt-1.5 text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               Back cover
@@ -99,6 +104,11 @@ export default function BookHeroPanel({
           {hasText(ageText(book)) && (
             <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
               <GraduationCap className="w-4 h-4 text-primary" /> {ageText(book)}
+            </span>
+          )}
+          {levelLabel && (
+            <span className="inline-flex items-center gap-1.5 font-semibold text-foreground" title="Reading level">
+              <BookOpenCheck className="w-4 h-4 text-primary" /> {levelLabel}
             </span>
           )}
           {printable && hasText(pages) && (
@@ -189,6 +199,8 @@ export default function BookHeroPanel({
             )}
           </>
         )}
+
+        <DrawBookQr book={book} />
       </div>
     </div>
   );

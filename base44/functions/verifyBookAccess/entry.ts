@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
-import { readMyselfS3Url } from '../../shared/readMyselfS3.js';
+import { readBookFiles } from '../../shared/bookFiles.ts';
 
 export default async function(req) {
   try {
@@ -16,19 +16,25 @@ export default async function(req) {
       previewVisitor: body.previewVisitor === true,
       // The free-week pass an anonymous scanner holds, checked server-side.
       guestPassToken: body.guestPassToken,
+      // Reports the plan's monthly book cap without using up a place.
+      readCap: "peek",
     });
-    // File addresses live behind field rules, so a public book read does not
-    // carry them. Copy them onto an entitled response from the service role.
-    let edition = null;
-    if (result.hasAccess && result.book) {
-      edition = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
-    }
-    const editionFile = (field) => (edition && edition[field]) || "";
+    // The edition addresses are hidden from ordinary reads on paid books, so they
+    // are read with the service role and returned only to a reader the check above
+    // let in. A reader who is not let in learns only that an edition exists.
+    const found = result.book ? await readBookFiles(base44, result.book.id).catch(() => null) : null;
+    const readAlongUrl = result.hasAccess ? found?.files.readForMe || "" : "";
+    const readToMyselfUrl = result.hasAccess ? found?.files.readToMyself || "" : "";
+    const hasReadForMe = !!found?.files.readForMe;
     return Response.json({
       hasAccess: result.hasAccess,
       accessType: result.accessType,
       subscriptionSource: result.hasAccess ? result.accessType : null,
       reason: result.reason,
+      // Set for a member on a capped plan: this month's count, when it resets,
+      // and the upgrade or top-up on offer once the cap is reached.
+      readCap: result.readCap || null,
+      limitReached: result.reason === "book_limit_reached",
       // Set only while a free-week pass is what opened the book, so the reader
       // can say what happened in plain words.
       guestPass: result.guestPass
@@ -54,11 +60,9 @@ export default async function(req) {
             price: result.book.price,
             subscriptionEligible: result.book.subscriptionEligible !== false,
             readAlongEnabled: result.book.readAlongEnabled !== false,
-            readAlongUrl: result.hasAccess ? (editionFile("readAlongUrl") || result.book.readAlongUrl || "") : "",
-            readToMyselfUrl: result.hasAccess
-              ? (editionFile("readToMyselfUrl") || readMyselfS3Url(edition || result.book))
-              : "",
-            completePdfUrl: result.hasAccess ? editionFile("completePdfUrl") : "",
+            readAlongUrl,
+            readToMyselfUrl,
+            hasReadForMe,
             coverImageUrl: result.book.coverImageUrl || "",
             author: result.book.author || "",
             // The one-line summary the reader's control panel shows.

@@ -4,6 +4,7 @@ import { BookOpen, Palette, PencilLine, FileDown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import useColoringBookPdf from "@/hooks/useColoringBookPdf";
 import { isActivityType, isPrintableType } from "@/lib/bookType";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 import { hasText } from "@/lib/homeUtils";
 
 // Everything that goes with this book, in one panel under the read button:
@@ -38,7 +39,7 @@ export default function PrintAndPlayPanel({ book, className = "mt-6" }) {
       const sheetList = sheetRows?.items || sheetRows || [];
       setGuides(guideList.filter((guide) => (guide.related_books || []).includes(bookId)));
       // A printable book's own PDF is listed once, as the book PDF below.
-      setSheets(printableBook ? [] : sheetList);
+      setSheets(printableBook ? [] : sheetList.filter((sheet) => columnForPrintable(sheet)));
     });
     return () => {
       cancelled = true;

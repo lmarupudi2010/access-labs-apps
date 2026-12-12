@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { SlidersHorizontal, ChevronRight, X, Search, WifiOff } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { hasText } from "@/lib/homeUtils";
@@ -75,6 +75,22 @@ export default function CatalogLayout({
   const [searchQuery, setSearchQuery] = useState(
     () => new URLSearchParams(window.location.search).get("q") || ""
   );
+  const [params] = useSearchParams();
+  const searchKey = params.toString();
+  const filtersRef = useRef(valueFilters);
+  filtersRef.current = valueFilters;
+  // A category link (?category=Bundles) has to apply when the reader arrives
+  // and when they switch chips, not only on the first mount.
+  useEffect(() => {
+    const current = new URLSearchParams(searchKey);
+    const init = {};
+    for (const f of filtersRef.current) {
+      const values = current.getAll(f.key);
+      if (values.length) init[f.key] = values;
+    }
+    setSelectedValues(init);
+    setVisible(PAGE_SIZE);
+  }, [searchKey]);
   const { offline } = useOnlineStatus();
   const [loadFailed, setLoadFailed] = useState(false);
   // Bumped by "Try again": re-runs the one query below.
@@ -91,10 +107,28 @@ export default function CatalogLayout({
     // of the visit, so coming back to this catalogue asks the server nothing.
     // An empty result and a failed request are different things, and the page
     // now says which one happened instead of showing "0 available" for both.
-    const fetchCatalog = () =>
-      base44.entities[entityName]
-        .filter({ isPublished: true }, "sortOrder", 200)
+    const fetchCatalog = async () => {
+      const loaded = [];
+      let cursor = null;
+      try {
+        do {
+          const page = await base44.entities[entityName].filter(
+            { isPublished: true },
+            { sort: "sortOrder", limit: 200, ...(cursor ? { cursor } : {}) }
+          );
+          const pageRows = Array.isArray(page) ? page : page?.items || [];
+          loaded.push(...pageRows);
+          cursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
+        } while (cursor);
+        if (loaded.length) return loaded;
+      } catch {
+        // The paged query is newer than some catalogues. The single query below
+        // still fills the list.
+      }
+      return base44.entities[entityName]
+        .filter({ isPublished: true }, "sortOrder", 500)
         .catch(() => base44.entities[entityName].filter({ isPublished: true }));
+    };
     loadOnce(`catalog:${entityName}`, fetchCatalog)
       .then((rows) => {
         if (cancelled) return;
@@ -225,7 +259,7 @@ export default function CatalogLayout({
           request says nothing rather than "0 available". */}
       <p className="mt-2 text-muted-foreground">
         {loading
-          ? "Loading…"
+          ? "Loading."
           : loadFailed
             ? "This didn't load. Try again."
             : describeCount
@@ -256,7 +290,7 @@ export default function CatalogLayout({
                   setSearchQuery(e.target.value);
                   setVisible(PAGE_SIZE);
                 }}
-                placeholder="Search by title or category…"
+                placeholder="Search by title or category."
                 className="w-full pl-11 pr-4 py-3 rounded-xl border border-border bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
@@ -294,7 +328,7 @@ export default function CatalogLayout({
               </div>
               <p className="text-foreground font-bold text-lg">You&rsquo;re offline</p>
               <p className="mt-1 text-muted-foreground max-w-sm mx-auto">
-                We can&rsquo;t reach the {sectionLabel.toLowerCase()} right now. Downloaded books still work — find them in your Library.
+                We can&rsquo;t reach the {sectionLabel.toLowerCase()} right now. Downloaded books still work - find them in your Library.
               </p>
               <Link
                 to="/library"

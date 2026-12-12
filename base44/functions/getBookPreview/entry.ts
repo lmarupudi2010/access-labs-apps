@@ -46,18 +46,41 @@ function publicFileUrl(url: string): string {
 // a purchase, a membership or an admin). Anyone else gets no private link from
 // here: the preview never becomes a way to read a paid book for free.
 async function completePdfUrl(base44: any, book: any, entitled: boolean): Promise<string | null> {
-  // A printable or product file is the whole book as well. None of those
-  // addresses leave this function unless the caller may read the book.
+  // Every file below is the whole book, so a caller who is not entitled gets
+  // none of them: handing over the address would hand over the book.
   if (!entitled) return null;
   const ref = String(book?.sourcePdfUrl || "").trim();
   if (ref) {
     const signed = await signPrivateFileRef(base44, ref, 300).catch(() => null);
     if (signed) return signed;
   }
+  // The private copy made by copyPaidFilesToPrivate, when there is one: a
+  // short-lived signed link instead of the public address.
+  const privatePdf = String(book?.privateFiles?.completePdf || "").trim();
+  if (privatePdf) {
+    const signed = await signPrivateFileRef(base44, privatePdf, 900).catch(() => null);
+    if (signed) return signed;
+  }
+  // The book's own Complete PDF comes before any other file stored beside the
+  // title: the pages of a guide or a classroom edition are not the book's own
+  // pages, and a story must never show another document as its look inside.
+  const ownPdf = String(book?.completePdfUrl || "").trim();
+  if (ownPdf) return publicFileUrl(ownPdf);
+
+  // A file stored beside the title: its private copy first, then its address.
   const printable = await base44.asServiceRole.entities.Printable
-    .filter({ related_book: book.id, downloadUrl: { $regex: "\\S" } }, { sort: "sortOrder", limit: 1 })
+    .filter({ related_book: book.id }, { sort: "sortOrder", limit: 20 })
     .catch(() => null);
-  const printableUrl = String(printable?.items?.[0]?.downloadUrl || "").trim();
+  const storedFiles = printable?.items || [];
+  const privatePrintableRef = storedFiles
+    .map((row: any) => String(row?.privateFileRef || "").trim())
+    .find(Boolean);
+  if (privatePrintableRef) {
+    const signed = await signPrivateFileRef(base44, privatePrintableRef, 900).catch(() => null);
+    if (signed) return signed;
+  }
+  const printableUrl =
+    storedFiles.map((row: any) => String(row?.downloadUrl || "").trim()).find(Boolean) || "";
   if (printableUrl) return publicFileUrl(printableUrl);
   const products = await base44.asServiceRole.entities.DigitalProduct
     .filter({ title: book.title }, { limit: 3 })
@@ -92,7 +115,7 @@ export default async function (req: Request): Promise<Response> {
     // A page picture that does not exist: the book's own Complete PDF answers
     // instead, so the strip still shows three real pages of the book.
     const fromPdf = async () => {
-      const access = await checkBookAccess(base44, user, book.id).catch(() => ({ hasAccess: false }));
+      const access = await checkBookAccess(base44, user, book.id, { readCap: "opened" }).catch(() => ({ hasAccess: false }));
       const pdfUrl = await completePdfUrl(base44, book, access?.hasAccess === true);
       return pdfUrl
         ? Response.json({ title, spreads: [], needsPdf: true, pdfUrl })

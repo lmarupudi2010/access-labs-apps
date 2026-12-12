@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageShell from "@/components/layout/PageShell";
@@ -7,22 +7,87 @@ import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import useColoringBookPdf from "@/hooks/useColoringBookPdf";
 import ColoringCanvas from "@/components/coloring/ColoringCanvas";
+import PdfPageBatch from "@/components/printables/PdfPageBatch";
 import { loadColoringPages } from "@/lib/coloringPages";
 import { renderColoringLineArt } from "@/lib/coloringLineArt";
 import { coloringPagePath, parseColoringPageId } from "@/lib/coloringPageId";
+import { listBatch, pageRenderPixels, PAGE_BATCH_SIZE } from "@/lib/pdfPageBatch";
+import { fetchBookFiles } from "@/lib/bookFiles";
+
+// Books that have pictures but no PDF still move ten pages at a time.
+function PageLinks({ book, pages, current }) {
+  const index = Math.max(0, pages.findIndex((page) => page.pageNumber === current));
+  const batch = listBatch(pages, Math.floor(index / PAGE_BATCH_SIZE));
+  const previous = batch.index > 0 ? pages[(batch.index - 1) * PAGE_BATCH_SIZE] : null;
+  const next = pages[(batch.index + 1) * PAGE_BATCH_SIZE];
+  return (
+    <div className="mt-4 flex flex-wrap gap-2" aria-label="Pages in this book">
+      {previous && (
+        <Link
+          to={coloringPagePath(book.id, previous.pageNumber)}
+          className="inline-flex h-11 items-center rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground"
+        >
+          Previous pages
+        </Link>
+      )}
+      {batch.items.map((page) => (
+        <Link
+          key={page.pageNumber}
+          to={coloringPagePath(book.id, page.pageNumber)}
+          aria-current={page.pageNumber === current ? "page" : undefined}
+          className={`inline-flex h-11 min-w-11 items-center justify-center rounded-xl border px-3 text-sm font-bold ${
+            page.pageNumber === current
+              ? "border-primary bg-primary text-primary-foreground"
+              : "border-border bg-card text-foreground"
+          }`}
+        >
+          {page.pageNumber}
+        </Link>
+      ))}
+      {next && (
+        <Link
+          to={coloringPagePath(book.id, next.pageNumber)}
+          className="inline-flex h-11 items-center rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground"
+        >
+          Next pages
+        </Link>
+      )}
+    </div>
+  );
+}
 
 // One coloring page from a library coloring book, opened at /coloring/{bookId}-{page}.
 export default function ColoringCanvasPage() {
   const { pageId } = useParams();
+  const navigate = useNavigate();
   const parsed = parseColoringPageId(pageId);
   const { setting, loading: settingLoading } = useSiteSetting();
   const [book, setBook] = useState(null);
   const [status, setStatus] = useState(parsed ? "loading" : "missing");
   const { pdfUrl, loading: pdfLoading } = useColoringBookPdf(book);
-  const artPdf = pdfUrl || "";
+  // A story's Read to Myself PDF, when this reader may open it (a free book, or
+  // one their purchase or membership covers). Otherwise the page pictures are
+  // used, as for any book without a PDF.
+  const [readerPdf, setReaderPdf] = useState("");
+  const [readerPdfLoading, setReaderPdfLoading] = useState(true);
+  useEffect(() => {
+    if (!book?.id) return undefined;
+    let cancelled = false;
+    setReaderPdfLoading(true);
+    fetchBookFiles(book.id).then((data) => {
+      if (cancelled) return;
+      setReaderPdf(String(data?.files?.readToMyselfPdf || "").trim());
+      setReaderPdfLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [book?.id]);
+  const artPdf = pdfUrl || readerPdf;
   const [pages, setPages] = useState([]);
   const [lineArt, setLineArt] = useState("");
   const [artError, setArtError] = useState("");
+  const [shownPage, setShownPage] = useState(parsed?.pageNumber || 1);
 
   useEffect(() => {
     if (!parsed) return undefined;
@@ -47,7 +112,7 @@ export default function ColoringCanvasPage() {
   }, [parsed?.bookId]);
 
   useEffect(() => {
-    if (!book || pdfLoading) return undefined;
+    if (!book || pdfLoading || readerPdfLoading) return undefined;
     let cancelled = false;
     setArtError("");
     setLineArt("");
@@ -59,8 +124,10 @@ export default function ColoringCanvasPage() {
         const wanted = list.some((page) => page.pageNumber === parsed.pageNumber)
           ? parsed.pageNumber
           : list[0]?.pageNumber || parsed.pageNumber;
+        setShownPage(wanted);
         if (artPdf) {
-          const art = await renderColoringLineArt(artPdf, wanted);
+          const css = Math.min(window.innerWidth - 32, 1100);
+          const art = await renderColoringLineArt(artPdf, wanted, pageRenderPixels(css, window.devicePixelRatio), 3);
           if (!cancelled) setLineArt(art.url);
           return;
         }
@@ -80,7 +147,7 @@ export default function ColoringCanvasPage() {
     return () => {
       cancelled = true;
     };
-  }, [book, artPdf, pdfLoading, parsed?.pageNumber]);
+  }, [book, artPdf, pdfLoading, readerPdfLoading, parsed?.pageNumber]);
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
@@ -105,32 +172,36 @@ export default function ColoringCanvasPage() {
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">Page {parsed.pageNumber}. Color on the screen. The lines stay put.</p>
 
-            {pages.length > 1 && (
-              <div className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="Pages in this book">
-                {pages.map((page) => (
-                  <Link
-                    key={page.pageNumber}
-                    to={coloringPagePath(book.id, page.pageNumber)}
-                    aria-current={page.pageNumber === parsed.pageNumber ? "page" : undefined}
-                    className={`inline-flex h-11 min-w-11 items-center justify-center rounded-xl border px-3 text-sm font-bold ${
-                      page.pageNumber === parsed.pageNumber
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-card text-foreground"
-                    }`}
-                  >
-                    {page.pageNumber}
-                  </Link>
-                ))}
-              </div>
+            {pages.length > 1 && !artPdf && (
+              <PageLinks book={book} pages={pages} current={parsed.pageNumber} />
             )}
 
             <div className="mt-6">
               {lineArt ? (
-                <ColoringCanvas lineArtUrl={lineArt} title={`${book.title}, page ${parsed.pageNumber}`} />
+                <ColoringCanvas
+                  lineArtUrl={lineArt}
+                  title={`${book.title}, page ${shownPage}`}
+                  slug={book.slug || book.id}
+                  pageNumber={shownPage}
+                  pdfUrl={artPdf}
+                />
               ) : (
                 <p className="text-sm text-muted-foreground">{artError || "Opening the page…"}</p>
               )}
             </div>
+            {artPdf && (
+              <div className="mt-6">
+                <PdfPageBatch
+                  url={artPdf}
+                  title={book.title}
+                  selected={parsed.pageNumber}
+                  batchIndex={Math.floor((Math.max(1, parsed.pageNumber) - 1) / PAGE_BATCH_SIZE)}
+                  onSelect={(pageNumber) => {
+                    if (pageNumber !== parsed.pageNumber) navigate(coloringPagePath(book.id, pageNumber));
+                  }}
+                />
+              </div>
+            )}
           </>
         )}
       </div>

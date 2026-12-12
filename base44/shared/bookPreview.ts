@@ -35,6 +35,7 @@ const SKIP_PAGE = [
   /all rights reserved/i,
   /isbn/i,
   /title page/i,
+  /^try your colou?rs here\.?$/i,
 ];
 
 const sameTitle = (text: string, title: string) => {
@@ -106,7 +107,7 @@ export function pickPicturePages(book: any, pages: any[]): any[] {
     const text = plain(page.pageText);
     return !SKIP_PAGE.some((re) => re.test(text));
   });
-  return pickAt(pictures.length >= 3 ? pictures : list, [0.15, 0.5, 0.8]);
+  return pickAt(pictures.length >= 3 ? pictures : list, [0.05, 0.5, 0.95]);
 }
 
 export function coverSpread(book: any): Spread | null {
@@ -140,7 +141,24 @@ export function storySpreads(book: any, pages: any[]): Spread[] {
   return withCoverFallback(book, picked);
 }
 
+// A book whose samples are hand-picked (manualSamples) shows its own
+// galleryImages, in that order, instead of pages chosen for it. Every other book
+// keeps the automatic choice.
 export function pictureSpreads(book: any, pages: any[]): Spread[] {
+  const manual =
+    book?.manualSamples && Array.isArray(book?.galleryImages)
+      ? book.galleryImages
+          .map((url: any) => String(url || "").trim())
+          .filter(Boolean)
+          .slice(0, 3)
+      : [];
+  if (manual.length) {
+    return manual.map((url: string, index: number) => ({
+      pageNumber: index + 1,
+      illustrationUrl: url,
+      label: `Sample ${index + 1}`,
+    }));
+  }
   const own = usablePages(pages);
   const picked = pickPicturePages(book, own).map(toSpread);
   return withCoverFallback(book, picked);

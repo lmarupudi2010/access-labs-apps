@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { authorCreditName } from "@/lib/authors";
 import { loadOnce } from "@/lib/visitCache";
 import { recallLastGood, rememberLastGood } from "@/lib/lastGood";
 
@@ -7,7 +8,15 @@ import { recallLastGood, rememberLastGood } from "@/lib/lastGood";
 // "A, B and C" — never a hand-written name, so the credit follows the
 // catalogue and cannot name someone with no book on the site.
 export function joinAuthorNames(names) {
-  const list = (names || []).map((name) => String(name || "").trim()).filter(Boolean);
+  const seen = new Set();
+  const list = [];
+  for (const raw of names || []) {
+    const name = authorCreditName(raw);
+    const key = name.toLowerCase();
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    list.push(name);
+  }
   if (list.length === 0) return "";
   if (list.length === 1) return list[0];
   return `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;

@@ -18,9 +18,11 @@ import { FORMATS, filterBooks, hasReadAlong, readAlongPath } from "@/lib/bookFil
 import { ageText } from "@/lib/ageBands";
 import { levelBadgeText, levelOf } from "@/lib/readingLevels";
 import SearchBookFilters from "@/components/search/SearchBookFilters";
+import { matchesReadingLevel } from "@/lib/bookLevelFacts";
 import BookCountNote from "@/components/shared/BookCountNote";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
 import { coloringBookPath, searchColoringPacks } from "@/lib/coloringPilot";
+import { columnForPrintable } from "@/lib/freePrintableColumns";
 
 const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
 // The first search still reads 300 published books. Load more asks for the next
@@ -145,7 +147,11 @@ export default function SearchResults() {
       setResults({
         books: filterByTerm("book", withSeries(bookPageItems(bookPage)), q),
         safety: filterByTerm("safety", safetyRows, q),
-        printables: filterByTerm("printable", printables, q),
+        printables: filterByTerm(
+          "printable",
+          (Array.isArray(printables) ? printables : printables?.items || []).filter((item) => columnForPrintable(item)),
+          q
+        ),
         digital: filterByTerm("digital", digital, q),
         apps: filterByTerm("app", apps, q),
       });
@@ -195,18 +201,20 @@ export default function SearchResults() {
   // every book result can still be opened in the reader.
   const activeFormat = FORMATS.find((f) => f.id === (params.get("format") || "")) || null;
 
-  // Genre, age group and series narrow the book results. They live in the
+  // Genre, age group, reading level and series narrow the book results. They live in the
   // address, so a refined view can be shared as a link.
   const filterState = {
     genres: params.getAll("genre"),
     ages: params.getAll("age"),
+    levels: params.getAll("level"),
+    labels: params.getAll("readingLevel"),
     series: params.getAll("series"),
   };
   const refinedBooks = filterBooks(results.books, {
     themes: filterState.genres,
     ages: filterState.ages,
     series: filterState.series,
-  });
+  }).filter((book) => matchesReadingLevel(book, { bands: filterState.levels, labels: filterState.labels }));
   const bookResults = activeFormat ? refinedBooks.filter(activeFormat.match) : refinedBooks;
   const formatCounts = FORMATS.map((f) => ({ ...f, count: refinedBooks.filter(f.match).length }));
 
@@ -222,7 +230,7 @@ export default function SearchResults() {
 
   const clearFilters = () => {
     const next = new URLSearchParams(params);
-    ["genre", "age", "series"].forEach((key) => next.delete(key));
+    ["genre", "age", "level", "readingLevel", "series"].forEach((key) => next.delete(key));
     setParams(next);
   };
 

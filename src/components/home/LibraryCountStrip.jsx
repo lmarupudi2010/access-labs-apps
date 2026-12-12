@@ -32,7 +32,7 @@ export default function LibraryCountStrip({ counts = null }) {
     {
       // Coloring books and activity workbooks are one shelf, listed together.
       to: `/books?category=${encodeURIComponent(BOOK_TYPE.COLORING)}&category=${encodeURIComponent(BOOK_TYPE.ACTIVITY)}`,
-      label: "coloring books",
+      label: "coloring & activity books",
       value: showCount(counts?.coloringBooks ?? typeTotal(BOOK_TYPE.COLORING, BOOK_TYPE.ACTIVITY)),
       Icon: Palette,
     },

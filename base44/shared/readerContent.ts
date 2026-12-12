@@ -8,6 +8,7 @@ import { estimateTimings, hasWordTimings, ESTIMATED_TIMING_SOURCE } from './timi
 import { signPrivateFileRef } from './r2Storage.ts';
 import { parseReadForMeHtml } from './readForMeHtml.ts';
 import { isSafeExternalUrl } from './ssrfGuard.ts';
+import { buildReadForMeAudio } from './readForMeAudio.js';
 
 // An edition file is a few megabytes of HTML; nothing larger is a book.
 const MAX_EDITION_BYTES = 16 * 1024 * 1024;
@@ -23,7 +24,14 @@ const EDITION_PACING_SOURCE = 'edition_proportional';
 // other instead of showing a placeholder. The write is what makes this a
 // one-time cost — the next open reads the pages straight from the records.
 async function pagesFromReadAlongEdition(base44, book) {
-  const url = String(book?.readAlongUrl || '').trim();
+  let url = String(book?.readAlongUrl || '').trim();
+  // On a paid book the edition address is hidden from ordinary reads, so the
+  // caller's copy may not carry it: read it again with the service role. It is
+  // only fetched here on the server and never returned.
+  if (!url && book?.id) {
+    const row = await base44.asServiceRole.entities.Book.get(book.id).catch(() => null);
+    url = String(row?.readAlongUrl || '').trim();
+  }
   if (!/^https?:\/\//i.test(url) || !isSafeExternalUrl(url)) return [];
 
   const existing = await base44.asServiceRole.entities.BookPage
@@ -202,5 +210,9 @@ export async function fetchReaderContent(base44, book, options: { readOnly?: boo
       // Provenance: the reader refuses to karaoke-highlight estimated timings.
       timingSource: p.timingSource || null,
     })),
+    // What the Read-for-Me player can play: the recorded tracks (one per page)
+    // and whether the other pages are read aloud on demand. Only ever returned
+    // with the pages it belongs to, after the caller's access check.
+    readForMeAudio: buildReadForMeAudio(pages, book),
   };
 }

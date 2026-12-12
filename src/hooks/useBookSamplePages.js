@@ -62,7 +62,7 @@ export default function useBookSamplePages(book) {
     }
     let cancelled = false;
     setSpreads(null);
-    renderPdfSamples(pdfSource, { count: 3 })
+    renderPdfSamples(pdfSource, { count: 3, title: book?.title })
       .then((pages) => {
         if (!cancelled) setSpreads(pages);
       })

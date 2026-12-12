@@ -21,6 +21,7 @@ import AuthorSpotlight from "@/components/books/AuthorSpotlight";
 import MoreInSeries from "@/components/books/MoreInSeries";
 import SeriesNavBar from "@/components/books/SeriesNavBar";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
+import BookParts from "@/components/books/BookParts";
 import BookPriceBlock from "@/components/books/BookPriceBlock";
 import { digitalEditionPath } from "@/lib/digitalEdition";
 import NewsletterBar from "@/components/newsletter/NewsletterBar";
@@ -37,6 +38,7 @@ import BookLanguageToggle from "@/components/books/BookLanguageToggle";
 import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { useAuth } from "@/lib/AuthContext";
 import BookReviews from "@/components/books/BookReviews";
+import ColoringBookFeedback from "@/components/books/ColoringBookFeedback";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import BookGuideLinks from "@/components/books/BookGuideLinks";
 import PrintAndPlayPanel from "@/components/books/PrintAndPlayPanel";
@@ -220,6 +222,10 @@ export default function BookPage() {
   // is inside and the pages themselves — and none of the story furniture.
   const coloring = isPrintableType(book);
   const activity = book ? isActivityType(book) : false;
+  // Only a Coloring Book takes the coloring feedback card: its form is the one
+  // open write path for that feedback, and it checks the category itself.
+  const isColoringBook =
+    String(book?.category || "").trim().toLowerCase() === "coloring book";
   // Announced but not yet on sale: no price, no buy button, no reader.
   const comingSoon = book ? book.coming_soon === true : false;
   // No retail listing on the record: the Digital price then carries the site's
@@ -420,6 +426,11 @@ export default function BookPage() {
               </section>
             )}
 
+            {/* A collection sold in parts: each part's own cover, contents,
+                page count and PDF, under the description. Renders nothing when
+                the record has no parts. */}
+            <BookParts parts={book.parts} book={book} />
+
             {/* A Book Collection lists the stories it contains, in its own
                 reading order, straight under the description. */}
             <CollectionMembers book={book} />
@@ -455,6 +466,10 @@ export default function BookPage() {
               books={related}
               viewAllTo={tags.length ? `/books?theme=${tags[0]}` : "/books"}
             />
+
+            {/* A coloring book has no star reviews, so it gets its own simple
+                card: a rating and a short note about the pages a child loved. */}
+            {isColoringBook && <ColoringBookFeedback book={book} />}
 
             <BookReviews book={book} />
 

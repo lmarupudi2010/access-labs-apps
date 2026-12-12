@@ -1,0 +1,116 @@
+{
+  "name": "BasketPurchase",
+  "type": "object",
+  "properties": {
+    "checkoutSessionId": {
+      "type": "string",
+      "description": "The Base44 Payments checkout session id. The payments webhook finds the basket by this id and grants every line."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "paid"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ],
+      "default": "pending",
+      "description": "pending = the buyer was sent to pay; paid = the webhook confirmed the payment and granted every line."
+    },
+    "appUserId": {
+      "type": "string",
+      "description": "The signed-in buyer, when there was one. Empty for a buyer who paid without an account."
+    },
+    "buyerEmail": {
+      "type": "string",
+      "description": "The address the purchase belongs to, filled in by the webhook for a buyer who was not signed in."
+    },
+    "items": {
+      "type": "array",
+      "description": "The lines the buyer paid for, in basket order. Each one is granted as its own paid purchase by the payments webhook.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "book",
+              "product"
+            ],
+            "description": "A book's read-along, or a digital download."
+          },
+          "id": {
+            "type": "string",
+            "description": "The Book or DigitalProduct record id."
+          },
+          "title": {
+            "type": "string",
+            "description": "The record's title at the time of the purchase."
+          },
+          "quantity": {
+            "type": "number",
+            "description": "How many licences of this line were bought."
+          },
+          "amount": {
+            "type": "string",
+            "description": "Line total in major units, e.g. \"19.99\"."
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      }
+    },
+    "amount": {
+      "type": "string",
+      "description": "Basket total in major units, e.g. \"16.97\"."
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD"
+    },
+    "orderId": {
+      "type": "string",
+      "description": "The payment provider's order id, filled in by the webhook."
+    },
+    "paidAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "checkoutSessionId"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.appUserId": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

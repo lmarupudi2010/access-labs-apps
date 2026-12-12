@@ -2,7 +2,7 @@
 // canvas address. The QR image is built from that link. The canvas itself
 // does not know about the code.
 
-export const COLORING_PUBLIC_ORIGIN = "https://www.accesslabsapps.com";
+export const COLORING_PUBLIC_ORIGIN = "https://accesslabsapps.com";
 
 export function coloringShortPath(book, pageNumber) {
   const key = book?.slug || book?.id || "";

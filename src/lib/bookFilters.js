@@ -13,11 +13,15 @@ import { isColoringBook } from "@/lib/coloringBooks";
 import {
   BOOK_TYPE_ORDER,
   bookMatchesCategory,
+  bookTypeLabel,
   bookTypeOf,
+  isBundleType,
   isNonFictionType,
   isPrintableType,
   isStoryType,
 } from "@/lib/bookType";
+import { categoryLabel } from "@/lib/categoryLabels";
+import { catalogSearchBits } from "@/lib/bookSearchText";
 
 // Fiction and non-fiction, read from the book's own type: only Non-Fiction is
 // factual, and Storybook, Novel and Bundle/Collection are stories. A coloring book
@@ -47,14 +51,18 @@ export function bookFitsAge(book, age) {
   return range[0] <= age && range[1] >= age;
 }
 
-// The library's two tabs. Stories is every children's story the catalogue holds
-// — Storybook and Bundle/Collection — while non-fiction is the Non-Fiction type
-// alone. Novels, coloring books and activity workbooks sit in neither tab.
-export const FICTION_TYPES = ["Storybook", "Bundle/Collection"];
+// The library's one reading shelf. Stories is storybooks and novels. Collections
+// have their own filter, so they are not listed again as stories. Non-fiction
+// is the Non-Fiction type alone. "both" is those two sets together. Coloring
+// books and activity workbooks sit in none of these.
+export const FICTION_TYPES = ["Storybook", "Novel"];
 
 export function bookInTab(book, tab) {
-  if (tab === "fiction") return isStoryType(book);
-  if (tab === "non-fiction") return isNonFictionType(book);
+  const story = isStoryType(book) && !isBundleType(book);
+  const factual = isNonFictionType(book);
+  if (tab === "fiction") return story;
+  if (tab === "non-fiction") return factual;
+  if (tab === "both") return story || factual;
   return true;
 }
 
@@ -507,13 +515,13 @@ export function readAlongPath(book) {
   return `/read-along/${book?.id || ""}`;
 }
 
-// A book offers Read for Me when read-along is on. The edition URL is not on
-// the public record; the reader loads it after access is confirmed. Printable
-// books have no narration, and a flag set to false hides the control.
+// A book only offers Read for Me when its record really carries the read-along
+// edition URL. The enabled flag on its own never shows a button that opens
+// nothing, so a title without the URL has no read control at all.
+// On a paid book the edition address is hidden from the public record, so the
+// public hasReadForMe flag says the edition exists.
 export function hasReadAlong(book) {
-  if (!book || isPrintableType(book)) return false;
-  if (book.readAlongEnabled === false) return false;
-  return true;
+  return book?.hasReadForMe === true || String(book?.readAlongUrl || "").trim() !== "";
 }
 
 function matchesAny(list, ids) {
@@ -639,6 +647,11 @@ export function filterBooks(
         // languages it can be read in, so both are searchable by name.
         levelName(book.reading_level),
         bookLanguages(book).map(languageLabel).join(" "),
+        // Catalogue number (ST-0142 or 142), book type, and the category name
+        // a parent reads on the shelf.
+        catalogSearchBits(book).join(" "),
+        bookTypeLabel(book),
+        categoryLabel(book.category),
       ]
         .filter(Boolean)
         .join(" ")

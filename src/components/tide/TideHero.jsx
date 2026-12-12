@@ -4,6 +4,7 @@ import { ArrowRight, Headphones } from "lucide-react";
 import BookCover from "@/components/shared/BookCover";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
 import { digitalPrice } from "@/lib/bookPricing";
+import { authorCreditName } from "@/lib/authors";
 
 // The opening spread of the book's landing page: the title set in the display
 // serif, the one-line pitch, the facts a reader checks first, and the two ways
@@ -22,7 +23,7 @@ export default function TideHero({ book }) {
       <div className="container-pad mx-auto grid max-w-pad gap-12 py-14 md:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
         <div>
           <p className="font-body text-[11px] font-bold uppercase tracking-[0.3em] text-coral">
-            A novel by {book.author}
+            {authorCreditName(book.author) ? `A novel by ${authorCreditName(book.author)}` : "A novel"}
           </p>
           <h1 className="mt-5 max-w-[13ch] font-book text-[2.75rem] leading-[1.03] tracking-[-0.02em] text-foreground sm:text-6xl lg:text-[4.25rem]">
             {book.title}

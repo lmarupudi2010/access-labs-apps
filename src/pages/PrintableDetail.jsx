@@ -18,6 +18,9 @@ import DetailSections from "@/components/shared/DetailSections";
 import WeeklyPrintableGate from "@/components/printables/WeeklyPrintableGate";
 import { printableAgeLabel, skillLabel } from "@/lib/printableFilters";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { isCompleteBookOrStoryFile } from "@/lib/freePrintableColumns";
+import { tabForPrintable } from "@/lib/printTabs";
+import { isPrintableType } from "@/lib/bookType";
 import NutritionDisclaimer from "@/components/nutrition/NutritionDisclaimer";
 import { isFillable } from "@/lib/printableFill";
 import { applySeo } from "@/lib/seo";
@@ -27,6 +30,9 @@ import { loadPrintableCovers } from "@/lib/printableCovers";
 import { hasText } from "@/lib/homeUtils";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { recordView } from "@/lib/recommendations";
+import { publicDownloadUrl } from "@/lib/downloadUrl";
+import PrintablePdfActions from "@/components/printables/PrintablePdfActions";
+import DrawBookQr from "@/components/books/DrawBookQr";
 
 // Printable detail page. Downloads are counted server-side by
 // recordPrintableDownload; every item downloads without an email address
@@ -62,6 +68,19 @@ export default function PrintableDetail() {
         if (cancelled) return;
         if (!p || !p.isPublished) {
           setStatus("notfound");
+          return;
+        }
+        // A complete book or classroom reader is the story, not a printable.
+        // Send the old printables address to the book, or back to All.
+        if (isCompleteBookOrStoryFile(p)) {
+          const related = p.related_book
+            ? await base44.entities.Book.get(p.related_book).catch(() => null)
+            : null;
+          if (!cancelled && related?.slug && related.isPublished !== false) {
+            navigate(`/books/${related.slug}`, { replace: true });
+            return;
+          }
+          if (!cancelled) navigate("/storybook-printables", { replace: true });
           return;
         }
         const namedAddress = p.slug || p.id;
@@ -135,7 +154,7 @@ export default function PrintableDetail() {
         });
       } catch {}
       setDownloaded(true);
-      window.open(data.url, "_blank", "noopener");
+      window.open(publicDownloadUrl(data.url), "_blank", "noopener");
     } catch {
       setDownloadError("We couldn't prepare that file. Please try again in a moment.");
     } finally {
@@ -145,6 +164,10 @@ export default function PrintableDetail() {
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
+  const section = (printable && tabForPrintable(printable)) || {
+    label: "Free Printables",
+    to: "/free-printables",
+  };
   const hasFile = hasText(printable?.downloadUrl);
   const hasDietitianContent =
     hasText(printable?.recommended_diet) ||
@@ -159,7 +182,7 @@ export default function PrintableDetail() {
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground mb-6">
           <Link to="/" className="hover:text-primary">Home</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <Link to="/free-printables" className="hover:text-primary">Free Printables</Link>
+          <Link to={section.to} className="hover:text-primary">{section.label}</Link>
           <ChevronRight className="w-3.5 h-3.5" />
           <span className="text-foreground font-medium truncate max-w-[200px]">{printable?.title}</span>
         </nav>
@@ -224,6 +247,7 @@ export default function PrintableDetail() {
                       <Download className="w-4 h-4" /> {downloading ? "Preparing…" : "Download"}
                     </button>
                   )}
+                  {!needsSignup && hasFile && <PrintablePdfActions printable={printable} />}
                   {!needsSignup && !hasFile && !hasDietitianContent && (
                     <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
                       Coming soon
@@ -269,12 +293,14 @@ export default function PrintableDetail() {
                   </div>
                 )}
 
+                <DrawBookQr printable={printable} />
+
                 {hasText(printable.description) && (
                   <p className="mt-6 text-foreground/80 leading-relaxed whitespace-pre-wrap">{printable.description}</p>
                 )}
                 {hasText(printable.themes) && (
                   <div className="mt-5">
-                    <TagChips themes={printable.themes} catalogRoute="/free-printables" />
+                    <TagChips themes={printable.themes} catalogRoute={section.to} />
                   </div>
                 )}
               </div>
@@ -303,8 +329,8 @@ export default function PrintableDetail() {
             <RelatedItems entityName="Printable" category={printable.category} currentId={printable.id} />
 
             <div className="mt-10">
-              <Link to="/free-printables" className="inline-flex items-center gap-1.5 text-primary font-semibold">
-                <ArrowLeft className="w-4 h-4" /> Back to all printables
+              <Link to={section.to} className="inline-flex items-center gap-1.5 text-primary font-semibold">
+                <ArrowLeft className="w-4 h-4" /> Back to {section.label}
               </Link>
             </div>
           </div>
@@ -349,7 +375,7 @@ function RelatedPrintableBook({ bookId }) {
     let cancelled = false;
     base44.entities.Book.get(bookId)
       .then((b) => {
-        if (!cancelled && b && b.isPublished) setBook(b);
+        if (!cancelled && b && b.isPublished && isPrintableType(b)) setBook(b);
       })
       .catch(() => {});
     return () => {

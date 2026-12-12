@@ -1,0 +1,41 @@
+{
+  "name": "Paid Printable File Lock",
+  "description": "On every complete-book printable save, moves the file link of a paid book's complete PDF out of the public record (and back again if the book becomes free).",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "Printable",
+      "events": [
+        "create",
+        "update"
+      ]
+    },
+    "condition": "${ (.trigger.data.related_book // \"\") != \"\" and ((.trigger.data.category // \"\") | IN(\"Complete Books\", \"Complete Book\", \"Storybook\", \"Storybooks\")) }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "paid_printable_file_lock",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "lock_printable_file": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "syncPaidFileLocks",
+            "args": {
+              "printableId": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Lock complete-book file",
+            "description": "Hide a paid book's complete PDF link"
+          }
+        }
+      }
+    ]
+  }
+}

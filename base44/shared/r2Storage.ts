@@ -15,7 +15,15 @@
 // runtime (the worker is killed instead of raising), so every client is built
 // with a fetch-based request handler.
 
-import { S3Client, PutObjectCommand, GetObjectCommand } from 'npm:@aws-sdk/client-s3@3.700.0';
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+  CreateMultipartUploadCommand,
+  UploadPartCommand,
+  CompleteMultipartUploadCommand,
+  AbortMultipartUploadCommand,
+} from 'npm:@aws-sdk/client-s3@3.700.0';
 import { getSignedUrl } from 'npm:@aws-sdk/s3-request-presigner@3.700.0';
 import { secrets } from 'base44:runtime';
 
@@ -76,6 +84,16 @@ function config() {
     bucket: secrets.get('R2_BUCKET_NAME'),
     publicDomain: String(secrets.get('R2_PUBLIC_DOMAIN') || '').replace(/\/+$/, ''),
   };
+}
+
+// Exported so a function that must stream a large file in parts (multipart
+// upload) can reuse the same client and configuration.
+export function r2Client() {
+  return client();
+}
+
+export function r2Config() {
+  return config();
 }
 
 function client() {
@@ -145,6 +163,64 @@ export async function uploadPublicAsset(key, buffer, contentType) {
 export async function uploadPrivateAsset(key, buffer, contentType) {
   const out = await put(key, buffer, contentType);
   return `${R2_PRIVATE_PREFIX}${out.key}`;
+}
+
+// Copy a remote file straight into private storage, in parts, so a file far
+// larger than the runtime's memory can still be stored. The source must honour
+// byte ranges, as an R2, Drive or CDN file does. Returns the storable reference.
+const PART_BYTES = 8 * 1024 * 1024;
+
+export async function uploadPrivateAssetFromUrl(key, url, contentType, size) {
+  const c = config();
+  if (!c.accountId || !c.accessKeyId || !c.secretAccessKey || !c.bucket) {
+    throw new Error('R2 storage is not configured');
+  }
+  if (!size || size <= 0) throw new Error('No size to copy in parts');
+  const clean = assetKey(key);
+  const s3 = client();
+  const created = await s3.send(
+    new CreateMultipartUploadCommand({ Bucket: c.bucket, Key: clean, ContentType: contentType })
+  );
+  const uploadId = created.UploadId;
+  const parts = [];
+  try {
+    let partNumber = 1;
+    for (let start = 0; start < size; start += PART_BYTES) {
+      const end = Math.min(start + PART_BYTES, size) - 1;
+      const res = await fetch(url, {
+        headers: { Range: `bytes=${start}-${end}` },
+        signal: AbortSignal.timeout(180000),
+      });
+      if (res.status !== 206) throw new Error(`source did not return a byte range (${res.status})`);
+      const chunk = new Uint8Array(await res.arrayBuffer());
+      if (!chunk.length) throw new Error('source returned an empty part');
+      const uploaded = await s3.send(
+        new UploadPartCommand({
+          Bucket: c.bucket,
+          Key: clean,
+          UploadId: uploadId,
+          PartNumber: partNumber,
+          Body: chunk,
+        })
+      );
+      parts.push({ ETag: uploaded.ETag, PartNumber: partNumber });
+      partNumber += 1;
+    }
+    await s3.send(
+      new CompleteMultipartUploadCommand({
+        Bucket: c.bucket,
+        Key: clean,
+        UploadId: uploadId,
+        MultipartUpload: { Parts: parts },
+      })
+    );
+    return `${R2_PRIVATE_PREFIX}${clean}`;
+  } catch (error) {
+    await s3
+      .send(new AbortMultipartUploadCommand({ Bucket: c.bucket, Key: clean, UploadId: uploadId }))
+      .catch(() => {});
+    throw error;
+  }
 }
 
 export function isR2PrivateRef(value) {

@@ -76,14 +76,7 @@
     },
     "downloadUrl": {
       "type": "string",
-      "description": "The printable's PDF file URL. Readable by admins only: every visitor gets the file through getProtectedDownload, which checks the free read-along books, a purchase or a plan first.",
-      "rls": {
-        "read": {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      }
+      "description": "The printable's PDF file URL. A plain, readable text field: the catalogue and the book page find a printable's file by filtering on it, so it must stay readable to every visitor. A paid book's complete-book file is kept out of this field and stored in lockedDownloadUrl instead."
     },
     "lockedDownloadUrl": {
       "type": "string",
@@ -202,7 +195,13 @@
       "type": "string",
       "enum": [
         "draft",
-        "published"
+        "published",
+        "archived"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
       ],
       "default": "published"
     }

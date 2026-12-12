@@ -8,6 +8,7 @@
 // functions and node:test load the same rules.
 
 import { currentPlanNames, isCurrentPlan, planBaseName } from "./currentPlans.js";
+import { isLiveMembershipRow } from "./membershipLifecycle.js";
 
 export const SAMPLE_PAGES = 3;
 
@@ -68,7 +69,7 @@ export function membershipFrom({ subscriptions = [], clubRows = [], plans = [], 
       (!s.currentPeriodEnd || new Date(s.currentPeriodEnd) >= now) &&
       isCurrentPlan(s.planName, current)
   );
-  const liveClub = (clubRows || []).filter((c) => c && c.status === "active" && isCurrentPlan(c.plan, current));
+  const liveClub = (clubRows || []).filter((c) => isLiveMembershipRow(c, now.getTime()) && isCurrentPlan(c.plan, current));
   const names = [...liveSubs.map((s) => s.planName), ...liveClub.map((c) => c.plan)].map(planBaseName).filter(Boolean);
   const allPrintables = new Set(
     (plans || [])

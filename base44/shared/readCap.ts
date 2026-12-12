@@ -20,6 +20,7 @@ import {
   planNameMatches,
   readSlotKey,
 } from "./bookCap.js";
+import { isLiveMembershipRow } from "./membershipLifecycle.js";
 
 async function planRecord(db, id) {
   if (!id) return null;
@@ -68,7 +69,7 @@ export async function subscriberPlan(db, user) {
     const names = subs.map((s) => s.planName);
     if (email) {
       const club = (await db.entities.ClubMember.filter({ user_email: user.email, status: "active" })) || [];
-      names.push(...club.map((c) => c.plan));
+      names.push(...club.filter((c) => isLiveMembershipRow(c)).map((c) => c.plan));
     }
     const wanted = names.filter(Boolean);
     if (!wanted.length) return null;

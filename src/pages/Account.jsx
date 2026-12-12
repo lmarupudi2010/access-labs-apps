@@ -138,7 +138,14 @@ export default function Account() {
             >
               {isActive || isTrial ? "See plans" : "Join the membership"}
             </Link>
-            {(isActive || isTrial) && (
+            {(isActive || isTrial) && membership?.autoRenews === false && (
+              <p className="inline-flex min-h-[44px] items-center text-sm font-semibold text-foreground">
+                {membership?.accessEndsAt
+                  ? `Cancelled. Your access runs until ${formatDate(membership.accessEndsAt)}.`
+                  : "Cancelled. Your access runs until the period you have paid for ends."}
+              </p>
+            )}
+            {(isActive || isTrial) && membership?.autoRenews !== false && (
               <button
                 type="button"
                 onClick={() => setConfirming(true)}

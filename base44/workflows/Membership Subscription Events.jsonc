@@ -1,0 +1,44 @@
+{
+  "name": "Membership Subscription Events",
+  "description": "When Wix reports a subscription cancelled or ended, paused, or resumed, switches the member's access off or back on (UserSubscription and ClubMember). A period-end cancellation keeps access until the paid period runs out.",
+  "trigger": {
+    "config": {
+      "trigger_type": "app_payment",
+      "events": [
+        "subscription_canceled",
+        "subscription_paused",
+        "subscription_resumed"
+      ]
+    },
+    "condition": null
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "membership_subscription_events",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "apply_subscription_event": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "membershipLifecycle",
+            "args": {
+              "action": "event",
+              "event_type": "${ .trigger.event_type }",
+              "subscription_id": "${ .trigger.subscription_id }",
+              "subscription_status": "${ .trigger.subscription_status }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Apply the subscription event",
+            "description": "End, pause or resume the member's access"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "20 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Chicago",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "Membership Maintenance",
+  "description": "Every hour: switches off memberships whose paid period has ended (the safety net if a Wix ended event is lost), marks checkouts left unpaid for 24 hours as expired (never deleted), and logs renewals gone quiet and payments waiting for an account.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "membership_maintenance",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sweep_memberships": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "membershipLifecycle",
+            "args": {
+              "action": "sweep"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Sweep memberships and abandoned checkouts",
+            "description": "End finished memberships, expire abandoned checkouts, report what needs attention"
+          }
+        }
+      }
+    ]
+  }
+}

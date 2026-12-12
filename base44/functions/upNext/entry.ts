@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { isCurrentPlan, loadCurrentPlanNames } from '../../shared/currentPlans.js';
+import { isLiveMembershipRow } from '../../shared/membershipLifecycle.js';
 
 // "Up next" for one child profile: the three books the catalogue says to read
 // next. Chosen from real records only — the child's reading level, age band,
@@ -57,7 +58,7 @@ async function accessFor(base44, user) {
   ]);
 
   const ids = new Set();
-  let all = toRows(club).some((c) => isCurrentPlan(c.plan, plans));
+  let all = toRows(club).some((c) => isLiveMembershipRow(c) && isCurrentPlan(c.plan, plans));
   const now = Date.now();
   if (toRows(subs).some((s) => (!s.currentPeriodEnd || new Date(s.currentPeriodEnd).getTime() >= now) && isCurrentPlan(s.planName, plans))) all = true;
   toRows(entitlements).forEach((e) => {

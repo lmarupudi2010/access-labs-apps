@@ -11,8 +11,11 @@
       "enum": [
         "pending",
         "paid",
-        "canceled"
+        "canceled",
+        "awaiting_account",
+        "expired"
       ],
+      "description": "pending = checkout started, not paid. paid = paid and fulfilled. awaiting_account = Wix took payment but no account matched the buyer's email yet; it is granted when that email signs in. expired = a checkout left unpaid for 24 hours (kept for the record; a late payment still fulfils it). canceled = never fulfilled.",
       "default": "pending"
     },
     "orderId": {
@@ -49,6 +52,15 @@
     "paidAt": {
       "type": "string",
       "format": "date-time"
+    },
+    "expiredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "claimedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When a payment held as awaiting_account was granted to the account that signed in with the buyer's email."
     },
     "canceledAt": {
       "type": "string",

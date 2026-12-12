@@ -10,6 +10,7 @@ import LoadError from "@/components/shared/LoadError";
 import PlanComparison from "@/components/membership/PlanComparison";
 import MembershipFaq, { MEMBERSHIP_FAQ } from "@/components/membership/MembershipFaq";
 import FreeAccessCodeNote from "@/components/membership/FreeAccessCodeNote";
+import FreeDayCoupon from "@/components/membership/FreeDayCoupon";
 import PlanComparisonTable from "@/components/membership/PlanComparisonTable";
 import FreeWeekButton from "@/components/membership/FreeWeekButton";
 import TestimonialsSection from "@/components/reviews/TestimonialsSection";
@@ -90,6 +91,9 @@ export default function Membership() {
             The plans are being prepared — please check back shortly.
           </div>
         )}
+
+        {/* A free day of every read-along from one coupon: no account, no card. */}
+        <FreeDayCoupon />
 
         <FreeAccessCodeNote setting={setting} />
 

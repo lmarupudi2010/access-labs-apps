@@ -51,7 +51,9 @@ export default function AccessCodeForm({
       savePromoPass(data, code);
       setDone(
         data.duration_days
-          ? `Unlocked — you have ${data.duration_days} days to enjoy it.`
+          ? `Unlocked — you have ${data.duration_days} ${
+              Number(data.duration_days) === 1 ? "day" : "days"
+            } to enjoy it.`
           : "Unlocked — enjoy your reading."
       );
       setCode("");

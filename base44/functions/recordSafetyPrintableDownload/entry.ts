@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { PDFDocument, StandardFonts, degrees, rgb } from 'npm:pdf-lib@1.17.1';
 import { internalError } from "../../shared/internalError.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
+import { logPrintableDownload } from "../../shared/downloadSheet.ts";
 
 const VARIANTS = ["a4_colour", "a4_bw", "letter_colour", "letter_bw"];
 const MAX_STAMP_BYTES = 15 * 1024 * 1024;
@@ -154,6 +155,17 @@ export default async function (req: Request): Promise<Response> {
       await base44.asServiceRole.entities.SafetyPrintable.update(record.id, {
         download_count: total,
         variant_downloads: counts,
+      });
+
+      // Also written to the owner's download sheet. Best-effort: the file is
+      // returned either way.
+      await logPrintableDownload(base44, {
+        kind: "Safety printable",
+        id: record.id,
+        title: record.title || "",
+        category: record.category || "",
+        language: record.language || "",
+        variant,
       });
     }
 

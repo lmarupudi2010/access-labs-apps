@@ -3,6 +3,7 @@ import { internalError } from "../../shared/internalError.ts";
 import { cleanText, readJsonBody } from "../../shared/formValidation.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { resolveDownload } from "../../shared/protectedDownload.ts";
+import { logPrintableDownload } from "../../shared/downloadSheet.ts";
 
 // Counts a printable download and hands back the file link, but only to a
 // caller the shared download rule allows (base44/shared/downloadAccess.js): a
@@ -48,6 +49,17 @@ export default async function (req: Request): Promise<Response> {
 
     const downloadCount = current + 1;
     await base44.asServiceRole.entities.Printable.update(printableId, { download_count: downloadCount });
+
+    // Keep the owner's own record of what is being downloaded, in their Google
+    // Sheet. Best-effort: the file link is returned either way.
+    await logPrintableDownload(base44, {
+      kind: "Printable",
+      id: printableId,
+      title: printable?.title || "",
+      category: printable?.category || "",
+      language: printable?.language || "",
+      signedIn: Boolean(user),
+    });
 
     return Response.json({ ok: true, url, download_count: downloadCount });
   } catch (error) {

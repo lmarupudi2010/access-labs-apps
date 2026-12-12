@@ -1,0 +1,47 @@
+{
+  "name": "DownloadSheet",
+  "type": "object",
+  "properties": {
+    "spreadsheetId": {
+      "type": "string",
+      "description": "The Google Sheet every printable download is logged into, created once by the first download and reused afterwards so the record stays in one file."
+    },
+    "spreadsheetUrl": {
+      "type": "string",
+      "description": "The sheet's own link, shown to the owner on Admin \u2192 Downloads so it opens in one click."
+    },
+    "lastLoggedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the most recent download written to the sheet."
+    },
+    "rowCount": {
+      "type": "number",
+      "description": "How many download rows the app has written to the sheet, kept as a running total."
+    }
+  },
+  "required": [
+    "spreadsheetId"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

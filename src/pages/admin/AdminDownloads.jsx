@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Download, FileText } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import DownloadsSheetCard from "@/components/admin/DownloadsSheetCard";
 
 // Admin: which printables teachers and families actually download the most. Both
 // kinds share one ranking — the family printables (Printable) and the Family
@@ -50,6 +51,8 @@ export default function AdminDownloads() {
           ? "Loading…"
           : `${total} ${total === 1 ? "download" : "downloads"} across ${rows.length} printables`}
       </p>
+
+      <DownloadsSheetCard />
 
       {loading ? (
         <div className="h-40 rounded-2xl bg-muted animate-pulse max-w-4xl" />

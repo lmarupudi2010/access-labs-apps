@@ -21,6 +21,7 @@ import { bookDigitalPriceUsd } from "../../shared/bookPrice.ts";
 import { signPrivateFileRef } from "../../shared/r2Storage.ts";
 import { capAccountFor, subscriberPlan } from "../../shared/readCap.ts";
 import { activeTopUp, monthKey, monthName, topUpPurchaseKey } from "../../shared/bookCap.js";
+import { hasBuyerIntent } from "../../shared/checkoutIntent.js";
 
 const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
 
@@ -82,6 +83,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json().catch(() => ({}));
+    if (!hasBuyerIntent(body)) {
+      return new Response(
+        JSON.stringify({ error: "Press the pay button to start checkout." }),
+        { status: 400 }
+      );
+    }
 
     // ===== APP-SPECIFIC =====
     // Resolve what is being bought AND its price SERVER-SIDE. NEVER trust a price sent by the

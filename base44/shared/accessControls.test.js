@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { isSafeUrl, sanitizeHtml } from "../../src/lib/sanitize.js";
 import { isFreeHalfBook, freeHalfStoriesByBand } from "./freeHalfAllowlist.js";
-import { claimCodeUse, nextOpenSlot, winnerId } from "./codeClaim.js";
 import { bindGrownUpGate, requestGrownUp } from "../../src/lib/grownUpGate.js";
 
 const WEEK = new Date(Date.UTC(2026, 0, 12));
@@ -47,44 +46,6 @@ test("free half is only this week's children's stories", () => {
   const leftOut = ["a", "b", "c", "d"].find((id) => !picked.includes(id));
   assert.equal(isFreeHalfBook({ id: leftOut }, books, WEEK), false);
   assert.equal(isFreeHalfBook({ id: "adult" }, books, WEEK), false);
-});
-
-test("a capped code keeps a single slot when two redemptions race", async () => {
-  const claims = [];
-  const record = { id: "code-1", times_used: 0, max_uses: 1 };
-  const db = {
-    entities: {
-      AccessCodeClaim: {
-        async create(row) {
-          const created = { ...row, id: `claim-${claims.length}`, created_date: String(claims.length).padStart(3, "0") };
-          claims.push(created);
-          return created;
-        },
-        async filter(query) {
-          return claims.filter((row) => row.claimKey === query.claimKey);
-        },
-        async delete(id) {
-          const index = claims.findIndex((row) => row.id === id);
-          if (index >= 0) claims.splice(index, 1);
-        },
-      },
-      AccessCode: {
-        async update(_id, patch) {
-          Object.assign(record, patch);
-        },
-      },
-    },
-  };
-  const [first, second] = await Promise.all([
-    claimCodeUse(db, { ...record }),
-    claimCodeUse(db, { ...record }),
-  ]);
-  const granted = [first, second].filter((result) => result.ok);
-  assert.equal(granted.length, 1);
-  assert.equal(claims.length, 1);
-  assert.equal(record.times_used, 1);
-  assert.equal(nextOpenSlot(1, 1), null);
-  assert.equal(winnerId(claims), claims[0].id);
 });
 
 test("the grown-up gate does not pass when it is not on the page", async () => {

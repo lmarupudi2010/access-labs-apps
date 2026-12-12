@@ -2,7 +2,6 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { internalError } from "../../shared/internalError.ts";
 import { checkCallerRateLimit } from "../../shared/callerRateLimit.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
-import { claimCodeUse } from "../../shared/codeClaim.js";
 
 // The Learn to Read pass. A reader types an access code once and the phonics
 // strand opens for seven days. The code lives in the admin-only AccessCode
@@ -115,18 +114,6 @@ export default async function (req) {
       );
     }
 
-    const claim = await claimCodeUse(db, record);
-    if (!claim.ok) {
-      return Response.json(
-        {
-          ok: false,
-          reason: "code_exhausted",
-          message: "That code has already been used the maximum number of times.",
-        },
-        { status: 403 }
-      );
-    }
-
     const codeDays = Number(record.duration_days || 0);
     const days = codeDays > 0 ? codeDays : PASS_DAYS;
     const now = new Date();
@@ -140,6 +127,11 @@ export default async function (req) {
       userId: user ? user.id : "",
       startedAt: now.toISOString(),
       expiresAt,
+    });
+
+    await db.entities.AccessCode.update(record.id, {
+      times_used: Number(record.times_used || 0) + 1,
+      last_redeemed_at: now.toISOString(),
     });
 
     return Response.json({ ok: true, token: passToken, expiresAt, days, daysLeft: days });

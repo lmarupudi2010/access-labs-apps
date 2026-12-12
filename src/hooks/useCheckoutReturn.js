@@ -22,7 +22,7 @@ export function useCheckoutReturn() {
       toast({ title: "Payment received!", description: "Unlocking your book…" });
       setPending(true);
     } else if (subscribed) {
-      toast({ title: "Welcome to All Access!", description: "Activating your subscription…" });
+      toast({ title: "Welcome to your membership!", description: "Activating your subscription…" });
       setPending(true);
     }
 

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
+import { isCurrentPlan, loadCurrentPlanNames } from "../../shared/currentPlans.js";
 
 // The single "is member" check for the whole app. Everything below is decided
 // from the records Base44 Payments writes — UserSubscription (granted by the
@@ -19,9 +20,16 @@ export default async function (req: Request) {
     const now = Date.now();
     const email = String(user.email || "").toLowerCase();
 
-    const subs = await db.entities.UserSubscription.filter({ userId: user.id }).catch(() => []);
+    const [subs, currentPlans] = await Promise.all([
+      db.entities.UserSubscription.filter({ userId: user.id }).catch(() => []),
+      loadCurrentPlanNames(db),
+    ]);
+    // A row on a retired plan reads as ended: it no longer makes anyone a member.
     const active = (subs || []).find(
-      (s: any) => s.status === "active" && (!s.currentPeriodEnd || new Date(s.currentPeriodEnd).getTime() >= now)
+      (s: any) =>
+        s.status === "active" &&
+        (!s.currentPeriodEnd || new Date(s.currentPeriodEnd).getTime() >= now) &&
+        isCurrentPlan(s.planName, currentPlans)
     );
 
     // The paid purchase row that carries the plan, plan term and the moment the

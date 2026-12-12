@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, ChevronRight, Download, FileText, Image as ImageIcon } from "lucide-react";
+import { BookOpen, ChevronRight, FileText, Image as ImageIcon } from "lucide-react";
 import PdfPageBatch from "@/components/printables/PdfPageBatch";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
@@ -13,7 +13,7 @@ import { publicFileUrl } from "@/lib/coverUrl";
 import { hasText } from "@/lib/homeUtils";
 import { resolveImage } from "@/lib/recordImage";
 import { isActivityPackPrintable, isStoryPrintable } from "@/lib/printTabs";
-import { isPaidStoryBook, publicShelfFileUrl } from "@/lib/paidDownloads";
+import { useDownloadableIds } from "@/lib/protectedDownloads";
 import PrintSectionTabs from "@/components/printables/PrintSectionTabs";
 import StoryPdfActions from "@/components/printables/StoryPdfActions";
 
@@ -41,7 +41,8 @@ const ACTION =
 
 // Complete-book files taken off the free printables shelf. Each card shows the
 // cover and title, then opens the cover file, the book interior, the PDF, and
-// the download.
+// the download. The PDF and download go through the server: the whole file for
+// a free read-along book or an entitled reader, sample pages for everyone else.
 export default function StorybookPrintables() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const [items, setItems] = useState([]);
@@ -49,8 +50,9 @@ export default function StorybookPrintables() {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
-  const [openId, setOpenId] = useState("");
-  const [paidPreview, setPaidPreview] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const printableFiles = useDownloadableIds("printable");
+  const bookFiles = useDownloadableIds("book");
 
   useEffect(() => {
     let cancelled = false;
@@ -123,11 +125,9 @@ export default function StorybookPrintables() {
                 const book = books.get(item.related_book);
                 const cover = resolveImage(item) || resolveImage(book) || fileUrl(book?.coverImageUrl);
                 const coverFile = fileUrl(book?.coverWrapPdfUrl) || fileUrl(book?.coverImageUrl) || cover;
-                const paid = isPaidStoryBook(book);
-                const pdf = paid
-                  ? ""
-                  : fileUrl(publicShelfFileUrl(item.downloadUrl)) ||
-                    fileUrl(publicShelfFileUrl(book?.completePdfUrl));
+                const hasPdf =
+                  Boolean(printableFiles?.has(String(item.id))) ||
+                  Boolean(item.related_book && bookFiles?.has(String(item.related_book)));
                 const interior = book?.slug ? `/books/${book.slug}` : "";
                 const detail = `/printables/${item.slug || item.id}`;
                 return (
@@ -152,52 +152,31 @@ export default function StorybookPrintables() {
                           <BookOpen className="h-3.5 w-3.5" /> Interior
                         </Link>
                       )}
-                      {paid ? (
+                      {hasPdf && (
                         <StoryPdfActions
                           printableId={item.id}
                           bookSlug={book?.slug || ""}
-                          previewing={paidPreview?.id === item.id}
-                          onFile={(url, mode) => {
+                          previewing={preview?.id === item.id}
+                          onFile={(url, mode, extra) => {
                             if (mode === "hide") {
-                              setPaidPreview(null);
+                              setPreview(null);
                               return;
                             }
-                            if (mode === "preview") setPaidPreview({ id: item.id, url });
+                            if (mode === "preview") setPreview({ id: item.id, url, isSample: Boolean(extra?.isSample) });
                             else window.open(url, "_blank", "noopener,noreferrer");
                           }}
                         />
-                      ) : (
-                        pdf && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setOpenId((current) => (current === item.id ? "" : item.id))}
-                              className={ACTION}
-                              aria-expanded={openId === item.id}
-                            >
-                              <FileText className="h-3.5 w-3.5" /> {openId === item.id ? "Hide preview" : "Open on screen"}
-                            </button>
-                            <a href={pdf} download target="_blank" rel="noopener noreferrer" className={ACTION}>
-                              <Download className="h-3.5 w-3.5" /> Download
-                            </a>
-                          </>
-                        )
                       )}
                     </div>
                   </article>
-                  {paid && paidPreview?.id === item.id && paidPreview.url && (
+                  {preview?.id === item.id && preview.url && (
                     <div className="rounded-2xl border border-border bg-card p-4 sm:col-span-2 lg:col-span-3 xl:col-span-4">
-                      <h2 className="font-serif text-lg font-semibold text-foreground">{item.title}</h2>
+                      <h2 className="font-serif text-lg font-semibold text-foreground">
+                        {item.title}
+                        {preview.isSample && <span className="ml-2 text-sm font-normal text-muted-foreground">Sample pages</span>}
+                      </h2>
                       <div className="mt-3">
-                        <PdfPageBatch url={paidPreview.url} title={item.title} />
-                      </div>
-                    </div>
-                  )}
-                  {!paid && openId === item.id && pdf && (
-                    <div className="rounded-2xl border border-border bg-card p-4 sm:col-span-2 lg:col-span-3 xl:col-span-4">
-                      <h2 className="font-serif text-lg font-semibold text-foreground">{item.title}</h2>
-                      <div className="mt-3">
-                        <PdfPageBatch url={pdf} title={item.title} />
+                        <PdfPageBatch url={preview.url} title={item.title} />
                       </div>
                     </div>
                   )}

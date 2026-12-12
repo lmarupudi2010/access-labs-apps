@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 
-// The free bookplate lives in the Printable library, so the sign-up forms read
-// its real download link from the record instead of holding a copy.
+// The bookplate lives in the Printable library. Its file field is hidden from
+// client reads, so the sign-up forms download it through the server by id.
 export default function useBookplate() {
   const [bookplate, setBookplate] = useState(null);
 

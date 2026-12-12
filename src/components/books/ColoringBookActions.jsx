@@ -1,22 +1,25 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, Printer, HelpCircle, Loader2, Palette, Lock } from "lucide-react";
+import { Download, Printer, HelpCircle, Loader2, Palette } from "lucide-react";
 import { coloringPagePath } from "@/lib/coloringPageId";
 import ColoringPageQr from "@/components/coloring/qr/ColoringPageQr";
 import useColoringBookPdf from "@/hooks/useColoringBookPdf";
 import ColoringPagePicker from "@/components/books/ColoringPagePicker";
 import ColoringPagesGrid from "@/components/books/ColoringPagesGrid";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import { printColoringBook } from "@/lib/printColoringBook";
 import { isActivityType } from "@/lib/bookType";
 
 // The two things a printable book offers: download the PDF, or tick the pages you
 // want and print them — the print dialog opens straight away with only those
-// pages. No read-along, no narration.
+// pages. No read-along, no narration. A visitor the server doesn't allow to
+// download the book sees and prints its sample pages only.
 export default function ColoringBookActions({ book, compact = false }) {
-  const { pdfUrl, loading, error, locked } = useColoringBookPdf(book);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // The compact row on a shelf asks for the PDF only once its page chooser opens.
+  const { pdfUrl, loading, error, source, isSample } = useColoringBookPdf(book, { withFile: !compact || pickerOpen });
   // An activity workbook's pages are activity pages, not colouring pages.
   const noun = isActivityType(book) ? "activity page" : "coloring page";
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [pages, setPages] = useState([]);
   const [selected, setSelected] = useState([]);
   const [printing, setPrinting] = useState(false);
@@ -54,31 +57,18 @@ export default function ColoringBookActions({ book, compact = false }) {
       ? "Print"
       : "Print coloring";
 
-  // A paid book this reader has not bought: its PDF stays with the people who
-  // bought it, so there is nothing to download or print here yet.
-  if (locked) {
-    return (
-      <div className="space-y-2">
-        <p className="inline-flex items-center gap-2 rounded-xl border border-border bg-muted/40 px-4 py-2 text-sm font-semibold text-muted-foreground">
-          <Lock className="h-4 w-4" aria-hidden="true" /> Buy this book to download and print every page.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-2">
       <div className={`flex flex-wrap items-center ${compact ? "gap-2" : "gap-3"}`}>
-        {pdfUrl && (
-          <a
-            href={pdfUrl}
-            download
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${base} bg-primary text-primary-foreground hover:bg-primary/90 soft-shadow`}
-          >
-            <Download className={icon} /> Download PDF
-          </a>
+        {source && (
+          <ProtectedDownloadButton
+            kind={source.kind}
+            id={source.id}
+            title={book?.title}
+            label="Download PDF"
+            icon={<Download className={icon} />}
+            className={`${base} bg-primary text-primary-foreground hover:bg-primary/90 soft-shadow disabled:opacity-60`}
+          />
         )}
         <button
           type="button"
@@ -111,6 +101,10 @@ export default function ColoringBookActions({ book, compact = false }) {
 
       {!compact && (
         <ColoringPageQr book={book} pageNumber={pages[0]?.pageNumber || 1} />
+      )}
+
+      {isSample && !loading && (
+        <p className="text-sm text-muted-foreground">Showing the sample pages. The whole book prints with Family Plus or a purchase.</p>
       )}
 
       {error && <p role="alert" className="text-sm text-destructive">The PDF could not be loaded. Refresh this page to try again.</p>}

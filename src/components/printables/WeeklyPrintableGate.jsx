@@ -89,7 +89,7 @@ export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
         <Mail className="w-4 h-4 text-coral" /> Get this week's printable by email
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        We only collect your email address so we can send the free printable. We don't sell personal
+        We only collect your email address so we can send the free printable sample. We don't sell personal
         data or show ads in our stories, and this form asks for nothing about your child.
       </p>
       <div className="mt-4 flex flex-col sm:flex-row gap-3">
@@ -116,7 +116,7 @@ export default function WeeklyPrintableGate({ onUnlocked, unlockedNode }) {
           onChange={(e) => setConsent(e.target.checked)}
           className="mt-1 w-4 h-4 rounded border-border accent-coral"
         />
-        <span>Yes, email me the free weekly printable. I can unsubscribe at any time.</span>
+        <span>Yes, email me the free weekly printable sample. I can unsubscribe at any time.</span>
       </label>
       {/* Hidden from people; bots fill it in and the server drops the submission. */}
       <input

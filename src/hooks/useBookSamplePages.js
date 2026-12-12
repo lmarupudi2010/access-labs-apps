@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import useColoringBookPdf from "@/hooks/useColoringBookPdf";
 import { isPrintableType } from "@/lib/bookType";
 import { renderPdfSamples } from "@/lib/pdfThumbs";
+import { sampleBlobUrl } from "@/lib/protectedDownloads";
 
 // The three sample pages of one book, from the server's own rules: a story's
 // opening, middle and later pages, a printable's three picture pages, or one
@@ -16,10 +17,12 @@ export default function useBookSamplePages(book) {
   const [answered, setAnswered] = useState(false);
   const [serverPdfUrl, setServerPdfUrl] = useState(null);
   const printable = isPrintableType(book);
-  const { pdfUrl } = useColoringBookPdf(book);
+  const { pdfUrl } = useColoringBookPdf(book, { withFile: needsPdf && answered && !serverPdfUrl });
 
   // The book's own Complete PDF, when the server hands one back, is the file the
-  // browser can read; the linked printable's PDF is the fallback.
+  // browser can read; the linked printable's PDF is the fallback. A reader who
+  // isn't entitled to the book gets its sample pages from the server instead
+  // (pdfBase64), never the stored file's address.
   const pdfSource = serverPdfUrl || pdfUrl || null;
 
   useEffect(() => {
@@ -36,7 +39,7 @@ export default function useBookSamplePages(book) {
         if (cancelled) return;
         const data = res?.data || {};
         const list = data.spreads || [];
-        setServerPdfUrl(String(data.pdfUrl || "").trim() || null);
+        setServerPdfUrl(String(data.pdfUrl || "").trim() || sampleBlobUrl({ pdfBase64: data.pdfBase64 }) || null);
         setNeedsPdf(!!data.needsPdf);
         if (!data.needsPdf) setSpreads(list);
         setAnswered(true);

@@ -16,18 +16,18 @@ import {
   columnIdFromCategory,
   FREE_PRINTABLE_COLUMNS,
 } from "@/lib/freePrintableColumns";
-import { hasText } from "@/lib/homeUtils";
+import { downloadableIds } from "@/lib/protectedDownloads";
 import { isFreePrintableItem, isPaidPrintableItem } from "@/lib/printTabs";
 import PrintSectionTabs from "@/components/printables/PrintSectionTabs";
 
 const SHELVES = {
   free: {
     id: "free-printables",
-    title: "Free Printables",
-    seoTitle: "Free Printables for kids: coloring pages & activity sheets",
-    description: "Five free printables, each under 10 pages. Download any of them straight away, no email needed.",
+    title: "Free Printable Samples",
+    seoTitle: "Free printable samples for kids: coloring pages & activity sheets",
+    description: "Five printables to try for free. Open a sample of the first pages straight away, no email needed.",
     path: "/free-printables",
-    empty: "No free printables match your filters.",
+    empty: "No free samples match your filters.",
     keep: isFreePrintableItem,
   },
   paid: {
@@ -91,7 +91,8 @@ export default function FreePrintables({ tier = "free" }) {
           cursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
         } while (cursor && !cancelled);
         if (cancelled) return;
-        const files = loaded.filter((r) => hasText(r.downloadUrl));
+        const withFile = await downloadableIds("printable");
+        const files = loaded.filter((r) => withFile.has(String(r.id)));
         setRows(files);
         setCovers(await loadPrintableCovers(files));
         if (cancelled) return;

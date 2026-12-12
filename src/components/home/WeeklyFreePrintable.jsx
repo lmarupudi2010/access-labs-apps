@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import { Link } from "react-router-dom";
 import { Check, Download, FileText, Mail, Send } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -84,7 +85,7 @@ export default function WeeklyFreePrintable() {
       } else {
         toast({
           title: "You're on the list!",
-          description: "This week's free printable is on its way to your inbox.",
+          description: "This week's free sample is on its way to your inbox.",
         });
       }
     } catch {
@@ -99,17 +100,16 @@ export default function WeeklyFreePrintable() {
   };
 
   const image = item ? resolveImage(item) : null;
-  const file = item ? String(item.downloadUrl || "").trim() : "";
 
   return (
     <section className="container-pad mx-auto max-w-pad py-16">
       <div className="rounded-3xl border border-border bg-card soft-shadow overflow-hidden grid lg:grid-cols-2">
         <div className="p-8 md:p-10">
           <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent/15 text-accent-foreground text-xs font-bold">
-            <Mail className="w-3.5 h-3.5" /> This week&rsquo;s free printable
+            <Mail className="w-3.5 h-3.5" /> This week&rsquo;s free sample
           </span>
           <h2 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground text-balance">
-            {item && hasText(item.title) ? item.title : "A fresh free printable every week"}
+            {item && hasText(item.title) ? item.title : "A fresh free printable sample every week"}
           </h2>
           <p className="mt-3 text-muted-foreground max-w-xl">
             {item && hasText(item.description)
@@ -125,15 +125,17 @@ export default function WeeklyFreePrintable() {
               <p className="mt-2 text-sm text-muted-foreground">
                 We&rsquo;ll email this week&rsquo;s printable shortly. You can unsubscribe at any time.
               </p>
-              {hasText(file) && (
-                <a
-                  href={file}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-                >
-                  <Download className="w-4 h-4" /> Download it now
-                </a>
+              {item?.id && (
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <ProtectedDownloadButton
+                    kind="printable"
+                    id={item.id}
+                    title={item.title}
+                    label="Open the sample"
+                    icon={<Download className="w-4 h-4" />}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 disabled:opacity-60 transition-colors"
+                  />
+                </div>
               )}
             </div>
           ) : (
@@ -188,7 +190,7 @@ export default function WeeklyFreePrintable() {
                   className="mt-1 w-4 h-4 rounded accent-[hsl(var(--primary))]"
                 />
                 <span>
-                  Yes, email me the free weekly printable. We don't sell personal data or show ads in our stories.
+                  Yes, email me the free weekly printable sample. We don't sell personal data or show ads in our stories.
                   Children do not create accounts; parents manage all purchases. We count page views
                   only if you accept the cookie banner.
                 </span>

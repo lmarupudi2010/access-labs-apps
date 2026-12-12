@@ -286,7 +286,7 @@ export default function PdfUploadForm({ onImported }) {
         <div>
           <div className="font-medium text-sm">Subscription required</div>
           <div className="text-xs text-muted-foreground">
-            Members access via All Access; otherwise the price above applies.
+            Members read it with their membership; otherwise the price above applies.
           </div>
         </div>
         <Switch

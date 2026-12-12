@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { isPrintableType } from "@/lib/bookType";
+import { downloadableIds } from "@/lib/protectedDownloads";
 
 // A printable book — a Coloring Book or an Activity/Workbook — is a set of pages
 // to colour in or work through, not a story: it has no text to narrate, so every
@@ -25,12 +26,12 @@ let cache = null;
 // One catalogue read per session; the printable products rarely change.
 export async function loadColoringProducts() {
   if (cache) return cache;
-  const page = await base44.entities.DigitalProduct.filter(
-    { isPublished: true },
-    { limit: 300 }
-  );
+  const [page, withFile] = await Promise.all([
+    base44.entities.DigitalProduct.filter({ isPublished: true }, { limit: 300 }),
+    downloadableIds("digital"),
+  ]);
   cache = (page?.items || []).filter(
-    (p) => normalize(p.category) === normalize(COLORING_CATEGORY) && p.downloadUrl
+    (p) => normalize(p.category) === normalize(COLORING_CATEGORY) && withFile.has(String(p.id))
   );
   return cache;
 }

@@ -42,14 +42,13 @@ async function loadStarters() {
         printable: printable
           ? {
               title: printable.title,
-              url: printable.downloadUrl || null,
               path: `/Catalog/Printables/${printable.id}`,
             }
           : null,
       };
     }),
     extra: extra
-      ? { title: extra.title, url: extra.downloadUrl || null, path: `/Catalog/Printables/${extra.id}` }
+      ? { title: extra.title, path: `/Catalog/Printables/${extra.id}` }
       : null,
   };
 }

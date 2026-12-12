@@ -626,7 +626,7 @@ export function productJsonLd(product) {
       price,
       priceCurrency: product.currency || "USD",
       availability,
-      url: product.buy_url || product.downloadUrl || undefined,
+      url: product.buy_url || undefined,
     },
   };
 }

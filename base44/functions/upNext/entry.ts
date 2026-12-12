@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { isCurrentPlan, loadCurrentPlanNames } from '../../shared/currentPlans.js';
 
 // "Up next" for one child profile: the three books the catalogue says to read
 // next. Chosen from real records only — the child's reading level, age band,
@@ -46,18 +47,19 @@ async function accessFor(base44, user) {
   if (user.role === 'admin') return { all: true, ids: new Set() };
 
   const email = String(user.email || '').toLowerCase();
-  const [club, subs, entitlements, legacy, purchases] = await Promise.all([
+  const [club, subs, entitlements, legacy, purchases, plans] = await Promise.all([
     svc.ClubMember.filter({ user_email: user.email, status: 'active' }).catch(() => []),
     svc.UserSubscription.filter({ userId: user.id, status: 'active' }).catch(() => []),
     svc.BookEntitlement.filter({ userId: user.id, status: 'active' }).catch(() => []),
     svc.BookPurchase.filter({ user_email: user.email, status: 'active' }).catch(() => []),
     svc.Base44Purchase.filter({ status: 'paid' }, { limit: 200 }).catch(() => []),
+    loadCurrentPlanNames(base44.asServiceRole),
   ]);
 
   const ids = new Set();
-  let all = toRows(club).length > 0;
+  let all = toRows(club).some((c) => isCurrentPlan(c.plan, plans));
   const now = Date.now();
-  if (toRows(subs).some((s) => !s.currentPeriodEnd || new Date(s.currentPeriodEnd).getTime() >= now)) all = true;
+  if (toRows(subs).some((s) => (!s.currentPeriodEnd || new Date(s.currentPeriodEnd).getTime() >= now) && isCurrentPlan(s.planName, plans))) all = true;
   toRows(entitlements).forEach((e) => {
     if (!e.accessExpiration || new Date(e.accessExpiration).getTime() >= now) ids.add(e.bookId);
   });

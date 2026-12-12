@@ -1,4 +1,5 @@
 import { hasText } from "@/lib/homeUtils";
+import { freeLabelFor } from "@/lib/downloadMessages";
 
 // Shared helpers for digital products (the /Catalog/Digital catalogue).
 
@@ -37,9 +38,10 @@ export function productCategoryLabel(product) {
 export function formatProductPrice(product, currency = "USD") {
   const inr = product?.price_inr;
   if (currency === "INR" && inr != null && Number.isFinite(Number(inr))) {
-    return formatMoney(inr, "INR");
+    return Number(inr) === 0 ? freeLabelFor("digital", product) : formatMoney(inr, "INR");
   }
   const usd = product?.price_usd;
+  if (usd != null && Number(usd) === 0) return freeLabelFor("digital", product);
   return usd == null ? "" : formatUsd(usd);
 }
 

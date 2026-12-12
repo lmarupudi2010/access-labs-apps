@@ -156,25 +156,18 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
   //  · A one-off purchase (a digital download, productId = the DigitalProduct id) or a book
   //    (productId = "book:<id>") needs nothing written here: the paid purchase row IS the
   //    entitlement, and getDigitalDownloadUrl / the book access check read it directly.
-  //  · A subscription (a legacy All Access plan key, or "plan:<Plans id>:<term>") both opens
-  //    All Access — the UserSubscription row this app's access check reads — and makes the
-  //    buyer a member with a Base44-issued member key, so a member unlocks
+  //  · A subscription ("plan:<Plans id>:<term>") both opens the membership — the
+  //    UserSubscription row this app's access check reads — and makes the buyer a member with a Base44-issued member key, so a member unlocks
   //    with no external key to enter.
   //
   // Runs before the purchase is marked paid, and is idempotent: keyed on the stored
   // subscription id and on the member row that is already open, so a duplicate Wix delivery
   // cannot create a second subscription or reset a member's key.
   const parsedKey = String(purchase.productId || "");
-  const isSubscription =
-    ["all_access_monthly", "all_access_annual", "family_club_monthly"].includes(parsedKey) ||
-    parsedKey.startsWith("plan:");
+  const isSubscription = parsedKey.startsWith("plan:");
   // The Plans record behind a membership, so the monthly book cap can read its limit.
   const boughtPlanId = planIdFromPurchaseKey(parsedKey);
-  const planName = purchase.productName
-    ? String(purchase.productName)
-    : parsedKey === "all_access_annual"
-      ? "All Access Books (annual)"
-      : "All Access Books";
+  const planName = String(purchase.productName || "Membership");
 
   let targetUserId: string | null = purchase.appUserId ?? null;
   let accountEmail: string | null = purchase.buyerEmail ?? extractBuyerEmail(order);
@@ -279,7 +272,7 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
           subscriptionId: subscriptionId ?? null,
         });
       }
-      console.log("payments-webhook: granted All Access", {
+      console.log("payments-webhook: granted membership", {
         purchaseId: purchase.id,
         userId: targetUserId,
         planName,
@@ -363,7 +356,7 @@ async function handleSubscriptionEnded(db: any, eventData: any): Promise<Respons
   }
 
   // ===== APP-SPECIFIC =====
-  // Revoke All Access: switch off the subscription row the access check reads, so the reader
+  // Revoke the membership: switch off the subscription row the access check reads, so the reader
   // locks again. Runs before the purchase is marked canceled, and is idempotent — repeating
   // the event just re-sets the same status.
   const subs = await db.entities.UserSubscription.filter({ subscriptionId });
@@ -372,7 +365,7 @@ async function handleSubscriptionEnded(db: any, eventData: any): Promise<Respons
       await db.entities.UserSubscription.update(sub.id, { status: "expired" });
     }
   }
-  console.log("payments-webhook: revoked All Access", {
+  console.log("payments-webhook: revoked membership", {
     purchaseId: purchase.id,
     subscriptionId,
     subscriptions: (subs ?? []).length,

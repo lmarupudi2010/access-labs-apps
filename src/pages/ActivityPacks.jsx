@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, Download, FileText } from "lucide-react";
-import PdfPageBatch from "@/components/printables/PdfPageBatch";
+import ProtectedPdfPreview from "@/components/downloads/ProtectedPdfPreview";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
@@ -9,24 +10,20 @@ import LoadError from "@/components/shared/LoadError";
 import RecordImage from "@/components/shared/RecordImage";
 import { loadPublished } from "@/lib/categoryBrowse";
 import { isActivityPackProduct, isFreeProduct } from "@/lib/digitalProducts";
-import { publicFileUrl } from "@/lib/coverUrl";
 import { hasText } from "@/lib/homeUtils";
-import { publicShelfFileUrl } from "@/lib/paidDownloads";
+import { useDownloadableIds } from "@/lib/protectedDownloads";
 import { loadPrintableCovers } from "@/lib/printableCovers";
 import { resolveImage } from "@/lib/recordImage";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 import PrintSectionTabs from "@/components/printables/PrintSectionTabs";
 
-function fileUrl(value) {
-  const text = publicShelfFileUrl(value);
-  return text ? publicFileUrl(text) : "";
-}
-
 const ACTION =
   "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-semibold text-primary hover:border-primary/40";
 
 // Activity packs from the printables shelf and the digital catalogue, with a
-// cover, a title, and a way to open the file.
+// cover, a title, and a way to open the file. Opening or downloading goes
+// through the server: the whole file for an entitled visitor, sample pages for
+// everyone else.
 export default function ActivityPacks() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const [items, setItems] = useState([]);
@@ -34,6 +31,10 @@ export default function ActivityPacks() {
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [openId, setOpenId] = useState("");
+  const printableFiles = useDownloadableIds("printable");
+  const productFiles = useDownloadableIds("digital");
+  const hasFile = (item) =>
+    Boolean((item.kind === "digital" ? productFiles : printableFiles)?.has(String(item.recordId)));
 
   useEffect(() => {
     let cancelled = false;
@@ -54,7 +55,8 @@ export default function ActivityPacks() {
           title: row.title,
           to: `/printables/${row.slug || row.id}`,
           cover: covers.get(row.id) || resolveImage(row),
-          file: fileUrl(row.downloadUrl),
+          kind: "printable",
+          recordId: row.id,
           paid: false,
           record: row,
         }));
@@ -67,7 +69,8 @@ export default function ActivityPacks() {
               title: row.title,
               to: `/catalog/digital/${row.id}`,
               cover: resolveImage(row),
-              file: paid ? "" : fileUrl(row.downloadUrl),
+              kind: "digital",
+              recordId: row.id,
               paid,
               record: row,
             };
@@ -146,7 +149,7 @@ export default function ActivityPacks() {
                     {item.paid ? (
                       <DigitalBuyButton product={item.record} />
                     ) : (
-                      item.file && (
+                      hasFile(item) && (
                         <>
                           <button
                             type="button"
@@ -156,19 +159,23 @@ export default function ActivityPacks() {
                           >
                             <FileText className="h-3.5 w-3.5" /> {openId === item.id ? "Hide preview" : "Open on screen"}
                           </button>
-                          <a href={item.file} download target="_blank" rel="noopener noreferrer" className={ACTION}>
-                            <Download className="h-3.5 w-3.5" /> Download
-                          </a>
+                          <ProtectedDownloadButton
+                            kind={item.kind}
+                            id={item.recordId}
+                            title={item.title}
+                            icon={<Download className="h-3.5 w-3.5" />}
+                            className={`${ACTION} disabled:opacity-60`}
+                          />
                         </>
                       )
                     )}
                   </div>
                 </article>
-                {!item.paid && openId === item.id && item.file && (
+                {!item.paid && openId === item.id && hasFile(item) && (
                   <div className="rounded-2xl border border-border bg-card p-4 sm:col-span-2 lg:col-span-3 xl:col-span-4">
                     <h2 className="font-serif text-lg font-semibold text-foreground">{item.title}</h2>
                     <div className="mt-3">
-                      <PdfPageBatch url={item.file} title={item.title} />
+                      <ProtectedPdfPreview kind={item.kind} id={item.recordId} title={item.title} />
                     </div>
                   </div>
                 )}

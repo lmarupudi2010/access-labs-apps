@@ -76,7 +76,14 @@
     },
     "downloadUrl": {
       "type": "string",
-      "description": "The printable's PDF file URL. A plain, readable text field: the catalogue and the book page find a printable's file by filtering on it, so it must stay readable to every visitor. A paid book's complete-book file is kept out of this field and stored in lockedDownloadUrl instead."
+      "description": "The printable's PDF file URL. A plain, readable text field: the catalogue and the book page find a printable's file by filtering on it, so it must stay readable to every visitor. A paid book's complete-book file is kept out of this field and stored in lockedDownloadUrl instead.",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "lockedDownloadUrl": {
       "type": "string",

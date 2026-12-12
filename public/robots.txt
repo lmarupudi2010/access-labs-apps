@@ -6,6 +6,8 @@ Disallow: /parentzone
 Disallow: /dashboard
 Disallow: /read-along/
 Disallow: /readybooks/
+Disallow: /Checkout
+Disallow: /checkout
 
 # Sitemap index: it references /sitemap-pages.xml (the fixed pages) and
 # /functions/sitemap (every published book, printable, guide, product, app, post

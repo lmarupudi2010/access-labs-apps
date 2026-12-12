@@ -16,6 +16,7 @@ import DownloadHistorySection from "@/components/library/DownloadHistorySection"
 import { listProfiles, pickActiveProfile } from "@/lib/readerProfiles";
 import { mergeProgress } from "@/lib/readerProgress";
 import useFavourites from "@/hooks/useFavourites";
+import useMembership from "@/hooks/useMembership";
 
 // Signed-in reader's library: Continue Reading, My Books (purchases),
 // Completed, and Available Through Subscription. Purchases stay visible
@@ -27,6 +28,7 @@ export default function Library() {
   const [profiles, setProfiles] = useState([]);
   const activeProfile = pickActiveProfile(profiles);
   const { isSaved, toggle, busyId } = useFavourites(activeProfile?.id);
+  const { isMember: hasActiveSub } = useMembership();
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -44,17 +46,16 @@ export default function Library() {
     let cancelled = false;
     (async () => {
       try {
-        const [books, progress, entitlements, subs, finished] = await Promise.all([
+        const [books, progress, entitlements, finished] = await Promise.all([
           base44.entities.Book.filter({ isPublished: true }),
           base44.entities.ReadingProgress.filter({}),
           base44.entities.BookEntitlement.filter({ status: "active" }),
-          base44.entities.UserSubscription.filter({}),
           base44.entities.FinishedBook.filter({}),
         ]);
         if (cancelled) return;
-        setData({ books, progress, entitlements, subs, finished });
+        setData({ books, progress, entitlements, finished });
       } catch {
-        if (!cancelled) setData({ books: [], progress: [], entitlements: [], subs: [], finished: [] });
+        if (!cancelled) setData({ books: [], progress: [], entitlements: [], finished: [] });
       }
     })();
     return () => { cancelled = true; };
@@ -92,10 +93,6 @@ export default function Library() {
   const finishedIds = new Set(data.finished.map(f => f.bookId));
   const completedIds = new Set(
     progress.filter(p => p.completedAt).map(p => p.bookId)
-  );
-  const now = new Date();
-  const hasActiveSub = data.subs.some(
-    (s) => s.status === "active" && (!s.currentPeriodEnd || new Date(s.currentPeriodEnd) >= now)
   );
 
   // Continue Reading: in-progress (not completed).
@@ -150,7 +147,7 @@ export default function Library() {
         </div>
         {hasActiveSub && (
           <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary mb-6">
-            <Crown className="w-4 h-4" /> All Access subscription active
+            <Crown className="w-4 h-4" /> Membership active
           </p>
         )}
 
@@ -272,7 +269,7 @@ export default function Library() {
                 <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-bold text-foreground flex items-center gap-2">
-                      <Crown className="w-4 h-4 text-accent" /> All Access subscription
+                      <Crown className="w-4 h-4 text-accent" /> Membership
                     </p>
                     <p className="text-sm text-muted-foreground">Unlock every subscription-eligible book for one monthly price.</p>
                   </div>

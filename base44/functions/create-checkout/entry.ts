@@ -86,7 +86,7 @@ Deno.serve(async (req: Request) => {
     // ===== APP-SPECIFIC =====
     // Resolve what is being bought AND its price SERVER-SIDE. NEVER trust a price sent by the
     // client — a buyer can tamper the request body and pay any amount. The client sends only a
-    // record identifier: `productId` (a DigitalProduct id, or a legacy All Access plan key),
+    // record identifier: `productId` (a DigitalProduct id),
     // `bookId` (a Book id) or `planId` + `term` (a Plans record). Every title and price is read
     // here from that record, so a tampered body can never change what is charged.
     //
@@ -115,13 +115,6 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Legacy All Access plan keys. Nothing new is sold this way — the Shop's plans are sold from
-    // their own Plans records below — but they are kept so a checkout already in flight resolves.
-    const PLAN_KEYS: Record<string, { cycle: "MONTH" | "YEAR"; settingField?: string; planTier?: string; fallback: number; label: string }> = {
-      all_access_monthly: { cycle: "MONTH", settingField: "subscriptionPrice", fallback: 24.99, label: "monthly" },
-      all_access_annual: { cycle: "YEAR", settingField: "subscriptionAnnualPrice", fallback: 200, label: "annual" },
-      family_club_monthly: { cycle: "MONTH", planTier: "family_club", fallback: 24.99, label: "monthly" },
-    };
     // The club's own Plans records: one billing shape and one price field per term.
     const TERM_BILLING: Record<string, { cycle: "MONTH" | "YEAR"; interval?: number; field: string; label: string }> = {
       monthly: { cycle: "MONTH", field: "monthly_usd", label: "monthly" },
@@ -129,21 +122,18 @@ Deno.serve(async (req: Request) => {
       yearly: { cycle: "YEAR", field: "yearly_usd", label: "yearly" },
     };
 
-    let productId = String(body.productId ?? (body.bookId || body.planId ? "" : "all_access_monthly"));
-    const plan = PLAN_KEYS[productId];
-    let planName = "All Access Books";
-    let unitPrice = plan ? plan.fallback : 0;
+    let productId = String(body.productId ?? "");
+    let planName = "";
+    let unitPrice = 0;
     let currency = "USD";
     let subscription: {
       cycle: "MONTH" | "YEAR";
       interval?: number;
       label: string;
       trialDays?: number;
-    } | null = plan
-      ? { cycle: plan.cycle, label: plan.label }
-      : null;
+    } | null = null;
 
-    if (!plan && body.topupPlanId) {
+    if (body.topupPlanId) {
       // (d) A one-time rest-of-the-month top-up for a member whose plan has reached its
       // monthly book cap: unlimited books for the whole account until the month ends, with
       // their own subscription unchanged. Sold only when the member's plan offers it
@@ -182,7 +172,7 @@ Deno.serve(async (req: Request) => {
       planName = `${String(target.name || "Unlimited")} for the rest of ${monthName(month)}`;
       unitPrice = topUpPrice;
       subscription = null;
-    } else if (!plan && body.bookId) {
+    } else if (body.bookId) {
       // (a) A Book: title and price come from the book's own record. The read-along IS the
       // deliverable, so a free, unpublished or read-along-disabled book is not sold here.
       const bookId = String(body.bookId);
@@ -202,7 +192,7 @@ Deno.serve(async (req: Request) => {
       planName = String(book.title || "Book");
       unitPrice = configured;
       subscription = null;
-    } else if (!plan && body.planId) {
+    } else if (body.planId) {
       // (b) A club plan: every term's price lives on that plan's own Plans record — the same
       // record the Shop's pricing cards display.
       const planId = String(body.planId);
@@ -238,7 +228,7 @@ Deno.serve(async (req: Request) => {
         label: billing.label,
         ...(trialDays > 0 ? { trialDays } : {}),
       };
-    } else if (!plan) {
+    } else {
       // (c) A ONE-OFF digital download: the client sends the DigitalProduct record id, and the
       // title and price are read from that record. A tampered body can therefore neither change
       // the amount nor sell an unpublished or free item.
@@ -289,72 +279,9 @@ Deno.serve(async (req: Request) => {
       unitPrice = downloadPrice(download);
     }
 
-    // Legacy All Access pricing, kept only for the legacy plan keys: the amounts live in
-    // SiteSetting, the same source the founding note quotes.
-    const FOUNDING_PRICE_FIELDS: Record<string, string> = {
-      all_access_monthly: "foundingPriceAllAccess",
-      family_club_monthly: "foundingPriceFamilyClub",
-    };
-    let foundingRate = false;
-    let foundingLimit = 0;
-    if (plan) {
-      let setting: Record<string, unknown> | null = null;
-      try {
-        const rows = await base44.asServiceRole.entities.SiteSetting.list();
-        setting = (rows && rows[0]) || null;
-      } catch (err) {
-        console.error("create-checkout: SiteSetting read failed, using default prices", err);
-      }
-      if (plan.settingField) {
-        planName = (setting?.subscriptionPlanName as string) || planName;
-        const configured = Number(setting?.[plan.settingField]);
-        if (Number.isFinite(configured) && configured > 0) unitPrice = configured;
-      } else {
-        // Family Plus: the plan record is the source of truth for its own price.
-        try {
-          const planRows = await base44.asServiceRole.entities.SubscriptionPlan.filter({
-            tier: plan.planTier,
-            is_active: true,
-          });
-          const record = (planRows ?? [])[0];
-          if (record) {
-            const configured = Number(record.price_inr);
-            if (Number.isFinite(configured) && configured > 0) unitPrice = configured;
-            if (record.plan_name) planName = String(record.plan_name);
-          }
-        } catch (err) {
-          console.error("create-checkout: plan record read failed, using default price", err);
-        }
-      }
-      // Founding rate for the first N paid subscribers, counted from real paid subscription
-      // purchases, so a slot can never be claimed twice or reset. If the count can't be read we
-      // charge the standard price — never a discount we can't justify.
-      const foundingField = FOUNDING_PRICE_FIELDS[productId];
-      foundingLimit = Number(setting?.foundingPriceLimit) || 0;
-      if (foundingField && foundingLimit > 0) {
-        try {
-          const paidSubscribers = await base44.asServiceRole.entities.Base44Purchase.count({
-            status: "paid",
-            productId: { $in: Object.keys(PLAN_KEYS) },
-          });
-          const foundingPrice = Number(setting?.[foundingField]);
-          if (paidSubscribers < foundingLimit && Number.isFinite(foundingPrice) && foundingPrice > 0) {
-            unitPrice = foundingPrice;
-            foundingRate = true;
-          }
-        } catch (err) {
-          console.error("create-checkout: founding price check failed, charging the standard price", err);
-        }
-      }
-    }
-
     // A plan is a fixed entitlement, so quantity is always 1 — never taken from the body.
     const quantity = 1;
-    const productName = subscription
-      ? foundingRate
-        ? `${planName} (founding rate, ${subscription.label})`
-        : `${planName} (${subscription.label})`
-      : planName;
+    const productName = subscription ? `${planName} (${subscription.label})` : planName;
     const price = unitPrice.toFixed(2);
     // Recurring items: Wix creates the subscription contract, auto-renewing until the buyer
     // cancels. A book or a download is charged once (no subscriptionInfo).
@@ -372,9 +299,7 @@ Deno.serve(async (req: Request) => {
           title: productName,
           description: subscription.trialDays
             ? `${planName}: ${subscription.trialDays}-day free trial, then billed ${subscription.label}`
-            : foundingRate
-              ? `Founding rate for our first ${foundingLimit} subscribers, billed ${subscription.label}`
-              : `${planName}, billed ${subscription.label}`,
+            : `${planName}, billed ${subscription.label}`,
         }
       : null;
     // Every buyer comes back to the app's own checkout page, which confirms the purchase and

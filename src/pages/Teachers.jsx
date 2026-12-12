@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
+import { downloadableIds } from "@/lib/protectedDownloads";
 import PrintableCard from "@/components/shared/PrintableCard";
-import { hasText } from "@/lib/homeUtils";
 import {
   ArrowRight,
   BookOpen,
@@ -49,11 +49,14 @@ export default function Teachers() {
 
   useEffect(() => {
     let cancelled = false;
-    base44.entities.Printable.filter({ isPublished: true }, "sortOrder", 60)
-      .then((rows) => {
+    Promise.all([
+      base44.entities.Printable.filter({ isPublished: true }, "sortOrder", 60),
+      downloadableIds("printable"),
+    ])
+      .then(([rows, withFile]) => {
         if (cancelled) return;
         const items = rows?.items || rows || [];
-        setPrintables(items.filter((item) => hasText(item.downloadUrl) && columnForPrintable(item)).slice(0, 3));
+        setPrintables(items.filter((item) => withFile.has(String(item.id)) && columnForPrintable(item)).slice(0, 3));
       })
       .catch(() => {
         if (!cancelled) setPrintables([]);

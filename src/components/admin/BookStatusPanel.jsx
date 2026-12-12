@@ -48,7 +48,7 @@ export default function BookStatusPanel({ book, pageCount, onUpdated }) {
   const rows = [
     { key: "isPublished", label: "Published", hint: "Visible in the public catalog" },
     { key: "readAlongEnabled", label: "Read-along enabled", hint: "Opens the in-app reader" },
-    { key: "subscriptionEligible", label: "Subscription eligible", hint: "Included in All Access" },
+    { key: "subscriptionEligible", label: "Subscription eligible", hint: "Included in membership" },
     { key: "featured", label: "Featured", hint: "Highlighted on the home page" },
   ];
 

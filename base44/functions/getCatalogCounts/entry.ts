@@ -37,7 +37,9 @@ async function computeCounts(base44: any, previous: any) {
       const sheets = [];
       let cursor;
       do {
-        const page = await base44.entities.Printable.filter(
+        // The file field is hidden from client reads, so only the service role
+        // can tell which sheets have one; only the count leaves here.
+        const page = await base44.asServiceRole.entities.Printable.filter(
           { isPublished: true },
           {
             limit: 500,

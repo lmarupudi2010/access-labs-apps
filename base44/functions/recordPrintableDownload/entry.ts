@@ -1,12 +1,15 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { internalError } from "../../shared/internalError.ts";
-import { cleanText, readJsonBody, validateEmail } from "../../shared/formValidation.ts";
+import { cleanText, readJsonBody } from "../../shared/formValidation.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
+import { resolveDownload } from "../../shared/protectedDownload.ts";
 
-// Counts a printable download and hands back the file link.
-// Everything downloads without asking for an email; only the item flagged
-// is_weekly_free requires a stored subscriber with consent. The counter is
-// incremented with the service role so no client can write the entity.
+// Counts a printable download and hands back the file link, but only to a
+// caller the shared download rule allows (base44/shared/downloadAccess.js): a
+// free read-along book's printable, Family Plus, the book's own entitlement for
+// a complete-book file, or an admin. Anyone else gets 403 with the preview
+// pictures. The counter is incremented with the service role so no client can
+// write the entity.
 export default async function (req: Request): Promise<Response> {
   try {
     const body = await readJsonBody(req);
@@ -14,31 +17,23 @@ export default async function (req: Request): Promise<Response> {
     if (!printableId) return Response.json({ error: "invalid_request" }, { status: 400 });
 
     const base44 = createClientFromRequest(req);
-    const printable = await base44.entities.Printable.get(printableId).catch(() => null);
-    if (!printable || !printable.isPublished) return Response.json({ error: "not_found" }, { status: 404 });
+    const allowed = await checkIpRateLimit(base44, req, {
+      prefix: "printable",
+      windowMs: 60 * 60 * 1000,
+      max: 120,
+    });
+    if (!allowed) return Response.json({ error: "rate_limited" }, { status: 429 });
 
-    const url = printable.downloadUrl || null;
-    if (!url) return Response.json({ error: "no_file" }, { status: 404 });
-
-    if (printable.is_weekly_free) {
-      const email = validateEmail(body?.email);
-      if (!email) return Response.json({ error: "email_required" }, { status: 403 });
-      const subscribers = await base44.asServiceRole.entities.NewsletterSubscriber.filter(
-        { email, consent: true },
-        null,
-        1
-      );
-      if (!subscribers || !subscribers.length) {
-        return Response.json({ error: "email_required" }, { status: 403 });
-      }
-    } else {
-      const allowed = await checkIpRateLimit(base44, req, {
-        prefix: "printable",
-        windowMs: 60 * 60 * 1000,
-        max: 120,
-      });
-      if (!allowed) return Response.json({ error: "rate_limited" }, { status: 429 });
+    const user = await base44.auth.me().catch(() => null);
+    const result = await resolveDownload(base44, user, "printable", printableId);
+    if (result.status === 404) return Response.json({ error: result.body.reason }, { status: 404 });
+    if (!result.body.allowed) {
+      return Response.json({ error: "sample_only", ...result.body }, { status: 403 });
     }
+    const url = result.body.url;
+
+    const printable = await base44.asServiceRole.entities.Printable.get(printableId).catch(() => null);
+    const current = Number(printable?.download_count || 0);
 
     // The same visitor counts once per printable per day: the file still opens
     // every time, but a script can no longer inflate the published count.
@@ -48,10 +43,10 @@ export default async function (req: Request): Promise<Response> {
       max: 1,
     });
     if (!counted) {
-      return Response.json({ ok: true, url, download_count: Number(printable.download_count || 0) });
+      return Response.json({ ok: true, url, download_count: current });
     }
 
-    const downloadCount = Number(printable.download_count || 0) + 1;
+    const downloadCount = current + 1;
     await base44.asServiceRole.entities.Printable.update(printableId, { download_count: downloadCount });
 
     return Response.json({ ok: true, url, download_count: downloadCount });

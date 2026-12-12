@@ -5,9 +5,9 @@ import DigitalCatalogCard from "@/components/catalog/DigitalCatalogCard";
 import LoadError from "@/components/shared/LoadError";
 import RecordImage from "@/components/shared/RecordImage";
 import { loadPublished } from "@/lib/categoryBrowse";
-import { publicFileUrl } from "@/lib/coverUrl";
 import { isActivityPackProduct, isFreeProduct } from "@/lib/digitalProducts";
-import { publicShelfFileUrl } from "@/lib/paidDownloads";
+import { useDownloadableIds } from "@/lib/protectedDownloads";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 import { hasText } from "@/lib/homeUtils";
 import { loadPrintableCovers } from "@/lib/printableCovers";
@@ -20,11 +20,6 @@ function byNewest(a, b) {
   return String(b.created_date || "").localeCompare(String(a.created_date || ""));
 }
 
-function fileUrl(value) {
-  const text = publicShelfFileUrl(value);
-  return text ? publicFileUrl(text) : "";
-}
-
 // Activities and digital products are not books, so the new-items library
 // loads those catalogues only when their button is pressed, newest first.
 export default function NewCatalogResults({ kind }) {
@@ -32,6 +27,8 @@ export default function NewCatalogResults({ kind }) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const printableFiles = useDownloadableIds("printable");
+  const productFiles = useDownloadableIds("digital");
 
   useEffect(() => {
     let cancelled = false;
@@ -57,7 +54,8 @@ export default function NewCatalogResults({ kind }) {
             title: row.title,
             to: `/printables/${row.slug || row.id}`,
             cover: covers.get(row.id) || resolveImage(row),
-            file: fileUrl(row.downloadUrl),
+            kind: "printable",
+            recordId: row.id,
             paid: false,
             record: row,
             created_date: row.created_date || "",
@@ -71,7 +69,8 @@ export default function NewCatalogResults({ kind }) {
                 title: row.title,
                 to: `/catalog/digital/${row.id}`,
                 cover: resolveImage(row),
-                file: paid ? "" : fileUrl(row.downloadUrl),
+                kind: "digital",
+              recordId: row.id,
                 paid,
                 record: row,
                 created_date: row.created_date || "",
@@ -151,10 +150,14 @@ export default function NewCatalogResults({ kind }) {
                 {item.paid ? (
                   <DigitalBuyButton product={item.record} />
                 ) : (
-                  item.file && (
-                    <a href={item.file} download target="_blank" rel="noopener noreferrer" className={ACTION}>
-                      <Download className="h-3.5 w-3.5" /> Download
-                    </a>
+                  (item.kind === "digital" ? productFiles : printableFiles)?.has(String(item.recordId)) && (
+                    <ProtectedDownloadButton
+                      kind={item.kind}
+                      id={item.recordId}
+                      title={item.title}
+                      icon={<Download className="h-3.5 w-3.5" />}
+                      className={`${ACTION} disabled:opacity-60`}
+                    />
                   )
                 )}
               </div>

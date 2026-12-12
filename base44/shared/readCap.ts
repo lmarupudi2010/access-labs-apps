@@ -31,7 +31,7 @@ async function planRecord(db, id) {
 }
 
 // The Plans record behind a user's membership, or null when none can be tied to
-// one (a legacy All Access key, a gift or anything else predating plan ids),
+// one (a gift or anything else predating plan ids),
 // which leaves the member uncapped.
 export async function subscriberPlan(db, user) {
   if (!user || !user.id) return null;

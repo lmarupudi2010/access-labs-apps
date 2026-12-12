@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Download, Eye, FileText, Pencil, Printer, Star } from "lucide-react";
+import { Download, Eye, FileText, Pencil, Star } from "lucide-react";
 import DigitalBuyButton from "@/components/shared/DigitalBuyButton";
 import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
@@ -11,13 +11,15 @@ import { StarDisplay } from "@/components/reviews/StarRating";
 import { isFillable } from "@/lib/printableFill";
 import MembershipIncludedNote from "@/components/shop/MembershipIncludedNote";
 import { bundleSavings, includedInMembership } from "@/lib/shopPricing";
-import { publicDownloadUrl } from "@/lib/downloadUrl";
+import { recordHasFile, useDownloadableIds } from "@/lib/protectedDownloads";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
 import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 
 // One card in the Shop grid.
 //  · Free products keep the download + "Fill online" flow they have in the
-//    printables catalogue.
+//    printables catalogue. The download asks the server first: members whose
+//    plan includes the product get the file, everyone else the sample pages.
 //  · A paid product shows the control its status calls for (see DigitalBuyButton):
 //    Buy through the app's own checkout when it is on sale, a download once the
 //    buyer owns it, and a plain label while it is coming soon or still being built.
@@ -40,6 +42,7 @@ export default function ShopCard({ product, rating }) {
   // A saving is quoted only when the parts really cost more bought separately.
   const savings = isFree ? null : bundleSavings(product);
   const membershipIncluded = includedInMembership(product);
+  const downloadableIds = useDownloadableIds("digital");
 
   return (
     <div className="group relative rounded-2xl bg-card border border-border soft-shadow overflow-hidden flex flex-col h-full">
@@ -121,28 +124,16 @@ export default function ShopCard({ product, rating }) {
 
           {isFree ? (
             <>
-              {hasText(product.downloadUrl) ? (
+              {recordHasFile("digital", product, downloadableIds) ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={publicDownloadUrl(product.downloadUrl)}
-                    download
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 transition-colors"
-                  >
-                    <Download className="w-4 h-4" /> {coloring ? "Download PDF" : "Get It Free"}
-                  </a>
-                  {coloring && (
-                    <a
-                      href={publicDownloadUrl(product.downloadUrl)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title="Opens the PDF ready to print"
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card border border-border text-foreground text-sm font-semibold hover:border-primary/40 transition-colors"
-                    >
-                      <Printer className="w-4 h-4" /> Print
-                    </a>
-                  )}
+                  <ProtectedDownloadButton
+                    kind="digital"
+                    id={product.id}
+                    title={product.title}
+                    label={coloring ? "Download PDF" : "Download"}
+                    icon={<Download className="w-4 h-4" />}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:bg-accent/90 disabled:opacity-60 transition-colors"
+                  />
                 </div>
               ) : (
                 <span className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-muted-foreground text-sm font-semibold cursor-not-allowed">

@@ -135,7 +135,14 @@
     },
     "downloadUrl": {
       "type": "string",
-      "description": "Public URL of the file a FREE product gives away. A paid product keeps its file private in file_uri instead, so nothing here is sold and downloadable by anyone who finds the link."
+      "description": "Stored URL of the product's file. Readable by admins only: a buyer, a plan member or an admin gets it through getProtectedDownload / getDigitalDownloadUrl after the server checks a paid purchase or a plan that includes the product. A paid product may keep its file private in file_uri instead.",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "file_uri": {
       "type": "string",
@@ -174,6 +181,13 @@
         "required": [
           "url"
         ]
+      },
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
       }
     },
     "series_slug": {

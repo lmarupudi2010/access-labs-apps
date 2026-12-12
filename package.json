@@ -9,7 +9,7 @@
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc -p ./jsconfig.json",
-    "test": "node --test base44/shared/*.test.js",
+    "test": "node --test src/lib/*.test.js base44/shared/*.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

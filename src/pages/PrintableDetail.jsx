@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { ChevronRight, ArrowLeft, FileText, Download, Pencil } from "lucide-react";
+import { ChevronRight, ArrowLeft, FileText, Pencil } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -15,7 +15,6 @@ import RateInvite from "@/components/reviews/RateInvite";
 import RatingBadge from "@/components/reviews/RatingBadge";
 import TagChips from "@/components/shared/TagChips";
 import DetailSections from "@/components/shared/DetailSections";
-import WeeklyPrintableGate from "@/components/printables/WeeklyPrintableGate";
 import { printableAgeLabel, skillLabel } from "@/lib/printableFilters";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { isCompleteBookOrStoryFile } from "@/lib/freePrintableColumns";
@@ -30,14 +29,15 @@ import { loadPrintableCovers } from "@/lib/printableCovers";
 import { hasText } from "@/lib/homeUtils";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { recordView } from "@/lib/recommendations";
-import { publicDownloadUrl } from "@/lib/downloadUrl";
+import { recordHasFile, useDownloadableIds, useFreeBookIds } from "@/lib/protectedDownloads";
+import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import PrintablePdfActions from "@/components/printables/PrintablePdfActions";
 import DrawBookQr from "@/components/books/DrawBookQr";
 
-// Printable detail page. Downloads are counted server-side by
-// recordPrintableDownload; every item downloads without an email address
-// except the one flagged is_weekly_free, which shows its PDF link immediately
-// after the newsletter signup.
+// Printable detail page. The file is handed over by the server only to a
+// visitor it allows (a free read-along book's sheet, Family Plus, the book's
+// buyers for its story file, or an admin); everyone else gets the preview and
+// sample pages. Downloads are counted server-side by recordPrintableDownload.
 export default function PrintableDetail() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -46,10 +46,9 @@ export default function PrintableDetail() {
   // The sheet's own picture, or the cover of the book it belongs to.
   const [cover, setCover] = useState(null);
   const [status, setStatus] = useState("loading");
-  const [downloading, setDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
-  const [downloadError, setDownloadError] = useState("");
-  const [unlockedEmail, setUnlockedEmail] = useState("");
+  const downloadableIds = useDownloadableIds("printable");
+  const freeBooks = useFreeBookIds();
 
   useEffect(() => {
     let cancelled = false;
@@ -99,10 +98,10 @@ export default function PrintableDetail() {
         applySeo({
           // The kind of sheet the page really is, so the title says what a
           // searcher gets rather than repeating the bare name.
-          title: `${p.title} \u2014 free ${(p.category || "printable").toLowerCase()}`,
+          title: `${p.title} \u2014 ${(p.category || "printable").toLowerCase()}`,
           description:
             p.description ||
-            `A free ${(p.category || "printable").toLowerCase()} from Access Labs Apps, ready to print at home.`,
+            `A ${(p.category || "printable").toLowerCase()} from Access Labs Apps, ready to print at home.`,
           image: resolveImage(p),
           path: `/printables/${p.slug || p.id}`,
           type: "article",
@@ -112,7 +111,7 @@ export default function PrintableDetail() {
             name: p.title,
             description: p.description || undefined,
             image: resolveImage(p) || undefined,
-            isAccessibleForFree: true,
+            isAccessibleForFree: false,
             publisher: { "@type": "Organization", name: "Access Labs Apps" },
           },
         });
@@ -125,55 +124,32 @@ export default function PrintableDetail() {
     };
   }, [slug, navigate]);
 
-  const handleDownload = async () => {
-    setDownloading(true);
-    setDownloadError("");
-    try {
-      const res = await base44.functions.invoke("recordPrintableDownload", {
-        printableId: printable.id,
-        email: unlockedEmail || undefined,
-      });
-      const data = res.data || {};
-      if (data.error === "email_required") {
-        setDownloadError("email_required");
-        return;
-      }
-      if (data.error === "rate_limited") {
-        setDownloadError("Too many downloads from here just now — please try again a little later.");
-        return;
-      }
-      if (!data.url) {
-        setDownloadError("We couldn't prepare that file. Please try again in a moment.");
-        return;
-      }
+  const handleAllowed = (_url, data) => {
+    if (data?.download_count != null) {
       setPrintable((prev) => (prev ? { ...prev, download_count: data.download_count } : prev));
-      try {
-        base44.analytics?.track({
-          eventName: "printable_download",
-          properties: { printable_id: printable.id, title: printable.title, category: printable.category || "" },
-        });
-      } catch {}
-      setDownloaded(true);
-      window.open(publicDownloadUrl(data.url), "_blank", "noopener");
-    } catch {
-      setDownloadError("We couldn't prepare that file. Please try again in a moment.");
-    } finally {
-      setDownloading(false);
     }
+    try {
+      base44.analytics?.track({
+        eventName: "printable_download",
+        properties: { printable_id: printable.id, title: printable.title, category: printable.category || "" },
+      });
+    } catch {}
+    setDownloaded(true);
   };
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
   const section = (printable && tabForPrintable(printable)) || {
-    label: "Free Printables",
+    label: "Free Samples",
     to: "/free-printables",
   };
-  const hasFile = hasText(printable?.downloadUrl);
+  const hasFile = recordHasFile("printable", printable, downloadableIds);
+  const freeForEveryone = Boolean(printable?.related_book && freeBooks?.has(String(printable.related_book)));
+  const priceLabel = freeForEveryone ? "Free" : "Included in Family Plus";
   const hasDietitianContent =
     hasText(printable?.recommended_diet) ||
     hasText(printable?.nutritional_values) ||
     hasText(printable?.nutritional_benefits);
-  const needsSignup = !!printable?.is_weekly_free && !unlockedEmail;
   const downloadCount = Number(printable?.download_count || 0);
 
   return (
@@ -220,7 +196,7 @@ export default function PrintableDetail() {
                 )}
                 {printable.is_weekly_free && (
                   <span className="ml-2 inline-block px-3 py-1 rounded-full text-xs font-bold bg-coral/10 text-coral">
-                    This week's free printable
+                    This week's printable
                   </span>
                 )}
                 <h1 className="mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
@@ -232,23 +208,21 @@ export default function PrintableDetail() {
                     <span>Recommended {printableAgeLabel(printable)}</span>
                   )}
                   {hasText(printable.skill) && <span>Practises: {skillLabel(printable.skill)}</span>}
-                  <span>Price: Free</span>
+                  <span>Price: {priceLabel}</span>
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-4">
-                  <span className="text-2xl font-extrabold text-primary">Free</span>
-                  {!needsSignup && hasFile && (
-                    <button
-                      type="button"
-                      onClick={handleDownload}
-                      disabled={downloading}
-                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 disabled:opacity-60 transition-colors"
-                    >
-                      <Download className="w-4 h-4" /> {downloading ? "Preparing…" : "Download"}
-                    </button>
+                  <span className="text-2xl font-extrabold text-primary">{priceLabel}</span>
+                  {hasFile && (
+                    <ProtectedDownloadButton
+                      kind="printable"
+                      id={printable.id}
+                      title={printable.title}
+                      onAllowed={handleAllowed}
+                    />
                   )}
-                  {!needsSignup && hasFile && <PrintablePdfActions printable={printable} />}
-                  {!needsSignup && !hasFile && !hasDietitianContent && (
+                  {hasFile && <PrintablePdfActions printable={printable} />}
+                  {downloadableIds && !hasFile && !hasDietitianContent && (
                     <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
                       Coming soon
                     </span>
@@ -263,16 +237,7 @@ export default function PrintableDetail() {
                   )}
                 </div>
 
-                {downloadError === "email_required" && (
-                  <p className="mt-3 text-sm text-muted-foreground">
-                    This one is for newsletter families — add your email below and it's yours straight away.
-                  </p>
-                )}
-                {downloadError && downloadError !== "email_required" && (
-                  <p className="mt-3 text-sm text-destructive">{downloadError}</p>
-                )}
-
-                {!printable.is_weekly_free && downloadCount > 0 && (
+                {downloadCount > 0 && (
                   <p className="mt-3 text-xs font-semibold text-muted-foreground">
                     Downloaded {downloadCount} {downloadCount === 1 ? "time" : "times"}
                   </p>
@@ -284,12 +249,6 @@ export default function PrintableDetail() {
                       Hope it's useful! Tell other families how it went.
                     </p>
                     <RateInvite label="Rate this printable" className="mt-1" />
-                  </div>
-                )}
-
-                {printable.is_weekly_free && (
-                  <div className="mt-6">
-                    <WeeklyPrintableGate onUnlocked={(email) => setUnlockedEmail(email)} />
                   </div>
                 )}
 

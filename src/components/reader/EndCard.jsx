@@ -2,7 +2,7 @@ import React from "react";
 import { Sparkles } from "lucide-react";
 
 // "The End" card shown at story completion before the full completion screen
-// with badges and All Access upsell.
+// with badges and the membership upsell.
 export default function EndCard({ onContinue, bookNoun = "story" }) {
   return (
     <div className="flex flex-col items-center justify-center text-center py-16 animate-fade-up">

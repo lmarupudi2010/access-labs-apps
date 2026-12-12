@@ -2,39 +2,46 @@ import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { loadColoringProducts, matchColoringProduct } from "@/lib/coloringBooks";
 import { isPrintableType } from "@/lib/bookType";
-import { findBookPdfPrintable } from "@/lib/bookPrintable";
-import { publicFileUrl } from "@/lib/coverUrl";
+import { findBookPrintable } from "@/lib/bookPrintable";
+import { downloadableIds, fileForViewing } from "@/lib/protectedDownloads";
 
 // The linked published Printable is authoritative. Only look for an older
-// DigitalProduct when the book has no linked PDF, and share the resolved source.
-// On a paid book the complete PDF is not in the public record: the server hands
-// it out only to a reader whose purchase or membership covers the book, and
-// `locked` says the book has a PDF this reader cannot open yet.
-export default function useColoringBookPdf(book) {
+// DigitalProduct when the book has no linked PDF, then the book's own complete
+// PDF, and share the resolved source.
+// source names the record, so a download control can ask the server for the
+// full file. The PDF itself (fetched only when withFile is true, because a
+// sample is cut on the server) is the whole file for a visitor allowed to
+// download it, otherwise its sample pages (isSample).
+export default function useColoringBookPdf(book, { withFile = true } = {}) {
   const printableType = isPrintableType(book);
-  const { data, isPending, error } = useQuery({
-    queryKey: ["book-printable-pdf", book?.id, book?.slug, book?.title],
+  const sourceQuery = useQuery({
+    queryKey: ["book-printable-source", book?.id, book?.slug, book?.title],
     enabled: printableType && !!book?.id,
     staleTime: 30000,
     queryFn: async () => {
-      const printable = await findBookPdfPrintable(book);
-      if (printable) return { printable, pdfUrl: publicFileUrl(printable.downloadUrl.trim()), locked: false };
+      const printable = await findBookPrintable(book);
+      if (printable) return { printable, source: { kind: "printable", id: printable.id } };
       const product = matchColoringProduct(book, await loadColoringProducts());
-      const productUrl = String(product?.downloadUrl || "").trim();
-      if (productUrl) return { printable: null, pdfUrl: publicFileUrl(productUrl), locked: false };
-      const res = await base44.functions.invoke("getBookFiles", { bookId: book.id }).catch(() => null);
-      const files = res?.data || {};
-      const completePdf = String(files?.files?.completePdf || "").trim();
-      if (completePdf) return { printable: null, pdfUrl: completePdf, locked: false };
-      return { printable: null, pdfUrl: null, locked: !!files?.available?.completePdf };
+      if (product) return { printable: null, source: { kind: "digital", id: product.id } };
+      const books = await downloadableIds("book");
+      return { printable: null, source: books.has(String(book.id)) ? { kind: "book", id: book.id } : null };
     },
   });
+  const source = sourceQuery.data?.source || null;
+  const fileQuery = useQuery({
+    queryKey: ["book-printable-pdf", source?.kind, source?.id],
+    enabled: printableType && withFile && !!source,
+    staleTime: 5 * 60 * 1000,
+    queryFn: () => fileForViewing(source.kind, source.id),
+  });
+  const waitingForFile = withFile && !!source && fileQuery.isPending;
   return {
     isColoring: printableType,
-    pdfUrl: printableType ? data?.pdfUrl || null : null,
-    printable: printableType ? data?.printable || null : null,
-    locked: printableType ? !!data?.locked : false,
-    loading: printableType && isPending,
-    error: printableType ? error : null,
+    pdfUrl: printableType ? fileQuery.data?.url || null : null,
+    isSample: printableType ? Boolean(fileQuery.data?.isSample) : false,
+    source: printableType ? source : null,
+    printable: printableType ? sourceQuery.data?.printable || null : null,
+    loading: printableType && (sourceQuery.isPending || waitingForFile),
+    error: printableType ? sourceQuery.error || fileQuery.error : null,
   };
 }

@@ -25,8 +25,11 @@ export function isSafeUrl(url) {
   return /^(https?|mailto|tel):/i.test(t);
 }
 
-function stripTags(input) {
-  return String(input).replace(/<[^>]*>/g, "").replace(/[<>]/g, "");
+const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+// Without a DOM parser the markup cannot be checked, so it is shown as text.
+function escapeHtml(input) {
+  return String(input).replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
 }
 
 const DANGEROUS_TAGS = [
@@ -44,7 +47,7 @@ const URL_ATTRS = [
 // HTML string, returning safe HTML safe to inject via dangerouslySetInnerHTML.
 export function sanitizeHtml(input) {
   if (!input || typeof input !== "string") return "";
-  if (typeof window === "undefined" || typeof DOMParser === "undefined") return stripTags(input);
+  if (typeof window === "undefined" || typeof DOMParser === "undefined") return escapeHtml(input);
   const doc = new DOMParser().parseFromString(input, "text/html");
 
   for (const tag of DANGEROUS_TAGS) {

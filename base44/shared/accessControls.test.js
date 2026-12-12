@@ -20,13 +20,12 @@ test("safe URLs allow site paths and web links, and reject protocol-relative URL
   assert.equal(isSafeUrl("/\\evil.example"), false);
 });
 
-test("HTML without a DOM parser is reduced to text", () => {
-  const raw = '<form action="//evil.example"><img src=x onerror="alert(1)"><script>alert(1)</script>Hello</form>';
+test("HTML without a DOM parser is escaped to text", () => {
+  const raw = '<form action="//evil.example"><img src=x onerror="alert(1)"><scr<script>ipt>alert(1)</script>Hello & bye</form>';
   const clean = sanitizeHtml(raw);
-  assert.equal(clean.includes("onerror"), false);
-  assert.equal(clean.includes("<script"), false);
-  assert.equal(clean.includes("<form"), false);
-  assert.equal(clean.includes("Hello"), true);
+  assert.equal(/[<>"']/.test(clean), false);
+  assert.equal(clean.includes("&lt;script&gt;"), true);
+  assert.equal(clean.includes("Hello &amp; bye"), true);
 });
 
 test("free half is only this week's children's stories", () => {

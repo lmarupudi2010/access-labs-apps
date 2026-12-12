@@ -135,7 +135,7 @@
     },
     "downloadUrl": {
       "type": "string",
-      "description": "Stored URL of the product's file. Readable by admins only: a buyer, a plan member or an admin gets it through getProtectedDownload / getDigitalDownloadUrl after the server checks a paid purchase or a plan that includes the product. A paid product may keep its file private in file_uri instead.",
+      "description": "Stored URL of the product's file. Readable by admins only: a buyer, a plan member or an admin gets it through getProtectedDownload / getDigitalDownloadUrl after the server checks a paid purchase or a plan that includes the product. A paid product keeps its file private in file_uri and leaves this empty: a filter on this field still matches for anyone, so a paid file's public address must not be stored here.",
       "rls": {
         "read": {
           "user_condition": {
@@ -146,7 +146,7 @@
     },
     "file_uri": {
       "type": "string",
-      "description": "Private storage URI for the downloadable file. Never exposed to the client.",
+      "description": "Private storage URI (mp/private/...) for the downloadable file, signed by the server for a buyer or plan member. Never exposed to the client.",
       "rls": {
         "read": {
           "$or": [

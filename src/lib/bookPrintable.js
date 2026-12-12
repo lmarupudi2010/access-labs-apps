@@ -35,14 +35,17 @@ export async function findBookPrintable(book) {
 // comes from the server instead (see useColoringBookPdf).
 export async function findBookPdfPrintable(book) {
   if (!book?.id) return null;
-  const available = { isPublished: true, downloadUrl: { $regex: "\\S" } };
-  const pick = (page) =>
-    (page?.items || []).find((row) => isCompleteBookOrStoryFile(row)) || null;
-  const linked = await base44.entities.Printable.filter(
-    { ...available, related_book: book.id }, { sort: "sortOrder", limit: 20 }
+  const withFile = await downloadableIds("printable");
+  const available = { isPublished: true };
+  const filed = (page) => (page?.items || page || []).filter((row) => withFile.has(String(row.id)));
+  const pick = (rows) => rows.find((row) => isCompleteBookOrStoryFile(row)) || null;
+  const linked = filed(
+    await base44.entities.Printable.filter(
+      { ...available, related_book: book.id }, { sort: "sortOrder", limit: 20 }
+    )
   );
   const own = pick(linked);
-  if (own || (linked?.items || []).length) return own;
+  if (own || linked.length) return own;
 
   const names = [];
   if (book.slug) names.push({ slug: { $regex: `^${escapeRegex(book.slug)}(?:-|$)` } });
@@ -51,5 +54,5 @@ export async function findBookPdfPrintable(book) {
   const page = await base44.entities.Printable.filter(
     { ...available, $or: names }, { sort: "sortOrder", limit: 20 }
   );
-  return pick(page);
+  return pick(filed(page));
 }

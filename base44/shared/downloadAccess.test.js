@@ -280,3 +280,39 @@ test("the stored file fields are hidden from every non-admin entity read", () =>
     }
   }
 });
+
+// The Draw Every Animal collections (ST-0658, ST-0659, ST-0660) share five books.
+// One book per collection stays free (books 1, 3 and 5); every other part, and
+// each collection record, is sample-only, and its full file is a private reference
+// with no public address left on the record.
+test("Draw Every Animal: three books are free, every other part is sample-only and private", () => {
+  const FREE_DEA = ["dea1", "dea3", "dea5"];
+  const decideDea = (args) => decideDownload({ freeBookIds: FREE_DEA, membership: nobody, ...args });
+  const free = [
+    { id: "dea1", isFree: true },
+    { id: "dea3", isFree: true },
+    { id: "dea5", isFree: true },
+  ];
+  const paid = [
+    { id: "dea2", isFree: false, privateFiles: { completePdf: "mp/private/dea2.pdf" } },
+    { id: "dea4", isFree: false, privateFiles: { completePdf: "mp/private/dea4.pdf" } },
+    { id: "st0658", isFree: false, privateFiles: { completePdf: "mp/private/st0658.pdf" } },
+    { id: "st0659", isFree: false, privateFiles: { completePdf: "mp/private/st0659.pdf" } },
+    { id: "st0660", isFree: false, privateFiles: { completePdf: "mp/private/st0660.pdf" } },
+  ];
+  for (const book of free) {
+    assert.deepEqual(decideDea({ kind: "book", record: book, user: visitor }), { allowed: true, reason: "free_book" });
+  }
+  for (const book of paid) {
+    assert.equal(decideDea({ kind: "book", record: book, user: visitor }).allowed, false);
+    assert.equal(decideDea({ kind: "book", record: book, user: reader, membership: readerPlan, bookAccess: null }).allowed, false);
+    assert.equal(decideDea({ kind: "book", record: book, user: reader, bookAccess: bought }).allowed, true);
+    assert.equal(decideDea({ kind: "book", record: book, user: reader, membership: familyPlus }).allowed, true);
+    assert.equal(decideDea({ kind: "book", record: book, user: admin }).allowed, true);
+    assert.deepEqual(storedFileOf("book", book), { url: "", privateRef: book.privateFiles.completePdf });
+  }
+  const part = { id: "pp1", related_book: "st0660", category: "Complete Books", title: "Complete 5-Book Collection - Part 1 of 3", privateFileRef: "mp/private/part1.pdf" };
+  assert.equal(decideDea({ kind: "printable", record: part, user: visitor }).allowed, false);
+  assert.equal(decideDea({ kind: "printable", record: part, user: reader, bookAccess: bought }).allowed, true);
+  assert.deepEqual(storedFileOf("printable", part, paid[4]), { url: "", privateRef: "mp/private/part1.pdf" });
+});

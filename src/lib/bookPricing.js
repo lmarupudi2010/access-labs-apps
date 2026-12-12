@@ -22,7 +22,7 @@ function priceOr(value, fallback) {
 
 export function isBookFree(book) {
   // Free status is explicit, independent of category or a recorded amount.
-  // The three free titles remain free everywhere even when paid prices change.
+  // The three free read-along books remain free everywhere even when paid prices change: the Draw Every Animal limit is one free book from each of its three collections (books 1, 3 and 5).
   return book?.isFree === true;
 }
 

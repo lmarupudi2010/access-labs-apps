@@ -389,7 +389,7 @@
     },
     "privateFiles": {
       "type": "object",
-      "description": "Private copies of this book's full files, kept out of public storage: completePdf, readForMe, readToMyself and readToMyselfPdf, each an r2private:// reference written by copyPaidFilesToPrivate. Readable only by the record's creator and admins; the server mints a short-lived signed link for a reader whose purchase or membership covers the book.",
+      "description": "Private copies of this book's full files, kept out of public storage: completePdf, readForMe, readToMyself and readToMyselfPdf, each a Base44 private file reference (mp/private/...). Older r2private:// references are not private (the R2 bucket serves every key publicly) and are being replaced. Readable only by the record's creator and admins; the server mints a short-lived signed link for a reader whose purchase or membership covers the book.",
       "properties": {
         "completePdf": {
           "type": "string"

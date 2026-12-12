@@ -9,7 +9,11 @@ const NO_STORE = { "Cache-Control": "no-store" };
 // The free printables shelf shows every flagged file, so a parent guide does
 // not hide the worksheets or the complete book. The figure is that card count.
 const shelfCardCount = (rows: any[]) =>
-  rows.filter((row) => row.show_on_printables_shelf === true && String(row.downloadUrl || "").trim()).length;
+  rows.filter(
+    (row) =>
+      row.show_on_printables_shelf === true &&
+      [row.downloadUrl, row.lockedDownloadUrl, row.privateFileRef].some((v) => String(v || "").trim())
+  ).length;
 
 // The book totals and facets, then the public figures that sit beside them. The
 // book read is all-or-nothing — a partial catalogue would be a wrong total — but
@@ -43,7 +47,7 @@ async function computeCounts(base44: any, previous: any) {
           { isPublished: true },
           {
             limit: 500,
-            fields: ["id", "title", "related_book", "downloadUrl", "show_on_printables_shelf"],
+            fields: ["id", "title", "related_book", "downloadUrl", "lockedDownloadUrl", "privateFileRef", "show_on_printables_shelf"],
             ...(cursor ? { cursor } : {}),
           }
         );

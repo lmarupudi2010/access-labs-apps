@@ -4,6 +4,7 @@ import {
   endMembership,
   expireAbandonedPurchases,
   expireEndedMemberships,
+  isExemptFromExpiry,
   isLiveMembershipRow,
   membershipHealthReport,
   recordSubscriptionPayment,
@@ -229,4 +230,25 @@ test("the health report names stale renewals and payments waiting for an account
   const report = await membershipHealthReport(db, { now: NOW });
   assert.deepEqual(report.staleRenewals.map((s) => s.id), ["s1"]);
   assert.deepEqual(report.awaitingAccount.map((p) => p.id), ["p3"]);
+});
+
+test("the record 133 pending row is skipped by the sweep until 18 Dec, then handled like any other", async () => {
+  const seed = () =>
+    fakeDb({
+      Base44Purchase: [
+        { id: "6b1d7363aaaaaaaaaaaaaaaa", status: "pending", productId: "dl133", amount: "14.99", created_date: iso(NOW - 20 * DAY) },
+        { id: "other-old", status: "pending", productId: "plan:r:monthly", created_date: iso(NOW - 20 * DAY) },
+      ],
+    });
+  const db = seed();
+  const result = await expireAbandonedPurchases(db, { now: NOW });
+  assert.deepEqual(result.expired.map((p) => p.id), ["other-old"]);
+  assert.equal(db.rows("Base44Purchase").find((p) => p.id.startsWith("6b1d7363")).status, "pending");
+
+  const lastDay = Date.UTC(2026, 11, 19, 5, 59);
+  assert.equal(isExemptFromExpiry({ id: "6b1d7363x" }, lastDay), true);
+  const later = seed();
+  const after = await expireAbandonedPurchases(later, { now: Date.UTC(2026, 11, 19, 6, 1) });
+  assert.equal(after.expired.length, 2);
+  assert.equal(later.rows("Base44Purchase").length, 2);
 });

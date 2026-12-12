@@ -22,6 +22,16 @@ export const END_EVENT_TOLERANCE_MS = 6 * HOUR;
 const TERM_DAYS = { monthly: 31, six_month: 186, yearly: 366 };
 const RENEWAL_GRACE_DAYS = 10;
 
+// Pending rows the sweep must leave exactly as they are, matched by id prefix, until the
+// date given. Record 133's $14.99 row is kept for a Wix check while its code-access
+// entitlement runs (to 18 Dec 2026, 8:54 PM CST); the exemption lasts to the end of that day.
+export const EXPIRY_EXEMPT = [{ idPrefix: "6b1d7363", until: "2026-12-19T06:00:00.000Z" }];
+
+export function isExemptFromExpiry(purchase, now = Date.now()) {
+  const id = String(purchase?.id || "");
+  return EXPIRY_EXEMPT.some((e) => id.startsWith(e.idPrefix) && now < Date.parse(e.until));
+}
+
 export const rowsOf = (result) => (Array.isArray(result) ? result : result?.items || []);
 
 const stamp = (value) => {
@@ -284,7 +294,7 @@ export async function expireAbandonedPurchases(db, { now = Date.now(), dryRun = 
   const pending = rowsOf(await db.entities.Base44Purchase.filter({ status: "pending" }, "created_date", 1000));
   const stale = pending.filter((p) => {
     const created = stamp(p.created_date);
-    return Number.isFinite(created) && now - created >= olderThanMs && !p.orderId;
+    return Number.isFinite(created) && now - created >= olderThanMs && !p.orderId && !isExemptFromExpiry(p, now);
   });
   const marked = [];
   for (const purchase of stale) {

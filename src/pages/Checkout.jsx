@@ -18,8 +18,8 @@ import { sellerLine } from "@/lib/businessLine";
 //   /Checkout?plan=<Plans id>&term=monthly|yearly|six_month
 //   /Checkout?topup=<Plans id>                   one-time rest-of-the-month top-up
 //
-// The query names the record only — the amount is always resolved on the server. The
-// payments page returns the buyer here with ?status=success|cancelled, and the purchase
+// The query names the record only — the amount is always resolved on the server. Nothing is
+// created until the buyer presses the pay button. The payments page returns the buyer here with ?status=success|cancelled, and the purchase
 // that was stored before the redirect is confirmed by the payments webhook.
 export default function Checkout() {
   const [params] = useSearchParams();
@@ -33,62 +33,65 @@ export default function Checkout() {
   const returnStatus = params.get("status");
   const purchaseKey = params.get("for") || (request ? request.key : "");
   const [item, setItem] = useState(null);
+  const [itemLoaded, setItemLoaded] = useState(false);
   const [problem, setProblem] = useState(null);
+  const [starting, setStarting] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setItemLoaded(false);
     loadCheckoutItem(request).then((next) => {
-      if (!cancelled) setItem(next);
+      if (cancelled) return;
+      setItem(next);
+      setItemLoaded(true);
     });
     return () => {
       cancelled = true;
     };
   }, [request]);
 
-  // Start the session as soon as the page opens, then hand the buyer to the payment page.
+  // Opening this page only shows what is being bought. The payment session, and the
+  // pending purchase it stores, are created when the buyer presses the pay button, so
+  // crawlers, link previews and reloads never leave purchase rows behind.
   useEffect(() => {
     if (returnStatus) return;
     if (!request) {
       setProblem("We couldn't tell what you'd like to buy. Open the item's page and press Buy again.");
       return;
     }
-    let cancelled = false;
-    (async () => {
-      // A plan term with no stored price must not start a charge. That includes
-      // a yearly link when yearly_usd is empty, and an INR link with no rupee amount.
-      if (request.kind === "plan") {
-        const summary = await loadCheckoutItem(request);
-        if (cancelled) return;
-        if (!summary?.amount) {
-          setItem(summary);
-          setProblem(summary?.blocked || "This plan has no price for that term yet, so this checkout cannot start.");
-          return;
-        }
+    // A plan term with no stored price must not start a charge. That includes
+    // a yearly link when yearly_usd is empty, and an INR link with no rupee amount.
+    if (request.kind === "plan" && itemLoaded && !item?.amount) {
+      setProblem(item?.blocked || "This plan has no price for that term yet, so this checkout cannot start.");
+    }
+  }, [request, returnStatus, item, itemLoaded]);
+
+  async function handlePay() {
+    if (!request || starting) return;
+    setStarting(true);
+    try {
+      const redirectUrl = await startCheckout(request.payload);
+      if (!redirectUrl) {
+        setProblem("We couldn't start checkout. Please try again.");
+        setStarting(false);
+        return;
       }
+      // The session exists, so the buyer really started a checkout. Recorded
+      // before the redirect; the payment page itself is outside the app.
       try {
-        const redirectUrl = await startCheckout(request.payload);
-        if (cancelled) return;
-        if (!redirectUrl) {
-          setProblem("We couldn't start checkout. Please try again.");
-          return;
-        }
-        // The session exists, so the buyer really started a checkout. Recorded
-        // before the redirect; the payment page itself is outside the app.
-        try {
-          base44.analytics?.track({
-            eventName: "checkout_started",
-            properties: { kind: request.kind, item_id: request.id, purchase_key: request.key },
-          });
-        } catch {}
-        window.location.assign(redirectUrl);
-      } catch (error) {
-        if (!cancelled) setProblem(checkoutErrorMessage(error));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [request, returnStatus]);
+        base44.analytics?.track({
+          eventName: "checkout_started",
+          properties: { kind: request.kind, item_id: request.id, purchase_key: request.key },
+        });
+      } catch {}
+      window.location.assign(redirectUrl);
+    } catch (error) {
+      setProblem(checkoutErrorMessage(error));
+      setStarting(false);
+    }
+  }
+
+  const payReady = !!request && (request.kind !== "plan" || (itemLoaded && !!item?.amount));
 
   if (settingLoading) return <PageLoader />;
 
@@ -142,11 +145,27 @@ export default function Checkout() {
             </div>
           ) : (
             <div className="rounded-2xl border border-border bg-muted/40 p-6">
-              <div className="flex items-center gap-2 font-bold text-foreground">
-                <Loader2 className="w-5 h-5 animate-spin text-primary" /> Taking you to secure checkout…
-              </div>
-              <p className="mt-2 text-sm text-muted-foreground">
-                If nothing happens, check that pop-ups and redirects are allowed, then start again.
+              <button
+                type="button"
+                onClick={handlePay}
+                disabled={!payReady || starting}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {starting ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" /> Taking you to secure checkout…
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4" />
+                    {item?.amount ? `Continue to secure payment · ${item.amount}` : "Continue to secure payment"}
+                  </>
+                )}
+              </button>
+              <p className="mt-3 text-sm text-muted-foreground text-center">
+                {starting
+                  ? "If nothing happens, check that pop-ups and redirects are allowed, then press the button again."
+                  : "You'll enter your payment details on the next page. Nothing is charged until you confirm there."}
               </p>
             </div>
           )}

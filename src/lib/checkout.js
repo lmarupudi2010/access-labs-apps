@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { digitalPrice } from "@/lib/bookPricing";
+import { withBuyerIntent } from "@/lib/checkoutIntent";
 
 // The in-app checkout, shared by the /Checkout route and its return legs.
 //
@@ -134,9 +135,9 @@ export async function loadCheckoutItem(request) {
 // account is Base44 Payments, whose checkout is a hosted secure page. The SDK's browser
 // payments client can only MOUNT an embedded Stripe/PayPal session and cannot create one,
 // so the buyer is handed to the session's redirect URL; create-checkout has already stored
-// the pending purchase the payments webhook fulfils.
+// the pending purchase the payments webhook fulfils. Call it only from the buyer's click.
 export async function startCheckout(payload) {
-  const res = await base44.functions.invoke("create-checkout", payload);
+  const res = await base44.functions.invoke("create-checkout", withBuyerIntent(payload));
   return (res && res.data && res.data.redirectUrl) || null;
 }
 

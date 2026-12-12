@@ -4,10 +4,11 @@ import { base44 } from "@/api/base44Client";
 import { CalendarClock, ArrowRight, Loader2 } from "lucide-react";
 import { readPromoPass, savePromoPass } from "@/lib/promoPass";
 
-// A free one-day coupon: one tap opens every read-along for a day with no
-// account and no card. The day comes from the coupon's own record (FREEDAY1,
-// one day, all books), and the server issues this browser a pass it checks on
-// every read — so nothing is charged and nothing renews.
+// A free 24-hour coupon: one tap opens every read-along for 24 hours from the
+// moment it is used, with no account and no card. The window comes from the
+// coupon's own record (FREEDAY1, one day, all books), which the server counts as
+// 24 hours from redemption rather than to midnight, and the pass it issues is
+// checked on every read — so nothing is charged and nothing renews.
 export const FREE_DAY_COUPON = "FREEDAY1";
 
 export default function FreeDayCoupon({ className = "" }) {
@@ -47,17 +48,19 @@ export default function FreeDayCoupon({ className = "" }) {
       className={`mt-6 rounded-2xl border border-primary/25 bg-primary/5 p-5 soft-shadow ${className}`}
     >
       <h2 className="flex items-center gap-2 font-display text-lg font-extrabold text-foreground">
-        <CalendarClock className="h-4 w-4 text-primary" /> Free one-day coupon
+        <CalendarClock className="h-4 w-4 text-primary" /> Free 24-hour coupon
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
         Use coupon <span className="font-bold text-foreground">{FREE_DAY_COUPON}</span> and every
-        read-along opens for a day, narration included. No account, no card, no plan: it stops on its
-        own after the day and nothing is charged.
+        read-along opens for 24 hours from the moment you use it, narration included. No account, no
+        card, no plan: it stops on its own 24 hours later and nothing is charged.
       </p>
 
       {open ? (
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <p className="text-sm font-bold text-foreground">Your day pass is open.</p>
+          <p className="text-sm font-bold text-foreground">
+            Your 24 hours are open — they run from when you started.
+          </p>
           <Link
             to="/books"
             className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
@@ -73,7 +76,7 @@ export default function FreeDayCoupon({ className = "" }) {
           className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-70"
         >
           {state === "working" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {state === "working" ? "Opening your day…" : "Use my free day"}
+          {state === "working" ? "Opening your 24 hours…" : "Use my free 24 hours"}
           {state !== "working" ? <ArrowRight className="h-4 w-4" /> : null}
         </button>
       )}

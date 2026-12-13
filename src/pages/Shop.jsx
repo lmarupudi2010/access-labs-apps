@@ -206,7 +206,7 @@ export default function Shop() {
       </section>
 
       <section className="container-pad mx-auto max-w-pad pb-10">
-        <ShopBundleHero stats={stats} bundle={bundle} />
+        <ShopBundleHero stats={stats} bundle={bundle} catalogue={products} />
       </section>
 
       <OccasionRow />

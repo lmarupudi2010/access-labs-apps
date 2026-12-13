@@ -70,13 +70,20 @@ export default function ShopBundleHero({ stats, bundle, catalogue }) {
               <StoreBuildPriceNote />
             ) : (
               <>
+                {/* The ten volumes' own prices, summed, shown beside the price
+                    so the comparison can be checked on this page. */}
+                {savings && (
+                  <span className="text-sm font-semibold text-muted-foreground line-through">
+                    ${savings.total.toFixed(2)}
+                  </span>
+                )}
                 {hasText(priceLabel) && (
                   <span className="font-display text-xl font-extrabold text-foreground">{priceLabel}</span>
                 )}
                 <div className="flex flex-col items-start gap-1.5">
                   {savings && (
                     <span className="text-xs font-bold text-muted-foreground">
-                      Save ${savings.saveUsd.toFixed(2)} ({savings.savePct}%) on the single price
+                      Save ${savings.saveUsd.toFixed(2)} ({savings.savePct}%) on the ten volumes
                     </span>
                   )}
                   {/* One membership line only: the shared note below is the one

@@ -33,23 +33,38 @@ async function computeCounts(base44: any, previous: any) {
     // the last page, so the total is the whole set at any size.
     settle((async () => {
       // The ids the download gate itself reports as having a file, so the figure
-      // counts exactly the cards those pages can open.
-      const withFile = new Set(await availableIds(base44, "printable"));
-      const sheets = [];
-      let cursor;
-      do {
-        const page = await base44.asServiceRole.entities.Printable.filter(
-          { isPublished: true, show_on_printables_shelf: true },
-          {
-            limit: 500,
-            fields: ["id", "title", "slug", "category", "related_book", "show_on_printables_shelf"],
-            ...(cursor ? { cursor } : {}),
+      // counts exactly the cards those pages can open. A busy moment can leave
+      // that read short, so it is tried twice and an empty answer is treated as
+      // a failed read, never as "nothing has a file": the figure then keeps the
+      // last good value instead of dropping to zero.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const withFile = new Set(await availableIds(base44, "printable"));
+          const sheets = [];
+          let cursor;
+          do {
+            const page = await base44.asServiceRole.entities.Printable.filter(
+              { isPublished: true, show_on_printables_shelf: true },
+              {
+                limit: 500,
+                fields: ["id", "title", "slug", "category", "related_book", "show_on_printables_shelf"],
+                ...(cursor ? { cursor } : {}),
+              }
+            );
+            sheets.push(...page.items);
+            cursor = page.has_more ? page.next_cursor : null;
+          } while (cursor);
+          if (withFile.size > 0) {
+            const counted = countShelfCards(sheets, withFile);
+            console.log("getCatalogCounts printables shelf", { sheets: sheets.length, withFile: withFile.size, counted });
+            return counted;
           }
-        );
-        sheets.push(...page.items);
-        cursor = page.has_more ? page.next_cursor : null;
-      } while (cursor);
-      return countShelfCards(sheets, withFile);
+          console.error("getCatalogCounts printables shelf read returned no files", { attempt, sheets: sheets.length });
+        } catch (error) {
+          console.error("getCatalogCounts printables shelf read failed", error);
+        }
+      }
+      return null;
     })(), null),
     // Protected page content stays private; only its aggregate total is returned.
     settle(

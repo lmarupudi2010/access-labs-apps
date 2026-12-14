@@ -10,11 +10,8 @@ import { Image } from "@/components/ui/image";
 export default function NovelAuthorBio({ profile }) {
   if (!profile) return null;
 
-  const paragraphs =
-    Array.isArray(profile.novelBio) && profile.novelBio.length > 0
-      ? profile.novelBio
-      : [profile.blurb].filter(Boolean);
-  if (paragraphs.length === 0) return null;
+  const bio = String(profile.novelBio || profile.blurb || "").trim();
+  if (!bio) return null;
 
   const initials =
     profile.initials ||
@@ -56,11 +53,7 @@ export default function NovelAuthorBio({ profile }) {
             {profile.novelRole || profile.role}
           </p>
 
-          <div className="mt-3 space-y-3 text-lg leading-relaxed text-foreground/80">
-            {paragraphs.map((text) => (
-              <p key={text}>{text}</p>
-            ))}
-          </div>
+          <p className="mt-3 text-lg leading-relaxed text-foreground/80">{bio}</p>
 
           <Link
             to={profile.href}

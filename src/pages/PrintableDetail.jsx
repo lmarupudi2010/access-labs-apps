@@ -285,7 +285,12 @@ export default function PrintableDetail() {
               printableTitle={printable.title}
             />
 
-            <RelatedItems entityName="Printable" category={printable.category} currentId={printable.id} />
+            <RelatedItems
+              entityName="Printable"
+              category={printable.category}
+              currentId={printable.id}
+              shelfPath={section.to}
+            />
 
             <div className="mt-10">
               <Link to={section.to} className="inline-flex items-center gap-1.5 text-primary font-semibold">

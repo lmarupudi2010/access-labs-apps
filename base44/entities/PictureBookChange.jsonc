@@ -1,0 +1,71 @@
+{
+  "name": "PictureBookChange",
+  "type": "object",
+  "properties": {
+    "version_id": {
+      "type": "string",
+      "description": "The PictureBookVersion that was edited."
+    },
+    "title_id": {
+      "type": "string",
+      "description": "The PictureBookTitle that version belongs to."
+    },
+    "title_name": {
+      "type": "string",
+      "description": "The title at the time of the change."
+    },
+    "version_number": {
+      "type": "number",
+      "description": "1 or 2."
+    },
+    "changed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the field was changed."
+    },
+    "editor_email": {
+      "type": "string",
+      "description": "The signed-in editor who made the change, written server-side."
+    },
+    "field": {
+      "type": "string",
+      "description": "Which field changed: status, or one of the seven file keys."
+    },
+    "old_value": {
+      "type": "string"
+    },
+    "new_value": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "version_id",
+    "title_id",
+    "field"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

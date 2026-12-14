@@ -1,0 +1,107 @@
+{
+  "name": "PictureBookVersion",
+  "type": "object",
+  "properties": {
+    "title_id": {
+      "type": "string",
+      "description": "The PictureBookTitle this version belongs to."
+    },
+    "title_name": {
+      "type": "string",
+      "description": "The title at the time of this version, so history reads without a lookup."
+    },
+    "book_number": {
+      "type": "string",
+      "description": "The title's catalogue number, e.g. 012."
+    },
+    "version_number": {
+      "type": "number",
+      "description": "1 or 2. Version 2 is the live edition; Version 1 is the archive and is never edited."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "ready",
+        "published",
+        "archived"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green",
+        "purple"
+      ],
+      "default": "draft",
+      "description": "Only a Version 2 record that is published and unlocked is shown in the public reader."
+    },
+    "is_locked": {
+      "type": "boolean",
+      "default": false,
+      "description": "A locked version is read-only and is never served publicly. Version 1 is locked."
+    },
+    "files": {
+      "type": "object",
+      "description": "The edition's seven files. Empty strings are allowed while a file has not been delivered.",
+      "properties": {
+        "cover_wrap_pdf": {
+          "type": "string"
+        },
+        "front_cover": {
+          "type": "string"
+        },
+        "kindle_cover": {
+          "type": "string"
+        },
+        "interior_pdf": {
+          "type": "string"
+        },
+        "complete_book_pdf": {
+          "type": "string"
+        },
+        "parents_teachers_guide": {
+          "type": "string"
+        },
+        "read_along_page": {
+          "type": "string"
+        }
+      }
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this version was last moved to published."
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this version was last edited by an editor."
+    }
+  },
+  "required": [
+    "title_id",
+    "version_number"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

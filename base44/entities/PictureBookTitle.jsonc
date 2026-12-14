@@ -1,0 +1,73 @@
+{
+  "name": "PictureBookTitle",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "The picture book's title as it is shown to readers."
+    },
+    "book_number": {
+      "type": "string",
+      "description": "The catalogue number of this title, e.g. 012."
+    },
+    "slug": {
+      "type": "string",
+      "description": "URL slug for the public reader page at /picture-books/{slug}."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "ready",
+        "published"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "green"
+      ],
+      "default": "draft",
+      "description": "draft and ready are editor-only; only a published title is listed in the public reader. Kept in step with its Version 2 status."
+    },
+    "current_version": {
+      "type": "number",
+      "default": 2,
+      "description": "Which version the site serves. Always 2 while a Version 2 record exists."
+    },
+    "cover_image_url": {
+      "type": "string",
+      "description": "Fallback front cover for the reader, used when the Version 2 record has no front_cover file of its own."
+    },
+    "description": {
+      "type": "string",
+      "description": "One short paragraph about the book, shown under its title in the reader."
+    }
+  },
+  "required": [
+    "title",
+    "book_number",
+    "slug"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

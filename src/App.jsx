@@ -133,6 +133,14 @@ const AdminSearchConsole = lazy(() => import('./pages/admin/AdminSearchConsole')
 const AdminNarrationCoverage = lazy(() => import('./pages/admin/AdminNarrationCoverage'));
 // Which published books are still missing the fields their pages rely on.
 const AdminCatalogHealth = lazy(() => import('./pages/admin/AdminCatalogHealth'));
+// Picture books: the public read-along shelf for titles 012–020, the editors'
+// sign-in, and the publishing screens behind it. Additive — no existing page,
+// record or behaviour is involved.
+const PictureBooks = lazy(() => import('./pages/PictureBooks'));
+const PictureBookDetail = lazy(() => import('./pages/PictureBookDetail'));
+const EditorLogin = lazy(() => import('./pages/EditorLogin'));
+const AdminPictureBooks = lazy(() => import('./pages/admin/AdminPictureBooks'));
+const AdminPictureBookDetail = lazy(() => import('./pages/admin/AdminPictureBookDetail'));
 const AdminPdfImport = lazy(() => import('./pages/admin/AdminPdfImport'));
 // Mass intake: many local story PDFs at once, each becoming its own book.
 const AdminMassIntake = lazy(() => import('./pages/admin/AdminMassIntake'));
@@ -267,6 +275,12 @@ const AuthenticatedApp = () => {
       {/* Spanish pilot view of the same book, alongside the English page.
           The English address above is unchanged. */}
       <Route path="/es/:slug" element={<EsBookPage />} />
+      {/* Picture Books: only titles whose Version 2 is published and unlocked
+          are served, through getPublishedPictureBooks. */}
+      <Route path="/picture-books" element={<PictureBooks />} />
+      <Route path="/picture-books/:slug" element={<PictureBookDetail />} />
+      {/* The editors' own sign-in door. Readers need no account. */}
+      <Route path="/editor-login" element={<EditorLogin />} />
       <Route path="/series" element={<SeriesList />} />
       {/* The Ashford World series was renamed Marupudi's World; its old address
           keeps working and leads to the new one. */}
@@ -416,6 +430,10 @@ const AuthenticatedApp = () => {
           <Route path="/admin/searchconsole" element={<AdminSearchConsole />} />
           <Route path="/admin/narrationcoverage" element={<AdminNarrationCoverage />} />
           <Route path="/admin/catalog-health" element={<AdminCatalogHealth />} />
+          {/* Picture book publishing: admins and listed editors only, checked
+              server-side by getPictureBookAdminData. */}
+          <Route path="/admin/picture-books" element={<AdminPictureBooks />} />
+          <Route path="/admin/picture-books/:id" element={<AdminPictureBookDetail />} />
           <Route path="/admin/site" element={<AdminSite />} />
           <Route path="/admin/pdfimport" element={<AdminPdfImport />} />
           <Route path="/admin/massintake" element={<AdminMassIntake />} />

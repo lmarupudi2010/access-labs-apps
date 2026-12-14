@@ -18,6 +18,7 @@ import TrackerPackCard from "@/components/books/TrackerPackCard";
 import BookRail from "@/components/books/BookRail";
 import CollectionMembers from "@/components/books/CollectionMembers";
 import AuthorSpotlight from "@/components/books/AuthorSpotlight";
+import NovelAuthorBio from "@/components/books/NovelAuthorBio";
 import MoreInSeries from "@/components/books/MoreInSeries";
 import SeriesNavBar from "@/components/books/SeriesNavBar";
 import RelatedPrintables from "@/components/books/RelatedPrintables";
@@ -52,7 +53,7 @@ import useBookSeries from "@/hooks/useBookSeries";
 import { recordAgeRange } from "@/lib/ageBands";
 import { recordView } from "@/lib/recommendations";
 import { authorProfile } from "@/lib/authors";
-import { isActivityType, isPrintableType } from "@/lib/bookType";
+import { isActivityType, isNovel, isPrintableType } from "@/lib/bookType";
 import { canonicalSlug, isArchivedDuplicate, withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import { setHreflang } from "@/lib/seo";
 import BookHead from "@/components/seo/BookHead";
@@ -438,6 +439,10 @@ export default function BookPage() {
             {/* The book's own affirmations as a wall of parchment cards, under
                 the description. Only the one book carries them. */}
             <AffirmationGallery book={book} />
+
+            {/* A novel introduces its author first, in full; the spotlight below
+                then lists the rest of their shelf. */}
+            {isNovel(book) && <NovelAuthorBio profile={author} />}
 
             {/* Who wrote this book, and the rest of their shelf. */}
             <AuthorSpotlight profile={author} titles={authorTitles} />

@@ -21,6 +21,13 @@ export const AUTHORS = {
       "https://base44.app/api/apps/6aac5b702d3cebcc19353126/files/mp/public/6aac5b702d3cebcc19353126/e9e6bb1f5_rao-marupudi.jpg",
     blurb:
       "Rao Marupudi writes the Amazing Me value stories by age, from Amazing Little Me for three-year-olds through Twelve: Ready for Anything for age twelve, together with the Twelve: Ready for Anything collection for ages 10 to 13 and the printable colouring and activity workbooks. Each book is built around one value, so a child can finish a story and talk about it with a parent or teacher.",
+    // The novel pages carry this longer introduction, in the author's own words,
+    // above the spotlight that lists the rest of the shelf.
+    novelRole: "Novelist",
+    novelBio: [
+      "Rao Marupudi writes stories that give readers skills for life: kindness, courage, curiosity and good choices. A highly educated technocrat and the founder of multiple technology companies, he has worked on and managed U.S. defense, space and health projects, and he owns a business in the United States.",
+      "He is also the author of Think and Grow Rich with AI. Through Access Labs Apps, his publishing imprint, he shares stories, printables and tools at www.accesslabsapps.com.",
+    ],
   },
 };
 

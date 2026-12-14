@@ -1,11 +1,12 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, PenLine } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Image } from "@/components/ui/image";
 
 // A dedicated introduction to the person behind a novel, shown on the book page
-// above the author spotlight. The spotlight lists the rest of their shelf; this
-// is the part that makes a reader feel they know the author.
+// above the author spotlight. It is laid out as plain page content — the same
+// heading and reading type as "About this book" — so it sits in the page rather
+// than in a card of its own.
 export default function NovelAuthorBio({ profile }) {
   if (!profile) return null;
 
@@ -25,16 +26,13 @@ export default function NovelAuthorBio({ profile }) {
       .toUpperCase();
 
   return (
-    <section
-      aria-labelledby="about-the-author"
-      className="mt-12 rounded-3xl border border-border bg-card p-6 soft-shadow sm:p-8"
-    >
-      <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-primary">
-        <PenLine className="h-3.5 w-3.5" aria-hidden="true" /> About the author
-      </p>
+    <section aria-labelledby="about-the-author" className="mt-12 max-w-3xl">
+      <h2 id="about-the-author" className="text-2xl font-extrabold text-foreground mb-4">
+        About the author
+      </h2>
 
-      <div className="mt-5 flex flex-col gap-6 sm:flex-row sm:items-start">
-        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
           {profile.photoUrl ? (
             <Image
               src={profile.photoUrl}
@@ -42,21 +40,23 @@ export default function NovelAuthorBio({ profile }) {
               className="h-full w-full object-cover"
             />
           ) : (
-            <span className="flex h-full w-full items-center justify-center font-heading text-2xl text-author-ink">
+            <span className="flex h-full w-full items-center justify-center font-heading text-xl text-author-ink">
               {initials}
             </span>
           )}
         </div>
 
         <div className="min-w-0">
-          <h2 id="about-the-author" className="font-display text-2xl font-extrabold text-foreground">
+          <p className="font-heading text-lg font-bold leading-snug text-foreground">
             <Link to={profile.href} className="transition-colors hover:text-primary">
               {profile.name}
             </Link>
-          </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">{profile.novelRole || profile.role}</p>
+          </p>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {profile.novelRole || profile.role}
+          </p>
 
-          <div className="mt-3 space-y-3 text-foreground/80 leading-relaxed">
+          <div className="mt-3 space-y-3 text-lg leading-relaxed text-foreground/80">
             {paragraphs.map((text) => (
               <p key={text}>{text}</p>
             ))}
@@ -64,7 +64,7 @@ export default function NovelAuthorBio({ profile }) {
 
           <Link
             to={profile.href}
-            className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-accent"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-accent"
           >
             Read the full profile <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>

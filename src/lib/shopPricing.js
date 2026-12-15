@@ -7,7 +7,9 @@
 // saving claim at all.
 
 export const SINGLE_PRICE_USD = {
-  story: 10, // a single story, eBook + read-along (the book record's own price)
+  // A single story, eBook + read-along: the price the book records themselves
+  // sell at, so a "bought one at a time" total matches the price shown beside it.
+  story: 6.99,
   ebook: 10, // the four Growing Good Kids eBooks sell at the same single-book price
   pack: 3.99, // one printable activity pack
   coloringPack: 4.99, // one ten-page printable coloring pack

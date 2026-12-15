@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
+import { promoPassToken } from "@/lib/promoPass";
 
 // Compact purchase / owned state for catalog book cards. A locked book is bought through the
 // app's own Base44 Payments checkout, and the purchase unlocks the read-along on the buyer's
@@ -23,7 +24,10 @@ export default function BookCardPurchase({ book }) {
     setState("checking");
     (async () => {
       try {
-        const res = await base44.functions.invoke("verifyBookAccess", { bookId: book.id });
+        const res = await base44.functions.invoke("verifyBookAccess", {
+          bookId: book.id,
+          guestPassToken: promoPassToken(),
+        });
         if (cancelled) return;
         setState(res.data && res.data.hasAccess ? "accessible" : "locked");
       } catch {

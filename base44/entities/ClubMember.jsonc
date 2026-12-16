@@ -23,6 +23,10 @@
       "default": "inactive",
       "description": "active = the key verified and the purchase is not refunded, charged back or cancelled; inactive = locked again."
     },
+    "currentPeriodEnd": {
+      "type": "string",
+      "description": "Set only when a cancellation is scheduled for the end of the paid period. The membership stops granting access after this moment even before the status is switched off."
+    },
     "last_checked": {
       "type": "string",
       "description": "ISO timestamp of the last licence check. A key older than 7 days is re-checked when the member opens a read-along."

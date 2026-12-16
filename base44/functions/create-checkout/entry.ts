@@ -4,10 +4,12 @@
 // join key + return-URL resolution). Edit only the region marked `// ===== APP-SPECIFIC =====`
 // to resolve — SERVER-SIDE — what the buyer is purchasing and its price.
 //
-// PUBLIC by default: a buyer does NOT need to be logged in to check out. Backend function routes
-// are callable anonymously, and storefront buyers often have no account — requiring login here is
-// what blocks real purchases. If a buyer IS signed in we record their app-user id as the
-// fulfillment target; otherwise the webhook grants by the buyer's email. Never 401 here.
+// PUBLIC for one-off purchases: a buyer does NOT need to be logged in to buy a download or a book.
+// Backend function routes are callable anonymously, and storefront buyers often have no account.
+// If a buyer IS signed in we record their app-user id as the fulfillment target; otherwise the
+// webhook matches the Wix email to an account.
+// A MEMBERSHIP plan (and a top-up) is different: it is granted to an account, so it requires a
+// signed-in buyer and answers 401 { code: "sign_in_required" } otherwise.
 //
 // CRITICAL: Wix's checkout has NO custom-metadata field, so the returned `checkoutSession.id` is
 // the ONLY thing that ties this payment back to this purchase. We persist it on a pending
@@ -202,6 +204,18 @@ Deno.serve(async (req: Request) => {
     } else if (body.planId) {
       // (b) A club plan: every term's price lives on that plan's own Plans record — the same
       // record the Shop's pricing cards display.
+      //
+      // A membership is granted to an ACCOUNT, so the buyer must be signed in before a Wix
+      // session or a pending row exists. Without this, someone could pay while signed out
+      // with an email that matches no account and be left with a charge and no access.
+      // Downloads and single books stay open to signed-out buyers: the paid row alone
+      // unlocks them, matched by email when the buyer signs in.
+      if (!appUser?.id) {
+        return new Response(
+          JSON.stringify({ error: "Please sign in or create an account to start a membership.", code: "sign_in_required" }),
+          { status: 401 }
+        );
+      }
       const planId = String(body.planId);
       const term = TERM_BILLING[String(body.term)] ? String(body.term) : "monthly";
       const billing = TERM_BILLING[term];

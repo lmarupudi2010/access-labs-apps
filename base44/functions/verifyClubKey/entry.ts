@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from "../../shared/internalError.ts";
 import { checkCallerRateLimit } from "../../shared/callerRateLimit.ts";
+import { isLiveMembershipRow } from "../../shared/membershipLifecycle.js";
 
 // Verifies a membership member key.
 //
@@ -44,7 +45,7 @@ export default async function (req) {
     const issuedRow = (issued || [])[0];
     const ownerEmail = String(issuedRow?.user_email || '').trim().toLowerCase();
     if (issuedRow && ownerEmail && ownerEmail === String(user.email || '').trim().toLowerCase()) {
-      const active = issuedRow.status === 'active';
+      const active = isLiveMembershipRow(issuedRow);
       await base44.asServiceRole.entities.ClubMember
         .update(issuedRow.id, { last_checked: lastChecked })
         .catch(() => null);

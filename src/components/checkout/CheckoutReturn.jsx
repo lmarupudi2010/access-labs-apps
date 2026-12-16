@@ -77,6 +77,13 @@ export default function CheckoutReturn({ status, purchaseKey }) {
           { sort: "-created_date", limit: 1 }
         );
         const row = (page.items || [])[0];
+        if (row && row.status === "awaiting_account") {
+          if (!stopped) {
+            setBuyerEmail(row.buyerEmail || "");
+            setState("awaiting_account");
+          }
+          return true;
+        }
         if (row && row.status === "paid") {
           if (!stopped) {
             setBuyerEmail(row.buyerEmail || "");
@@ -204,6 +211,31 @@ export default function CheckoutReturn({ status, purchaseKey }) {
           </>
         )}
         <CheckoutStarterOptIn email={buyerEmail} />
+      </div>
+    );
+  }
+
+  if (state === "awaiting_account") {
+    return (
+      <div className="rounded-2xl border border-border bg-muted/40 p-6">
+        <div className="flex items-center gap-2 font-bold text-foreground">
+          <AlertTriangle className="w-5 h-5 text-accent" /> Payment received. Sign in to activate it
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          We have your payment{buyerEmail ? ` for ${buyerEmail}` : ""}, but no account uses that email yet. Sign in
+          or create an account with the same email and it is added automatically.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link to="/login" className={`${LINK} bg-primary text-primary-foreground hover:bg-primary/90`}>
+            Sign in
+          </Link>
+          <Link to="/register" className={`${LINK} bg-card border border-border text-foreground hover:border-primary/40`}>
+            Create an account
+          </Link>
+          <Link to="/contact" className={`${LINK} bg-muted text-foreground hover:bg-muted/70`}>
+            Contact us
+          </Link>
+        </div>
       </div>
     );
   }

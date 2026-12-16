@@ -17,15 +17,38 @@
       "enum": [
         "active",
         "cancelled",
-        "expired"
+        "expired",
+        "paused"
       ],
+      "description": "active = grants access (until currentPeriodEnd when one is set). expired = ended or cancelled, no access. paused = Wix paused billing, no access until it resumes.",
       "default": "active"
     },
     "startedDate": {
       "type": "string"
     },
     "currentPeriodEnd": {
-      "type": "string"
+      "type": "string",
+      "description": "Set only when a cancellation is scheduled for the end of the paid period: access runs until this moment, then the membership is switched off. Empty for a renewing subscription."
+    },
+    "cancelRequestedAt": {
+      "type": "string",
+      "description": "When the member (or the payment provider) turned auto-renewal off. Cleared if a later payment shows billing continued."
+    },
+    "lastPaidAt": {
+      "type": "string",
+      "description": "The most recent payment seen for this subscription, from the first order or a renewal. Informational: it never ends a membership by itself."
+    },
+    "lastOrderId": {
+      "type": "string",
+      "description": "The Wix order behind lastPaidAt, so a repeated delivery is recognised."
+    },
+    "endedAt": {
+      "type": "string",
+      "description": "When access was switched off."
+    },
+    "endReason": {
+      "type": "string",
+      "description": "Why access was switched off: canceled, ended, paused or period_end."
     },
     "subscriptionId": {
       "type": "string"

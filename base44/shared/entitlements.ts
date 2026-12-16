@@ -7,6 +7,7 @@
 
 import { readCapCheck } from "./readCap.ts";
 import { isCurrentPlan, loadCurrentPlanNames } from "./currentPlans.js";
+import { isLiveMembershipRow } from "./membershipLifecycle.js";
 
 const plansClient = (base44) => base44.asServiceRole ?? base44;
 
@@ -226,7 +227,7 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
         base44.entities.ClubMember.filter({ user_email: user.email, status: "active" }),
         loadCurrentPlanNames(plansClient(base44)),
       ]);
-      isMember = (clubRows || []).some((c) => isCurrentPlan(c.plan, plans));
+      isMember = (clubRows || []).some((c) => isLiveMembershipRow(c) && isCurrentPlan(c.plan, plans));
     } catch {
       /* ignore — treat as no Club membership */
     }
@@ -270,6 +271,7 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
         (s) =>
           s.status === "expired" ||
           s.status === "cancelled" ||
+          s.status === "paused" ||
           (s.currentPeriodEnd && new Date(s.currentPeriodEnd) < now)
       );
       if (hasExpired) {
@@ -304,7 +306,7 @@ export async function reviewerEvidence(base44, user) {
       base44.entities.ClubMember.filter({ user_email: user.email, status: "active" }),
       loadCurrentPlanNames(plansClient(base44)),
     ]);
-    if ((club || []).some((c) => isCurrentPlan(c.plan, plans))) evidence.push("club");
+    if ((club || []).some((c) => isLiveMembershipRow(c) && isCurrentPlan(c.plan, plans))) evidence.push("club");
   } catch {
     /* ignore — treat as no Club membership */
   }

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Lock, Loader2 } from "lucide-react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Lock, Loader2, LogIn, UserPlus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
@@ -9,6 +9,8 @@ import OrderSummary from "@/components/checkout/OrderSummary";
 import CheckoutReturn from "@/components/checkout/CheckoutReturn";
 import { checkoutErrorMessage, checkoutRequest, loadCheckoutItem, requestFromKey, startCheckout } from "@/lib/checkout";
 import { sellerLine } from "@/lib/businessLine";
+import { useAuth } from "@/lib/AuthContext";
+import { requiresSignIn, signInHref } from "@/lib/checkoutSignIn";
 
 // The one checkout for the whole store, at /Checkout: Base44 Payments is the only
 // purchasing system, so products, books and club plans all start here.
@@ -23,6 +25,8 @@ import { sellerLine } from "@/lib/businessLine";
 // that was stored before the redirect is confirmed by the payments webhook.
 export default function Checkout() {
   const [params] = useSearchParams();
+  const location = useLocation();
+  const { isAuthenticated, isLoadingAuth } = useAuth();
   const { setting, loading: settingLoading } = useSiteSetting();
   const paramString = params.toString();
   const request = useMemo(
@@ -36,6 +40,8 @@ export default function Checkout() {
   const [itemLoaded, setItemLoaded] = useState(false);
   const [problem, setProblem] = useState(null);
   const [starting, setStarting] = useState(false);
+  const needsSignIn = !returnStatus && requiresSignIn(request) && !isLoadingAuth && !isAuthenticated;
+  const returnTo = location.pathname + location.search;
 
   useEffect(() => {
     let cancelled = false;
@@ -67,7 +73,7 @@ export default function Checkout() {
   }, [request, returnStatus, item, itemLoaded]);
 
   async function handlePay() {
-    if (!request || starting) return;
+    if (!request || starting || needsSignIn) return;
     setStarting(true);
     try {
       const redirectUrl = await startCheckout(request.payload);
@@ -91,7 +97,8 @@ export default function Checkout() {
     }
   }
 
-  const payReady = !!request && (request.kind !== "plan" || (itemLoaded && !!item?.amount));
+  const payReady =
+    !!request && (request.kind !== "plan" || (itemLoaded && !!item?.amount)) && !(requiresSignIn(request) && isLoadingAuth);
 
   if (settingLoading) return <PageLoader />;
 
@@ -142,6 +149,28 @@ export default function Checkout() {
               >
                 <ArrowLeft className="w-4 h-4" /> Back to the shop
               </Link>
+            </div>
+          ) : needsSignIn ? (
+            <div className="rounded-2xl border border-border bg-muted/40 p-6">
+              <div className="font-bold text-foreground">Sign in to start your membership</div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                A membership is added to your account, so please sign in or create a free account first.
+                You'll come straight back here to finish. Nothing is charged until you confirm on the payment page.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Link
+                  to={signInHref("/login", returnTo)}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+                >
+                  <LogIn className="w-4 h-4" /> Sign in
+                </Link>
+                <Link
+                  to={signInHref("/register", returnTo)}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-card border border-border text-foreground font-semibold hover:border-primary/40 transition-colors"
+                >
+                  <UserPlus className="w-4 h-4" /> Create an account
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="rounded-2xl border border-border bg-muted/40 p-6">

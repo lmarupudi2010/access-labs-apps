@@ -278,6 +278,10 @@
       "default": false,
       "description": "True shows a scannable QR code for this title's public page on the book page, with a 'Download QR' button that saves it as a PNG (for printing inside the book)."
     },
+    "coloring_qr_url": {
+      "type": "string",
+      "description": "Preferred destination encoded in this coloring book's on-site and printable QR (for example a durable Canva share URL). When set, the QR renderer uses this address instead of building /color/{slug}/{page}. Leave empty to keep the native short-link path."
+    },
     "tracker_pack_url": {
       "type": "string",
       "description": "Public URL of this title's free printable tracker pack PDF. The download card on the book page stays hidden while this is empty."

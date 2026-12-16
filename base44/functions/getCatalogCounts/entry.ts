@@ -2,18 +2,11 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.63';
 import { internalError } from "../../shared/internalError.ts";
 import { readCatalogCounts } from "../../shared/catalogCounts.ts";
 import { readCatalogSnapshot, saveCatalogSnapshot, SNAPSHOT_FRESH_MS } from "../../shared/catalogSnapshot.ts";
+import { countShelfCards } from "../../shared/printableShelf.ts";
+import { availableIds } from "../../shared/protectedDownload.ts";
 
 const SNAPSHOT_KEY = "catalogCounts";
 const NO_STORE = { "Cache-Control": "no-store" };
-
-// The free printables shelf shows every flagged file, so a parent guide does
-// not hide the worksheets or the complete book. The figure is that card count.
-const shelfCardCount = (rows: any[]) =>
-  rows.filter(
-    (row) =>
-      row.show_on_printables_shelf === true &&
-      [row.downloadUrl, row.lockedDownloadUrl, row.privateFileRef].some((v) => String(v || "").trim())
-  ).length;
 
 // The book totals and facets, then the public figures that sit beside them. The
 // book read is all-or-nothing — a partial catalogue would be a wrong total — but
@@ -35,26 +28,43 @@ async function computeCounts(base44: any, previous: any) {
     settle(Product.count({ isPublished: true, category: { $in: ["eBook", "Book Collection"] } }), previous.digitalBooks ?? null),
     settle(base44.entities.SafetyPrintable.count({ status: "published" }), previous.safetySheets ?? null),
     settle(base44.entities.WeeklyMenu.count({ isPublished: true }), previous.menus ?? null),
-    // What the free printables page itself lists: a published sheet with a
-    // file. Read to the last page, so the total is the whole set at any size.
+    // What the Free Samples and Paid Printables pages themselves list: a
+    // published shelf card with a file, in one of the printables columns. Read to
+    // the last page, so the total is the whole set at any size.
     settle((async () => {
-      const sheets = [];
-      let cursor;
-      do {
-        // The file field is hidden from client reads, so only the service role
-        // can tell which sheets have one; only the count leaves here.
-        const page = await base44.asServiceRole.entities.Printable.filter(
-          { isPublished: true },
-          {
-            limit: 500,
-            fields: ["id", "title", "related_book", "downloadUrl", "lockedDownloadUrl", "privateFileRef", "show_on_printables_shelf"],
-            ...(cursor ? { cursor } : {}),
+      // The ids the download gate itself reports as having a file, so the figure
+      // counts exactly the cards those pages can open. A busy moment can leave
+      // that read short, so it is tried twice and an empty answer is treated as
+      // a failed read, never as "nothing has a file": the figure then keeps the
+      // last good value instead of dropping to zero.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const withFile = new Set(await availableIds(base44, "printable"));
+          const sheets = [];
+          let cursor;
+          do {
+            const page = await base44.asServiceRole.entities.Printable.filter(
+              { isPublished: true, show_on_printables_shelf: true },
+              {
+                limit: 500,
+                fields: ["id", "title", "slug", "category", "related_book", "show_on_printables_shelf"],
+                ...(cursor ? { cursor } : {}),
+              }
+            );
+            sheets.push(...page.items);
+            cursor = page.has_more ? page.next_cursor : null;
+          } while (cursor);
+          if (withFile.size > 0) {
+            const counted = countShelfCards(sheets, withFile);
+            console.log("getCatalogCounts printables shelf", { sheets: sheets.length, withFile: withFile.size, counted });
+            return counted;
           }
-        );
-        sheets.push(...page.items);
-        cursor = page.has_more ? page.next_cursor : null;
-      } while (cursor);
-      return sheets;
+          console.error("getCatalogCounts printables shelf read returned no files", { attempt, sheets: sheets.length });
+        } catch (error) {
+          console.error("getCatalogCounts printables shelf read failed", error);
+        }
+      }
+      return null;
     })(), null),
     // Protected page content stays private; only its aggregate total is returned.
     settle(
@@ -71,7 +81,9 @@ async function computeCounts(base44: any, previous: any) {
       ? pageGroups.rows.reduce((total, row) => total + row.count, 0)
       : previous.illustratedPages ?? 0,
     printables, freePrintables, digitalBooks, safetySheets, menus,
-    printablesLibrary: printableSheets ? shelfCardCount(printableSheets) : previous.printablesLibrary ?? 0,
+    // The two printables shelves together: the same cards those pages show.
+    printablesLibrary:
+      typeof printableSheets === "number" ? printableSheets : previous.printablesLibrary ?? 0,
     ageMin: ranges.length ? Math.min(...ranges.map((book) => book.age_min)) : null,
     ageMax: ranges.length ? Math.min(13, Math.max(...ranges.map((book) => book.age_max))) : null,
   };

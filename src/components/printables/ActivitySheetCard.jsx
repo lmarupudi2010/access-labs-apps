@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Download } from "lucide-react";
 import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
+import PrintablePreviewButton from "@/components/printables/PrintablePreviewButton";
 import RecordImage from "@/components/shared/RecordImage";
 import { hasText } from "@/lib/homeUtils";
 import { categoryLabel } from "@/lib/categoryLabels";
@@ -46,7 +47,12 @@ export default function ActivitySheetCard({ item }) {
         {hasText(item.description) && (
           <p className="mt-2 text-sm text-muted-foreground line-clamp-2 flex-1">{item.description}</p>
         )}
-        <div className="mt-4 flex flex-col">
+        <div className="mt-4 flex flex-wrap gap-2">
+          <PrintablePreviewButton
+            id={item.id}
+            title={item.title}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-primary/30 text-primary font-semibold hover:bg-primary/10 transition-colors"
+          />
           <ProtectedDownloadButton
             kind="printable"
             id={item.id}

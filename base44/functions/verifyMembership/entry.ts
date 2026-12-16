@@ -1,5 +1,6 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 import { isCurrentPlan, loadCurrentPlanNames } from "../../shared/currentPlans.js";
+import { claimAwaitingPurchases } from "../../shared/purchaseFulfillment.js";
 
 // The single "is member" check for the whole app. Everything below is decided
 // from the records Base44 Payments writes — UserSubscription (granted by the
@@ -19,6 +20,10 @@ export default async function (req: Request) {
     const db = base44.asServiceRole;
     const now = Date.now();
     const email = String(user.email || "").toLowerCase();
+
+    // A payment made before this account existed is held until its email signs in; granting it
+    // here means the membership shows up the first time the buyer is seen.
+    await claimAwaitingPurchases(db, user).catch((err: any) => console.error("verifyMembership: claim failed", err));
 
     const [subs, currentPlans] = await Promise.all([
       db.entities.UserSubscription.filter({ userId: user.id }).catch(() => []),
@@ -102,6 +107,8 @@ export default async function (req: Request) {
       currency,
       invoices,
       subscriptionId: active?.subscriptionId || null,
+      autoRenews: active ? !active.cancelRequestedAt : false,
+      accessEndsAt: active?.currentPeriodEnd || null,
     });
   } catch (error: any) {
     console.error("verifyMembership failed", error);

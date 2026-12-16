@@ -12,14 +12,8 @@
 
 import { createClientFromRequest } from "npm:@base44/sdk";
 import { importSPKI, jwtVerify } from "npm:jose@5.9.6";
-import { grantBundleEntitlements } from "../../shared/bundleUnlocks.ts";
-import { capAccountFor, subscriberPlan } from "../../shared/readCap.ts";
-import {
-  monthEndsAt,
-  monthKey,
-  parseTopUpPurchaseKey,
-  planIdFromPurchaseKey,
-} from "../../shared/bookCap.js";
+import { endMembership, recordSubscriptionPayment } from "../../shared/membershipLifecycle.js";
+import { grantPurchase, requiresAccount, resolveAccount } from "../../shared/purchaseFulfillment.js";
 
 // Wix event types (verbatim from Wix docs).
 const ORDER_APPROVED = "wix.ecom.v1.order_approved";
@@ -121,7 +115,13 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     .find((id: any) => !!id);
 
   if (!checkoutId) {
-    // Nothing to correlate on. Acknowledge to stop retries; log for investigation.
+    // A renewal order carries no checkout of ours. Record the payment against the
+    // subscription it belongs to, then acknowledge so Wix stops retrying.
+    if (subscriptionId) {
+      await recordSubscriptionPayment(db, { subscriptionId, paidAt: order?.purchasedDate ?? order?.createdDate, orderId });
+      console.log("payments-webhook: renewal recorded", { subscriptionId, orderId });
+      return new Response("OK", { status: 200 });
+    }
     console.error("payments-webhook: ORDER_APPROVED missing order.checkoutId", { orderId });
     return new Response("OK", { status: 200 });
   }
@@ -140,171 +140,50 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
 
   // IDEMPOTENCY + terminal states: Wix delivers ORDER_APPROVED more than once, and may deliver
   // a stale approval after a cancellation. Skip if already "paid" (prevents double-grant) or
-  // "canceled" (a late approval must not resurrect a revoked subscription).
+  // "canceled" (a late approval must not resurrect a revoked subscription). Rows that are
+  // "pending", "expired" (an abandoned checkout the buyer paid after all) or
+  // "awaiting_account" (paid, waiting for an account) are still open and are fulfilled below.
   if (purchase.status === "paid" || purchase.status === "canceled") {
     console.log("payments-webhook: purchase already terminal, skipping", { checkoutId, status: purchase.status });
+    // A later order on the same subscription is its renewal.
+    if (purchase.status === "paid" && subscriptionId && orderId && orderId !== purchase.orderId) {
+      await recordSubscriptionPayment(db, { subscriptionId, paidAt: order?.purchasedDate ?? order?.createdDate, orderId });
+    }
     return new Response("OK", { status: 200 });
   }
 
   // The buyer's email: from create-checkout if they were signed in, otherwise from the Wix order
   // (the only identity an anonymous buyer has). Persisted below and used by the grant block.
   const buyerEmail: string | null = purchase.buyerEmail ?? extractBuyerEmail(order);
+  const paidAt = new Date().toISOString();
 
   // ===== APP-SPECIFIC =====
-  // What "grant access" means for this app, now that Base44 Payments is the only checkout.
-  //
-  //  · A one-off purchase (a digital download, productId = the DigitalProduct id) or a book
-  //    (productId = "book:<id>") needs nothing written here: the paid purchase row IS the
-  //    entitlement, and getDigitalDownloadUrl / the book access check read it directly.
-  //  · A subscription ("plan:<Plans id>:<term>") both opens the membership — the
-  //    UserSubscription row this app's access check reads — and makes the buyer a member with a Base44-issued member key, so a member unlocks
-  //    with no external key to enter.
-  //
-  // Runs before the purchase is marked paid, and is idempotent: keyed on the stored
-  // subscription id and on the member row that is already open, so a duplicate Wix delivery
-  // cannot create a second subscription or reset a member's key.
-  const parsedKey = String(purchase.productId || "");
-  const isSubscription = parsedKey.startsWith("plan:");
-  // The Plans record behind a membership, so the monthly book cap can read its limit.
-  const boughtPlanId = planIdFromPurchaseKey(parsedKey);
-  const planName = String(purchase.productName || "Membership");
+  // What "grant access" means for this app lives in shared/purchaseFulfillment.js, so the
+  // same grant runs here and when a held purchase is claimed. A membership, a top-up and a
+  // book collection each need an account to be granted to. If none matches the buyer, the
+  // purchase is NOT marked paid: it is kept as "awaiting_account" with everything needed to
+  // grant it, and the claim step grants it when someone signs in with that email.
+  const key = String(purchase.productId || "");
+  const { userId, email } = await resolveAccount(db, purchase, buyerEmail);
 
-  let targetUserId: string | null = purchase.appUserId ?? null;
-  let accountEmail: string | null = purchase.buyerEmail ?? extractBuyerEmail(order);
-  if (!targetUserId && accountEmail) {
-    // Bought without being signed in: match the address they paid with to an existing
-    // account. User records are invite-only and cannot be created here.
-    const users = await db.entities.User.filter({ email: accountEmail });
-    targetUserId = users?.[0]?.id ?? null;
-    if (!targetUserId) {
-      console.error("payments-webhook: paid purchase has no matching account", {
-        purchaseId: purchase.id,
-        buyerEmail: accountEmail,
-      });
-    }
-  }
-  if (targetUserId) {
-    // The account's own email is authoritative for the entitlements: the buyer can edit the
-    // address on the payment page, and that must never move access onto another account.
-    try {
-      const owner = await db.entities.User.get(targetUserId);
-      if (owner?.email) accountEmail = String(owner.email);
-    } catch (err) {
-      console.error("payments-webhook: account email read failed", err);
-    }
-  }
-
-  if (!isSubscription) {
-    console.log("payments-webhook: one-off purchase paid", {
+  if (!userId && (await requiresAccount(db, key))) {
+    console.error("payments-webhook: paid purchase has no matching account, holding it for sign-in", {
       purchaseId: purchase.id,
-      productId: parsedKey,
+      buyerEmail,
+      productId: key,
     });
-    // A book collection has no file: paying unlocks its stories in the reader, so the
-    // grant here is one active BookEntitlement per story. Throws on failure, which makes
-    // the handler answer 500 and Wix retry — the grant itself is idempotent per purchase.
-    // A rest-of-the-month top-up lifts the member's monthly book cap: one BookCapTopUp per
-    // purchase, for the account the cap counts against, until the end of the month the
-    // payment lands in. Throws on a failed write so Wix retries; the purchase_id check
-    // keeps a repeated delivery from writing a second row.
-    const topUp = parseTopUpPurchaseKey(parsedKey);
-    if (topUp) {
-      if (!targetUserId) {
-        console.error("payments-webhook: top-up paid with no account to grant", { purchaseId: purchase.id });
-      } else {
-        const already = await db.entities.BookCapTopUp.filter({ purchase_id: purchase.id });
-        if (!already || already.length === 0) {
-          const owner = await db.entities.User.get(targetUserId).catch(() => null);
-          const member = { id: targetUserId, email: owner?.email || accountEmail || "" };
-          const account = capAccountFor(member, await subscriberPlan(db, member));
-          const month = monthKey();
-          await db.entities.BookCapTopUp.create({
-            account_key: account.key,
-            owner_user_id: account.ownerUserId,
-            month,
-            unlimited_until: monthEndsAt(month),
-            plan_id: topUp.planId,
-            purchase_id: purchase.id,
-            amount: purchase.amount ?? null,
-            currency: purchase.currency ?? null,
-          });
-          console.log("payments-webhook: monthly cap topped up", {
-            purchaseId: purchase.id,
-            account: account.key,
-            month,
-          });
-        }
-      }
-    }
-    if (targetUserId && !topUp && !parsedKey.startsWith("book:") && !parsedKey.startsWith("plan:")) {
-      const product = await db.entities.DigitalProduct.get(parsedKey).catch(() => null);
-      if (product && product.series_slug) {
-        const granted = await grantBundleEntitlements(db, product, purchase, targetUserId);
-        console.log("payments-webhook: bundle unlocked stories", {
-          purchaseId: purchase.id,
-          productId: parsedKey,
-          granted,
-        });
-      }
-    }
+    await db.entities.Base44Purchase.update(purchase.id, {
+      status: "awaiting_account",
+      orderId: orderId ?? purchase.orderId ?? null,
+      subscriptionId: subscriptionId ?? purchase.subscriptionId ?? null,
+      buyerEmail: buyerEmail ?? purchase.buyerEmail ?? null,
+      paidAt,
+      description: "Paid, but no account matches this email yet. Granted automatically when it signs in.",
+    });
+    return new Response("OK", { status: 200 });
   }
 
-  if (isSubscription && targetUserId) {
-    const alreadyLinked = subscriptionId
-      ? await db.entities.UserSubscription.filter({ subscriptionId })
-      : [];
-    if (!alreadyLinked || alreadyLinked.length === 0) {
-      const mine = await db.entities.UserSubscription.filter({ userId: targetUserId });
-      const open = (mine ?? []).find((s: any) => s.status === "active");
-      if (open) {
-        await db.entities.UserSubscription.update(open.id, {
-          planName,
-          planId: boughtPlanId ?? open.planId ?? null,
-          subscriptionId: subscriptionId ?? open.subscriptionId ?? null,
-        });
-      } else {
-        await db.entities.UserSubscription.create({
-          userId: targetUserId,
-          planName,
-          planId: boughtPlanId,
-          status: "active",
-          startedDate: new Date().toISOString(),
-          currentPeriodEnd: null,
-          subscriptionId: subscriptionId ?? null,
-        });
-      }
-      console.log("payments-webhook: granted membership", {
-        purchaseId: purchase.id,
-        userId: targetUserId,
-        planName,
-      });
-    }
-  }
-
-  if (isSubscription && accountEmail) {
-    // The club membership the read-along unlocks from. The key is Base44's own and only a
-    // convenience for anyone who wants one; the membership itself is the entitlement.
-    const members = await db.entities.ClubMember.filter({ user_email: accountEmail });
-    const existing = (members ?? [])[0];
-    const payload = {
-      user_email: accountEmail,
-      license_key:
-        existing?.license_key ||
-        `ALC-${crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase()}`,
-      plan: planName,
-      status: "active",
-      last_checked: new Date().toISOString(),
-    };
-    if (existing) {
-      await db.entities.ClubMember.update(existing.id, payload);
-    } else {
-      await db.entities.ClubMember.create(payload);
-    }
-    console.log("payments-webhook: club membership active", {
-      purchaseId: purchase.id,
-      member: accountEmail,
-      plan: planName,
-    });
-  }
+  await grantPurchase(db, purchase, { userId, email, subscriptionId: subscriptionId ?? null, paidAt });
   // ===== END APP-SPECIFIC =====
 
   // Mark paid LAST, so "paid" always implies the grant above completed. The idempotency
@@ -317,7 +196,7 @@ async function handleOrderApproved(db: any, eventData: any): Promise<Response> {
     // Persist the buyer email (backfilled from the Wix order for anonymous buyers) so the record
     // always shows who paid, even when create-checkout had no signed-in user.
     buyerEmail: buyerEmail ?? purchase.buyerEmail ?? null,
-    paidAt: new Date().toISOString(),
+    paidAt,
   });
 
   console.log("payments-webhook: fulfilled purchase", { purchaseId: purchase.id, checkoutId, orderId });
@@ -341,8 +220,7 @@ async function handleSubscriptionEnded(db: any, eventData: any): Promise<Respons
   }
 
   const matches = await db.entities.Base44Purchase.filter({ subscriptionId });
-  const purchase = matches?.[0];
-  if (!purchase) {
+  if (!matches?.[0]) {
     // The subscriptionId is written on the Purchase by the ORDER_APPROVED handler. If a
     // cancel/expire arrives before (or racing) that approval, no Purchase matches yet —
     // return 500 so Wix retries until the approval has linked it, instead of losing the
@@ -351,33 +229,10 @@ async function handleSubscriptionEnded(db: any, eventData: any): Promise<Respons
     return new Response("Purchase not linkable yet", { status: 500 });
   }
 
-  if (purchase.status === "canceled") {
-    return new Response("OK", { status: 200 }); // Idempotent.
-  }
-
-  // ===== APP-SPECIFIC =====
-  // Revoke the membership: switch off the subscription row the access check reads, so the reader
-  // locks again. Runs before the purchase is marked canceled, and is idempotent — repeating
-  // the event just re-sets the same status.
-  const subs = await db.entities.UserSubscription.filter({ subscriptionId });
-  for (const sub of subs ?? []) {
-    if (sub.status !== "expired") {
-      await db.entities.UserSubscription.update(sub.id, { status: "expired" });
-    }
-  }
-  console.log("payments-webhook: revoked membership", {
-    purchaseId: purchase.id,
-    subscriptionId,
-    subscriptions: (subs ?? []).length,
-  });
-  // ===== END APP-SPECIFIC =====
-
-  // Mark canceled LAST, so "canceled" always implies access was actually revoked.
-  await db.entities.Base44Purchase.update(purchase.id, {
-    status: "canceled",
-    canceledAt: new Date().toISOString(),
-  });
-
-  console.log("payments-webhook: revoked subscription", { purchaseId: purchase.id, subscriptionId });
+  // Switches off the UserSubscription the access check reads AND the ClubMember row the
+  // read-along unlocks from, unless a period-end cancellation is still running (then the
+  // hourly sweep ends it at that date). Idempotent: repeating the event changes nothing.
+  const result = await endMembership(db, { subscriptionId, kind: "canceled" });
+  console.log("payments-webhook: subscription ended", { subscriptionId, ...result });
   return new Response("OK", { status: 200 });
 }

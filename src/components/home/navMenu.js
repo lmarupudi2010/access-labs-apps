@@ -71,6 +71,9 @@ export const navGroups = [
     label: "Bookshelf",
     to: "/my-library",
   },
+  // The picture-book read-along shelf (titles 012–020). A plain link, like
+  // Bookshelf: it is a shelf of its own, not a filter of the book catalogue.
+  { label: "Picture Books", to: "/picture-books" },
   {
     label: "Print",
     links: [

@@ -49,10 +49,13 @@ const BookDetail = lazy(() => import('./pages/BookDetail'));
 const ReadAlong = lazy(() => import('./pages/ReadAlong'));
 const ColoringCanvasPage = lazy(() => import('./pages/ColoringCanvasPage'));
 const DrawBookPage = lazy(() => import('./pages/DrawBookPage'));
+const PrintableColoringPage = lazy(() => import('./pages/PrintableColoringPage'));
 const ColoringPacksPage = lazy(() => import('./pages/ColoringPacksPage'));
 const ActivityPacks = lazy(() => import('./pages/ActivityPacks'));
 const StorybookPrintables = lazy(() => import('./pages/StorybookPrintables'));
 const ColoringShortLink = lazy(() => import('./pages/ColoringShortLink'));
+// Counts a printed QR scan, then forwards to the book's own share address.
+const ColoringScanLink = lazy(() => import('./pages/ColoringScanLink'));
 const BookChoicesPage = lazy(() => import('./pages/BookChoicesPage'));
 const Progress = lazy(() => import('./pages/Progress'));
 const Library = lazy(() => import('./pages/Library'));
@@ -133,6 +136,18 @@ const AdminSearchConsole = lazy(() => import('./pages/admin/AdminSearchConsole')
 const AdminNarrationCoverage = lazy(() => import('./pages/admin/AdminNarrationCoverage'));
 // Which published books are still missing the fields their pages rely on.
 const AdminCatalogHealth = lazy(() => import('./pages/admin/AdminCatalogHealth'));
+// How often each coloring book's printed QR code has been scanned.
+const AdminColoringQr = lazy(() => import('./pages/admin/AdminColoringQr'));
+// How those scans move over the last 30 days, and which books lead.
+const AdminColoringQrAnalytics = lazy(() => import('./pages/admin/AdminColoringQrAnalytics'));
+// Picture books: the public read-along shelf for titles 012–020, the editors'
+// sign-in, and the publishing screens behind it. Additive — no existing page,
+// record or behaviour is involved.
+const PictureBooks = lazy(() => import('./pages/PictureBooks'));
+const PictureBookDetail = lazy(() => import('./pages/PictureBookDetail'));
+const EditorLogin = lazy(() => import('./pages/EditorLogin'));
+const AdminPictureBooks = lazy(() => import('./pages/admin/AdminPictureBooks'));
+const AdminPictureBookDetail = lazy(() => import('./pages/admin/AdminPictureBookDetail'));
 const AdminPdfImport = lazy(() => import('./pages/admin/AdminPdfImport'));
 // Mass intake: many local story PDFs at once, each becoming its own book.
 const AdminMassIntake = lazy(() => import('./pages/admin/AdminMassIntake'));
@@ -256,8 +271,11 @@ const AuthenticatedApp = () => {
       {/* Draw Every Animal drawing pages. The code on the book opens this view. */}
       <Route path="/draw/:slug/:part" element={<DrawBookPage />} />
       <Route path="/draw/:slug" element={<DrawBookPage />} />
+      <Route path="/printable-color/:slug/:pageNumber" element={<PrintableColoringPage />} />
       {/* Printed on each coloring page. Resolves the book, then opens that page's canvas. */}
       <Route path="/color/:slug/:page" element={<ColoringShortLink />} />
+      {/* Printed QR for a book with its own share address: the scan is counted, then forwarded. */}
+      <Route path="/c/:slug/:page" element={<ColoringScanLink />} />
       {/* Master QR on a story back cover. Lists Read for Me, Read Myself, Kindle, and Coloring. */}
       <Route path="/choices/:slug" element={<BookChoicesPage />} />
       {/* One clean, indexable address per category of the library
@@ -267,6 +285,12 @@ const AuthenticatedApp = () => {
       {/* Spanish pilot view of the same book, alongside the English page.
           The English address above is unchanged. */}
       <Route path="/es/:slug" element={<EsBookPage />} />
+      {/* Picture Books: only titles whose Version 2 is published and unlocked
+          are served, through getPublishedPictureBooks. */}
+      <Route path="/picture-books" element={<PictureBooks />} />
+      <Route path="/picture-books/:slug" element={<PictureBookDetail />} />
+      {/* The editors' own sign-in door. Readers need no account. */}
+      <Route path="/editor-login" element={<EditorLogin />} />
       <Route path="/series" element={<SeriesList />} />
       {/* The Ashford World series was renamed Marupudi's World; its old address
           keeps working and leads to the new one. */}
@@ -416,6 +440,12 @@ const AuthenticatedApp = () => {
           <Route path="/admin/searchconsole" element={<AdminSearchConsole />} />
           <Route path="/admin/narrationcoverage" element={<AdminNarrationCoverage />} />
           <Route path="/admin/catalog-health" element={<AdminCatalogHealth />} />
+          <Route path="/admin/coloring-qr" element={<AdminColoringQr />} />
+          <Route path="/admin/coloring-qr-trends" element={<AdminColoringQrAnalytics />} />
+          {/* Picture book publishing: admins and listed editors only, checked
+              server-side by getPictureBookAdminData. */}
+          <Route path="/admin/picture-books" element={<AdminPictureBooks />} />
+          <Route path="/admin/picture-books/:id" element={<AdminPictureBookDetail />} />
           <Route path="/admin/site" element={<AdminSite />} />
           <Route path="/admin/pdfimport" element={<AdminPdfImport />} />
           <Route path="/admin/massintake" element={<AdminMassIntake />} />

@@ -7,7 +7,9 @@
 // saving claim at all.
 
 export const SINGLE_PRICE_USD = {
-  story: 10, // a single story, eBook + read-along (the book record's own price)
+  // A single story, eBook + read-along: the price the book records themselves
+  // sell at, so a "bought one at a time" total matches the price shown beside it.
+  story: 6.99,
   ebook: 10, // the four Growing Good Kids eBooks sell at the same single-book price
   pack: 3.99, // one printable activity pack
   coloringPack: 4.99, // one ten-page printable coloring pack
@@ -16,10 +18,13 @@ export const SINGLE_PRICE_USD = {
 // A volume of the Amazing Me series holds 15 stories.
 export const STORIES_PER_VOLUME = 15;
 
-// The series is ten volumes, and each volume is sold on its own for 19.99 —
-// so the whole set's "was" is those ten volumes, 199.90, never 150 stories.
+// The series is ten volumes, and each volume is sold on its own for 14.99 —
+// so the whole set's "was" is those ten volumes, 149.90, never 150 stories.
+// These are only the fallback: where the caller has the catalogue, the volumes'
+// own live prices are summed instead, so the saving always matches the prices
+// shown beside it on the same page.
 export const AMAZING_ME_VOLUME_COUNT = 10;
-export const AMAZING_ME_VOLUME_PRICE_USD = 19.99;
+export const AMAZING_ME_VOLUME_PRICE_USD = 14.99;
 
 // The Growing Good Kids contents, priced as separate items: four eBooks with
 // their read-along at the single-title price, plus four printable activity packs.
@@ -47,8 +52,18 @@ const COMPOSITIONS = [
   { match: /everything bundle/i, total: EVERYTHING_BUNDLE_USD },
 ];
 
+// The volumes' own prices, summed from the catalogue when the caller has it.
+function volumeSetUsd(catalogue) {
+  const volumes = (Array.isArray(catalogue) ? catalogue : []).filter(
+    (p) => p?.series_slug === "amazing-me" && (p.unlock_volumes || []).length > 0
+  );
+  const sum = volumes.reduce((total, p) => total + (Number(p.price_usd) || 0), 0);
+  if (volumes.length !== AMAZING_ME_VOLUME_COUNT || sum <= 0) return null;
+  return Math.round(sum * 100) / 100;
+}
+
 // What the contents cost as separate items, or null when that cannot be proven.
-export function singleTotalUsd(product) {
+export function singleTotalUsd(product, catalogue) {
   if (!product) return null;
   const title = String(product.title || "");
 
@@ -58,7 +73,7 @@ export function singleTotalUsd(product) {
     // volumes, not 150 separate stories, so that is the honest comparison.
     const volumes = Array.isArray(product.unlock_volumes) ? product.unlock_volumes : [];
     if (volumes.length === 0) {
-      return AMAZING_ME_VOLUME_COUNT * AMAZING_ME_VOLUME_PRICE_USD;
+      return volumeSetUsd(catalogue) || AMAZING_ME_VOLUME_COUNT * AMAZING_ME_VOLUME_PRICE_USD;
     }
     return bundleStoryCount(product) * SINGLE_PRICE_USD.story;
   }
@@ -80,8 +95,8 @@ export function bundleStoryCount(product) {
 
 // { total, saveUsd, savePct } when the bundle genuinely costs less than its
 // separate parts; null when there is nothing truthful to show.
-export function bundleSavings(product) {
-  const total = singleTotalUsd(product);
+export function bundleSavings(product, catalogue) {
+  const total = singleTotalUsd(product, catalogue);
   const price = Number(product?.price_usd);
   if (!total || !price || total <= price) return null;
   const saveUsd = Math.round((total - price) * 100) / 100;

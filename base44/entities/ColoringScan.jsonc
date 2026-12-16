@@ -1,0 +1,61 @@
+{
+  "name": "ColoringScan",
+  "type": "object",
+  "properties": {
+    "bookId": {
+      "type": "string",
+      "description": "The coloring Book whose printed QR code was scanned."
+    },
+    "bookTitle": {
+      "type": "string",
+      "description": "The book's title at the time of the scan, so the list reads without a lookup."
+    },
+    "slug": {
+      "type": "string",
+      "description": "The book's slug, taken from the scanned link."
+    },
+    "page_number": {
+      "type": "number",
+      "description": "The page number the scanned QR code belonged to."
+    },
+    "destination": {
+      "type": "string",
+      "description": "Where the scan was sent: the book's Canva share address, or the on-site canvas page when it has none."
+    },
+    "scanned_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the scan was counted. Written server-side by recordColoringScan."
+    },
+    "referrer": {
+      "type": "string",
+      "description": "The page the scan came from, when the browser sent one. Usually empty for a QR scan."
+    }
+  },
+  "required": [
+    "bookId",
+    "scanned_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

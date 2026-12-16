@@ -1,0 +1,61 @@
+<mjml>
+  <mj-head>
+    <mj-title>A little reading tonight, {{first_name}}?</mj-title>
+    <mj-preview>{{child_names}} haven't read yet today. A few minutes keeps the habit going.</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Nunito, Helvetica, Arial, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 36px" />
+      <mj-text color="#1c2b2b" font-size="15px" line-height="1.6" padding="0" />
+      <mj-button background-color="#2e6b6b" color="#ffffff" border-radius="16px" font-weight="700" inner-padding="14px 28px" align="left" />
+    </mj-attributes>
+  </mj-head>
+  <mj-body background-color="#faf9f5">
+    <mj-section background-color="#2e6b6b" padding="24px 36px">
+      <mj-column>
+        <mj-image src="https://media.base44.com/images/public/6aac5b702d3cebcc19353126/e6446bb34_logo.png" alt="Access Labs Apps" width="44px" align="left" padding="0 0 8px 0" />
+        <mj-text color="#ffffff" font-family="Baloo 2, Nunito, Arial, sans-serif" font-size="18px" font-weight="700" padding="0">Access Labs Apps</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="36px 36px 4px">
+      <mj-column>
+        <mj-text font-family="Baloo 2, Nunito, Arial, sans-serif" font-size="28px" line-height="1.2" font-weight="700" color="#1c2b2b">
+          A little reading tonight?
+        </mj-text>
+        <mj-text padding="10px 0 0 0" color="#5c6a6a">
+          Hello {{first_name}}, {{child_names}} haven't read yet today. Even a few minutes keeps the habit going.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="20px 36px 0">
+      <mj-column background-color="#ffffff" border="1px solid #e5e3dc" border-radius="16px" padding="20px 24px 24px">
+        <mj-text font-family="Baloo 2, Nunito, Arial, sans-serif" font-size="17px" font-weight="700" color="#1c2b2b" padding="0">
+          Today's goal
+        </mj-text>
+        <mj-text padding="6px 0 0 0" color="#1c2b2b">{{goal_minutes}} minutes of reading</mj-text>
+        <mj-text padding="6px 0 0 0" color="#5c6a6a" font-size="14px">
+          Any story counts. The Read for Me edition reads along, so a tired evening still works.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="24px 36px 8px">
+      <mj-column>
+        <mj-button href="{{dashboard_url}}">Open the reading dashboard</mj-button>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="8px 36px 32px">
+      <mj-column>
+        <mj-text color="#5c6a6a" font-size="13px">
+          You get this once a day when nobody in your family has read yet. Prefer fewer emails? Turn
+          reading emails off in your account settings.
+        </mj-text>
+        <mj-text color="#5c6a6a" font-size="12px" padding="16px 0 0 0">
+          <a href="{{unsubscribe_url}}" style="color:#5c6a6a;text-decoration:underline;">Unsubscribe from these emails</a>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

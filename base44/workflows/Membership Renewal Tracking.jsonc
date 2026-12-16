@@ -1,0 +1,41 @@
+{
+  "name": "Membership Renewal Tracking",
+  "description": "Records the date of each subscription payment on the member's subscription, so renewals can be seen. Informational: a missing renewal never ends a membership by itself.",
+  "trigger": {
+    "config": {
+      "trigger_type": "app_payment",
+      "events": [
+        "payment_succeeded"
+      ]
+    },
+    "condition": "${ .trigger.subscription_id != null }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "membership_renewal_tracking",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "record_payment": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "membershipLifecycle",
+            "args": {
+              "action": "payment",
+              "subscription_id": "${ .trigger.subscription_id }",
+              "occurred_at": "${ .trigger.occurred_at }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Record the payment",
+            "description": "Stamp the subscription with its latest payment"
+          }
+        }
+      }
+    ]
+  }
+}

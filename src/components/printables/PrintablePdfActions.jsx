@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { Eye, Loader2, Printer } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
 import { fileForViewing } from "@/lib/protectedDownloads";
 import { printPdfPages } from "@/lib/printColoringPdf";
 import { printableKind } from "@/lib/printableShelf";
@@ -18,6 +20,9 @@ export default function PrintablePdfActions({ printable }) {
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState(null);
   const [loadingFile, setLoadingFile] = useState(false);
+  // Why the file could not be shown, and what the visitor can do instead.
+  const [blocked, setBlocked] = useState(null);
+  const { isAuthenticated } = useAuth();
 
   if (!printable?.id) return null;
 
@@ -26,12 +31,20 @@ export default function PrintablePdfActions({ printable }) {
     setLoadingFile(true);
     try {
       const result = await fileForViewing("printable", printable.id);
-      if (result.url) setFile(result);
-      return result.url ? result : null;
+      if (result.url) {
+        setFile(result);
+        setBlocked(null);
+      }
+      return result;
     } finally {
       setLoadingFile(false);
     }
   };
+
+  const blockedFor = (result) => ({
+    reason: result?.reason || "unavailable",
+    images: result?.answer?.preview?.images || [],
+  });
 
   const handleOpen = async () => {
     if (open) {
@@ -40,8 +53,8 @@ export default function PrintablePdfActions({ printable }) {
     }
     setPrintError("");
     const result = await ensureFile();
-    if (!result) {
-      setPrintError("Sample pages aren't ready for this file yet.");
+    if (!result?.url) {
+      setBlocked(blockedFor(result));
       return;
     }
     setOpen(true);
@@ -54,8 +67,8 @@ export default function PrintablePdfActions({ printable }) {
     setProgress(null);
     try {
       const result = await ensureFile();
-      if (!result) {
-        setPrintError("Sample pages aren't ready for this file yet.");
+      if (!result?.url) {
+        setBlocked(blockedFor(result));
         return;
       }
       await printPdfPages(result.url, {
@@ -98,6 +111,36 @@ export default function PrintablePdfActions({ printable }) {
         {open ? "Hide preview" : "Open on screen"}
       </button>
       {printError && <p className="basis-full text-sm text-destructive">{printError}</p>}
+      {blocked && (
+        <div className="basis-full mt-2 rounded-xl border border-border bg-muted/40 px-4 py-3 text-left">
+          <p className="text-sm text-foreground/80">
+            {blocked.reason === "auth_required"
+              ? "This sheet has no sample pages to open. Sign in or create a free account to open and print the full sheet."
+              : "Sample pages aren't ready for this file yet."}
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {!isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => base44.auth.redirectToLogin(window.location.href)}
+                className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+              >
+                Sign in or create a free account
+              </button>
+            )}
+            {blocked.images.length > 0 && (
+              <a
+                href={blocked.images[0]}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center rounded-full border border-primary/30 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
+              >
+                Open the preview picture
+              </a>
+            )}
+          </div>
+        </div>
+      )}
       {open && (
         <div className="basis-full mt-2 rounded-2xl border border-border bg-card p-4">
           <p className="text-sm font-semibold text-foreground">

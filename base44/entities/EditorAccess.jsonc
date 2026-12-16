@@ -1,0 +1,44 @@
+{
+  "name": "EditorAccess",
+  "type": "object",
+  "properties": {
+    "email": {
+      "type": "string",
+      "description": "The editor's sign-in email. Matched case-insensitively by the picture-book functions."
+    },
+    "name": {
+      "type": "string",
+      "description": "The editor's name, for the admin list only."
+    },
+    "active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Switch off to remove an editor's access without deleting the row."
+    }
+  },
+  "required": [
+    "email"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -33,6 +33,7 @@ import { recordHasFile, useDownloadableIds, useFreeBookIds } from "@/lib/protect
 import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import PrintablePdfActions from "@/components/printables/PrintablePdfActions";
 import DrawBookQr from "@/components/books/DrawBookQr";
+import PrintableColorOnlineLink from "@/components/printables/PrintableColorOnlineLink";
 
 // Printable detail page. The file is handed over by the server only to a
 // visitor it allows (a free read-along book's sheet, Family Plus, the book's
@@ -222,6 +223,7 @@ export default function PrintableDetail() {
                     />
                   )}
                   {hasFile && <PrintablePdfActions printable={printable} />}
+                  {hasFile && <PrintableColorOnlineLink printable={printable} />}
                   {downloadableIds && !hasFile && !hasDietitianContent && (
                     <span className="px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
                       Coming soon
@@ -285,7 +287,12 @@ export default function PrintableDetail() {
               printableTitle={printable.title}
             />
 
-            <RelatedItems entityName="Printable" category={printable.category} currentId={printable.id} />
+            <RelatedItems
+              entityName="Printable"
+              category={printable.category}
+              currentId={printable.id}
+              shelfPath={section.to}
+            />
 
             <div className="mt-10">
               <Link to={section.to} className="inline-flex items-center gap-1.5 text-primary font-semibold">

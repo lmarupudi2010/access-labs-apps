@@ -1,0 +1,30 @@
+{
+  "checkpoint": "Before setting up The Shelf of Screws read-along pages and edition links",
+  "taken": "2026-12-13",
+  "books": [
+    {
+      "id": "6b1f2123b146e014410aa9df",
+      "title": "The Shelf of Screws",
+      "fieldsBefore": {
+        "readAlongUrl": null,
+        "readToMyselfUrl": null,
+        "hasReadForMe": true,
+        "hasReadToMyself": true,
+        "specs": "unchanged apart from the added About the author paragraph",
+        "bookPageRows": 0
+      }
+    },
+    {
+      "id": "6b1f2120b146e014410aa9d9",
+      "title": "The List in the Toolbox",
+      "fieldsBefore": { "note": "not modified by this change" }
+    }
+  ],
+  "series": {
+    "id": "6b1f212bb146e014410aa9ea",
+    "name": "Tallow Creek",
+    "books": ["6b1f2120b146e014410aa9d9", "6b1f2123b146e014410aa9df"],
+    "note": "not modified by this change"
+  },
+  "toRestore": "Set Book.readAlongUrl and readToMyselfUrl back to null on 6b1f2123b146e014410aa9df and delete its BookPage rows."
+}

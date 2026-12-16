@@ -22,6 +22,7 @@ const EXACT_MARKERS = new Set([
   "పరిచయం",
   "పుస్తక పరిచయం",
   "Afterword",
+  "Foreword",
   "Introduction",
   "Preface",
 ]);

@@ -9,6 +9,7 @@ import useClubMembership from "@/hooks/useClubMembership";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
 import { hasReadAlong } from "@/lib/bookFilters";
 import ReadCapPrompt from "@/components/membership/ReadCapPrompt";
+import { promoPassToken } from "@/lib/promoPass";
 
 // Read-Along access control for the book detail page. Checks entitlement server-side via
 // verifyBookAccess and shows the right state:
@@ -37,6 +38,9 @@ export default function ReadAlongAccess({ book, pending = false }) {
       const res = await base44.functions.invoke("verifyBookAccess", {
         bookId: book.id,
         previewVisitor: !!previewCountry,
+        // The free-week pass this browser holds, exactly as the reader sends it,
+        // so a family who redeemed the code is not shown the lock here.
+        guestPassToken: promoPassToken(),
       });
       setLockReason(res.data && res.data.reason);
       setReadCap((res.data && res.data.readCap) || null);

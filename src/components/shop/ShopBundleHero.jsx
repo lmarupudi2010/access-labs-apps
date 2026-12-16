@@ -14,7 +14,7 @@ import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 // stories, safety, nutrition, and printables all live in one place — no
 // competitor spans them. Leads with live content counts and a bundle CTA when
 // a Bundle DigitalProduct with a buy_url exists, otherwise links to each pillar.
-export default function ShopBundleHero({ stats, bundle }) {
+export default function ShopBundleHero({ stats, bundle, catalogue }) {
   const currency = useVisitorCurrency();
   const storeBuild = useStoreBuild();
   // Counts come from the one shared module; while one is still loading the
@@ -29,7 +29,9 @@ export default function ShopBundleHero({ stats, bundle }) {
   ];
   const buy = String(bundle?.buy_url || "").trim();
   const priceLabel = formatProductPrice(bundle, currency);
-  const savings = bundleSavings(bundle);
+  // The volumes' own live prices make the "was", so the saving quoted here
+  // always matches the volume prices listed further down this same page.
+  const savings = bundleSavings(bundle, catalogue);
 
   return (
     <section className="rounded-3xl bg-gradient-to-br from-primary/10 via-card to-accent/10 border border-border p-6 md:p-10 soft-shadow">
@@ -68,13 +70,20 @@ export default function ShopBundleHero({ stats, bundle }) {
               <StoreBuildPriceNote />
             ) : (
               <>
+                {/* The ten volumes' own prices, summed, shown beside the price
+                    so the comparison can be checked on this page. */}
+                {savings && (
+                  <span className="text-sm font-semibold text-muted-foreground line-through">
+                    ${savings.total.toFixed(2)}
+                  </span>
+                )}
                 {hasText(priceLabel) && (
                   <span className="font-display text-xl font-extrabold text-foreground">{priceLabel}</span>
                 )}
                 <div className="flex flex-col items-start gap-1.5">
                   {savings && (
                     <span className="text-xs font-bold text-muted-foreground">
-                      Save ${savings.saveUsd.toFixed(2)} ({savings.savePct}%) on the single price
+                      Save ${savings.saveUsd.toFixed(2)} ({savings.savePct}%) on the ten volumes
                     </span>
                   )}
                   {/* One membership line only: the shared note below is the one

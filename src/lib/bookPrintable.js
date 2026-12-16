@@ -35,6 +35,8 @@ export async function findBookPrintable(book) {
 // comes from the server instead (see useColoringBookPdf).
 export async function findBookPdfPrintable(book) {
   if (!book?.id) return null;
+  // Paid complete-book files live in privateFileRef; downloadUrl is empty for
+  // visitors, so "has a file" comes from the server's downloadable id list.
   const withFile = await downloadableIds("printable");
   const available = { isPublished: true };
   const filed = (page) => (page?.items || page || []).filter((row) => withFile.has(String(row.id)));

@@ -1,0 +1,41 @@
+{
+  "name": "Claim Purchases On Sign-In",
+  "description": "When someone signs up or signs in, grants any payment that was held for their email because the buyer had no account when they paid.",
+  "trigger": {
+    "config": {
+      "trigger_type": "app_user_auth",
+      "events": [
+        "signup",
+        "login"
+      ]
+    },
+    "condition": null
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "claim_purchases_on_sign_in",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "claim_held_purchases": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "membershipLifecycle",
+            "args": {
+              "action": "claim",
+              "user_id": "${ .trigger.user_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Claim held payments",
+            "description": "Grant payments that were waiting for this email"
+          }
+        }
+      }
+    ]
+  }
+}

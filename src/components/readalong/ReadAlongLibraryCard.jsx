@@ -10,6 +10,7 @@ import { ageText } from "@/lib/ageBands";
 import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import ColoringPrintButton from "@/components/books/ColoringPrintButton";
 import { isColoringBook } from "@/lib/coloringBooks";
+import { promoPassToken } from "@/lib/promoPass";
 
 // Card for the Read-Along Library. Checks entitlement via verifyBookAccess:
 // - Free or accessible books link straight to the read-along reader.
@@ -29,7 +30,12 @@ export default function ReadAlongLibraryCard({ book }) {
     setState("checking");
     (async () => {
       try {
-        const res = await base44.functions.invoke("verifyBookAccess", { bookId: book.id });
+        // The same free-week pass the reader uses, so a redeemed visitor sees
+        // "Read Along" rather than the Members lock.
+        const res = await base44.functions.invoke("verifyBookAccess", {
+          bookId: book.id,
+          guestPassToken: promoPassToken(),
+        });
         if (cancelled) return;
         setState(res.data && res.data.hasAccess ? "accessible" : "locked");
       } catch {

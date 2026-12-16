@@ -7,6 +7,18 @@ import { lockedMessageFor, requestDownload, sampleBlobUrl } from "@/lib/protecte
 const BUTTON =
   "inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 disabled:opacity-60 transition-colors";
 
+// A click on a real link starts the file where a window.open after an await is
+// swallowed by the pop-up blocker, so the download always begins.
+function startDownload(url) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "";
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
 // The one download control for a Printable, a DigitalProduct or a Book's PDF.
 // It asks the server first; the server hands over the file only for one of the
 // free read-along books, a purchase, a plan that includes the item, or an
@@ -39,9 +51,9 @@ export default function ProtectedDownloadButton({
       const reason = answer?.reason || "";
       if (answer?.allowed && answer.url) {
         onAllowed?.(answer.url, answer);
-        // Release the button before the file starts, so it never reads as busy.
+        // Release the button, then start the file at once.
         setBusy(false);
-        if (openFile) window.open(answer.url, "_blank", "noopener");
+        if (openFile) startDownload(answer.url);
         return;
       }
       if (reason === "auth_required") {

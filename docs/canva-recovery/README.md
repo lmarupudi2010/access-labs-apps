@@ -31,10 +31,18 @@ Saved Tuesday, Dec 15, 2026 (America/Chicago) from the Marketing Studio Project 
 | `canva-589-cdp-relaunch-results.json` | Relaunch log (port 9222 never opened) |
 | `base44-paste-both-prompts.py` | Desktop helper: paste 15+35 prompts into Base44 Comet (**no send**) |
 
+### QR rebuild (`scripts/qr-rebuild/`)
+
+| File | Role |
+| --- | --- |
+| `rebuild-coloring-canva-qr.mjs` | CLI: map folder → Canva URL → ECC-H PNG; dry-run default; `--apply` writes F then F→G |
+| `sample-mapping.csv` / `.txt` | Placeholder mapping for dry-run / fixtures (not live URLs) |
+| `test/fixture-test.mjs` | Generate + decode verify without F: |
+
 ## Gaps (none beyond docs / pilot stubs)
 
 1. **No completed Canva design or share URL** for 589 (or any coloring book) was produced by the pilot.
-2. **No dedicated QR rebuild script** that rewrites coloring-book `ReadAlong_QR_Code.png` (or similar) to Canva share URLs exists in the Project store, prior agent stores reachable here, desktop leftovers, or this repo. QR rewire is described in the rebuild plan and the `coloring-35-canva-qr-prompt.md` Base44 prompt only.
+2. QR rebuild **script is in repo** at `scripts/qr-rebuild/` — still needs real Canva share URLs before any `--apply` on desktop F/G.
 3. Storybook QRs stay **read-along** (`accesslabsapps.com/read/{slug}`). Do **not** point storybook QRs at Canva.
 
 ## Already on `main` (do not re-land app code)

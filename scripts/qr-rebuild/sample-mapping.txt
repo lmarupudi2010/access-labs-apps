@@ -1,0 +1,4 @@
+# Sample text mapping (folder → Canva share URL). Placeholder URLs for dry-run / fixture only.
+# Replace with real share links before --apply on the desktop.
+589_Sea-Life-Coloring-Book	https://www.canva.com/design/DAGsampleSeaLife589/view
+565_Dinosaurs-Coloring-book	https://www.canva.com/s/sample-dinos-565

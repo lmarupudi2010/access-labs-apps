@@ -63,7 +63,7 @@ export default async function (req: Request): Promise<Response> {
     const origin = "https://accesslabsapps.com";
     const today = new Date().toISOString().slice(0, 10);
 
-    const [publishedBooks, printables, guides, series, safetyPrintables, posts, digital, apps, phonicsUnits] = await Promise.all([
+    const [publishedBooks, printables, guides, series, safetyPrintables, posts, digital, apps, phonicsUnits, pictureTitles, pictureVersions] = await Promise.all([
       // The catalogue already holds more than 400 titles, so the book query reads
       // far past that: a title that falls off the end would drop out of search
       // without anyone noticing.
@@ -76,6 +76,10 @@ export default async function (req: Request): Promise<Response> {
       base44.asServiceRole.entities.DigitalProduct.filter({ isPublished: true }, "-updated_date", 300).catch(() => []),
       base44.asServiceRole.entities.App.filter({ isPublished: true }, null, 100).catch(() => []),
       base44.asServiceRole.entities.PhonicsUnit.list("order", 100).catch(() => []),
+      base44.asServiceRole.entities.PictureBookTitle.filter({ status: "published" }, "-updated_date", 200).catch(() => []),
+      base44.asServiceRole.entities.PictureBookVersion
+        .filter({ version_number: 2, status: "published", is_locked: false }, "-updated_date", 200)
+        .catch(() => []),
     ]);
 
     // An archived copy is published but is not a page of its own - it redirects
@@ -118,6 +122,29 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/terms", priority: "0.2" },
       { loc: "/refund", priority: "0.2" },
     ];
+
+    // The picture-book read-along shelf (titles 012–020). A title is listed only
+    // while its Version 2 is published and unlocked, the same rule the public
+    // reader applies, so no address here leads to a book a reader cannot open.
+    const livePictureTitles = (() => {
+      const live = new Set(
+        (pictureVersions || [])
+          .filter((v: any) => Number(v.version_number) === 2 && v.status === "published" && v.is_locked === false)
+          .map((v: any) => v.title_id)
+      );
+      return (pictureTitles || []).filter((t: any) => t.status === "published" && live.has(t.id));
+    })();
+    if (livePictureTitles.length > 0) {
+      urls.push({ loc: "/picture-books", priority: "0.8" });
+      for (const pictureBook of livePictureTitles) {
+        if (!pictureBook.slug) continue;
+        urls.push({
+          loc: `/picture-books/${pictureBook.slug}`,
+          lastmod: String(pictureBook.updated_date || today).slice(0, 10),
+          priority: "0.7",
+        });
+      }
+    }
 
     for (const book of books || []) {
       if (!book.slug) continue;

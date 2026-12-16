@@ -8,6 +8,18 @@ import PdfPageBatch from "@/components/printables/PdfPageBatch";
 const BUTTON =
   "inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 disabled:opacity-60 transition-colors";
 
+// A request that never settles would leave the button on "Checking…" for good,
+// so each ask is given a fixed time to answer before the control settles itself.
+const REQUEST_TIMEOUT_MS = 30000;
+
+function withTimeout(promise, ms = REQUEST_TIMEOUT_MS) {
+  let timer;
+  const guard = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("timeout")), ms);
+  });
+  return Promise.race([promise, guard]).finally(() => clearTimeout(timer));
+}
+
 // A click on a real link starts the file where a window.open after an await is
 // swallowed by the pop-up blocker, so the download always begins.
 function startDownload(url) {
@@ -52,28 +64,31 @@ export default function ProtectedDownloadButton({
     setSample(null);
     setNote("");
     try {
-      const answer = await requestDownload(kind, id);
+      const answer = await withTimeout(requestDownload(kind, id));
       const reason = answer?.reason || "";
       if (answer?.allowed && answer.url) {
-        onAllowed?.(answer.url, answer);
-        // Release the button, then start the file at once.
-        setBusy(false);
+        // The file starts at once, and the button is released in the finally.
         if (openFile) startDownload(answer.url);
+        onAllowed?.(answer.url, answer);
         return;
       }
       if (reason === "auth_required") {
-        // A guest gets the same panel as everyone else, so the sign-in button
-        // and the sample pages are each one tap away.
+        // A guest gets the sentence asked for, and the panel below it keeps the
+        // sign-in button and the sample pages one tap away.
+        setNote("Sign in to download");
         setRefused(answer);
         onRefused?.(answer);
         return;
       }
-      if (reason === "not_found" || reason === "no_file" || (!reason && !answer?.url)) {
+      if (reason === "not_found" || reason === "no_file" || !answer?.url) {
         setNote("This file isn't ready yet");
         return;
       }
+      // rate_limited keeps its own "Too many downloads" text in the panel.
       setRefused(answer);
       onRefused?.(answer);
+    } catch {
+      setNote("We couldn't prepare that file. Please try again in a moment.");
     } finally {
       setBusy(false);
     }

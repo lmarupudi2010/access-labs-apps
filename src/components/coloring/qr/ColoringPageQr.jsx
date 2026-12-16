@@ -28,7 +28,7 @@ export default function ColoringPageQr({ book, pageNumber, url: pageUrl, label }
           {heading}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          The same code is printed on this page. A phone or tablet opens the coloring canvas for this page.
+          Scan the code to open this page on a phone or tablet.
         </p>
       </div>
     </section>

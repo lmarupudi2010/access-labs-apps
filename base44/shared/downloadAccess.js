@@ -183,7 +183,7 @@ export function previewImagesOf(kind, record) {
 export const PRIVATE_FILE_FIELDS = {
   printable: ["downloadUrl", "lockedDownloadUrl", "privateFileRef", "drive_file_id", "drive_backup_url"],
   digital: ["downloadUrl", "file_uri", "legacy_files"],
-  book: ["completePdfUrl", "privateFiles"],
+  book: ["completePdfUrl", "coverWrapPdfUrl", "sourceCoverPdfUrl", "sourcePdfUrl", "privateFiles"],
 };
 
 export function withoutFileFields(kind, record) {

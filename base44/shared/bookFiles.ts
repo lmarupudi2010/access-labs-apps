@@ -108,6 +108,10 @@ export async function readBookFiles(base44: any, bookId: string) {
     completePdfRef = refOf(story);
   }
 
+  const coverWrapPublic = String(book.coverWrapPdfUrl || "").trim();
+  // Live schema stores the wrap on sourceCoverPdfUrl (admin-only). privateFiles.coverWrap
+  // is the preferred key once that property is published; either is signed the same way.
+  const coverWrapRef = String(privateFiles.coverWrap || book.sourceCoverPdfUrl || "").trim();
   return {
     book,
     files: {
@@ -115,6 +119,12 @@ export async function readBookFiles(base44: any, bookId: string) {
         base44,
         completePdfRef,
         browserFileUrl(completePdf),
+        PDF_LINK_SECONDS
+      ),
+      coverWrap: await privateOrPublicLink(
+        base44,
+        coverWrapRef,
+        browserFileUrl(coverWrapPublic),
         PDF_LINK_SECONDS
       ),
       readForMe: await privateOrPublicLink(

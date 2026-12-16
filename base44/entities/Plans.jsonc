@@ -62,11 +62,11 @@
     },
     "offers_month_topup": {
       "type": "boolean",
-      "description": "True lets a member at this plan's limit buy a one-time top-up of the upgrade_to_plan tier: unlimited books for the whole account until the end of the current month, with this plan's own subscription unchanged. The price is the upgrade plan's month_topup_usd."
+      "description": "True lets a member at this plan's limit buy a one-time top-up of the upgrade_to_plan tier: unlimited books for the whole account until the end of the current month, with this plan's own subscription unchanged. The price is never this record's month_topup_usd — it is the upgrade plan's month_topup_usd (e.g. Family Plus offers the top-up; Unlimited holds $14.99). This plan's own month_topup_usd stays empty."
     },
     "month_topup_usd": {
       "type": "number",
-      "description": "One-time price in US dollars for a rest-of-the-month top-up to this plan, sold to members of a plan whose upgrade_to_plan points here and whose offers_month_topup is true. Empty means no top-up is sold."
+      "description": "One-time price in US dollars for a rest-of-the-month top-up TO this plan (the upgrade target), sold to members of a plan whose upgrade_to_plan points here and whose offers_month_topup is true. Set on Unlimited ($14.99); leave empty on Family Plus, Reader and Premium — those plans offer or switch, they are not the top-up product."
     },
     "features": {
       "type": "array",

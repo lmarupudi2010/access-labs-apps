@@ -1,0 +1,58 @@
+[
+  {
+    "route": 0,
+    "status": "info",
+    "pdf": "F:\\Coloring Books\\589_Sea-Life-Coloring-Book\\589_Sea-Life-Coloring-Book_Complete_Canva.pdf",
+    "pdf_exists": true,
+    "pdf_mb": 12.0
+  },
+  {
+    "route": 1,
+    "status": "failed",
+    "why": "CDP attach http://127.0.0.1:9222: Error: BrowserType.connect_over_cdp: connect ECONNREFUSED 127.0.0.1:9222\nCall log:\n  - <ws preparing> retrieving websocket url from http://127.0.0.1:9222\n"
+  },
+  {
+    "route": 2,
+    "status": "info",
+    "step": "brought_canva_chrome_front",
+    "title": "Projects - Canva - Google Chrome"
+  },
+  {
+    "route": 2,
+    "status": "info",
+    "step": "screenshot",
+    "path": "C:\\Users\\Leeladhara Marupudi\\AppData\\Local\\Cursor\\AgentStores\\cursor_agent_stores\\bc-043cb315-344a-4d2e-9380-65c00356d89d\\files\\media\\canva-589-pilot-screen.png",
+    "size": [
+      1920,
+      1080
+    ]
+  },
+  {
+    "route": 2,
+    "status": "partial",
+    "why": "Canva Chrome focused + navigated home; GUI clicks for Create/Import need visual targets \u2014 no reliable free OCR/button map yet",
+    "screenshot": "C:\\Users\\Leeladhara Marupudi\\AppData\\Local\\Cursor\\AgentStores\\cursor_agent_stores\\bc-043cb315-344a-4d2e-9380-65c00356d89d\\files\\media\\canva-589-after-home.png"
+  },
+  {
+    "route": 3,
+    "status": "info",
+    "step": "debug_chrome_up",
+    "browser": "Chrome/159.0.8154.59"
+  },
+  {
+    "route": 3,
+    "status": "failed",
+    "why": "Fresh debug Chrome has separate profile \u2014 Canva not logged in (login wall). Cannot reuse Rao's open session cookies without relaunching his Default profile with --remote-debugging-port (would close/reopen Chrome).",
+    "url": "https://www.canva.com/",
+    "title": "Canva: Visual Suite for Everyone",
+    "screenshot": "C:\\Users\\Leeladhara Marupudi\\AppData\\Local\\Cursor\\AgentStores\\cursor_agent_stores\\bc-043cb315-344a-4d2e-9380-65c00356d89d\\files\\media\\canva-589-debug-chrome.png"
+  },
+  {
+    "route": 1,
+    "status": "connected",
+    "pages": 1,
+    "urls": [
+      "https://www.canva.com/"
+    ]
+  }
+]

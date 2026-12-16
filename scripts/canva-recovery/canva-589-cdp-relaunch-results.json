@@ -1,0 +1,9 @@
+[
+  {
+    "step": "kill_chrome_for_cdp_relaunch"
+  },
+  {
+    "step": "cdp_fail",
+    "why": "port 9222 never opened"
+  }
+]

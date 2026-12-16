@@ -11,6 +11,7 @@ import RecordImage from "@/components/shared/RecordImage";
 import { loadPublished } from "@/lib/categoryBrowse";
 import { isActivityPackProduct, isFreeProduct } from "@/lib/digitalProducts";
 import { hasText } from "@/lib/homeUtils";
+import { isAmazingMeFreePrintable } from "@/lib/printTabs";
 import { useDownloadableIds } from "@/lib/protectedDownloads";
 import { loadPrintableCovers } from "@/lib/printableCovers";
 import { resolveImage } from "@/lib/recordImage";
@@ -46,8 +47,12 @@ export default function ActivityPacks() {
           loadPublished("Printable"),
           loadPublished("DigitalProduct"),
         ]);
+        // Amazing Me volumes are free printable samples; Free Samples owns them.
         const sheets = printables.filter(
-          (row) => String(row?.category || "").trim().toLowerCase() === "activity packs" && hasText(row?.title)
+          (row) =>
+            String(row?.category || "").trim().toLowerCase() === "activity packs" &&
+            hasText(row?.title) &&
+            !isAmazingMeFreePrintable(row)
         );
         const covers = await loadPrintableCovers(sheets);
         const fromPrintables = sheets.map((row) => ({

@@ -8,6 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { resolveReadBook } from "@/lib/readBookResolve";
 import { applyPromoCode, promoAutoApplied, promoCodeFrom, readPromoPass } from "@/lib/promoPass";
 import { isColoringBook } from "@/lib/coloringBooks";
+import { onlineColoringPathForBook } from "@/lib/onlineColoringTarget";
 
 // Permanent short link from the printed QR campaign: /read/{slug}.
 // Resolves the book with the frozen QR slug rule, redeems the site's free-week
@@ -15,20 +16,26 @@ import { isColoringBook } from "@/lib/coloringBooks";
 // /read-along/{bookId}?source=qr so narration, entitlement gating and the
 // language picker behave exactly as they do from the catalog — but a first scan
 // opens on audio with nothing to type and no account.
+// Coloring books are different: their printed QRs still use /read/{slug}, but a
+// scan must open the on-screen coloring page, not the narrated reader.
 export default function ReadShortLink() {
   const { slug } = useParams();
   const { setting, loading: settingLoading } = useSiteSetting();
   const [status, setStatus] = useState("loading");
   const [bookId, setBookId] = useState(null);
+  const [coloringPath, setColoringPath] = useState("");
   // Holds the resolved id so a stalled network call can still hand off instead
   // of leaving the visitor on a spinner.
   const resolvedRef = useRef(null);
+  const coloringRef = useRef("");
 
   useEffect(() => {
     let cancelled = false;
     resolvedRef.current = null;
+    coloringRef.current = "";
     (async () => {
       setStatus("loading");
+      setColoringPath("");
       // The one rule for turning a printed address into its published book,
       // shared with the /listen/{slug} door on the book interiors.
       const found = await resolveReadBook(slug, window.location.search);
@@ -38,6 +45,16 @@ export default function ReadShortLink() {
         return;
       }
       resolvedRef.current = found.id;
+
+      // Printed coloring codes still say /read/{slug}. Send them to Color online.
+      const colorPath = onlineColoringPathForBook(found, window.location.search);
+      if (colorPath) {
+        coloringRef.current = colorPath;
+        setColoringPath(colorPath);
+        setBookId(found.id);
+        setStatus("redirect");
+        return;
+      }
 
       // A scan is one step: redeem the site's free-week promo once for this
       // browser so the reader opens with narration instead of the lock. If the
@@ -59,7 +76,7 @@ export default function ReadShortLink() {
       if (cancelled) return;
       setStatus((current) => {
         if (current !== "loading") return current;
-        return resolvedRef.current ? "redirect" : "notfound";
+        return resolvedRef.current || coloringRef.current ? "redirect" : "notfound";
       });
     }, 15000);
     return () => {
@@ -67,6 +84,10 @@ export default function ReadShortLink() {
       clearTimeout(stall);
     };
   }, [slug, setting]);
+
+  if (status === "redirect" && (coloringPath || coloringRef.current)) {
+    return <Navigate to={coloringPath || coloringRef.current} replace />;
+  }
 
   if (status === "redirect" && (bookId || resolvedRef.current)) {
     // Anything the code carried (?page=…) survives the hand-off, so a scan can

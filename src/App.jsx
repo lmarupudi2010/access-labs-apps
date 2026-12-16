@@ -54,6 +54,8 @@ const ColoringPacksPage = lazy(() => import('./pages/ColoringPacksPage'));
 const ActivityPacks = lazy(() => import('./pages/ActivityPacks'));
 const StorybookPrintables = lazy(() => import('./pages/StorybookPrintables'));
 const ColoringShortLink = lazy(() => import('./pages/ColoringShortLink'));
+// Counts a printed QR scan, then forwards to the book's own share address.
+const ColoringScanLink = lazy(() => import('./pages/ColoringScanLink'));
 const BookChoicesPage = lazy(() => import('./pages/BookChoicesPage'));
 const Progress = lazy(() => import('./pages/Progress'));
 const Library = lazy(() => import('./pages/Library'));
@@ -134,6 +136,8 @@ const AdminSearchConsole = lazy(() => import('./pages/admin/AdminSearchConsole')
 const AdminNarrationCoverage = lazy(() => import('./pages/admin/AdminNarrationCoverage'));
 // Which published books are still missing the fields their pages rely on.
 const AdminCatalogHealth = lazy(() => import('./pages/admin/AdminCatalogHealth'));
+// How often each coloring book's printed QR code has been scanned.
+const AdminColoringQr = lazy(() => import('./pages/admin/AdminColoringQr'));
 // Picture books: the public read-along shelf for titles 012–020, the editors'
 // sign-in, and the publishing screens behind it. Additive — no existing page,
 // record or behaviour is involved.
@@ -268,6 +272,8 @@ const AuthenticatedApp = () => {
       <Route path="/printable-color/:slug/:pageNumber" element={<PrintableColoringPage />} />
       {/* Printed on each coloring page. Resolves the book, then opens that page's canvas. */}
       <Route path="/color/:slug/:page" element={<ColoringShortLink />} />
+      {/* Printed QR for a book with its own share address: the scan is counted, then forwarded. */}
+      <Route path="/c/:slug/:page" element={<ColoringScanLink />} />
       {/* Master QR on a story back cover. Lists Read for Me, Read Myself, Kindle, and Coloring. */}
       <Route path="/choices/:slug" element={<BookChoicesPage />} />
       {/* One clean, indexable address per category of the library
@@ -432,6 +438,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/searchconsole" element={<AdminSearchConsole />} />
           <Route path="/admin/narrationcoverage" element={<AdminNarrationCoverage />} />
           <Route path="/admin/catalog-health" element={<AdminCatalogHealth />} />
+          <Route path="/admin/coloring-qr" element={<AdminColoringQr />} />
           {/* Picture book publishing: admins and listed editors only, checked
               server-side by getPictureBookAdminData. */}
           <Route path="/admin/picture-books" element={<AdminPictureBooks />} />

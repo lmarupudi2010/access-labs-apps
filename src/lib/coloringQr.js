@@ -16,9 +16,17 @@ export function coloringShortPath(book, pageNumber) {
   return `/color/${encodeURIComponent(key)}/${pageNumber}`;
 }
 
+// When a book has its own share address, the QR opens this site first so the
+// scan can be counted, and this address then forwards the visitor on. The
+// count therefore covers every QR printed from now on.
+export function coloringScanPath(book, pageNumber) {
+  const key = book?.slug || book?.id || "";
+  return `/c/${encodeURIComponent(key)}/${pageNumber}`;
+}
+
 export function coloringShortUrl(book, pageNumber) {
   const preferred = preferredColoringQrUrl(book);
-  if (preferred) return preferred;
+  if (preferred) return `${COLORING_PUBLIC_ORIGIN}${coloringScanPath(book, pageNumber)}`;
   return `${COLORING_PUBLIC_ORIGIN}${coloringShortPath(book, pageNumber)}`;
 }
 

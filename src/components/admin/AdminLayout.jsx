@@ -37,6 +37,7 @@ import {
   ImageOff,
   Quote,
   ListChecks,
+  QrCode,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -71,6 +72,7 @@ const NAV = [
   { to: "/admin/searchconsole", label: "Search Console", Icon: LineChart },
   { to: "/admin/narrationcoverage", label: "Narration Coverage", Icon: Headphones },
   { to: "/admin/catalog-health", label: "Catalog Health", Icon: ListChecks },
+  { to: "/admin/coloring-qr", label: "Coloring QR scans", Icon: QrCode },
   { to: "/admin/picture-books", label: "Picture Book Publishing", Icon: BookOpen },
   { to: "/admin/memberships", label: "Memberships", Icon: Users },
   { to: "/admin/teachers", label: "Teachers", Icon: GraduationCap },

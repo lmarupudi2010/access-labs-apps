@@ -7,12 +7,12 @@ import { applySeo, canonicalUrl } from "@/lib/seo";
 
 // The questions families actually ask, in one place. Every answer repeats a fact
 // the site already states elsewhere — the membership plans, the redeem page, the
-// privacy and refund policies, the Read for Me page — and each one links to the
+// privacy and refund policies, the Read Along page — and each one links to the
 // page it came from. Nothing here is a new claim, a price or a promise.
 export const FAQS = [
   {
     q: "What is free, and what is Reader?",
-    a: "Free gives you three read-along books free forever, and you can browse the whole library. Reader unlocks every read-along book and every Read for Me edition, with new stories as they release. Family Plus adds every printable pack, including the paid packs and the safety sheets, and up to four child profiles.",
+    a: "Free gives you three read-along books free forever, and you can browse the whole library. Reader unlocks every read-along book and every Read Along edition, with new stories as they release. Family Plus adds every printable pack, including the paid packs and the safety sheets, and up to four child profiles.",
     link: { to: "/membership", label: "See the plans" },
   },
   {
@@ -21,9 +21,9 @@ export const FAQS = [
     link: { to: "/redeem", label: "Redeem a code" },
   },
   {
-    q: "What is a Read for Me edition?",
-    a: "A Read for Me edition is a book that reads itself aloud: every page is narrated, you can choose from five voices and three speeds, and the words highlight as they are read.",
-    link: { to: "/read-for-me", label: "How Read for Me works" },
+    q: "What is a Read Along edition?",
+    a: "A Read Along edition is a book that reads itself aloud: every page is narrated, you can choose from five voices and three speeds, and the words highlight as they are read.",
+    link: { to: "/read-for-me", label: "How Read Along works" },
   },
   {
     q: "Which devices work?",
@@ -67,7 +67,7 @@ export default function Faq() {
     applySeo({
       title: "Frequently asked questions",
       description:
-        "What is free and what the Reader plan adds, how the 7-day free trial works, what a Read for Me edition is, which devices work, what a child profile stores, cancelling and refunds, and classroom pricing.",
+        "What is free and what the Reader plan adds, how the 7-day free trial works, what a Read Along edition is, which devices work, what a child profile stores, cancelling and refunds, and classroom pricing.",
       path: "/faq",
       jsonLd: {
         "@context": "https://schema.org",

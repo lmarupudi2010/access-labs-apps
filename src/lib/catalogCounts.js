@@ -149,7 +149,7 @@ async function readCounts() {
     priceOptions: counts.priceOptions || [],
     types: counts.types || {},
     stories: whole(counts.stories),
-    // The Read for Me editions on their own: published books whose record holds
+    // The Read Along editions on their own: published books whose record holds
     // a read-along edition. Never the story total, which claims something else.
     readAlongEditions: whole(counts.readAlongEditions),
     // The Stories tab's own total — storybooks and novels. Collections are separate.

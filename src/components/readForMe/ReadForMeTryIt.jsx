@@ -182,7 +182,7 @@ export default function ReadForMeTryIt() {
   }
 
   return (
-    <section className="mt-8 rounded-2xl border border-border bg-card p-5" aria-label="Try Read for Me">
+    <section className="mt-8 rounded-2xl border border-border bg-card p-5" aria-label="Try Read Along">
       <h2 className="font-display text-lg font-extrabold text-foreground">Try it</h2>
       <p className="mt-1.5 text-sm text-muted-foreground">
         Press a voice to hear a short sample. Press a speed to hear that voice faster or slower.

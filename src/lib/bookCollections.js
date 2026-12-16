@@ -69,7 +69,7 @@ export const BOOK_COLLECTIONS = [
     label: "Picture books",
     title: "Picture books for children",
     description:
-      "Picture books with an illustration on every spread, most with a Read for Me narration for ages 3 to 8.",
+      "Picture books with an illustration on every spread, most with a Read Along narration for ages 3 to 8.",
     match: inCategory("Picture Book"),
   },
   {

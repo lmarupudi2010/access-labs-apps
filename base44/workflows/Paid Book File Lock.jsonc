@@ -1,6 +1,6 @@
 {
   "name": "Paid Book File Lock",
-  "description": "On every book save, keeps a paid book's full-file links (Read for Me, Read to Myself, complete PDF) out of its public record and refreshes the flags that say which files it has.",
+  "description": "On every book save, keeps a paid book's full-file links (Read Along, Read to Myself, complete PDF) out of its public record and refreshes the flags that say which files it has.",
   "trigger": {
     "config": {
       "trigger_type": "entity",

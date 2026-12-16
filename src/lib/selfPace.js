@@ -1,6 +1,6 @@
 // Read by Myself pacing. A page turns itself when the page's own narration
 // would have finished, so the text on screen moves at exactly the recorded
-// reading pace — the same length Read for Me plays for that page.
+// reading pace — the same length Read Along plays for that page.
 //
 // The length comes from the page's own data, in this order: the recorded word
 // (or sentence) timings, the narration's duration, then a word-count estimate

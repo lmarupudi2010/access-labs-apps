@@ -128,7 +128,7 @@ export default function Teachers() {
               to="/read-for-me"
               className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
             >
-              What is a Read for Me edition? <ArrowRight className="h-4 w-4" />
+              What is a Read Along edition? <ArrowRight className="h-4 w-4" />
             </Link>
           </section>
 

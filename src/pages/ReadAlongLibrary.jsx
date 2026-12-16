@@ -196,7 +196,7 @@ export default function ReadAlongLibrary() {
       seo={{
         title: "Read-along library",
         description:
-          "Picture books and chapter books in one place. Read for Me narration is on the titles that have a narrated edition.",
+          "Picture books and chapter books in one place. Read Along narration is on the titles that have a narrated edition.",
       }}
     >
       <div className="container-pad mx-auto max-w-pad py-10">
@@ -226,7 +226,7 @@ export default function ReadAlongLibrary() {
           <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">Read</h1>
         </div>
         <p className="mt-2 text-muted-foreground">
-          {loading ? "Loading…" : `${storyLabel}. Read for Me narration is on the titles that have a narrated edition.`}
+          {loading ? "Loading…" : `${storyLabel}. Read Along narration is on the titles that have a narrated edition.`}
         </p>
         <button
           type="button"

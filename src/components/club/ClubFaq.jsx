@@ -11,7 +11,7 @@ export function clubFaq(storyCount = null) {
   return [
     {
       q: "What's included?",
-      a: `${all} as a Read for Me edition, read aloud with word-by-word highlighting, plus a new printable every month. We don't sell personal data or show ads in our stories.`,
+      a: `${all} as a Read Along edition, read aloud with word-by-word highlighting, plus a new printable every month. We don't sell personal data or show ads in our stories.`,
     },
     {
       q: "Can I cancel any time?",

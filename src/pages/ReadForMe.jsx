@@ -9,7 +9,7 @@ import { VOICES } from "@/lib/voices";
 import { SPEEDS } from "@/lib/readerSpeeds";
 import ReadForMeTryIt from "@/components/readForMe/ReadForMeTryIt";
 
-// What a Read for Me edition actually is, in plain words: a narrated,
+// What a Read Along edition actually is, in plain words: a narrated,
 // illustrated edition where one of five voices reads each page aloud while the
 // child follows along, at one of three speeds, with the words highlighting as
 // they are read.
@@ -18,9 +18,9 @@ export default function ReadForMe() {
 
   React.useEffect(() => {
     applySeo({
-      title: "What is a Read for Me edition?",
+      title: "What is a Read Along edition?",
       description:
-        "A Read for Me edition is a narrated, illustrated book: a voice reads each page aloud while your child follows along, in one of five voices and three speeds.",
+        "A Read Along edition is a narrated, illustrated book: a voice reads each page aloud while your child follows along, in one of five voices and three speeds.",
       path: "/read-for-me",
     });
   }, []);
@@ -31,13 +31,13 @@ export default function ReadForMe() {
     <PageShell setting={setting}>
       <div className="container-pad mx-auto max-w-3xl py-12">
         <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">
-          <Headphones className="h-3.5 w-3.5" /> Read for Me
+          <Headphones className="h-3.5 w-3.5" /> Read Along
         </span>
         <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight text-foreground md:text-4xl">
-          What is a Read for Me edition?
+          What is a Read Along edition?
         </h1>
         <p className="mt-4 text-lg text-foreground/80">
-          A Read for Me edition is a narrated, illustrated book. A voice reads each page aloud while
+          A Read Along edition is a narrated, illustrated book. A voice reads each page aloud while
           your child follows along with the words and pictures on the same page.
         </p>
 

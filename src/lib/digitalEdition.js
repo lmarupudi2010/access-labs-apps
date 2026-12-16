@@ -1,4 +1,4 @@
-// The site's own digital edition of a book. The Read for Me reader comes first
+// The site's own digital edition of a book. The Read Along reader comes first
 // when the record carries a read-along edition, then its Read to Myself edition,
 // and the site reader otherwise. Never a retail or search address.
 export function digitalEditionPath(book) {

@@ -55,7 +55,7 @@ export const navGroups = [
           { label: "Free preview story", to: "/books?price=free" },
           { label: "Newest books", to: "/books?sort=newest" },
           { label: "Bedtime", to: "/books?theme=bedtime" },
-          { label: "What is Read for Me?", to: "/read-for-me" },
+          { label: "What is Read Along?", to: "/read-for-me" },
         ],
       },
     ],

@@ -62,7 +62,7 @@ export default function PageReader({
   initialPage = 1,
   pdfSignedUrl,
   onExit,
-  // A printed QR scan opens straight into Read for Me instead of the chooser.
+  // A printed QR scan opens straight into Read Along instead of the chooser.
   autoListen = false,
   // A strip that belongs to the reader's own layout — a free-week pass notice,
   // for example. It is laid out in the flow on a long book, so it can never
@@ -714,7 +714,7 @@ export default function PageReader({
     saveMode(book?.id, selectedMode);
     if (selectedMode === "readToMe") {
       prefs.enableAutoRead(true);
-      // Choosing Read for Me starts the narration on the page in view, so the
+      // Choosing Read Along starts the narration on the page in view, so the
       // mode does what its button promises. Read by Myself never starts it.
       if (!isColoringBook(book) && !narration.isPlaying) {
         try {
@@ -770,7 +770,7 @@ export default function PageReader({
   }
 
   if (pagesApi.pages.length === 0) {
-    // A book that carries a Read for Me edition is never shown a placeholder:
+    // A book that carries a Read Along edition is never shown a placeholder:
     // the edition file is parsed into pages and read in the reader itself.
     if (/^https?:\/\//i.test(String(book?.readAlongUrl || "").trim())) {
       return <TotaEditionReader book={book} userId={userId} onExit={onExit} />;

@@ -18,7 +18,7 @@ export default function ReaderStartScreen({
   hasTiming = false,
   // "story" for a picture book, "book" for a long one.
   bookNoun = "story",
-  // Shown under Read for Me when this device has no voice for the book's
+  // Shown under Read Along when this device has no voice for the book's
   // language, so the choice is never offered as if it would play.
   readToMeNotice = null,
 }) {
@@ -59,7 +59,7 @@ export default function ReaderStartScreen({
             className="w-full text-left px-6 py-4 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
           >
             <span className="flex items-center gap-2.5 font-semibold text-base">
-              <Headphones className="w-5 h-5" strokeWidth={1.5} /> Read for Me
+              <Headphones className="w-5 h-5" strokeWidth={1.5} /> Read Along
             </span>
             <span className="mt-1 block text-sm text-primary-foreground/85">
               The {bookNoun} is read aloud{hasTiming ? ", with each word highlighted as it is spoken" : ""}.

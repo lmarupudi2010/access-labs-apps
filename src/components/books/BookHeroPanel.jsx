@@ -144,7 +144,7 @@ export default function BookHeroPanel({
         )}
 
         {/* A page may add one quiet block of its own directly under the
-            description, above the Read for Me controls. Only the page that passes
+            description, above the Read Along controls. Only the page that passes
             it renders anything here. */}
         {afterDescription}
 
@@ -178,7 +178,7 @@ export default function BookHeroPanel({
           </div>
         ) : (
           <>
-            {/* Read for Me is offered only for a title whose record carries the
+            {/* Read Along is offered only for a title whose record carries the
                 read-along edition URL; without it there is no reader to open, so
                 no button is shown. */}
             <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -187,14 +187,14 @@ export default function BookHeroPanel({
                   to={readAlongPath(book)}
                   className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
                 >
-                  <Headphones className="w-5 h-5" /> Read for Me
+                  <Headphones className="w-5 h-5" /> Read Along
                 </Link>
               )}
               <AmazonBuyButtons book={book} />
             </div>
             {hasReadAlong(book) && (
               <p className="mt-3 text-sm text-muted-foreground">
-                Read for Me opens the full-screen reader with narration; titles with read-along timing also highlight the words as they are read.
+                Read Along opens the full-screen reader with narration; titles with read-along timing also highlight the words as they are read.
               </p>
             )}
           </>

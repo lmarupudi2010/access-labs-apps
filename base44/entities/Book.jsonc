@@ -292,7 +292,7 @@
     },
     "readAlongUrl": {
       "type": "string",
-      "description": "URL of this title's Read for Me edition. Readable by everyone on a free book; on a paid book only admins and the record's creator read it here, and readers get it from verifyBookAccess or getBookFiles once their purchase or membership is confirmed.",
+      "description": "URL of this title's Read Along edition. Readable by everyone on a free book; on a paid book only admins and the record's creator read it here, and readers get it from verifyBookAccess or getBookFiles once their purchase or membership is confirmed.",
       "rls": {
         "read": {
           "$or": [
@@ -360,7 +360,7 @@
     "hasReadForMe": {
       "type": "boolean",
       "default": false,
-      "description": "True when the book has a Read for Me edition (readAlongUrl). Public, so cards and filters can show the edition while the address itself stays hidden. Kept in step by syncPaidFileLocks."
+      "description": "True when the book has a Read Along edition (readAlongUrl). Public, so cards and filters can show the edition while the address itself stays hidden. Kept in step by syncPaidFileLocks."
     },
     "hasReadToMyself": {
       "type": "boolean",
@@ -375,7 +375,7 @@
     "specsWithFileLinks": {
       "type": "string",
       "format": "rich",
-      "description": "The specs text as it was before syncPaidFileLocks turned a paid book's full-file links (Read for Me, Read to Myself, Complete book, Classroom reader, Print interior, Kindle eBook) into plain text. Kept so nothing is lost; readable only by the record's creator and admins.",
+      "description": "The specs text as it was before syncPaidFileLocks turned a paid book's full-file links (Read Along, Read to Myself, Complete book, Classroom reader, Print interior, Kindle eBook) into plain text. Kept so nothing is lost; readable only by the record's creator and admins.",
       "rls": {
         "read": {
           "$or": [

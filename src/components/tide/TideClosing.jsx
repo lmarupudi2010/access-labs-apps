@@ -27,7 +27,7 @@ export default function TideClosing({ book }) {
             to={`/read-along/${book.id}`}
             className="inline-flex items-center gap-2 rounded-xl bg-background px-6 py-3.5 font-semibold text-primary transition-colors hover:bg-background/90"
           >
-            <Headphones className="h-4 w-4" /> Read for Me
+            <Headphones className="h-4 w-4" /> Read Along
           </Link>
           <Link
             to={bookCheckoutHref(book.id)}

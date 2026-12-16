@@ -20,9 +20,9 @@ export const GAP_FIELDS = [
   { key: "parents_note", label: "Parents' note", filled: (b) => filled(b.parents_note) },
   { key: "lesson_learned", label: "What we learn", filled: (b) => filled(b.lesson_learned) },
   { key: "vocabulary_words", label: "Vocabulary", filled: (b) => hasEntries(b.vocabulary_words) },
-  // A title's Read for Me edition IS its read-along — there is no separate file
+  // A title's Read Along edition IS its read-along — there is no separate file
   // that has to be named "Read-Along". The edition counts when the record
-  // carries the Read for Me flag or the address it opens; only a title with
+  // carries the Read Along flag or the address it opens; only a title with
   // neither is reported as missing one.
   { key: "readAlongUrl", label: "Read-along edition", filled: (b) => b.hasReadForMe === true || filled(b.readAlongUrl) },
   { key: "reading_time_minutes", label: "Read-aloud minutes", filled: (b) => positive(b.reading_time_minutes) },

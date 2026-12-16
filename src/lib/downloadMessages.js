@@ -5,8 +5,8 @@ export function lockedMessageFor(reason, kind = "printable") {
   switch (reason) {
     case "auth_required":
       return {
-        text: `Sign in to download the full ${item}. Until then you can look at the sample pages.`,
-        action: { label: "Sign in", login: true },
+        text: `Sign in or create a free account to download the full ${item}. It takes a moment, and the sample pages are free to look at.`,
+        action: { label: "Sign in or create a free account", login: true },
       };
     case "plan_required":
       return {

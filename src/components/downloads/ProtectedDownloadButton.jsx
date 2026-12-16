@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Download, Eye, Loader2, Lock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { lockedMessageFor, requestDownload, sampleBlobUrl } from "@/lib/protectedDownloads";
+import PdfPageBatch from "@/components/printables/PdfPageBatch";
 
 const BUTTON =
   "inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-coral text-coral-foreground font-semibold hover:bg-coral/90 disabled:opacity-60 transition-colors";
@@ -39,12 +40,16 @@ export default function ProtectedDownloadButton({
   const [note, setNote] = useState("");
   const [sampleBusy, setSampleBusy] = useState(false);
   const [sampleNote, setSampleNote] = useState("");
+  // The sample pages, shown on the page itself: a new tab opened after the
+  // server answers is often blocked on a phone.
+  const [sample, setSample] = useState(null);
 
   const handleClick = async () => {
     if (busy || !id) return;
     setBusy(true);
     setRefused(null);
     setSampleNote("");
+    setSample(null);
     setNote("");
     try {
       const answer = await requestDownload(kind, id);
@@ -57,7 +62,10 @@ export default function ProtectedDownloadButton({
         return;
       }
       if (reason === "auth_required") {
-        setNote("Sign in to download");
+        // A guest gets the same panel as everyone else, so the sign-in button
+        // and the sample pages are each one tap away.
+        setRefused(answer);
+        onRefused?.(answer);
         return;
       }
       if (reason === "not_found" || reason === "no_file" || (!reason && !answer?.url)) {
@@ -78,12 +86,21 @@ export default function ProtectedDownloadButton({
     try {
       const answer = await requestDownload(kind, id, { sample: true });
       if (answer.allowed) {
-        window.open(answer.url, "_blank", "noopener");
+        startDownload(answer.url);
         return;
       }
       const url = sampleBlobUrl(answer.sample);
-      if (url) window.open(url, "_blank", "noopener");
-      else setSampleNote("Sample pages aren't ready for this file yet.");
+      if (url) {
+        setSample({ url, pages: answer.sample?.pages || 0 });
+        return;
+      }
+      setSampleNote(
+        answer.reason === "rate_limited"
+          ? "Too many downloads from here just now. Please try again in a little while."
+          : answer.reason === "auth_required"
+            ? "This sheet has no sample pages to open. Sign in to open and print the full sheet."
+            : "Sample pages aren't ready for this file yet."
+      );
     } finally {
       setSampleBusy(false);
     }
@@ -110,23 +127,12 @@ export default function ProtectedDownloadButton({
             <Lock className="w-4 h-4 mt-0.5 shrink-0 text-primary" aria-hidden="true" />
             <span>{message.text}</span>
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {canSample && (
-              <button
-                type="button"
-                onClick={openSample}
-                disabled={sampleBusy}
-                className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 disabled:opacity-60"
-              >
-                {sampleBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Eye className="w-3.5 h-3.5" aria-hidden="true" />}
-                See sample pages
-              </button>
-            )}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             {message.action?.login && (
               <button
                 type="button"
                 onClick={() => base44.auth.redirectToLogin(window.location.href)}
-                className="inline-flex items-center rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+                className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 {message.action.label}
               </button>
@@ -134,17 +140,50 @@ export default function ProtectedDownloadButton({
             {message.action?.to && (
               <Link
                 to={message.action.to}
-                className="inline-flex items-center rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+                className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 {message.action.label}
               </Link>
             )}
+            {canSample && !sample && (
+              <button
+                type="button"
+                onClick={openSample}
+                disabled={sampleBusy}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-primary/30 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10 disabled:opacity-60"
+              >
+                {sampleBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
+                {sampleBusy ? "Opening…" : "Open sample pages"}
+              </button>
+            )}
           </div>
-          {sampleNote && <p className="mt-2 text-xs text-muted-foreground">{sampleNote}</p>}
+          {sampleNote && <p className="mt-2 text-sm text-muted-foreground">{sampleNote}</p>}
+          {sample && (
+            <div className="mt-3 rounded-xl border border-border bg-card p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-foreground">
+                  Sample pages{sample.pages ? ` (${sample.pages} of the full file)` : ""}
+                </p>
+                <a
+                  href={sample.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10"
+                >
+                  Open in a new tab
+                </a>
+              </div>
+              <div className="mt-3">
+                <PdfPageBatch url={sample.url} title={title || "Sample"} />
+              </div>
+            </div>
+          )}
           {images.length > 0 && (
             <div className="mt-3 flex gap-2 overflow-x-auto" aria-label={`Preview of ${title || "this file"}`}>
               {images.slice(0, 4).map((src) => (
-                <img key={src} src={src} alt="" className="h-20 w-auto rounded-md border border-border bg-card object-cover" />
+                <a key={src} href={src} target="_blank" rel="noopener noreferrer" className="shrink-0">
+                  <img src={src} alt="" className="h-20 w-auto rounded-md border border-border bg-card object-cover" />
+                </a>
               ))}
             </div>
           )}

@@ -4,6 +4,7 @@ import { Loader2, TrendingUp } from "lucide-react";
 import useColoringScanStats from "@/hooks/useColoringScanStats";
 import ScanTrendChart from "@/components/admin/coloring/ScanTrendChart";
 import ScansByBookChart from "@/components/admin/coloring/ScansByBookChart";
+import ScansRankingTable from "@/components/admin/coloring/ScansRankingTable";
 
 // How coloring book QR scans move over the last 30 days, and which books are
 // scanned most. Counts come from ColoringScan records.
@@ -60,6 +61,15 @@ export default function AdminColoringQrAnalytics() {
             <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">Most scanned books</h2>
             <div className="mt-3">
               <ScansByBookChart books={books} />
+            </div>
+          </section>
+
+          <section className="mt-6 rounded-2xl border border-border bg-card p-5">
+            <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
+              All books, ranked (last 30 days)
+            </h2>
+            <div className="mt-3">
+              <ScansRankingTable books={books} total={total} />
             </div>
           </section>
         </>

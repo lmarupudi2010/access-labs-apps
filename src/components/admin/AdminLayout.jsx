@@ -38,6 +38,7 @@ import {
   Quote,
   ListChecks,
   QrCode,
+  TrendingUp,
 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -73,6 +74,7 @@ const NAV = [
   { to: "/admin/narrationcoverage", label: "Narration Coverage", Icon: Headphones },
   { to: "/admin/catalog-health", label: "Catalog Health", Icon: ListChecks },
   { to: "/admin/coloring-qr", label: "Coloring QR scans", Icon: QrCode },
+  { to: "/admin/coloring-qr-trends", label: "QR scan trends", Icon: TrendingUp },
   { to: "/admin/picture-books", label: "Picture Book Publishing", Icon: BookOpen },
   { to: "/admin/memberships", label: "Memberships", Icon: Users },
   { to: "/admin/teachers", label: "Teachers", Icon: GraduationCap },

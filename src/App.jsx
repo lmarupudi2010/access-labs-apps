@@ -138,6 +138,8 @@ const AdminNarrationCoverage = lazy(() => import('./pages/admin/AdminNarrationCo
 const AdminCatalogHealth = lazy(() => import('./pages/admin/AdminCatalogHealth'));
 // How often each coloring book's printed QR code has been scanned.
 const AdminColoringQr = lazy(() => import('./pages/admin/AdminColoringQr'));
+// How those scans move over the last 30 days, and which books lead.
+const AdminColoringQrAnalytics = lazy(() => import('./pages/admin/AdminColoringQrAnalytics'));
 // Picture books: the public read-along shelf for titles 012–020, the editors'
 // sign-in, and the publishing screens behind it. Additive — no existing page,
 // record or behaviour is involved.
@@ -439,6 +441,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/narrationcoverage" element={<AdminNarrationCoverage />} />
           <Route path="/admin/catalog-health" element={<AdminCatalogHealth />} />
           <Route path="/admin/coloring-qr" element={<AdminColoringQr />} />
+          <Route path="/admin/coloring-qr-trends" element={<AdminColoringQrAnalytics />} />
           {/* Picture book publishing: admins and listed editors only, checked
               server-side by getPictureBookAdminData. */}
           <Route path="/admin/picture-books" element={<AdminPictureBooks />} />

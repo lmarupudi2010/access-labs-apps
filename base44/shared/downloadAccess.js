@@ -1,7 +1,10 @@
 // Who may download the full file of a Printable, a DigitalProduct or a Book.
-// Rao's rule: only the free read-along books (Book.isFree, the "three
-// read-along books free forever") and coloring books of at most
-// FREE_COLORING_MAX_PAGES pages are fully free. Every other file, including one
+// Rao's rule: only the free read-along books (Book.isFree) and coloring books of
+// at most FREE_COLORING_MAX_PAGES pages are fully free. The free read-along books
+// are three: the storybooks The Friendship Tree, The Clever Little Ant and Maya's
+// Magic Manners; the Draw Every Animal limit is one free book from each of its
+// three collections (Draw Every Animal 1, 3 and 5), and every other part and
+// every collection record is not free. Every other file, including one
 // marked free, is sample-only for a visitor who has not bought it or does not
 // hold a plan that includes it. Family Plus (a Plans record with printables_access "all")
 // includes every printable and every digital product. Plain JS so the Deno

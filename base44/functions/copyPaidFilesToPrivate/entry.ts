@@ -15,7 +15,15 @@ import { readMyselfS3Url } from '../../shared/readMyselfS3.ts';
 // run stops after a set number of files or before the time limit, reporting how
 // many files are done and how many are left.
 //
-// Body: { maxFiles? } — how many files to copy in this run (default 20, max 200).
+// WARNING: the R2 bucket serves every key on its public r2.dev domain, so an
+// r2private:// copy made here is NOT private: anyone who can guess the key
+// (intake/private-books/<book id>/...) can download it. Paid files are kept in
+// Base44 private storage (Core.UploadPrivateFile, an mp/private/... reference
+// that signPrivateFileRef signs) instead. This function only runs when the bucket
+// has been made private and the caller confirms it.
+//
+// Body: { maxFiles?, bucketIsPrivate: true } — how many files to copy in this run
+// (default 20, max 200).
 
 const PAGE = 200;
 const DEFAULT_MAX_FILES = 20;
@@ -116,6 +124,15 @@ export default async function (req: Request): Promise<Response> {
     if (user.role !== 'admin') return Response.json({ error: 'Admins only' }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
+    if (body?.bucketIsPrivate !== true) {
+      return Response.json(
+        {
+          error:
+            'The R2 bucket is publicly readable, so a copy made here is not private. Store paid files with Core.UploadPrivateFile, or make the bucket private and send bucketIsPrivate: true.',
+        },
+        { status: 409 }
+      );
+    }
     // The HTML editions and the reader PDF are opened by the browser itself
     // (fetch for the editions, pdf.js for the PDF), so a signed storage link
     // only works once the bucket allows reads from the site's own origin. Until

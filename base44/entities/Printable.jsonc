@@ -76,7 +76,7 @@
     },
     "downloadUrl": {
       "type": "string",
-      "description": "The printable's PDF file URL. A plain, readable text field: the catalogue and the book page find a printable's file by filtering on it, so it must stay readable to every visitor. A paid book's complete-book file is kept out of this field and stored in lockedDownloadUrl instead.",
+      "description": "The printable's public PDF address, kept only for a free file (a printable of a free read-along book). Admin-only read: no browser ever receives it, and the catalogue and the book page do NOT filter on it (a filter on a hidden field still matches, which would let a visitor rebuild the address one character at a time); they ask getProtectedDownload { action: 'available' } which printables have a file. A file that is not free is not kept here: its address is cleared and the file lives in private storage, referenced by privateFileRef.",
       "rls": {
         "read": {
           "user_condition": {
@@ -87,7 +87,7 @@
     },
     "lockedDownloadUrl": {
       "type": "string",
-      "description": "The address of a paid book's complete-book file, kept out of the public record. Readable only by the record's creator and admins; getBookFiles and getStoryPrintableDownload hand it out only to a reader whose purchase or membership covers the book. Written by syncPaidFileLocks, which moves it back to downloadUrl if the book becomes free.",
+      "description": "Legacy holder for a paid book's complete-book address, from the time syncPaidFileLocks moved it out of downloadUrl. Now cleared on every paid file once the file is in private storage (privateFileRef). Admin and creator read only, but a filter on it still matches for anyone, so it must stay empty on a paid file. syncPaidFileLocks moves it back to downloadUrl if the book becomes free.",
       "rls": {
         "read": {
           "$or": [
@@ -105,7 +105,7 @@
     },
     "privateFileRef": {
       "type": "string",
-      "description": "Private copy of this printable's file, kept out of public storage: an r2private:// reference written by copyPaidFilesToPrivate. Readable only by the record's creator and admins; getStoryPrintableDownload mints a short-lived signed link for a reader whose purchase or membership covers the book.",
+      "description": "Private copy of this printable's file: a Base44 private file reference (mp/private/...), signed for a few minutes by getProtectedDownload, getStoryPrintableDownload and getBookPreview only after the caller's purchase or plan has been checked. The older r2private:// references are NOT private: the R2 bucket serves every key on its public r2.dev domain. Admin and creator read only; a filter on it still matches for anyone, which is harmless because the reference alone opens nothing.",
       "rls": {
         "read": {
           "$or": [

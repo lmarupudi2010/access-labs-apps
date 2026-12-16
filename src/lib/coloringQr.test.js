@@ -13,13 +13,18 @@ test("preferredColoringQrUrl trims Book.coloring_qr_url", () => {
   assert.equal(preferredColoringQrUrl(null), "");
 });
 
-test("coloringShortUrl prefers coloring_qr_url when set", () => {
+// A book with its own share address is opened through the counted link first,
+// which then forwards the reader to that address.
+test("coloringShortUrl routes a book with its own share address through /c/", () => {
   const book = {
     slug: "sweet-treats-and-cute-food-coloring-book",
     id: "6b12b92501c7e4b7b879a840",
     coloring_qr_url: "https://www.canva.com/design/DAGtest/view",
   };
-  assert.equal(coloringShortUrl(book, 3), "https://www.canva.com/design/DAGtest/view");
+  assert.equal(
+    coloringShortUrl(book, 3),
+    `${COLORING_PUBLIC_ORIGIN}/c/sweet-treats-and-cute-food-coloring-book/3`
+  );
 });
 
 test("coloringShortUrl falls back to /color/{slug}/{page}", () => {

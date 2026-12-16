@@ -124,7 +124,8 @@ export default function StorybookPrintables() {
               {items.map((item) => {
                 const book = books.get(item.related_book);
                 const cover = resolveImage(item) || resolveImage(book) || fileUrl(book?.coverImageUrl);
-                const coverFile = fileUrl(book?.coverWrapPdfUrl) || fileUrl(book?.coverImageUrl) || cover;
+                // Cover art image only — wrap PDFs are private print files, not storefront downloads.
+                const coverFile = fileUrl(book?.coverImageUrl) || cover;
                 const hasPdf =
                   Boolean(printableFiles?.has(String(item.id))) ||
                   Boolean(item.related_book && bookFiles?.has(String(item.related_book)));

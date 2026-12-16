@@ -158,7 +158,21 @@
     },
     "coverWrapPdfUrl": {
       "type": "string",
-      "description": "Public URL of the book's full print cover file (front and back in one wrap PDF), kept beside the front cover image. Empty when the title has no wrap cover yet."
+      "description": "Legacy public address of the book's full print cover wrap PDF. Kept empty for every title: the wrap lives in privateFiles.coverWrap (mp/private/...) and is signed only for an entitled reader or admin. Admin and creator read only; a filter on this field still matches for anyone, so it must stay empty once the private copy exists.",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "hardcover_cover_url": {
       "type": "string",
@@ -393,9 +407,12 @@
     },
     "privateFiles": {
       "type": "object",
-      "description": "Private copies of this book's full files, kept out of public storage: completePdf, readForMe, readToMyself and readToMyselfPdf, each a Base44 private file reference (mp/private/...). Older r2private:// references are not private (the R2 bucket serves every key publicly) and are being replaced. Readable only by the record's creator and admins; the server mints a short-lived signed link for a reader whose purchase or membership covers the book.",
+      "description": "Private copies of this book's full files, kept out of public storage: completePdf, coverWrap, readForMe, readToMyself and readToMyselfPdf, each a Base44 private file reference (mp/private/...). Older r2private:// references are not private (the R2 bucket serves every key publicly) and are being replaced. Readable only by the record's creator and admins; the server mints a short-lived signed link for a reader whose purchase or membership covers the book.",
       "properties": {
         "completePdf": {
+          "type": "string"
+        },
+        "coverWrap": {
           "type": "string"
         },
         "readForMe": {
@@ -499,7 +516,7 @@
     },
     "sourceCoverPdfUrl": {
       "type": "string",
-      "description": "Private storage reference for the book's cover PDF. Readable only by the record's creator and admins.",
+      "description": "Private storage reference (mp/private/...) for the book's print cover wrap PDF. Readable only by the record's creator and admins; getBookFiles signs it for an entitled reader. Preferred live holder until privateFiles.coverWrap is published on every environment.",
       "rls": {
         "read": {
           "$or": [

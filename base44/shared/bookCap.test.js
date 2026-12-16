@@ -158,6 +158,16 @@ test("Family Plus at the cap is offered the one-time top-up first, then the swit
   assert.equal(offer.upgrade.booksLabel, "Unlimited books");
 });
 
+// Price lives on the upgrade target (Unlimited.month_topup_usd). Family Plus only
+// sets offers_month_topup; its own month_topup_usd stays null by design.
+test("Family Plus with null month_topup_usd still tops up at Unlimited's price", () => {
+  const offering = { ...family, month_topup_usd: null, offers_month_topup: true };
+  const target = { ...unlimited, month_topup_usd: 14.99, offers_month_topup: false };
+  const offer = capOffer({ plan: offering, upgradePlan: target, month: "2026-12", used: 200, limit: 200 });
+  assert.equal(offer.topUp?.amountUsd, 14.99);
+  assert.equal(offer.topUp?.planId, target.id);
+});
+
 test("a plan that is not active is never offered", () => {
   const hidden = { ...unlimited, is_active: false };
   const offer = capOffer({ plan: family, upgradePlan: hidden, month: "2026-12", used: 200, limit: 200 });

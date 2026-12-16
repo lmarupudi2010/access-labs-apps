@@ -43,6 +43,7 @@ export default async function (req: Request): Promise<Response> {
 
     const available = {
       completePdf: !!files.completePdf,
+      coverWrap: !!files.coverWrap,
       readForMe: !!files.readForMe,
       readToMyself: !!files.readToMyself,
       readToMyselfPdf: !!files.readToMyselfPdf,

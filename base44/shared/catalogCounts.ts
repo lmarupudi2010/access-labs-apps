@@ -54,7 +54,7 @@ export async function readCatalogCounts(base44) {
   const fiction = stories;
   const nonFiction = ofType(NON_FICTION_TYPE);
   const freeBooks = canonical.filter((book) => book.isFree === true).length;
-  // The Read for Me editions: published books whose record carries a read-along
+  // The Read Along editions: published books whose record carries a read-along
   // edition of its own. Never the whole story total, which is a different claim.
   // On a paid book the edition address is hidden from ordinary reads, so the
   // public hasReadForMe flag counts it too.

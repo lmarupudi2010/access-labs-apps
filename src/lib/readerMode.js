@@ -5,7 +5,7 @@
 const KEY = (bookId) => `accesslabs:reader-mode:${bookId || "book"}`;
 
 export const READER_MODES = [
-  { id: "readToMe", label: "Read for Me", short: "For me" },
+  { id: "readToMe", label: "Read Along", short: "Along" },
   { id: "readByMyself", label: "Read by Myself", short: "Myself" },
 ];
 

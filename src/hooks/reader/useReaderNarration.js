@@ -96,7 +96,7 @@ export default function useReaderNarration({
   // The pause before an automatic page turn, held so a stop or a manual turn
   // cancels it instead of the page moving on after the reader stopped it.
   const advanceTimerRef = useRef(null);
-  // Play can be asked for before the audio element is on the page (Read for Me
+  // Play can be asked for before the audio element is on the page (Read Along
   // starts during the click that mounts it). The source waits here and plays
   // once the element exists, instead of leaving the player with no source.
   const pendingPlaybackRef = useRef(null);
@@ -504,7 +504,7 @@ export default function useReaderNarration({
   const playAudioSource = useCallback((src, page, { ttsFallback }) => {
     const audio = audioRef.current;
     if (!src) return;
-    // The element is mounted with the reader, one paint after Read for Me is
+    // The element is mounted with the reader, one paint after Read Along is
     // chosen. Hold the source and play it from the effect below.
     if (!audio) {
       pendingPlaybackRef.current = { src, page, ttsFallback };

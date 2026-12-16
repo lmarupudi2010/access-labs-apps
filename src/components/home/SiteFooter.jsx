@@ -29,7 +29,7 @@ const columns = [
       { label: TOTA_SERIES_NAME, to: "/series/ask-tota-but-why" },
       { label: "Read-Along Library", to: "/read-along-library" },
       { label: "Learn to Read · ages 3–7", to: "/learn-to-read" },
-      { label: "What is Read for Me?", to: "/read-for-me" },
+      { label: "What is Read Along?", to: "/read-for-me" },
       { label: "Parent & Teacher Guides", to: "/guides" },
     ],
   },

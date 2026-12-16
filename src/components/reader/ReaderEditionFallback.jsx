@@ -1,7 +1,7 @@
 import React from "react";
 import { ArrowLeft } from "lucide-react";
 
-// Last-resort reader for a book whose Read for Me edition could not be split
+// Last-resort reader for a book whose Read Along edition could not be split
 // into pages: the edition file itself is shown, inside the reader, so a
 // published book never falls back to a "coming soon" placeholder. The edition
 // owns its own pagination and Play control; the shell only frames it and offers
@@ -20,10 +20,10 @@ export default function ReaderEditionFallback({ book, onExit }) {
         >
           <ArrowLeft className="h-4 w-4" /> Back
         </button>
-        <p className="truncate text-sm font-semibold text-foreground">{book?.title || "Read for Me"}</p>
+        <p className="truncate text-sm font-semibold text-foreground">{book?.title || "Read Along"}</p>
       </div>
       <iframe
-        title={`Read for Me: ${book?.title || ""}`}
+        title={`Read Along: ${book?.title || ""}`}
         src={url}
         sandbox="allow-scripts allow-same-origin allow-popups allow-downloads"
         className="flex-1 w-full h-full border-0 bg-white"

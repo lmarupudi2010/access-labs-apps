@@ -137,7 +137,7 @@ export default function About() {
         <section className="mt-14">
           <h2 className="font-display text-2xl font-extrabold text-foreground">Print editions</h2>
           <p className="mt-3 text-muted-foreground max-w-2xl">
-            A paperback or hardcover price is shown on a book page when that edition has a store link. A Read for Me edition is on the titles that have one.
+            A paperback or hardcover price is shown on a book page when that edition has a store link. A Read Along edition is on the titles that have one.
           </p>
           <p className="mt-5 inline-block rounded-xl bg-card border border-border px-5 py-3 font-semibold text-foreground">
             {IMPRINT}

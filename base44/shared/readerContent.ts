@@ -18,7 +18,7 @@ const MAX_EDITION_BYTES = 16 * 1024 * 1024;
 // duration, so the words highlight in step with the narration.
 const EDITION_PACING_SOURCE = 'edition_proportional';
 
-// A book whose Read for Me edition is an HTML file but which has no BookPage
+// A book whose Read Along edition is an HTML file but which has no BookPage
 // records yet (its edition was never split into pages): read the edition once,
 // split it into pages, and keep them, so the reader opens the title like any
 // other instead of showing a placeholder. The write is what makes this a
@@ -54,7 +54,7 @@ async function pagesFromReadAlongEdition(base44, book) {
       pageNumber: page.pageNumber,
       pageText: page.pageText,
       // These pages are paced against the audio as it plays (proportional to the
-      // page's own words), so Read for Me highlights as it speaks without
+      // page's own words), so Read Along highlights as it speaks without
       // shipping a timing blob for every one of a few hundred pages.
       timingSource: EDITION_PACING_SOURCE,
       isPublished: true,
@@ -75,7 +75,7 @@ export async function fetchReaderContent(base44, book, options: { readOnly?: boo
   } catch {
     /* no pages yet */
   }
-  // No pages stored, but the book carries a Read for Me edition: split that
+  // No pages stored, but the book carries a Read Along edition: split that
   // edition into pages now rather than leaving the reader empty.
   if (pages.length === 0 && !readOnly) {
     pages = await pagesFromReadAlongEdition(base44, book);

@@ -140,7 +140,7 @@ export default function MyLibrary() {
             {TOTA_SERIES_NAME}
           </h2>
           <p className="mt-2 text-muted-foreground">
-            Six science and nature why books with Tota the parrot, for ages 3 to 8. Read for Me or
+            Six science and nature why books with Tota the parrot, for ages 3 to 8. Read Along or
             Read to Myself, one book for each age.
           </p>
           <Link

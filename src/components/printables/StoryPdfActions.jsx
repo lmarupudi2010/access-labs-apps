@@ -60,7 +60,7 @@ export default function StoryPdfActions({ printableId, bookSlug, previewing, onF
       const res = await base44.functions.invoke("getStoryPrintableDownload", { printableId });
       const data = res?.data || {};
       if (data.error === "auth_required") {
-        signIn();
+        setNotice("Sign in to download");
         return;
       }
       if (data.error === "rate_limited") {
@@ -68,11 +68,19 @@ export default function StoryPdfActions({ printableId, bookSlug, previewing, onF
         return;
       }
       const url = openableUrl(data.url);
-      if (!url) {
-        setNotice("purchase_required");
+      if (!url || data.error === "not_found") {
+        setNotice("This file isn't ready yet");
         return;
       }
-      onFile(url, mode);
+      // Start the download at once, then release the button.
+      setBusy(false);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "";
+      link.rel = "noopener";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
     } catch (error) {
       const status = error?.status || error?.response?.status;
       if (status === 401) signIn();

@@ -24,6 +24,7 @@ export default function ProtectedDownloadButton({
 }) {
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(null);
+  const [note, setNote] = useState("");
   const [sampleBusy, setSampleBusy] = useState(false);
   const [sampleNote, setSampleNote] = useState("");
 
@@ -32,11 +33,23 @@ export default function ProtectedDownloadButton({
     setBusy(true);
     setRefused(null);
     setSampleNote("");
+    setNote("");
     try {
       const answer = await requestDownload(kind, id);
-      if (answer.allowed) {
+      const reason = answer?.reason || "";
+      if (answer?.allowed && answer.url) {
         onAllowed?.(answer.url, answer);
+        // Release the button before the file starts, so it never reads as busy.
+        setBusy(false);
         if (openFile) window.open(answer.url, "_blank", "noopener");
+        return;
+      }
+      if (reason === "auth_required") {
+        setNote("Sign in to download");
+        return;
+      }
+      if (reason === "not_found" || reason === "no_file" || (!reason && !answer?.url)) {
+        setNote("This file isn't ready yet");
         return;
       }
       setRefused(answer);
@@ -74,6 +87,7 @@ export default function ProtectedDownloadButton({
         {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : icon}
         {busy ? "Checking…" : label}
       </button>
+      {note && <p className="basis-full mt-1 text-xs text-muted-foreground">{note}</p>}
       {message && (
         <div
           role="status"

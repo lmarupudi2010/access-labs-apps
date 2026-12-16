@@ -4,4 +4,4 @@ Desktop Windows automation from the Marketing Studio Project store (Sea Life **5
 
 **Do not publish** Base44 or create live Canva designs from CI. Pilot results: CDP attach failed; no share URL captured.
 
-There is **no** coloring→Canva QR PNG rebuild script here. Storybook QR generators (read-along) are out of scope and must keep `/read/{slug}` targets.
+Coloring→Canva QR PNG rebuild lives in **`scripts/qr-rebuild/`** (dry-run by default; F first, then F→G on `--apply`). Storybook QR generators (read-along) are out of scope and must keep `/read/{slug}` targets.

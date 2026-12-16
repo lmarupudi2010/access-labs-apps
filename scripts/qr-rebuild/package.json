@@ -1,0 +1,17 @@
+{
+  "name": "access-labs-coloring-qr-rebuild",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Rebuild coloring-book print QRs to Canva share URLs (F first, then F→G).",
+  "scripts": {
+    "rebuild": "node rebuild-coloring-canva-qr.mjs",
+    "test": "node --test test/fixture-test.mjs",
+    "dry": "node rebuild-coloring-canva-qr.mjs --map sample-mapping.csv --dry-run --out-dir ./out-dry"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4"
+  }
+}

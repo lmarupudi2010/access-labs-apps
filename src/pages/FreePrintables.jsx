@@ -25,7 +25,7 @@ const SHELVES = {
     id: "free-printables",
     title: "Free Printable Samples",
     seoTitle: "Free printable samples for kids: coloring pages & activity sheets",
-    description: "Five printables to try for free. Open a sample of the first pages straight away, no email needed.",
+    description: "Free samples to try: parent guides, single coloring pages, and Amazing Me printable packs. Open a sample straight away, no email needed.",
     path: "/free-printables",
     empty: "No free samples match your filters.",
     keep: isFreePrintableItem,
@@ -79,6 +79,8 @@ export default function FreePrintables({ tier = "free" }) {
       try {
         // Every file flagged for the shelf, read to the last page. A parent guide,
         // the worksheets and the complete book each keep their own card.
+        // Paid Colouring also needs the story colour pages that are published as
+        // Coloring Pages but were never flagged for the shelf.
         const loaded = [];
         let cursor;
         do {
@@ -91,8 +93,27 @@ export default function FreePrintables({ tier = "free" }) {
           cursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
         } while (cursor && !cancelled);
         if (cancelled) return;
+        if (tier === "paid") {
+          let colorCursor;
+          do {
+            const page = await base44.entities.Printable.filter(
+              { isPublished: true, category: "Coloring Pages" },
+              { sort: "sortOrder", limit: 200, ...(colorCursor ? { cursor: colorCursor } : {}) }
+            );
+            const pageRows = Array.isArray(page) ? page : page?.items || [];
+            loaded.push(...pageRows);
+            colorCursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
+          } while (colorCursor && !cancelled);
+          if (cancelled) return;
+        }
         const withFile = await downloadableIds("printable");
-        const files = loaded.filter((r) => withFile.has(String(r.id)));
+        const seen = new Set();
+        const files = loaded.filter((r) => {
+          const id = String(r.id);
+          if (seen.has(id) || !withFile.has(id)) return false;
+          seen.add(id);
+          return true;
+        });
         setRows(files);
         setCovers(await loadPrintableCovers(files));
         if (cancelled) return;
@@ -107,7 +128,7 @@ export default function FreePrintables({ tier = "free" }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [reloadKey]);
+  }, [reloadKey, tier]);
 
   const activeSkill = params.get("skill") || "";
   // All is the eight subcolumns together. A chosen subcolumn keeps only that

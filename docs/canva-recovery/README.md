@@ -18,7 +18,8 @@ Saved Tuesday, Dec 15, 2026 (America/Chicago) from the Marketing Studio Project 
 | `canva-free-tier-pilot-gate.md` | Free OK for create + share; pilot blocked on login |
 | `canva-one-book-into-design.md` | Manual Canva import / design assembly workflow |
 | `coloring-15-publish-prompt.md` | Base44 prompt — 15 unpublished coloring books (**do not run until Rao says**) |
-| `coloring-35-canva-qr-prompt.md` | Base44 prompt — QR → Canva for 35 published books (**do not run until Rao says**) |
+| `coloring-35-canva-qr-prompt.md` | Base44 prompt — write `Book.coloring_qr_url` for 35 published books (**do not run until Rao says**) |
+| `coloring-35-live-record-map.md` | Six live-vs-duplicate catalog mappings for those writes |
 | `coloring-qr-canva-map.md` | Research map: where QRs are generated vs Canva |
 
 ### Scripts (`scripts/canva-recovery/`)

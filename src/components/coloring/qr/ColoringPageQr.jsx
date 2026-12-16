@@ -3,8 +3,9 @@ import { QrCode } from "lucide-react";
 import { coloringQrImageUrl, coloringShortUrl } from "@/lib/coloringQr";
 
 // The scan door for one coloring page, shown beside Color online.
-// A catalogue book opens through /color/{slug}/{page}. A coloring pack passes
-// its own url, because those pictures are not catalogue books.
+// A catalogue book prefers Book.coloring_qr_url when set; otherwise it opens
+// through /color/{slug}/{page}. A coloring pack passes its own url, because
+// those pictures are not catalogue books.
 export default function ColoringPageQr({ book, pageNumber, url: pageUrl, label }) {
   const url = pageUrl || (book ? coloringShortUrl(book, pageNumber) : "");
   if (!url || !pageNumber) return null;

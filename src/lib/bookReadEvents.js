@@ -54,13 +54,13 @@ export function logBookReadEvent({ bookId, userId, eventType, source, language }
 
 // Real count of times this book has been opened. Returns 0 when the count
 // cannot be read, so callers can hide the counter instead of showing a guess.
+// The total comes from the server: a reading record is readable only by the
+// reader it belongs to, so the browser never counts the records itself.
 export async function getBookReadCount(bookId) {
   if (!bookId) return 0;
   try {
-    const total = await base44.entities.BookReadEvent.count({
-      bookId,
-      eventType: "read_open",
-    });
+    const response = await base44.functions.invoke("bookReadCount", { bookId });
+    const total = Number(response?.data?.count);
     return Number.isFinite(total) && total > 0 ? total : 0;
   } catch {
     return 0;

@@ -6,6 +6,7 @@ import { samplePdfFromUrl } from "../../shared/protectedDownload.ts";
 import {
   bundleSpreads,
   pictureSpreads,
+  sampleGallerySpreads,
   storySpreads,
   usablePages,
 } from "../../shared/bookPreview.ts";
@@ -42,12 +43,10 @@ function publicFileUrl(url: string): string {
 // (signed, because it is stored privately), else the linked printable's PDF,
 // else the colouring product that carries the same title.
 //
-// The signed private interior is looked up only for a caller the server has
-// confirmed may read the book. Every other address is only read here; whether
-// the browser gets it is decided by the caller (see fromPdf).
+// Every file below is the whole book, so its address is only ever returned to a
+// caller the server has confirmed may read the book. A caller who may not is
+// given the first pages built from it instead (see fromPdf), never this address.
 async function completePdfUrl(base44: any, book: any, entitled: boolean): Promise<string | null> {
-  // Every file below is the whole book, so a caller who is not entitled gets
-  // none of them: handing over the address would hand over the book.
   if (!entitled) return null;
   const ref = String(book?.sourcePdfUrl || "").trim();
   if (ref) {
@@ -122,7 +121,10 @@ export default async function (req: Request): Promise<Response> {
     const fromPdf = async () => {
       const access: any = await checkBookAccess(base44, user, book.id, { readCap: "opened" }).catch(() => ({ hasAccess: false }));
       const entitled = access?.hasAccess === true && access?.accessType !== "guest_pass";
-      const pdfUrl = await completePdfUrl(base44, book, entitled);
+      // The file is resolved for this function's own use. A caller who may not
+      // read the book is never given its address: it receives only the opening
+      // pages built from it below, so a look inside never opens the whole book.
+      const pdfUrl = await completePdfUrl(base44, book, true);
       if (!pdfUrl) return Response.json({ title, spreads: [] });
       if (entitled) return Response.json({ title, spreads: [], needsPdf: true, pdfUrl });
       const sample = await samplePdfFromUrl(pdfUrl, title);
@@ -181,6 +183,10 @@ export default async function (req: Request): Promise<Response> {
     if (spreads.some((spread) => spread.pageNumber > 0)) {
       return Response.json({ title, spreads });
     }
+    // A book with no page records of its own keeps three sample pictures on the
+    // record, taken from its own reader file.
+    const stored = sampleGallerySpreads(book);
+    if (stored.length >= 3) return Response.json({ title, spreads: stored });
     // Pages exist but carry no pictures: the book's own PDF shows three of them.
     return fromPdf();
   } catch (error) {

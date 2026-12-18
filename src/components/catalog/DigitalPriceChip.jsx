@@ -1,5 +1,5 @@
 import React from "react";
-import { formatComparePrice, formatProductPrice, savingsLabel } from "@/lib/digitalProducts";
+import { formatComparePrice, formatProductPrice, formatUsd, savingsLabel } from "@/lib/digitalProducts";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
 import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
@@ -8,15 +8,30 @@ import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 // price in India when it has one, its USD price otherwise — with the "was" price struck
 // through and a "Save" chip beside it. Every amount on the chip is in that one currency:
 // an Indian visitor sees rupees throughout, never a dollar amount beside a rupee price.
-export default function DigitalPriceChip({ product, size = "card" }) {
+export default function DigitalPriceChip({ product, size = "card", compareUsd }) {
   const currency = useVisitorCurrency();
   const storeBuild = useStoreBuild();
   const label = formatProductPrice(product, currency);
   // A store build quotes no price: the item is part of the membership.
   if (storeBuild) return label ? <StoreBuildPriceNote compact /> : null;
   if (!label) return null;
-  const compare = formatComparePrice(product, currency);
-  const save = savingsLabel(product, currency);
+  // A collection's "was" price is summed from the prices of its own stories, so
+  // it is never the stored figure and never a guess: when it cannot be worked
+  // out, the chip shows no struck-through price and no saving at all.
+  const computed = compareUsd !== undefined;
+  const priceUsd = Number(product?.price_usd);
+  const inrShown = currency === "INR" && Number.isFinite(Number(product?.price_inr));
+  let compare = "";
+  let save = "";
+  if (computed) {
+    if (!inrShown && Number.isFinite(compareUsd) && Number.isFinite(priceUsd) && compareUsd > priceUsd) {
+      compare = formatUsd(compareUsd);
+      save = formatUsd(Math.round((compareUsd - priceUsd) * 100) / 100);
+    }
+  } else {
+    compare = formatComparePrice(product, currency);
+    save = savingsLabel(product, currency);
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-2">

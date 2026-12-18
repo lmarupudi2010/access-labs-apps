@@ -136,6 +136,19 @@ export function withCoverFallback(book: any, spreads: Spread[]): Spread[] {
   return unique;
 }
 
+// A book whose pages live only in its own reader file carries its three sample
+// pictures on the record itself, in reading order.
+export function sampleGallerySpreads(book: any): Spread[] {
+  const urls = Array.isArray(book?.galleryImages)
+    ? book.galleryImages.map((url: any) => String(url || "").trim()).filter(Boolean).slice(0, 3)
+    : [];
+  return urls.map((url: string, index: number) => ({
+    pageNumber: index + 1,
+    illustrationUrl: url,
+    label: `Sample ${index + 1}`,
+  }));
+}
+
 export function storySpreads(book: any, pages: any[]): Spread[] {
   const picked = pickStoryPages(usablePages(pages)).map(toSpread);
   return withCoverFallback(book, picked);

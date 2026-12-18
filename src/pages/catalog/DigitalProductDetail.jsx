@@ -17,6 +17,7 @@ import ProductPagePreviews from "@/components/catalog/ProductPagePreviews";
 import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { applySeo, productJsonLd } from "@/lib/seo";
+import useCollectionWasPrice from "@/hooks/useCollectionWasPrice";
 import PdfPageBatch from "@/components/printables/PdfPageBatch";
 
 const LICENSE_LINE =
@@ -35,6 +36,10 @@ export default function DigitalProductDetail() {
   const downloadableIds = useDownloadableIds("digital");
   const viewing = useFileForViewing("digital", product?.id, previewOpen);
   const hasFile = recordHasFile("digital", product, downloadableIds);
+  // A Book Collection's "was" price is the sum of the stories it holds, read
+  // from their own prices; null means it cannot be worked out, so no saving is
+  // claimed. Undefined (any other product) keeps the record's stored figure.
+  const collectionWasUsd = useCollectionWasPrice(product);
 
 
 
@@ -181,7 +186,7 @@ export default function DigitalProductDetail() {
                   {isFreeProduct(product) ? (
                     <span className="text-3xl font-extrabold text-primary">{includedLabel(product)}</span>
                   ) : (
-                    <DigitalPriceChip product={product} size="lg" />
+                    <DigitalPriceChip product={product} size="lg" compareUsd={collectionWasUsd} />
                   )}
                 </div>
                 {meta.length > 0 && (

@@ -41,8 +41,10 @@ export default function ReaderEmptyScreen({ book, onExit }) {
         )}
         <h1 className="mt-5 text-2xl font-extrabold text-foreground">{title}</h1>
         {blurb && <p className="mt-2 text-muted-foreground">{blurb}</p>}
+        {/* A published title on sale is never told it is "coming soon": this
+            screen only appears when the story's reader could not be opened. */}
         <p className="mt-4 font-semibold text-foreground">
-          Read-along for this story is coming soon.
+          This story&rsquo;s read-along isn&rsquo;t ready to open here yet.
         </p>
         <button
           type="button"

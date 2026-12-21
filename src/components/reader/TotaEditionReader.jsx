@@ -279,7 +279,7 @@ function plainText(html) {
   return holder.textContent || "";
 }
 
-export default function TotaEditionReader({ book, userId, onExit }) {
+export default function TotaEditionReader({ book, userId, onExit, loadEdition }) {
   // totaEditions names the two editions readForMe / readToMyself, so they are
   // mapped onto the two keys this reader switches between ("read" / "myself").
   // Without the map, editions[edition] is undefined and the reader fails before
@@ -306,10 +306,12 @@ export default function TotaEditionReader({ book, userId, onExit }) {
 
   const url = safeEditionUrl(editions[edition]);
 
-  // 1. Fetch the edition and read its pages out of it.
+  // 1. Fetch the edition and read its pages out of it. A caller that can serve
+  // the file itself (the app's own server, for an edition the browser may not
+  // read directly) hands it in through loadEdition instead of a plain fetch.
   useEffect(() => {
     let cancelled = false;
-    if (!url) {
+    if (!loadEdition && !url) {
       setStatus("error");
       return undefined;
     }
@@ -318,9 +320,15 @@ export default function TotaEditionReader({ book, userId, onExit }) {
     setResumed(false);
     (async () => {
       try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error("This edition could not be opened.");
-        const parsed = parseEdition(await response.text());
+        let text;
+        if (loadEdition) {
+          text = await loadEdition(edition);
+        } else {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("This edition could not be opened.");
+          text = await response.text();
+        }
+        const parsed = parseEdition(text);
         if (cancelled) return;
         setSource(parsed);
         setStatus(parsed.pages.length ? "ready" : "error");
@@ -331,7 +339,7 @@ export default function TotaEditionReader({ book, userId, onExit }) {
     return () => {
       cancelled = true;
     };
-  }, [url]);
+  }, [url, edition, loadEdition]);
 
   // 2. Open where this reader left off.
   useEffect(() => {

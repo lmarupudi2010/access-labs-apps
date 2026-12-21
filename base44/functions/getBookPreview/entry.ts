@@ -118,19 +118,21 @@ export default async function (req: Request): Promise<Response> {
     // membership or an admin) is given its address. Everyone else gets a new
     // PDF of its first pages, built here, so a look inside never hands over the
     // full file.
-    const fromPdf = async () => {
+    // `fallback` is whatever samples the record already holds: a preview that
+    // cannot be built from the PDF still shows those rather than nothing.
+    const fromPdf = async (fallback: any[] = []) => {
       const access: any = await checkBookAccess(base44, user, book.id, { readCap: "opened" }).catch(() => ({ hasAccess: false }));
       const entitled = access?.hasAccess === true && access?.accessType !== "guest_pass";
       // The file is resolved for this function's own use. A caller who may not
       // read the book is never given its address: it receives only the opening
       // pages built from it below, so a look inside never opens the whole book.
       const pdfUrl = await completePdfUrl(base44, book, true);
-      if (!pdfUrl) return Response.json({ title, spreads: [] });
+      if (!pdfUrl) return Response.json({ title, spreads: fallback });
       if (entitled) return Response.json({ title, spreads: [], needsPdf: true, pdfUrl });
       const sample = await samplePdfFromUrl(pdfUrl, title);
       return sample
         ? Response.json({ title, spreads: [], needsPdf: true, pdfBase64: sample.pdfBase64 })
-        : Response.json({ title, spreads: [] });
+        : Response.json({ title, spreads: fallback });
     };
 
     // A Book Collection shows one page from each of three of its own stories.
@@ -174,7 +176,7 @@ export default async function (req: Request): Promise<Response> {
       if (spreads.some((spread) => spread.pageNumber > 0)) {
         return Response.json({ title, spreads });
       }
-      return fromPdf();
+      return fromPdf(spreads);
     }
 
     // Storybook, Chapter Book, Non-Fiction: page 1, then the pages about 40% and
@@ -188,7 +190,7 @@ export default async function (req: Request): Promise<Response> {
     const stored = sampleGallerySpreads(book);
     if (stored.length >= 3) return Response.json({ title, spreads: stored });
     // Pages exist but carry no pictures: the book's own PDF shows three of them.
-    return fromPdf();
+    return fromPdf(stored);
   } catch (error) {
     console.error("getBookPreview failed", error);
     return internalError(error, "getBookPreview");

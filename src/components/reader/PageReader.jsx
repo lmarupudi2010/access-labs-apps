@@ -33,7 +33,7 @@ import ReaderCompletion from "@/components/reader/ReaderCompletion";
 import ReaderPdfPane from "@/components/reader/ReaderPdfPane";
 import ReaderLoadingScreen from "@/components/reader/ReaderLoadingScreen";
 import ReaderEmptyScreen from "@/components/reader/ReaderEmptyScreen";
-import TotaEditionReader from "@/components/reader/TotaEditionReader";
+import EditionReader from "@/components/reader/EditionReader";
 import WordGlossaryCard from "@/components/reader/WordGlossaryCard";
 import AudioModeOverlay from "@/components/reader/AudioModeOverlay";
 import OfflineReaderNotice from "@/components/reader/OfflineReaderNotice";
@@ -771,9 +771,13 @@ export default function PageReader({
 
   if (pagesApi.pages.length === 0) {
     // A book that carries a Read for Me edition is never shown a placeholder:
-    // the edition file is parsed into pages and read in the reader itself.
-    if (/^https?:\/\//i.test(String(book?.readAlongUrl || "").trim())) {
-      return <TotaEditionReader book={book} userId={userId} onExit={onExit} />;
+    // the edition is read in the reader itself. The server names the edition
+    // only to a reader whose access it confirmed.
+    const editionUrl = String(
+      book?.editionUrl || content?.book?.editionUrl || book?.readAlongUrl || ""
+    ).trim();
+    if (editionUrl) {
+      return <EditionReader book={book} userId={userId} onExit={onExit} />;
     }
     return <ReaderEmptyScreen book={book} onExit={onExit} />;
   }

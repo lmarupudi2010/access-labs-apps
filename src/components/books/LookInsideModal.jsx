@@ -88,7 +88,7 @@ export default function LookInsideModal({ book, spreads: givenSpreads, onClose }
               <p className="text-muted-foreground">
                 {error
                   ? "The preview couldn't load just now — please try again."
-                  : "A preview for this book is coming soon."}
+                  : "The first pages of this book can't be shown just now."}
               </p>
             </div>
           )}

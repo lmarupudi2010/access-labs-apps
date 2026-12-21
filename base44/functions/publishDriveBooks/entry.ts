@@ -9,6 +9,7 @@ import { assetKey, r2Client, r2Config, uploadPublicAsset } from '../../shared/r2
 import { findIntakeRoot } from '../../shared/driveIntake.ts';
 import { internalError } from '../../shared/internalError.ts';
 import { slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
+import { pickCover, pickPdf } from '../../shared/driveBookFiles.ts';
 
 // Admin-only batch publishing. It walks the Drive intake root for NNN_Title-Name
 // folders and turns each finished one into a Book record plus its "Complete Book"
@@ -179,34 +180,8 @@ async function hostImage(auth: any, file: any) {
   return uploadPublicAsset(key, bytes, type);
 }
 
-// A cover is the front artwork, never the back, the wrap, a mockup or a preview
-// collage. "Paperback" contains "back", so a back cover is matched by its own
-// label rather than by the letters alone.
-function pickCover(images: any[]) {
-  const ok = images.filter((f: any) => /\.(jpe?g|png)$/i.test(f.name));
-  const skip = (f: any) => /back[-_ ]?cover|back-cover|wrap|mockup|preview|qr|spread/i.test(f.name);
-  const fronts = ok.filter((f: any) => /front/i.test(f.name) && !skip(f));
-  const paperback = fronts.filter((f: any) => /paperback/i.test(f.name));
-  if (paperback.length) return paperback[0];
-  if (fronts.length) return fronts.sort((a: any, b: any) => Number(b.size || 0) - Number(a.size || 0))[0];
-  const titled = ok.find((f: any) => /cover[_ -]titled/i.test(f.name));
-  if (titled) return titled;
-  const kindle = ok.find((f: any) => /kindle-cover/i.test(f.name));
-  if (kindle) return kindle;
-  const plain = ok.filter((f: any) => !skip(f));
-  return plain.sort((a: any, b: any) => Number(b.size || 0) - Number(a.size || 0))[0] || null;
-}
-
-// The folder's Complete Book PDF: the finished interior, never a preview or a
-// Canva working file.
-function pickPdf(kids: any[]) {
-  return (
-    kids.find((k: any) => /_Complete-Book\.pdf$/i.test(k.name)) ||
-    kids.find((k: any) => /_Complete\.pdf$/i.test(k.name)) ||
-    kids.find((k: any) => /complete.*\.pdf$/i.test(k.name) && !/preview|canva/i.test(k.name)) ||
-    null
-  );
-}
+// The folder's front cover and finished PDF are chosen by the shared picker in
+// shared/driveBookFiles.ts, so every publisher picks the same way.
 
 // One folder → one book record (and its Complete Book printable). Returns a
 // result the caller reports back; a folder with no complete PDF is skipped, and

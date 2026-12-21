@@ -26,6 +26,9 @@ const SHELVES = {
     title: "Free Printable Samples",
     seoTitle: "Free printable samples for kids: coloring pages & activity sheets",
     description: "Free samples to try: parent guides, single coloring pages, and Amazing Me printable packs. Open a sample straight away, no email needed.",
+    // One line under the heading on the free shelf only: what a visitor can do
+    // without signing in, and what the whole pack still needs.
+    note: "Open first page prints a free sample with no account. Full printable packs are for members.",
     path: "/free-printables",
     empty: "No free samples match your filters.",
     keep: isFreePrintableItem,
@@ -183,6 +186,9 @@ export default function FreePrintables({ tier = "free" }) {
         <p className="mt-2 text-muted-foreground max-w-2xl">
           {shelf.description}
         </p>
+        {shelf.note && (
+          <p className="mt-2 text-sm font-semibold text-primary">{shelf.note}</p>
+        )}
         <PrintSectionTabs current={shelf.id} />
 
         <FreePrintablesFilters

@@ -91,7 +91,7 @@ export default function BookChoicesPage() {
   }
 
   const choices = [
-    { label: "Read for Me", detail: "Listen while the story is read aloud", href: state.readForMe },
+    { label: "Read Along", detail: "Listen while the story is read aloud", href: state.readForMe },
     {
       label: "Read Myself",
       detail: state.readMyself.source === "printable" || state.readMyself.source === "readToMyselfUrl"

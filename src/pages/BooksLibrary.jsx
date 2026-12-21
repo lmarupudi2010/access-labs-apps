@@ -540,7 +540,7 @@ export default function BooksLibrary() {
               ? "Three stories for each age. The set changes every week, and the first half of each story is free. Sign in to read the rest."
               : newView
                 ? "The newest items in the library. Choose a category to see only the new items of that kind."
-                : "Picture books, chapter books and the rest of the library. A Read for Me edition, vocabulary, thinking questions and a note for parents are on the titles that have them."}
+                : "Picture books, chapter books and the rest of the library. A Read Along edition, vocabulary, thinking questions and a note for parents are on the titles that have them."}
         </p>
         {newView && !freeHalfView && !historyView && (
           <NewCategoryBar selected={newKind} onSelect={selectNewKind} />

@@ -364,7 +364,7 @@ export default function BookPage() {
               {!coloring && !comingSoon && (
                 <p className="mt-2 text-sm">
                   <Link to="/read-for-me" className="font-semibold text-primary hover:underline">
-                    What is a Read for Me edition?
+                    What is a Read Along edition?
                   </Link>
                 </p>
               )}

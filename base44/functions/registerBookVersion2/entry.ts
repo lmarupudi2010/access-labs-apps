@@ -326,7 +326,7 @@ export default async function (req: Request): Promise<Response> {
       stored.coverWrap && `Cover wrap: ${stored.coverWrap.url}`,
       stored.kindleCover && `Kindle cover: ${stored.kindleCover.url}`,
       `Complete book: ${stored.completePdf.ref}`,
-      stored.readForMe && `Read for Me: ${stored.readForMe.url}`,
+      stored.readForMe && `Read Along: ${stored.readForMe.url}`,
       stored.readToMyself && `Read to Myself: ${stored.readToMyself.url}`,
       stored.readToMyselfPdf && `Read to Myself PDF: ${stored.readToMyselfPdf.ref}`,
     ].filter(Boolean) as string[];

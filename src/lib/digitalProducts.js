@@ -66,7 +66,7 @@ export function savingsLabel(product, currency = "USD") {
   return formatMoney(compare - price, inr ? "INR" : "USD");
 }
 
-// ["Ages 5-8", "62 pages", "PDF eBook + Read for Me (HTML)"]
+// ["Ages 5-8", "62 pages", "PDF eBook + Read Along (HTML)"]
 export function productMeta(product) {
   const parts = [];
   if (hasText(product?.age_range)) parts.push(product.age_range);

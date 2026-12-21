@@ -27,7 +27,7 @@ export default function TotaEditions({ book }) {
           to={`/read-along/${book.id}?edition=read`}
           className={`${ACTION} bg-primary text-primary-foreground hover:bg-primary/90`}
         >
-          <Headphones className="h-4 w-4" /> Read for Me
+          <Headphones className="h-4 w-4" /> Read Along
         </Link>
       )}
       {readToMyself && (

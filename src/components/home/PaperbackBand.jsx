@@ -41,7 +41,7 @@ export default function PaperbackBand() {
               Shop our paperbacks
             </h2>
             <p className="mt-3 text-muted-foreground max-w-xl">
-              A book page shows the paperback link when that title has an Amazon listing, and a Read for Me
+              A book page shows the paperback link when that title has an Amazon listing, and a Read Along
               edition when the book has one.
             </p>
             <Link

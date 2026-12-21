@@ -74,7 +74,7 @@ const JoinClass = lazy(() => import('./pages/JoinClass'));
 // The teacher's hub: read-along and printables in a classroom, the classroom
 // plan card, and the way to the guides.
 const Teachers = lazy(() => import('./pages/Teachers'));
-// What a Read for Me edition is, linked from the read-along buttons and footer.
+// What a Read Along edition is, linked from the read-along buttons and footer.
 const ReadForMe = lazy(() => import('./pages/ReadForMe'));
 const ClassroomMode = lazy(() => import('./pages/ClassroomMode'));
 import BlogList from './pages/BlogList';
@@ -276,7 +276,7 @@ const AuthenticatedApp = () => {
       <Route path="/color/:slug/:page" element={<ColoringShortLink />} />
       {/* Printed QR for a book with its own share address: the scan is counted, then forwarded. */}
       <Route path="/c/:slug/:page" element={<ColoringScanLink />} />
-      {/* Master QR on a story back cover. Lists Read for Me, Read Myself, Kindle, and Coloring. */}
+      {/* Master QR on a story back cover. Lists Read Along, Read Myself, Kindle, and Coloring. */}
       <Route path="/choices/:slug" element={<BookChoicesPage />} />
       {/* One clean, indexable address per category of the library
           (/collections/picture-books, /collections/ages-3-5 .), listed in the
@@ -382,7 +382,7 @@ const AuthenticatedApp = () => {
       {/* The printer settings that give a clean colouring page, reached from
           the link beside every Print button. Public, no account. */}
       <Route path="/printing-help" element={<PrintingHelp />} />
-      {/* What a Read for Me edition is: narrated pages, five voices, three speeds. */}
+      {/* What a Read Along edition is: narrated pages, five voices, three speeds. */}
       <Route path="/read-for-me" element={<ReadForMe />} />
       <Route path="/search" element={<SearchResults />} />
       <Route path="/Browse" element={<Navigate to="/books" replace />} />

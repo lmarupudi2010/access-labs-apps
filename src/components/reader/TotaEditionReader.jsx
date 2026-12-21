@@ -159,7 +159,7 @@ function pagesFromSpreads(spreads, imgs) {
 }
 
 // A file with no page blocks at all (the scroll-format novels): one page per
-// paragraph of its own prose, so Read for Me still opens and narrates.
+// paragraph of its own prose, so Read Along still opens and narrates.
 function pagesFromProse(text) {
   const doc = new DOMParser().parseFromString(String(text || ""), "text/html");
   doc
@@ -393,7 +393,7 @@ export default function TotaEditionReader({ book, userId, onExit }) {
     };
   }, [total]);
 
-  // The Read for Me edition can be read aloud by the browser's own voice.
+  // The Read Along edition can be read aloud by the browser's own voice.
   const stopSpeaking = () => {
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     setSpeaking(false);
@@ -478,7 +478,7 @@ export default function TotaEditionReader({ book, userId, onExit }) {
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-sm font-bold">{book.title}</p>
           <p className="text-[11px] text-white/70">
-            {edition === "read" ? "Read for Me" : "Read to Myself"} · page {page + 1} of {total}
+            {edition === "read" ? "Read Along" : "Read to Myself"} · page {page + 1} of {total}
           </p>
         </div>
         {/* The switch only appears when the book really has both editions. */}
@@ -490,7 +490,7 @@ export default function TotaEditionReader({ book, userId, onExit }) {
             aria-pressed={edition === "read"}
             className={`rounded-full px-2.5 py-1.5 ${edition === "read" ? "bg-white text-[#12402a]" : "text-white/80"}`}
           >
-            Read for Me
+            Read Along
           </button>
           <button
             type="button"

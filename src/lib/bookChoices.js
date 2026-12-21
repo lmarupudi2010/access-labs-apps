@@ -1,5 +1,5 @@
 // The address printed as the master QR on a story's back cover: /choices/{slug}.
-// The page lists Read for Me, Read Myself, Kindle, and Coloring. The four
+// The page lists Read Along, Read Myself, Kindle, and Coloring. The four
 // individual codes use the same targets.
 
 import { COLORING_PUBLIC_ORIGIN, coloringShortUrl } from "@/lib/coloringQr";

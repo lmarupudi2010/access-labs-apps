@@ -515,7 +515,7 @@ export function readAlongPath(book) {
   return `/read-along/${book?.id || ""}`;
 }
 
-// A book only offers Read for Me when its record really carries the read-along
+// A book only offers Read Along when its record really carries the read-along
 // edition URL. The enabled flag on its own never shows a button that opens
 // nothing, so a title without the URL has no read control at all.
 // On a paid book the edition address is hidden from the public record, so the

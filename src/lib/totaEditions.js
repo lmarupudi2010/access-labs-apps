@@ -1,5 +1,5 @@
 // The Ask Tota: But WHY? series. Each book carries the author's own
-// self-contained HTML editions: readAlongUrl is the Read for Me edition, and the
+// self-contained HTML editions: readAlongUrl is the Read Along edition, and the
 // book's specs text links the Read to Myself edition and the Parents and
 // Teachers Guide PDF. This module reads those three addresses off the record so
 // the reader and the book page never parse the specs twice.

@@ -12,7 +12,7 @@ import HeroBookSlide from "@/components/home/HeroBookSlide";
 import HeroBookControls from "@/components/home/HeroBookControls";
 
 // A click opens the book itself, not its details page: the read-along reader,
-// already set to Read for Me, so the story starts reading aloud.
+// already set to Read Along, so the story starts reading aloud.
 function bookHref(book) {
   if (!book) return "/books";
   return `/read-along/${book.id}?mode=readToMe`;

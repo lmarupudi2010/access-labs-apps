@@ -16,7 +16,7 @@ function readSize() {
 
 // The single-page reader for the Complete Health and Fitness Guide. The book is
 // one content file of ordered blocks, rendered as it is written; the reader
-// either scrolls it (Read by Myself) or has it read aloud (Read for Me), and the
+// either scrolls it (Read by Myself) or has it read aloud (Read Along), and the
 // same page carries both.
 export default function HealthGuide() {
   // One content file holds the whole book; every block says which language it

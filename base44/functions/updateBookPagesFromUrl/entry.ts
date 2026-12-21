@@ -7,11 +7,11 @@ import { isSafeExternalUrl } from '../../shared/ssrfGuard.ts';
 // file: [{ pageNumber, pageText }, ...]. Pages are matched by pageNumber and
 // only their text (and the timings derived from it) is written — nothing is
 // created, deleted, renumbered, or has its illustration fields touched. Timings
-// are recomputed for every updated page so Read for Me follows the new words.
+// are recomputed for every updated page so Read Along follows the new words.
 const MAX_BYTES = 20 * 1024 * 1024;
 const BATCH = 40;
 // A page whose word timings would not fit the field (an index page of a few
-// thousand words) is written without them: Read for Me still reads and
+// thousand words) is written without them: Read Along still reads and
 // highlights that page from the device's own voice.
 const MAX_TIMING_CHARS = 24000;
 

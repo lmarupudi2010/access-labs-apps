@@ -5,7 +5,7 @@ import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { cleanText, readJsonBody } from "../../shared/formValidation.ts";
 import { opensPaidFiles, readBookFiles } from "../../shared/bookFiles.ts";
 
-// A book's full files (complete PDF, Read for Me and Read to Myself editions).
+// A book's full files (complete PDF, Read Along and Read to Myself editions).
 // Everyone learns which files the book has, so the page can show what comes with
 // it. The addresses themselves go only to a reader who may have them: anyone for
 // a free book; for a paid book, a signed-in reader whose purchase, membership or

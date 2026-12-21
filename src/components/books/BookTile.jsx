@@ -17,7 +17,7 @@ import CardRating from "@/components/reviews/CardRating";
 import DrawBookQr from "@/components/books/DrawBookQr";
 
 // One book in the library grid. The whole tile links to the book page; the
-// "Read for Me" and "Look inside" affordances sit beside it (never nested
+// "Read Along" and "Look inside" affordances sit beside it (never nested
 // inside the link). Every card carries the price of both formats it offers.
 export default function BookTile({ book }) {
   const [lookInside, setLookInside] = useState(false);
@@ -101,7 +101,7 @@ export default function BookTile({ book }) {
               to={bookPath(book)}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
             >
-              <Headphones className="w-4 h-4" /> Read for Me
+              <Headphones className="w-4 h-4" /> Read Along
             </Link>
           ) : null}
           <button

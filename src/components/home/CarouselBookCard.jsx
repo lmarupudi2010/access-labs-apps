@@ -25,7 +25,7 @@ export default function CarouselBookCard({ book }) {
       to={`/read-along/${book.id}`}
       className="inline-flex items-center justify-center w-full px-4 py-2.5 rounded-xl bg-accent/15 text-accent-foreground text-sm font-semibold border border-accent/30 hover:bg-accent/25 transition-colors"
     >
-      Read for Me
+      Read Along
     </Link>
   ) : null;
 

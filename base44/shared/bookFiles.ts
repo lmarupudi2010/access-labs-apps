@@ -1,4 +1,4 @@
-// The full files of a book: its complete PDF and its Read for Me and Read to
+// The full files of a book: its complete PDF and its Read Along and Read to
 // Myself editions. On a paid book these addresses are hidden from ordinary
 // reads by field-level rules (Book.completePdfUrl, readAlongUrl,
 // readToMyselfUrl, and Printable.downloadUrl on complete-book files), so they
@@ -9,7 +9,7 @@
 // copyPaidFilesToPrivate, which stores an r2private:// reference in
 // Book.privateFiles (or Printable.privateFileRef). When such a copy exists it is
 // handed out as a short-lived signed link instead of the public address: 15
-// minutes for a PDF, 60 minutes for the Read for Me and Read to Myself HTML so a
+// minutes for a PDF, 60 minutes for the Read Along and Read to Myself HTML so a
 // reading session does not break. A book with no private copy yet keeps the
 // address it already has, and free books are untouched.
 

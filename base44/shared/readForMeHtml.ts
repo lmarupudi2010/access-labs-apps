@@ -1,4 +1,4 @@
-// Turns a Read for Me HTML edition (the file a book's readAlongUrl points at)
+// Turns a Read Along HTML edition (the file a book's readAlongUrl points at)
 // into reader pages, so a published title whose edition was never split into
 // BookPage records still opens in the read-along reader.
 //

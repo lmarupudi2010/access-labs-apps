@@ -5,7 +5,7 @@
 // hasReadToMyself say which of them a book has, so pages can show what comes
 // with it. On a paid book, two other places used to carry the same addresses in
 // public and are kept clean here:
-//  - the specs text, whose "Read for Me", "Read to Myself", "Complete book",
+//  - the specs text, whose "Read Along", "Read to Myself", "Complete book",
 //    "Classroom reader", "Print interior" and "Kindle eBook" links are turned into
 //    plain text (the original text is kept in the admin-only specsWithFileLinks);
 //  - the complete-book printable stored beside the book, whose address moves from
@@ -18,13 +18,13 @@
 import { isStoryFile } from "./bookFiles.ts";
 
 // Labels in the specs text whose link is the whole book in some form.
-const PAID_LABEL = /^(read for me|read to myself|complete book|classroom reader|print interior|kindle ebook)(\s+(pdf|edition|html))?$/i;
+const PAID_LABEL = /^(read for me|read along|read to myself|complete book|classroom reader|print interior|kindle ebook)(\s+(pdf|edition|html))?$/i;
 const LABELLED_LINK = /(<strong>\s*([^<]{1,60}?)\s*:?\s*<\/strong>\s*)<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi;
 // Plain-text specs ("Complete Book PDF: https://...") on a line of their own.
 const PLAIN_LINK = /(^|\n|<br\s*\/?>)([ \t]*)([A-Za-z][A-Za-z ]{1,40}?)[ \t]*:[ \t]*(https?:\/\/[^\s<"]+)/gi;
 
-// "Complete Book PDF" and "Read for Me edition" file under the same key as
-// "Complete book" and "Read for Me".
+// "Complete Book PDF" and "Read Along edition" file under the same key as
+// "Complete book" and "Read Along".
 function labelKey(label: string) {
   return String(label || "")
     .replace(/:$/, "")
@@ -66,7 +66,9 @@ export async function syncBookLocks(base44: any, bookId: string) {
     const { specs, links, changed } = stripPaidSpecLinks(book.specs);
     if (changed) {
       // An address that lived only in the specs moves to its own hidden field.
-      if (!filled(book.readAlongUrl) && links["read for me"]) patch.readAlongUrl = links["read for me"];
+      if (!filled(book.readAlongUrl) && (links["read for me"] || links["read along"])) {
+        patch.readAlongUrl = links["read for me"] || links["read along"];
+      }
       if (!filled(book.readToMyselfUrl) && links["read to myself"]) patch.readToMyselfUrl = links["read to myself"];
       if (!filled(book.completePdfUrl) && links["complete book"]) patch.completePdfUrl = links["complete book"];
       if (!filled(book.specsWithFileLinks)) patch.specsWithFileLinks = book.specs;

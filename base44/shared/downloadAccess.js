@@ -12,6 +12,7 @@
 
 import { currentPlanNames, isCurrentPlan, planBaseName } from "./currentPlans.js";
 import { isLiveMembershipRow } from "./membershipLifecycle.js";
+import { isFreeSamplePrintable } from "./freeSamplePrintables.js";
 
 export const SAMPLE_PAGES = 3;
 
@@ -124,7 +125,10 @@ export function decideDownload({ kind, record, user, freeBookIds = [], membershi
     const bookId = String(record.related_book || "").trim();
     if (bookId && free.has(bookId)) return allow("free_book");
     if (bookId && book && String(book.id) === bookId && isFreeColoringBook("book", book)) return allow("free_coloring");
-    if (!user) return deny("auth_required");
+    // A free try-it file (the Free Samples shelf) answers a visitor with no
+    // account with its first page or two, so the promise on that page holds.
+    // The whole file still needs a purchase, a plan or an admin.
+    if (!user) return deny(isFreeSamplePrintable(record) ? "free_sample" : "auth_required");
     if (plan.familyPlus) return allow("family_plus");
     if (isStoryFile(record) && bookEntitled) return allow("book_entitlement");
     return deny(isStoryFile(record) ? "purchase_required" : "plan_required");

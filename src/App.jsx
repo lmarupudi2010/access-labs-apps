@@ -136,6 +136,8 @@ const AdminSearchConsole = lazy(() => import('./pages/admin/AdminSearchConsole')
 const AdminNarrationCoverage = lazy(() => import('./pages/admin/AdminNarrationCoverage'));
 // Which published books are still missing the fields their pages rely on.
 const AdminCatalogHealth = lazy(() => import('./pages/admin/AdminCatalogHealth'));
+// Rebuilds one book's Complete PDF as a lighter private file.
+const AdminCompressPdf = lazy(() => import('./pages/admin/AdminCompressPdf'));
 // How often each coloring book's printed QR code has been scanned.
 const AdminColoringQr = lazy(() => import('./pages/admin/AdminColoringQr'));
 // How those scans move over the last 30 days, and which books lead.
@@ -456,6 +458,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/intake" element={<AdminIntake />} />
           <Route path="/admin/teachers" element={<AdminTeachers />} />
           <Route path="/admin/schoolenquiries" element={<AdminSchoolEnquiries />} />
+          <Route path="/admin/compress-pdf" element={<AdminCompressPdf />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

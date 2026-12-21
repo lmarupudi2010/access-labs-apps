@@ -8,6 +8,7 @@ import {
 import { assetKey, r2Client, r2Config, uploadPublicAsset } from '../../shared/r2Storage.ts';
 import { findIntakeRoot } from '../../shared/driveIntake.ts';
 import { internalError } from '../../shared/internalError.ts';
+import { slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
 
 // Admin-only batch publishing. It walks the Drive intake root for NNN_Title-Name
 // folders and turns each finished one into a Book record plus its "Complete Book"
@@ -195,25 +196,6 @@ function pickCover(images: any[]) {
   const plain = ok.filter((f: any) => !skip(f));
   return plain.sort((a: any, b: any) => Number(b.size || 0) - Number(a.size || 0))[0] || null;
 }
-
-const slugify = (value: string) =>
-  String(value || '')
-    .toLowerCase()
-    .replace(/['’`]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-
-const tidyTitle = (folderName: string) => {
-  const words = folderName.replace(/^\d{3}_/, '').replace(/-/g, ' ').trim().split(/\s+/);
-  const small = new Set(['of', 'and', 'the', 'a', 'an', 'in', 'on', 'for', 'to', 'at', 'with', 'from']);
-  return words
-    .map((word, index) => {
-      const lower = word.toLowerCase();
-      if (index > 0 && small.has(lower)) return lower;
-      return lower.charAt(0).toUpperCase() + lower.slice(1);
-    })
-    .join(' ');
-};
 
 // The folder's Complete Book PDF: the finished interior, never a preview or a
 // Canva working file.

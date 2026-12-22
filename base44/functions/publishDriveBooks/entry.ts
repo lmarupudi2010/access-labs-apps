@@ -18,9 +18,11 @@ import { pickCover, pickPdf } from '../../shared/driveBookFiles.ts';
 // the app's public asset storage.
 //
 // A folder is published once and never again. Any folder that already has a Book
-// record is skipped for good, matched on its leading number (folderNumber) or on
-// a Book whose sourceFolder starts with the folder's own name. Only a folder with
-// no Book record at all is eligible, so a run can never overwrite a live book.
+// record is skipped for good, matched on its leading number (folderNumber), on a
+// Book whose sourceFolder starts with the folder's own name, or on the address its
+// title produces (a folder that would duplicate a title already on sale). Only a
+// folder with no Book record at all is eligible, so a run can never overwrite or
+// duplicate a live book.
 //
 // A folder is only eligible once it is finished: it must hold both the Complete
 // Book PDF and a front cover image. Anything missing either is left alone.
@@ -225,6 +227,27 @@ async function publishFolder(base44: any, auth: any, folder: any, job: any) {
   // folder's own file name.
   const title = existing?.title || meta.title || tidyTitle(folder.name);
 
+  // A new folder whose title is already in the catalogue is a duplicate of a live
+  // book, not a new one. It is skipped before anything is uploaded or created, and
+  // the existing record is named in the report. Checked again here because the
+  // folder's metadata title can differ from its own name.
+  if (!existing) {
+    const wantedSlug = slugify(title);
+    const clash = await base44.asServiceRole.entities.Book
+      .filter({ slug: wantedSlug }, { limit: 2 })
+      .then((page: any) => page?.items || []);
+    if (clash.length) {
+      const other = clash[0];
+      console.log('publishDriveBooks duplicate skipped', number, title, other.id);
+      return {
+        folder: number,
+        skipped: `duplicate of existing book ${other.catalogNumber || other.id}`,
+        duplicateOf: other.id,
+        duplicateTitle: other.title || '',
+      };
+    }
+  }
+
   let coverUrl = existing?.coverImageUrl || '';
   if (cover) coverUrl = await hostImage(auth, cover).catch(() => coverUrl);
   const pdf = await hostPdf(auth, pdfFile.id, pdfFile.name);
@@ -359,24 +382,31 @@ export default async function (req: any) {
     }
 
     // A folder that already has a Book record is never looked at again. It is
-    // matched on its leading number (folderNumber) and on any Book whose
-    // sourceFolder starts with the folder's own name, so a book registered under
-    // either field keeps its folder out of every later run.
+    // matched on its leading number (folderNumber), on any Book whose sourceFolder
+    // starts with the folder's own name, and on the title its name produces: a
+    // folder that would land on an address the catalogue already sells is a
+    // duplicate of that book, not a new one. Whichever field a book was
+    // registered under, its folder stays out of every later run.
     const registeredNumbers = new Set<string>();
     const registeredFolders: string[] = [];
+    const registeredSlugs = new Set<string>();
     const books = await base44.asServiceRole.entities.Book
-      .filter({}, { fields: ['folderNumber', 'sourceFolder'], limit: 2000 })
+      .filter({}, { fields: ['folderNumber', 'sourceFolder', 'slug', 'title'], limit: 2000 })
       .then((page: any) => page?.items || []);
     for (const book of books) {
       const number = String(book.folderNumber || '').trim();
       if (/^\d{1,3}$/.test(number)) registeredNumbers.add(number.padStart(3, '0'));
       const source = String(book.sourceFolder || '').trim();
       if (source) registeredFolders.push(source);
+      const slug = String(book.slug || '').trim().toLowerCase() || slugify(book.title);
+      if (slug) registeredSlugs.add(slug);
     }
     const isRegistered = (folder: any) => {
       const number = String(folder.name).match(FOLDER_NAME)?.[1] || '';
       if (number && registeredNumbers.has(String(number).padStart(3, '0'))) return true;
-      return registeredFolders.some((source) => source.startsWith(String(folder.name)));
+      if (registeredFolders.some((source) => source.startsWith(String(folder.name)))) return true;
+      // The address this folder's own name would take, already in the catalogue.
+      return registeredSlugs.has(slugify(tidyTitle(String(folder.name))));
     };
 
     const startedAt = Date.now();

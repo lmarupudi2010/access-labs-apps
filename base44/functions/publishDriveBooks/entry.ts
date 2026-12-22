@@ -27,6 +27,12 @@ import { pickCover, pickPdf } from '../../shared/driveBookFiles.ts';
 // A folder is only eligible once it is finished: it must hold both the Complete
 // Book PDF and a front cover image. Anything missing either is left alone.
 //
+// One exception, for a run that names its folders explicitly: a folder whose
+// record is still a draft (isPublished false) is eligible, and that record is
+// finished in place. Its cover and Complete Book are hosted as usual, then it is
+// published. Every field it already has is left untouched. A published record is
+// always skipped, and a whole-root run never touches an existing record.
+//
 // Body (all optional):
 //   folders?  — explicit folder numbers to publish; omit to walk the whole root
 //   maxBooks? — how many folders to publish in this run (default 8, max 40)
@@ -229,9 +235,13 @@ async function publishFolder(base44: any, auth: any, folder: any, job: any, inde
   const cover = pickCover(images);
 
   const meta = await readMetadata(auth, folder.id);
-  const existing = await base44.asServiceRole.entities.Book
-    .filter({ folderNumber: number }, { limit: 5 })
-    .then((page: any) => (page?.items || [])[0] || null);
+  // The caller may already know which record this folder belongs to (a draft it
+  // is finishing), so that record is used instead of looking it up again.
+  const existing =
+    job.existingBook ||
+    (await base44.asServiceRole.entities.Book
+      .filter({ folderNumber: number }, { limit: 5 })
+      .then((page: any) => (page?.items || [])[0] || null));
   // A title already on the record was curated by hand, so it wins over the
   // folder's own file name.
   const title = existing?.title || meta.title || tidyTitle(folder.name);
@@ -261,6 +271,8 @@ async function publishFolder(base44: any, auth: any, folder: any, job: any, inde
   // A title with no front cover is kept as a draft: a published book with an
   // empty cover shows as a blank card in the library.
   const live = Boolean(coverUrl);
+  const finishingDraft =
+    Boolean(existing) && (existing.isPublished === false || String(existing.status || '') === 'draft');
   const fields: any = {
     title,
     folderNumber: number,
@@ -276,21 +288,28 @@ async function publishFolder(base44: any, auth: any, folder: any, job: any, inde
     author: existing?.author || 'Rao Marupudi',
     publicationDate: existing?.publicationDate || new Date().toISOString().slice(0, 10),
   };
-  if (coverUrl) fields.coverImageUrl = coverUrl;
-  if (meta.subtitle) fields.subtitle = meta.subtitle;
-  if (meta.description) {
-    fields.description = meta.description;
-    fields.short_description = meta.description.split(/(?<=[.!?])\s/)[0].slice(0, 200);
+  // A book already on the record was written by hand, so finishing its draft
+  // keeps its title, subtitle, description, slug, price, page count and age
+  // range exactly as they are: only its files and its published state change.
+  if (finishingDraft) {
+    if (coverUrl) fields.coverImageUrl = coverUrl;
+  } else {
+    if (coverUrl) fields.coverImageUrl = coverUrl;
+    if (meta.subtitle) fields.subtitle = meta.subtitle;
+    if (meta.description) {
+      fields.description = meta.description;
+      fields.short_description = meta.description.split(/(?<=[.!?])\s/)[0].slice(0, 200);
+    }
+    if (meta.age_min && meta.age_max) {
+      fields.age_min = meta.age_min;
+      fields.age_max = meta.age_max;
+      fields.ageRange = `Ages ${meta.age_min}-${meta.age_max}`;
+    }
+    if (meta.pageCount) fields.pageCount = meta.pageCount;
+    if (meta.moral) fields.lesson_learned = meta.moral;
+    if (meta.theme) fields.themes = meta.theme;
+    fields.slug = existing?.slug || slugify(title);
   }
-  if (meta.age_min && meta.age_max) {
-    fields.age_min = meta.age_min;
-    fields.age_max = meta.age_max;
-    fields.ageRange = `Ages ${meta.age_min}-${meta.age_max}`;
-  }
-  if (meta.pageCount) fields.pageCount = meta.pageCount;
-  if (meta.moral) fields.lesson_learned = meta.moral;
-  if (meta.theme) fields.themes = meta.theme;
-  fields.slug = existing?.slug || slugify(title);
 
   let bookId = existing?.id || '';
   if (bookId) {
@@ -393,31 +412,49 @@ export default async function (req: any) {
     // as an address and as a title: a folder that would duplicate a book the
     // catalogue already holds is that book, not a new one. Whichever field a book
     // was registered under, its folder stays out of every later run.
-    const registeredNumbers = new Set<string>();
-    const registeredFolders: string[] = [];
+    const registeredNumbers = new Map<string, any>();
+    const registeredFolders: { source: string; book: any }[] = [];
     const registeredSlugs = new Map<string, any>();
     const registeredTitles = new Map<string, any>();
     const books = await base44.asServiceRole.entities.Book
-      .filter({}, { fields: ['folderNumber', 'sourceFolder', 'slug', 'title', 'catalogNumber'], limit: 2000 })
+      .filter(
+        {},
+        {
+          fields: ['folderNumber', 'sourceFolder', 'slug', 'title', 'catalogNumber', 'isPublished', 'status'],
+          limit: 2000,
+        }
+      )
       .then((page: any) => page?.items || []);
     for (const book of books) {
       const number = String(book.folderNumber || '').trim();
-      if (/^\d{1,3}$/.test(number)) registeredNumbers.add(number.padStart(3, '0'));
+      if (/^\d{1,3}$/.test(number)) registeredNumbers.set(number.padStart(3, '0'), book);
       const source = String(book.sourceFolder || '').trim();
-      if (source) registeredFolders.push(source);
+      if (source) registeredFolders.push({ source, book });
       const slug = String(book.slug || '').trim().toLowerCase() || slugify(book.title);
       if (slug && !registeredSlugs.has(slug)) registeredSlugs.set(slug, book);
       const title = normTitle(book.title);
       if (title && !registeredTitles.has(title)) registeredTitles.set(title, book);
     }
-    const isRegistered = (folder: any) => {
+
+    // The record this folder already has, if any, matched in that order.
+    const registeredMatch = (folder: any) => {
       const number = String(folder.name).match(FOLDER_NAME)?.[1] || '';
-      if (number && registeredNumbers.has(String(number).padStart(3, '0'))) return true;
-      if (registeredFolders.some((source) => source.startsWith(String(folder.name)))) return true;
+      const byNumber = number ? registeredNumbers.get(String(number).padStart(3, '0')) : null;
+      if (byNumber) return byNumber;
+      const bySource = registeredFolders.find((row) => row.source.startsWith(String(folder.name)));
+      if (bySource) return bySource.book;
       // The title and address this folder's own name would take, already held.
       const title = tidyTitle(String(folder.name));
-      return registeredSlugs.has(slugify(title)) || registeredTitles.has(normTitle(title));
+      return registeredSlugs.get(slugify(title)) || registeredTitles.get(normTitle(title)) || null;
     };
+
+    // A draft is an unfinished book, not a published one. When the folders are
+    // named explicitly, a folder whose record is still a draft is eligible and
+    // that record is finished in place. A whole-root run never touches an
+    // existing record, and a published record is always skipped.
+    const finishDrafts = explicit.length > 0;
+    const isDraft = (book: any) =>
+      Boolean(book) && (book.isPublished === false || String(book.status || '') === 'draft');
 
     const startedAt = Date.now();
     const outOfTime = () => Date.now() - startedAt > TIME_BUDGET_MS;
@@ -433,8 +470,11 @@ export default async function (req: any) {
         continue;
       }
       const number = String(folder.name).match(FOLDER_NAME)?.[1] || '';
-      // Already in the catalogue: never touched again.
-      if (isRegistered(folder)) {
+      const registered = registeredMatch(folder);
+      // Already in the catalogue: never touched again, unless an explicitly named
+      // folder's own record is still a draft, which is finished in place.
+      const finishingDraft = Boolean(registered) && finishDrafts && isDraft(registered);
+      if (registered && !finishingDraft) {
         skippedRegistered += 1;
         continue;
       }
@@ -451,10 +491,13 @@ export default async function (req: any) {
       attempted += 1;
       try {
         results.push(
-          await publishFolder(base44, auth, folder, { folder: number, ...jobFor({ number }) }, {
-            slugs: registeredSlugs,
-            titles: registeredTitles,
-          })
+          await publishFolder(
+            base44,
+            auth,
+            folder,
+            { folder: number, ...jobFor({ number }), existingBook: registered || null },
+            { slugs: registeredSlugs, titles: registeredTitles }
+          )
         );
       } catch (error: any) {
         console.error('publishDriveBooks folder failed', number, error?.message);

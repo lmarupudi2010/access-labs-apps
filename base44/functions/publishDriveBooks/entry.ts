@@ -17,18 +17,20 @@ import { pickCover, pickPdf } from '../../shared/driveBookFiles.ts';
 // range and page count, and the Complete Book PDF and front cover are copied into
 // the app's public asset storage.
 //
-// A folder whose cover art is missing (or whose cover cannot be copied) is saved
-// as a DRAFT, never published: a live book with a blank cover shows as an empty
-// card in the library.
+// A folder is published once and never again. Any folder that already has a Book
+// record is skipped for good, matched on its leading number (folderNumber) or on
+// a Book whose sourceFolder starts with the folder's own name. Only a folder with
+// no Book record at all is eligible, so a run can never overwrite a live book.
+//
+// A folder is only eligible once it is finished: it must hold both the Complete
+// Book PDF and a front cover image. Anything missing either is left alone.
 //
 // Body (all optional):
 //   folders?  — explicit folder numbers to publish; omit to walk the whole root
 //   maxBooks? — how many folders to publish in this run (default 8, max 40)
-//   force?    — publish folders that are already fully published
 //
 // A run stops before the platform's time limit and reports what is left, so it
-// is safe to run again: a folder already done is skipped, and a book that exists
-// is updated in place rather than duplicated.
+// is safe to run again: it simply picks up the next unregistered folders.
 
 const PART_BYTES = 32 * 1024 * 1024;
 const DEFAULT_MAX_BOOKS = 8;
@@ -183,6 +185,21 @@ async function hostImage(auth: any, file: any) {
 // The folder's front cover and finished PDF are chosen by the shared picker in
 // shared/driveBookFiles.ts, so every publisher picks the same way.
 
+// A folder is finished only when both halves of the book are in it: the Complete
+// Book PDF and a front cover image. Anything else is left alone.
+async function isFinished(auth: any, folder: any) {
+  const kids = await driveList(auth, `'${folder.id}' in parents and trashed=false`);
+  if (!pickPdf(kids)) return false;
+  const coverDirs = kids.filter(
+    (k: any) => k.mimeType.includes('folder') && /01_Cover|04_Images|low-res|^images/i.test(k.name)
+  );
+  const images: any[] = [];
+  for (const dir of coverDirs) {
+    images.push(...(await driveList(auth, `'${dir.id}' in parents and trashed=false`)));
+  }
+  return Boolean(pickCover(images));
+}
+
 // One folder → one book record (and its Complete Book printable). Returns a
 // result the caller reports back; a folder with no complete PDF is skipped, and
 // a folder with no usable cover is saved as a draft.
@@ -304,7 +321,6 @@ export default async function (req: any) {
     const maxBooks = Number.isFinite(requested) && requested > 0
       ? Math.min(Math.floor(requested), MAX_MAX_BOOKS)
       : DEFAULT_MAX_BOOKS;
-    const force = body?.force === true;
     const jobFor = (folder: any) =>
       (Array.isArray(body?.folders) ? body.folders.find((j: any) => String(j?.folder) === folder.number) : null) || {};
 
@@ -342,25 +358,34 @@ export default async function (req: any) {
         .sort((a: any, b: any) => String(a.name).localeCompare(String(b.name)));
     }
 
-    // Folders already fully published are skipped unless a run is forced, so the
-    // script can be run repeatedly and only pick up what is new.
-    const done = new Set<string>();
-    if (!force) {
-      const books = await base44.asServiceRole.entities.Book
-        .filter({}, { fields: ['folderNumber', 'coverImageUrl', 'completePdfUrl', 'status'], limit: 2000 })
-        .then((page: any) => page?.items || []);
-      for (const book of books) {
-        const number = String(book.folderNumber || '').padStart(3, '0');
-        if (!number || number === 'NaN') continue;
-        if (book.coverImageUrl && book.completePdfUrl && book.status === 'published') done.add(number);
-      }
+    // A folder that already has a Book record is never looked at again. It is
+    // matched on its leading number (folderNumber) and on any Book whose
+    // sourceFolder starts with the folder's own name, so a book registered under
+    // either field keeps its folder out of every later run.
+    const registeredNumbers = new Set<string>();
+    const registeredFolders: string[] = [];
+    const books = await base44.asServiceRole.entities.Book
+      .filter({}, { fields: ['folderNumber', 'sourceFolder'], limit: 2000 })
+      .then((page: any) => page?.items || []);
+    for (const book of books) {
+      const number = String(book.folderNumber || '').trim();
+      if (/^\d{1,3}$/.test(number)) registeredNumbers.add(number.padStart(3, '0'));
+      const source = String(book.sourceFolder || '').trim();
+      if (source) registeredFolders.push(source);
     }
+    const isRegistered = (folder: any) => {
+      const number = String(folder.name).match(FOLDER_NAME)?.[1] || '';
+      if (number && registeredNumbers.has(String(number).padStart(3, '0'))) return true;
+      return registeredFolders.some((source) => source.startsWith(String(folder.name)));
+    };
 
     const startedAt = Date.now();
     const outOfTime = () => Date.now() - startedAt > TIME_BUDGET_MS;
     const results: any[] = [];
     let attempted = 0;
     let remaining = 0;
+    let skippedRegistered = 0;
+    let skippedUnfinished = 0;
 
     for (const folder of candidates) {
       if (folder.missing) {
@@ -368,9 +393,19 @@ export default async function (req: any) {
         continue;
       }
       const number = String(folder.name).match(FOLDER_NAME)?.[1] || '';
-      if (done.has(number)) continue;
+      // Already in the catalogue: never touched again.
+      if (isRegistered(folder)) {
+        skippedRegistered += 1;
+        continue;
+      }
       if (attempted >= maxBooks || outOfTime()) {
         remaining += 1;
+        continue;
+      }
+      // Half a book is not a book: it needs its Complete Book PDF and a cover.
+      if (!(await isFinished(auth, folder))) {
+        skippedUnfinished += 1;
+        results.push({ folder: number, skipped: 'no Complete Book PDF or no front cover' });
         continue;
       }
       attempted += 1;
@@ -385,12 +420,23 @@ export default async function (req: any) {
     const published = results.filter((r) => r.published).length;
     const drafts = results.filter((r) => r.needsCover).length;
     const failed = results.filter((r) => r.error).length;
-    console.log('publishDriveBooks run', { scanned: candidates.length, attempted, published, drafts, failed, remaining });
+    console.log('publishDriveBooks run', {
+      scanned: candidates.length,
+      skippedRegistered,
+      skippedUnfinished,
+      attempted,
+      published,
+      drafts,
+      failed,
+      remaining,
+    });
 
     return Response.json({
       ok: true,
       scanned: candidates.length,
-      alreadyPublished: done.size,
+      alreadyPublished: skippedRegistered,
+      skippedRegistered,
+      skippedUnfinished,
       attempted,
       published,
       drafts,

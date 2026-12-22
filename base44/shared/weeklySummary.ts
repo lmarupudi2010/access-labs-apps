@@ -15,6 +15,8 @@ export type ProfileSummary = {
   profileId: string;
   nickname: string;
   booksFinished: number;
+  // The storybooks finished inside the week, by title, for the parent email.
+  finishedTitles: string[];
   minutesRead: number;
   questionsAnswered: number;
   questionsCorrect: number;
@@ -223,6 +225,11 @@ export async function buildProfileSummary(base44, {
 
   const bookById = new Map((books || []).map((b) => [b.id, b]));
   const finishedBooks = finished.map((r) => bookById.get(r.bookId)).filter(Boolean);
+  const finishedThisWeekTitles = finishedThisWeek
+    .map((r) => bookById.get(r.bookId))
+    .filter(Boolean)
+    .map((b) => String(b.title || '').trim())
+    .filter(Boolean);
   const themes = Array.from(new Set(finishedBooks.flatMap((b) => themeList(b))));
 
   const readIds = new Set<string>(finished.map((r) => String(r.bookId)));
@@ -242,6 +249,7 @@ export async function buildProfileSummary(base44, {
     profileId,
     nickname: String(profile.nickname || 'Reader'),
     booksFinished: finishedThisWeek.length,
+    finishedTitles: finishedThisWeekTitles,
     minutesRead,
     questionsAnswered,
     questionsCorrect,

@@ -185,11 +185,12 @@ export default async function (req: Request): Promise<Response> {
     if (spreads.some((spread) => spread.pageNumber > 0)) {
       return Response.json({ title, spreads });
     }
-    // A book with no page records of its own keeps three sample pictures on the
-    // record, taken from its own reader file.
+    // No page pictures of its own: the book's own Complete PDF supplies the
+    // three sample pages, built here from its opening pages, so a title added
+    // without page records still shows real pages of itself. A book whose PDF
+    // cannot be sampled keeps the sample pictures its record carries, and a
+    // book with neither shows no samples rather than a wrong picture.
     const stored = sampleGallerySpreads(book);
-    if (stored.length >= 3) return Response.json({ title, spreads: stored });
-    // Pages exist but carry no pictures: the book's own PDF shows three of them.
     return fromPdf(stored);
   } catch (error) {
     console.error("getBookPreview failed", error);

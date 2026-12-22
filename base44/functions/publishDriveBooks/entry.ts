@@ -41,6 +41,15 @@ const MAX_MAX_BOOKS = 40;
 const TIME_BUDGET_MS = 190 * 1000;
 const FOLDER_NAME = /^(\d{3})_/;
 
+// A title compared the way a reader reads it: case, punctuation and spacing do
+// not make two spellings of one title into two different books.
+const normTitle = (value: any) =>
+  String(value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 async function driveList(auth: any, q: string, fields = 'files(id,name,mimeType,size)') {
   const items: any[] = [];
   let pageToken: string | null = null;
@@ -205,7 +214,7 @@ async function isFinished(auth: any, folder: any) {
 // One folder → one book record (and its Complete Book printable). Returns a
 // result the caller reports back; a folder with no complete PDF is skipped, and
 // a folder with no usable cover is saved as a draft.
-async function publishFolder(base44: any, auth: any, folder: any, job: any) {
+async function publishFolder(base44: any, auth: any, folder: any, job: any, index: any = { slugs: new Map(), titles: new Map() }) {
   const number = String(job.folder || folder.name.match(FOLDER_NAME)?.[1] || '').padStart(3, '0');
   const kids = await driveList(auth, `'${folder.id}' in parents and trashed=false`);
   const pdfFile = pickPdf(kids);
@@ -227,17 +236,14 @@ async function publishFolder(base44: any, auth: any, folder: any, job: any) {
   // folder's own file name.
   const title = existing?.title || meta.title || tidyTitle(folder.name);
 
-  // A new folder whose title is already in the catalogue is a duplicate of a live
-  // book, not a new one. It is skipped before anything is uploaded or created, and
-  // the existing record is named in the report. Checked again here because the
-  // folder's metadata title can differ from its own name.
+  // A new folder whose title is already in the catalogue is a duplicate of a book
+  // we already hold, not a new one. It is skipped here, before anything is
+  // uploaded or created, and the existing record is named in the report. Checked
+  // again here because the folder's metadata title can differ from its own name,
+  // and the title is compared as a reader reads it, not only as an address.
   if (!existing) {
-    const wantedSlug = slugify(title);
-    const clash = await base44.asServiceRole.entities.Book
-      .filter({ slug: wantedSlug }, { limit: 2 })
-      .then((page: any) => page?.items || []);
-    if (clash.length) {
-      const other = clash[0];
+    const other = index.slugs.get(slugify(title)) || index.titles.get(normTitle(title)) || null;
+    if (other) {
       console.log('publishDriveBooks duplicate skipped', number, title, other.id);
       return {
         folder: number,
@@ -383,15 +389,16 @@ export default async function (req: any) {
 
     // A folder that already has a Book record is never looked at again. It is
     // matched on its leading number (folderNumber), on any Book whose sourceFolder
-    // starts with the folder's own name, and on the title its name produces: a
-    // folder that would land on an address the catalogue already sells is a
-    // duplicate of that book, not a new one. Whichever field a book was
-    // registered under, its folder stays out of every later run.
+    // starts with the folder's own name, and on the title its name produces, both
+    // as an address and as a title: a folder that would duplicate a book the
+    // catalogue already holds is that book, not a new one. Whichever field a book
+    // was registered under, its folder stays out of every later run.
     const registeredNumbers = new Set<string>();
     const registeredFolders: string[] = [];
-    const registeredSlugs = new Set<string>();
+    const registeredSlugs = new Map<string, any>();
+    const registeredTitles = new Map<string, any>();
     const books = await base44.asServiceRole.entities.Book
-      .filter({}, { fields: ['folderNumber', 'sourceFolder', 'slug', 'title'], limit: 2000 })
+      .filter({}, { fields: ['folderNumber', 'sourceFolder', 'slug', 'title', 'catalogNumber'], limit: 2000 })
       .then((page: any) => page?.items || []);
     for (const book of books) {
       const number = String(book.folderNumber || '').trim();
@@ -399,14 +406,17 @@ export default async function (req: any) {
       const source = String(book.sourceFolder || '').trim();
       if (source) registeredFolders.push(source);
       const slug = String(book.slug || '').trim().toLowerCase() || slugify(book.title);
-      if (slug) registeredSlugs.add(slug);
+      if (slug && !registeredSlugs.has(slug)) registeredSlugs.set(slug, book);
+      const title = normTitle(book.title);
+      if (title && !registeredTitles.has(title)) registeredTitles.set(title, book);
     }
     const isRegistered = (folder: any) => {
       const number = String(folder.name).match(FOLDER_NAME)?.[1] || '';
       if (number && registeredNumbers.has(String(number).padStart(3, '0'))) return true;
       if (registeredFolders.some((source) => source.startsWith(String(folder.name)))) return true;
-      // The address this folder's own name would take, already in the catalogue.
-      return registeredSlugs.has(slugify(tidyTitle(String(folder.name))));
+      // The title and address this folder's own name would take, already held.
+      const title = tidyTitle(String(folder.name));
+      return registeredSlugs.has(slugify(title)) || registeredTitles.has(normTitle(title));
     };
 
     const startedAt = Date.now();
@@ -440,7 +450,12 @@ export default async function (req: any) {
       }
       attempted += 1;
       try {
-        results.push(await publishFolder(base44, auth, folder, { folder: number, ...jobFor({ number }) }));
+        results.push(
+          await publishFolder(base44, auth, folder, { folder: number, ...jobFor({ number }) }, {
+            slugs: registeredSlugs,
+            titles: registeredTitles,
+          })
+        );
       } catch (error: any) {
         console.error('publishDriveBooks folder failed', number, error?.message);
         results.push({ folder: number, error: error?.message || 'failed' });

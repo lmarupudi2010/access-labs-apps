@@ -1,9 +1,10 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Languages, List, X } from "lucide-react";
+import { Languages, List } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import AuthorLink from "@/components/shared/AuthorLink";
 import { READER_MODES } from "@/lib/readerMode";
+import BackToStories from "@/components/reader/BackToStories";
 
 // Minimal transparent reader header that fades out with the chrome. It carries
 // the close button, the book title/author, the active reading mode with a way
@@ -109,14 +110,9 @@ export default function ReaderTopBar({
           inline ? "py-2.5" : "py-4"
         }`}
       >
-        <button
-          type="button"
-          onClick={onExit}
-          aria-label="Exit reader"
-          className="reader-ghost inline-flex items-center justify-center w-9 h-9 rounded-full shrink-0"
-        >
-          <X className="w-4 h-4" strokeWidth={1.5} />
-        </button>
+        {/* The way out of the book, named. It leaves the reader for the stories
+            list; the previous-page control below only turns the page. */}
+        <BackToStories />
         <div className="min-w-0 flex-1 text-center">
           <h1
             className="reader-display text-[15px] md:text-base font-medium text-[#1C2B2B] truncate"

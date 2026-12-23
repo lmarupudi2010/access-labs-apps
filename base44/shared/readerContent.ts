@@ -191,6 +191,14 @@ export async function fetchReaderContent(base44, book, options: { readOnly?: boo
       hindiStoryText: (bookRow && bookRow.hindiStoryText) || book.hindiStoryText || "",
       hindiPilot: !!((bookRow && bookRow.hindiPilot) || book.hindiPilot),
       discussionQuestions: Array.isArray(book.discussionQuestions) ? book.discussionQuestions : [],
+      // A book whose Read for Me edition was never split into pages, and which
+      // has no page records at all, is read on that edition itself. The address
+      // is handed only to a caller whose access was confirmed here — never on a
+      // sample — so a published title opens its story instead of a placeholder.
+      editionUrl:
+        readOnly || pages.length > 0 || readerHtml
+          ? ""
+          : String(bookRow?.readAlongUrl || book.readAlongUrl || "").trim(),
     },
     pages: pages.map((p) => ({
       id: p.id,

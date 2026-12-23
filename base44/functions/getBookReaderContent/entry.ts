@@ -117,7 +117,9 @@ export default async function(req) {
         pdfSignedUrl: null,
         pages,
         readForMeAudio: readForMeAudioForReader(full.readForMeAudio, { samplePages: pages }),
-        book: { ...full.book, pageCount: pages.length },
+        // A capped member gets the sample only, so the whole edition is not
+        // handed over with it.
+        book: { ...full.book, pageCount: pages.length, editionUrl: "" },
       });
     }
     if (!access.hasAccess) {

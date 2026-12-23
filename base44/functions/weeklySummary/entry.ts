@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
+import { sendGmail } from '../../shared/gmailSend.ts';
 import {
   buildProfileSummary,
   weekLabel,
@@ -21,7 +22,8 @@ import {
 // from FinishedBook, recordings from UserBookRecording. Nothing is estimated.
 
 const DASHBOARD_URL = 'https://www.accesslabsapps.com/Dashboard';
-const MAX_SLOTS = 4;
+const SITE = 'https://accesslabsapps.com';
+const LOGO = 'https://media.base44.com/images/public/6aac5b702d3cebcc19353126/e6446bb34_logo.png';
 
 export default async function (req) {
   try {
@@ -196,55 +198,86 @@ function isQuietWeek(child: any) {
   );
 }
 
+const esc = (value: unknown) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+// The email itself, in the site's own colours: one card per child, the week's
+// numbers in words, the storybooks they finished by name, and one book to try next.
+function summaryHtml({ firstName, label, children }: { firstName: string; label: string; children: any[] }) {
+  const cards = children
+    .map((child: any) => {
+      const line = isQuietWeek(child)
+        ? "A quiet week. Here's a 5-minute story to restart with."
+        : statsLine(child);
+      const finished = (child.finishedTitles || []).length
+        ? `<div style="font-family:'Nunito',Arial,sans-serif;font-size:14px;line-height:1.6;color:#5c6a6a;margin-top:6px;">Finished this week: ${child.finishedTitles
+            .map(esc)
+            .join(' &middot; ')}</div>`
+        : '';
+      const next = child.suggestedBookTitle
+        ? `<div style="font-family:'Nunito',Arial,sans-serif;font-size:14px;line-height:1.6;color:#5c6a6a;font-style:italic;margin-top:6px;">Next up: ${esc(
+            child.suggestedBookTitle
+          )}</div>`
+        : '';
+      return `<tr><td style="padding:16px 0 0;border-top:1px solid #e5e3dc;">
+        <div style="font-family:'Baloo 2',Arial,sans-serif;font-size:17px;font-weight:700;color:#1c2b2b;">${esc(child.nickname)}</div>
+        <div style="font-family:'Nunito',Arial,sans-serif;font-size:15px;line-height:1.6;color:#1c2b2b;margin-top:4px;">${esc(line)}</div>
+        ${finished}
+        ${next}
+      </td></tr>`;
+    })
+    .join('');
+
+  return `<div style="margin:0;padding:0;background:#faf9f5;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf9f5;padding:24px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;background:#ffffff;border:1px solid #e5e3dc;border-radius:16px;overflow:hidden;">
+        <tr><td style="background:#2e6b6b;padding:16px 28px;">
+          <img src="${LOGO}" alt="Access Labs Apps" height="34" style="display:inline-block;vertical-align:middle;border:0;height:34px;">
+          <span style="color:#ffffff;font-family:'Baloo 2',Arial,sans-serif;font-size:19px;font-weight:700;margin-left:10px;vertical-align:middle;">Access Labs Apps</span>
+        </td></tr>
+        <tr><td style="padding:26px 32px 0;">
+          <h1 style="margin:0;font-family:'Baloo 2',Arial,sans-serif;font-size:26px;line-height:1.25;color:#1c2b2b;">This week's reading</h1>
+          <p style="margin:10px 0 0;font-family:'Nunito',Arial,sans-serif;font-size:16px;line-height:1.65;color:#5c6a6a;">Hello ${esc(firstName)}, here is how the week went for ${esc(label)}.</p>
+        </td></tr>
+        <tr><td style="padding:8px 32px 0;">${cards}</td></tr>
+        <tr><td style="padding:24px 32px 32px;">
+          <a href="${DASHBOARD_URL}" style="display:inline-block;background:#2e6b6b;color:#ffffff;text-decoration:none;font-family:'Nunito',Arial,sans-serif;font-weight:700;font-size:16px;padding:14px 26px;border-radius:16px;">Open the reading dashboard</a>
+          <p style="margin:16px 0 0;font-family:'Nunito',Arial,sans-serif;font-size:13px;line-height:1.65;color:#5c6a6a;">Your dashboard sits behind your PIN. Voice recordings stay inside the app, so open it there to listen together.</p>
+        </td></tr>
+        <tr><td style="background:#faf9f5;border-top:1px solid #e5e3dc;padding:18px 32px;font-family:'Nunito',Arial,sans-serif;font-size:12px;line-height:1.7;color:#5c6a6a;">
+          You get this because you asked for a weekly reading summary. To change or stop it, open
+          <a href="${SITE}/settings" style="color:#2e6b6b;text-decoration:underline;">your settings</a>.
+          <br>
+          <a href="${SITE}" style="color:#2e6b6b;text-decoration:underline;">accesslabsapps.com</a>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</div>`;
+}
+
+// Sent from the connected Gmail account, so a parent's reply reaches the author
+// directly. A send that fails is logged and picked up again on the next run.
 async function sendSummaryEmail(base44: any, { user, children, window }: any) {
-  const variables: Record<string, string> = {
-    first_name: String(user.full_name || '').split(' ')[0] || 'there',
-    week_label: weekLabel(window),
-    dashboard_url: DASHBOARD_URL,
-  };
-
-  for (let i = 0; i < MAX_SLOTS; i += 1) {
-    const child = children[i];
-    const n = i + 1;
-    if (!child) {
-      variables[`child_${n}_name`] = '';
-      variables[`child_${n}_stats`] = '';
-      variables[`child_${n}_next`] = '';
-      continue;
-    }
-    variables[`child_${n}_name`] = child.nickname;
-    variables[`child_${n}_stats`] = isQuietWeek(child)
-      ? "A quiet week. Here's a 5-minute story to restart with."
-      : statsLine(child);
-    variables[`child_${n}_next`] = child.suggestedBookTitle
-      ? `Next up: ${child.suggestedBookTitle}`
-      : '';
-  }
-
   const lead = [...children].sort((a: any, b: any) => b.booksFinished - a.booksFinished)[0];
-  variables.subject_nickname = lead ? lead.nickname : 'your reader';
-  variables.subject_books = lead
-    ? `${lead.booksFinished} ${lead.booksFinished === 1 ? 'book' : 'books'}`
-    : '0 books';
-  variables.preview_line = children
-    .map((c: any) =>
-      `${c.nickname}: ${
-        c.booksFinished > 0
-          ? `${c.booksFinished} ${c.booksFinished === 1 ? 'book' : 'books'}`
-          : 'a quiet week'
-      }`
-    )
-    .join(' · ');
-
-  const result: any = await base44.asServiceRole.integrations.Core.SendEmail({
-    to: user.email,
-    template_name: 'WeeklySummary',
-    variables,
-    category: 'marketing',
+  const subject = lead && lead.booksFinished > 0
+    ? `This week's reading: ${lead.nickname} read ${lead.booksFinished} ${lead.booksFinished === 1 ? 'book' : 'books'}`
+    : "This week's reading at Access Labs Apps";
+  const html = summaryHtml({
+    firstName: String(user.full_name || '').split(' ')[0] || 'there',
+    label: weekLabel(window),
+    children,
   });
 
-  if (result && result.success === false) {
-    console.log('weeklySummary send refused:', user.email, result.reason);
+  try {
+    await sendGmail(base44, { to: user.email, subject, html });
+  } catch (error: any) {
+    console.log('weeklySummary gmail failed:', user.email, error?.message || error);
     return false;
   }
   return true;

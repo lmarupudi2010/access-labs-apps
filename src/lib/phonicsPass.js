@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { promoPassToken, readPromoPass } from "@/lib/promoPass";
 
 // The Learn to Read pass, as this browser sees it. The pass itself lives on the
 // server; only its random key and end date are kept here, so a seven-day pass
@@ -34,21 +35,30 @@ function storePass(pass) {
 
 export async function checkPhonicsPass() {
   const pass = getStoredPass();
-  if (!pass) return { active: false };
+  // A visitor who redeemed the free-week code (READFREE7) holds a read-along pass
+  // instead of a phonics one; the server opens Learn to Read for that pass's own
+  // seven days, so no second code is ever needed.
+  const promoToken = promoPassToken();
+  if (!pass && !promoToken) return { active: false };
 
   try {
-    const res = await base44.functions.invoke("phonicsPass", { action: "check", token: pass.token });
+    const res = await base44.functions.invoke("phonicsPass", {
+      action: "check",
+      token: pass ? pass.token : "",
+      promoToken,
+    });
     const data = res?.data || {};
     if (!data.active) {
-      clearPass();
+      if (pass) clearPass();
       return { active: false };
     }
     return { active: true, expiresAt: data.expiresAt, daysLeft: data.daysLeft || 0 };
   } catch {
     // Offline: honour a pass we already hold until its own end date.
-    const end = new Date(pass.expiresAt || 0).getTime();
+    const held = pass || readPromoPass();
+    const end = new Date((held && held.expiresAt) || 0).getTime();
     return end > Date.now()
-      ? { active: true, expiresAt: pass.expiresAt, daysLeft: 0 }
+      ? { active: true, expiresAt: held.expiresAt, daysLeft: 0 }
       : { active: false };
   }
 }

@@ -19,6 +19,8 @@ const AppsCatalog = lazy(() => import('./pages/catalog/AppsCatalog'));
 // One catalogue only: /catalog/books now redirects to /books (see the routes
 // below). The page file stays on disk, unpublished.
 const BooksLibrary = lazy(() => import('./pages/BooksLibrary'));
+// The children-only shelf: ages 3 to 12, and nothing else.
+const ChildrenShelf = lazy(() => import('./pages/ChildrenShelf'));
 const BookPage = lazy(() => import('./pages/BookPage'));
 const BookCollection = lazy(() => import('./pages/BookCollection'));
 const EsBookPage = lazy(() => import('./pages/EsBookPage'));
@@ -84,6 +86,8 @@ import Author from './pages/Author';
 import AuthorRao from './pages/AuthorRao';
 import Contact from './pages/Contact';
 import Faq from './pages/Faq';
+const GapReportsIndex = lazy(() => import('./pages/GapReportsIndex'));
+const GapReportPage = lazy(() => import('./pages/GapReportPage'));
 import SearchResults from './pages/SearchResults';
 // The Browse page is now a section of /books; /Browse redirects there below.
 import Privacy from './pages/Privacy';
@@ -136,6 +140,8 @@ const AdminSearchConsole = lazy(() => import('./pages/admin/AdminSearchConsole')
 const AdminNarrationCoverage = lazy(() => import('./pages/admin/AdminNarrationCoverage'));
 // Which published books are still missing the fields their pages rely on.
 const AdminCatalogHealth = lazy(() => import('./pages/admin/AdminCatalogHealth'));
+// Rebuilds one book's Complete PDF as a lighter private file.
+const AdminCompressPdf = lazy(() => import('./pages/admin/AdminCompressPdf'));
 // How often each coloring book's printed QR code has been scanned.
 const AdminColoringQr = lazy(() => import('./pages/admin/AdminColoringQr'));
 // How those scans move over the last 30 days, and which books lead.
@@ -216,6 +222,9 @@ const AuthenticatedApp = () => {
     >
       <Routes>
       <Route path="/login" element={<Login />} />
+      {/* /signin is the address printed on some older material: it opens the
+          same working sign-in page as /login. */}
+      <Route path="/signin" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
@@ -261,6 +270,10 @@ const AuthenticatedApp = () => {
       <Route path="/catalog/books" element={<Navigate to="/books" replace />} />
       <Route path="/catalog/books/:id" element={<BookIdRedirect />} />
       <Route path="/books" element={<BooksLibrary />} />
+      {/* A shelf of its own for children: only published books whose own age
+          sits within 3 to 12. Teen and adult titles stay on the library and
+          Fiction paths. */}
+      <Route path="/childrens-books" element={<ChildrenShelf />} />
       <Route path="/books/:slug" element={<BookPage />} />
       <Route path="/activity-packs" element={<ActivityPacks />} />
       <Route path="/storybook-printables" element={<StorybookPrintables />} />
@@ -379,6 +392,10 @@ const AuthenticatedApp = () => {
       <Route path="/contact" element={<Contact />} />
       {/* The questions families ask, in one place, with FAQPage structured data. */}
       <Route path="/faq" element={<Faq />} />
+      {/* Read-only kids content gap analysis (Dec 2026). Public; no catalog or
+          age-gate changes. */}
+      <Route path="/reports/content-gap" element={<GapReportsIndex />} />
+      <Route path="/reports/content-gap/:slug" element={<GapReportPage />} />
       {/* The printer settings that give a clean colouring page, reached from
           the link beside every Print button. Public, no account. */}
       <Route path="/printing-help" element={<PrintingHelp />} />
@@ -456,6 +473,7 @@ const AuthenticatedApp = () => {
           <Route path="/admin/intake" element={<AdminIntake />} />
           <Route path="/admin/teachers" element={<AdminTeachers />} />
           <Route path="/admin/schoolenquiries" element={<AdminSchoolEnquiries />} />
+          <Route path="/admin/compress-pdf" element={<AdminCompressPdf />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

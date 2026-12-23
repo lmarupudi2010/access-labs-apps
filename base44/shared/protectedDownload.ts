@@ -121,7 +121,7 @@ function toBase64(bytes: Uint8Array): string {
 // The first pages of a PDF as a new PDF, for a visitor who may not have the
 // whole file. Built on the server from the stored file, so its address never
 // reaches the browser. Null when the file is not a readable PDF.
-export async function samplePdfFromUrl(source: string, title: string) {
+export async function samplePdfFromUrl(source: string, title: string, maxPages = 0) {
   if (!source) return null;
   try {
     const res = await fetch(source);
@@ -132,7 +132,7 @@ export async function samplePdfFromUrl(source: string, title: string) {
     if (bytes.length > MAX_SAMPLE_SOURCE_BYTES) return null;
     const full = await PDFDocument.load(bytes, { ignoreEncryption: true });
     const total = full.getPageCount();
-    const count = samplePageCount(total);
+    const count = maxPages > 0 ? Math.min(maxPages, total) : samplePageCount(total);
     if (count === 0) return null;
     const sample = await PDFDocument.create();
     const pages = await sample.copyPages(full, Array.from({ length: count }, (_, i) => i));
@@ -147,6 +147,17 @@ export async function samplePdfFromUrl(source: string, title: string) {
 
 export async function samplePdf(base44: any, kind: DownloadKind, record: any, book: any) {
   return samplePdfFromUrl(await fullFileUrl(base44, kind, record, book), String(record?.title || ''));
+}
+
+// The first page or two of a free try-it file: enough to open and print, never
+// the whole pack.
+const FREE_SAMPLE_PAGES = 2;
+export async function freeSamplePdf(base44: any, kind: DownloadKind, record: any, book: any) {
+  return samplePdfFromUrl(
+    await fullFileUrl(base44, kind, record, book),
+    String(record?.title || ''),
+    FREE_SAMPLE_PAGES
+  );
 }
 
 // The whole answer the shared download button reads.
@@ -174,7 +185,14 @@ export async function resolveDownload(
     title: record.title || '',
     preview: { images: previewImagesOf(kind, record) },
   };
-  if (options.sample) body.sample = await samplePdf(base44, kind, record, book);
+  // A visitor with no account asking for a free try-it file is answered with its
+  // first page or two; anyone else asking for a sample gets the usual preview.
+  if (options.sample || decision.reason === 'free_sample') {
+    body.sample =
+      decision.reason === 'free_sample'
+        ? await freeSamplePdf(base44, kind, record, book)
+        : await samplePdf(base44, kind, record, book);
+  }
   return { status: 200, body };
 }
 

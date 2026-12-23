@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import PageShell from "@/components/layout/PageShell";
 import PictureBookCard from "@/components/picturebooks/PictureBookCard";
+import ShelfFilterBar from "@/components/shared/ShelfFilterBar";
 import { base44 } from "@/api/base44Client";
 
 const SEO = {
@@ -11,10 +12,29 @@ const SEO = {
   path: "/picture-books",
 };
 
+// The categories the shelf can be narrowed to: the whole shelf, or the titles
+// that carry a given edition. Each one is read from the book's own files, so a
+// category never promises something the title does not have.
+const CATEGORIES = [
+  { value: "all", label: "All picture books" },
+  { value: "read-along", label: "Read along" },
+  { value: "guide", label: "Parents & teachers guide" },
+  { value: "complete", label: "Complete book" },
+];
+
+function inCategory(book, category) {
+  if (category === "read-along") return Boolean(book.files?.read_along_page);
+  if (category === "guide") return Boolean(book.files?.parents_teachers_guide);
+  if (category === "complete") return Boolean(book.files?.complete_book_pdf);
+  return true;
+}
+
 // The public picture-book shelf: only titles whose Version 2 is published and
 // unlocked, served by getPublishedPictureBooks so no draft ever reaches a reader.
 export default function PictureBooks() {
   const [state, setState] = useState({ loading: true, error: "", books: [] });
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("all");
 
   useEffect(() => {
     let cancelled = false;
@@ -32,6 +52,30 @@ export default function PictureBooks() {
       cancelled = true;
     };
   }, []);
+
+  const categoryOptions = useMemo(() => {
+    const books = state.books;
+    return CATEGORIES.map((option) => ({
+      ...option,
+      count:
+        option.value === "all"
+          ? books.length
+          : books.filter((book) => inCategory(book, option.value)).length,
+    })).filter((option) => option.value === "all" || option.count > 0);
+  }, [state.books]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return state.books.filter((book) => {
+      if (!inCategory(book, category)) return false;
+      if (!q) return true;
+      return [book.title, book.book_number, book.description]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [state.books, query, category]);
 
   return (
     <PageShell seo={SEO}>
@@ -65,11 +109,41 @@ export default function PictureBooks() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {state.books.map((book) => (
-              <PictureBookCard key={book.id} book={book} />
-            ))}
-          </div>
+          <>
+            <ShelfFilterBar
+              query={query}
+              onQueryChange={setQuery}
+              placeholder="Search by title or book number…"
+              ariaLabel="Search the picture books"
+              options={categoryOptions}
+              value={category}
+              onChange={setCategory}
+            />
+            {filtered.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
+                <h2 className="font-display text-xl font-extrabold text-foreground">No picture books match</h2>
+                <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+                  Try another word, or clear the search.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setCategory("all");
+                  }}
+                  className="mt-4 inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
+                >
+                  Clear search and filters
+                </button>
+              </div>
+            ) : (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {filtered.map((book) => (
+                  <PictureBookCard key={book.id} book={book} />
+                ))}
+              </div>
+            )}
+          </>
         )}
       </section>
     </PageShell>

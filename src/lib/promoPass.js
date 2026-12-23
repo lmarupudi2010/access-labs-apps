@@ -33,6 +33,17 @@ export function promoPassToken() {
   return pass ? pass.token : "";
 }
 
+// True while this browser's free week is still running. The offer strip and the
+// home page both ask this, so neither invites a visitor to redeem a code they
+// have already used.
+export function promoPassActive() {
+  const pass = readPromoPass();
+  if (!pass) return false;
+  if (!pass.expiresAt) return true;
+  const ends = new Date(pass.expiresAt).getTime();
+  return Number.isFinite(ends) ? ends > Date.now() : true;
+}
+
 // Keep the pass the server just issued. Returns it, or null when the response
 // carried none (a signed-in reader is granted entitlements instead).
 export function savePromoPass(data, fallbackCode) {

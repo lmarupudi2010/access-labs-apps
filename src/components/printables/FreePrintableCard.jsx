@@ -7,6 +7,8 @@ import { categoryLabel } from "@/lib/categoryLabels";
 import { hasText } from "@/lib/homeUtils";
 import { printableKind } from "@/lib/printableShelf";
 import { isPrintableType } from "@/lib/bookType";
+import { isFreePrintableItem } from "@/lib/printTabs";
+import OpenFirstPageButton from "@/components/printables/OpenFirstPageButton";
 import DrawBookQr from "@/components/books/DrawBookQr";
 
 // One tile of the Free Printables gallery: the sheet itself mounted on warm
@@ -63,6 +65,9 @@ export default function FreePrintableCard({ item, coverUrl, book }) {
           </span>
         </div>
       </Link>
+
+      {/* A free sample opens and prints its first page with no account. */}
+      {isFreePrintableItem(item) && <OpenFirstPageButton item={item} />}
 
       <DrawBookQr printable={item} compact />
 

@@ -22,10 +22,10 @@ function withTimeout(promise, ms = REQUEST_TIMEOUT_MS) {
 
 // A click on a real link starts the file where a window.open after an await is
 // swallowed by the pop-up blocker, so the download always begins.
-function startDownload(url) {
+function startDownload(url, filename = "") {
   const link = document.createElement("a");
   link.href = url;
-  link.download = "";
+  link.download = filename;
   link.rel = "noopener";
   document.body.appendChild(link);
   link.click();
@@ -46,6 +46,9 @@ export default function ProtectedDownloadButton({
   onAllowed = null,
   onRefused = null,
   openFile = true,
+  // True for a free try-it sheet on the Free Samples shelf: it opens for a
+  // visitor with no account as its first page or two.
+  freeSample = false,
 }) {
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState(null);
@@ -70,6 +73,30 @@ export default function ProtectedDownloadButton({
         // The file starts at once, and the button is released in the finally.
         if (openFile) startDownload(answer.url);
         onAllowed?.(answer.url, answer);
+        return;
+      }
+      if (reason === "free_sample" || (freeSample && reason === "auth_required")) {
+        // A free try-it file on the Free Samples shelf opens for everyone: the
+        // server sends its first page or two, never the whole pack, so a family
+        // can print a sample with no account. Only the sample is ever asked for,
+        // so a paid sheet cannot come through this way.
+        const withSample = answer.sample ? answer : await requestDownload(kind, id, { sample: true });
+        const url = sampleBlobUrl(withSample?.sample);
+        if (!url) {
+          setNote("This free sample isn't ready to open just now. Please try again in a moment.");
+          return;
+        }
+        const name = String(title || "free-sample")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+        startDownload(url, `${name || "free-sample"}-sample.pdf`);
+        const pages = Number(withSample.sample?.pages || 0);
+        setNote(
+          pages
+            ? `Free sample: the first ${pages} page${pages === 1 ? "" : "s"}. Open the file and print it.`
+            : "Free sample. Open the file and print it."
+        );
         return;
       }
       if (reason === "auth_required") {

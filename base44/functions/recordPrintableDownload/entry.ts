@@ -9,8 +9,9 @@ import { logPrintableDownload } from "../../shared/downloadSheet.ts";
 // caller the shared download rule allows (base44/shared/downloadAccess.js): a
 // free read-along book's printable, Family Plus, the book's own entitlement for
 // a complete-book file, or an admin. Anyone else gets 403 with the preview
-// pictures. The counter is incremented with the service role so no client can
-// write the entity.
+// pictures, and a free try-it file on the Free Samples shelf also carries its
+// first page or two for a visitor with no account. The counter is incremented
+// with the service role so no client can write the entity.
 export default async function (req: Request): Promise<Response> {
   try {
     const body = await readJsonBody(req);

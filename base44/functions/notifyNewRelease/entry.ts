@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { internalError } from '../../shared/internalError.ts';
+import { buildRaw, gmailConnection, gmailSendRaw } from '../../shared/gmailSend.ts';
 
 // Emails the parent list when a book or printable goes live.
 //
@@ -15,21 +16,6 @@ const BATCH = 40;
 const MAX_RECIPIENTS = 500;
 
 // --- helpers ---------------------------------------------------------------
-
-function toBase64(str: string) {
-  const bytes = new TextEncoder().encode(str);
-  let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin);
-}
-
-function base64Url(str: string) {
-  return toBase64(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-function wrap76(b64: string) {
-  return b64.replace(/(.{76})/g, '$1\r\n');
-}
 
 const esc = (s: unknown) =>
   String(s ?? '')
@@ -112,35 +98,6 @@ async function confirmedEmails(base44: any) {
   return [...out];
 }
 
-// --- gmail -----------------------------------------------------------------
-
-function buildRaw(self: string, bcc: string[], subject: string, html: string) {
-  const headers = [
-    `From: ${self}`,
-    `To: ${self}`,
-    `Bcc: ${bcc.join(', ')}`,
-    `Subject: =?UTF-8?B?${toBase64(subject)}?=`,
-    'MIME-Version: 1.0',
-    'Content-Type: text/html; charset="UTF-8"',
-    'Content-Transfer-Encoding: base64',
-  ];
-  const message = `${headers.join('\r\n')}\r\n\r\n${wrap76(toBase64(html))}`;
-  return base64Url(message);
-}
-
-async function gmailSend(accessToken: string, raw: string) {
-  const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ raw }),
-  });
-  if (!res.ok) {
-    const detail = (await res.text().catch(() => '')).slice(0, 300);
-    throw new Error(`Gmail send failed (${res.status}) ${detail}`);
-  }
-  return await res.json();
-}
-
 export default async function (req: Request) {
   try {
     const base44 = createClientFromRequest(req);
@@ -201,19 +158,14 @@ export default async function (req: Request) {
       return Response.json({ ok: true, sent: 0, reason: 'no confirmed subscribers' });
     }
 
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('gmail');
-    const auth = { Authorization: `Bearer ${accessToken}` };
-    const profileRes = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/profile', { headers: auth });
-    const self = profileRes.ok
-      ? (await profileRes.json()).emailAddress
-      : String(user.email || '');
+    const { accessToken, self } = await gmailConnection(base44, String(user.email || ''));
 
     let sent = 0;
     const failures: string[] = [];
     for (let i = 0; i < recipients.length; i += BATCH) {
       const batch = recipients.slice(i, i + BATCH);
       try {
-        await gmailSend(accessToken, buildRaw(self, batch, subject, html));
+        await gmailSendRaw(accessToken, buildRaw({ from: self, to: self, bcc: batch, subject, html }));
         sent += batch.length;
       } catch (e) {
         failures.push(String(e && e.message ? e.message : e));

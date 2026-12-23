@@ -18,7 +18,7 @@ import DetailSections from "@/components/shared/DetailSections";
 import { printableAgeLabel, skillLabel } from "@/lib/printableFilters";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { isCompleteBookOrStoryFile } from "@/lib/freePrintableColumns";
-import { tabForPrintable } from "@/lib/printTabs";
+import { isFreePrintableItem, tabForPrintable } from "@/lib/printTabs";
 import { isPrintableType } from "@/lib/bookType";
 import NutritionDisclaimer from "@/components/nutrition/NutritionDisclaimer";
 import { isFillable } from "@/lib/printableFill";
@@ -219,6 +219,9 @@ export default function PrintableDetail() {
                       kind="printable"
                       id={printable.id}
                       title={printable.title}
+                      // A free try-it sheet opens for everyone as its first page
+                      // or two, with no account.
+                      freeSample={isFreePrintableItem(printable)}
                       onAllowed={handleAllowed}
                     />
                   )}

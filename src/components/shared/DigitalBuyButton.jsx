@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
 import { useMyPurchases } from "@/hooks/useMyPurchases";
 import { fetchDigitalDownload } from "@/lib/digitalCheckout";
-import { productCheckoutHref } from "@/lib/checkoutLinks";
+import { isOwnSiteHref, productCheckoutHref } from "@/lib/checkoutLinks";
 import { formatProductPrice } from "@/lib/digitalProducts";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { useStoreBuild } from "@/components/store/StoreModeProvider";
@@ -33,7 +33,10 @@ export default function DigitalBuyButton({ product, className = "" }) {
 
   const state =
     rows === null ? "checking" : owned(product.id) ? "owned" : pending(product.id) ? "pending" : "buy";
-  const external = String(product.buy_url || "").trim();
+  // A buy_url that points back at this site's own checkout is not an outside shop: Buy
+  // then starts the in-app checkout for this record, in this tab.
+  const storedBuyUrl = String(product.buy_url || "").trim();
+  const external = isOwnSiteHref(storedBuyUrl) ? "" : storedBuyUrl;
   const status = String(product.status || "");
   const price = formatProductPrice(product, currency);
 

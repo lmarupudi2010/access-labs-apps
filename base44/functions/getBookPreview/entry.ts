@@ -6,6 +6,7 @@ import { samplePdfFromUrl } from "../../shared/protectedDownload.ts";
 import {
   bundleSpreads,
   pictureSpreads,
+  sampleGallerySpreads,
   storySpreads,
   usablePages,
 } from "../../shared/bookPreview.ts";
@@ -42,12 +43,10 @@ function publicFileUrl(url: string): string {
 // (signed, because it is stored privately), else the linked printable's PDF,
 // else the colouring product that carries the same title.
 //
-// The signed private interior is looked up only for a caller the server has
-// confirmed may read the book. Every other address is only read here; whether
-// the browser gets it is decided by the caller (see fromPdf).
+// Every file below is the whole book, so its address is only ever returned to a
+// caller the server has confirmed may read the book. A caller who may not is
+// given the first pages built from it instead (see fromPdf), never this address.
 async function completePdfUrl(base44: any, book: any, entitled: boolean): Promise<string | null> {
-  // Every file below is the whole book, so a caller who is not entitled gets
-  // none of them: handing over the address would hand over the book.
   if (!entitled) return null;
   const ref = String(book?.sourcePdfUrl || "").trim();
   if (ref) {
@@ -119,16 +118,21 @@ export default async function (req: Request): Promise<Response> {
     // membership or an admin) is given its address. Everyone else gets a new
     // PDF of its first pages, built here, so a look inside never hands over the
     // full file.
-    const fromPdf = async () => {
+    // `fallback` is whatever samples the record already holds: a preview that
+    // cannot be built from the PDF still shows those rather than nothing.
+    const fromPdf = async (fallback: any[] = []) => {
       const access: any = await checkBookAccess(base44, user, book.id, { readCap: "opened" }).catch(() => ({ hasAccess: false }));
       const entitled = access?.hasAccess === true && access?.accessType !== "guest_pass";
-      const pdfUrl = await completePdfUrl(base44, book, entitled);
-      if (!pdfUrl) return Response.json({ title, spreads: [] });
+      // The file is resolved for this function's own use. A caller who may not
+      // read the book is never given its address: it receives only the opening
+      // pages built from it below, so a look inside never opens the whole book.
+      const pdfUrl = await completePdfUrl(base44, book, true);
+      if (!pdfUrl) return Response.json({ title, spreads: fallback });
       if (entitled) return Response.json({ title, spreads: [], needsPdf: true, pdfUrl });
       const sample = await samplePdfFromUrl(pdfUrl, title);
       return sample
         ? Response.json({ title, spreads: [], needsPdf: true, pdfBase64: sample.pdfBase64 })
-        : Response.json({ title, spreads: [] });
+        : Response.json({ title, spreads: fallback });
     };
 
     // A Book Collection shows one page from each of three of its own stories.
@@ -172,7 +176,7 @@ export default async function (req: Request): Promise<Response> {
       if (spreads.some((spread) => spread.pageNumber > 0)) {
         return Response.json({ title, spreads });
       }
-      return fromPdf();
+      return fromPdf(spreads);
     }
 
     // Storybook, Chapter Book, Non-Fiction: page 1, then the pages about 40% and
@@ -181,8 +185,13 @@ export default async function (req: Request): Promise<Response> {
     if (spreads.some((spread) => spread.pageNumber > 0)) {
       return Response.json({ title, spreads });
     }
-    // Pages exist but carry no pictures: the book's own PDF shows three of them.
-    return fromPdf();
+    // No page pictures of its own: the book's own Complete PDF supplies the
+    // three sample pages, built here from its opening pages, so a title added
+    // without page records still shows real pages of itself. A book whose PDF
+    // cannot be sampled keeps the sample pictures its record carries, and a
+    // book with neither shows no samples rather than a wrong picture.
+    const stored = sampleGallerySpreads(book);
+    return fromPdf(stored);
   } catch (error) {
     console.error("getBookPreview failed", error);
     return internalError(error, "getBookPreview");

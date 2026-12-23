@@ -14,9 +14,11 @@ import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
 import DigitalProductActions from "@/components/catalog/DigitalProductActions";
 import BundleColoringBooks from "@/components/catalog/BundleColoringBooks";
 import ProductPagePreviews from "@/components/catalog/ProductPagePreviews";
+import PackColorCanvas from "@/components/catalog/PackColorCanvas";
 import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { applySeo, productJsonLd } from "@/lib/seo";
+import useCollectionWasPrice from "@/hooks/useCollectionWasPrice";
 import PdfPageBatch from "@/components/printables/PdfPageBatch";
 
 const LICENSE_LINE =
@@ -35,6 +37,10 @@ export default function DigitalProductDetail() {
   const downloadableIds = useDownloadableIds("digital");
   const viewing = useFileForViewing("digital", product?.id, previewOpen);
   const hasFile = recordHasFile("digital", product, downloadableIds);
+  // A Book Collection's "was" price is the sum of the stories it holds, read
+  // from their own prices; null means it cannot be worked out, so no saving is
+  // claimed. Undefined (any other product) keeps the record's stored figure.
+  const collectionWasUsd = useCollectionWasPrice(product);
 
 
 
@@ -86,6 +92,11 @@ export default function DigitalProductDetail() {
   const meta = productMeta(product || {});
   // The complete collection is the series bundle that unlocks every volume —
   // it is the one that carries the coloring books too.
+  // A printable coloring pack: its pages are pictures to color, so a scan of its
+  // QR can color them on the screen here.
+  const isColoringPack =
+    /coloring/i.test(`${product?.category || ""} ${product?.title || ""}`) &&
+    (product?.page_previews || []).length > 0;
   const isCompleteCollection =
     product?.category === "Book Collection" &&
     !!product?.series_slug &&
@@ -181,7 +192,7 @@ export default function DigitalProductDetail() {
                   {isFreeProduct(product) ? (
                     <span className="text-3xl font-extrabold text-primary">{includedLabel(product)}</span>
                   ) : (
-                    <DigitalPriceChip product={product} size="lg" />
+                    <DigitalPriceChip product={product} size="lg" compareUsd={collectionWasUsd} />
                   )}
                 </div>
                 {meta.length > 0 && (
@@ -190,6 +201,11 @@ export default function DigitalProductDetail() {
                 <div className="mt-6">
                   <DigitalProductActions product={product} inviteAfterDownload />
                 </div>
+                {/* A printable coloring pack's printed QR opens this page: the
+                    pack's own pages can be colored here, with Buy above. */}
+                {isColoringPack && (
+                  <PackColorCanvas product={product} pages={pagePreviews} />
+                )}
                 {hasFile && (
                   <div className="mt-4">
                     <button

@@ -41,15 +41,17 @@ export default function ReaderEmptyScreen({ book, onExit }) {
         )}
         <h1 className="mt-5 text-2xl font-extrabold text-foreground">{title}</h1>
         {blurb && <p className="mt-2 text-muted-foreground">{blurb}</p>}
+        {/* A published title on sale is never told it is "coming soon": this
+            screen only appears when the story's reader could not be opened. */}
         <p className="mt-4 font-semibold text-foreground">
-          Read-along for this story is coming soon.
+          This story&rsquo;s read-along isn&rsquo;t ready to open here yet.
         </p>
         <button
           type="button"
           onClick={onExit}
           className="mt-6 inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to book
+          <ArrowLeft className="w-4 h-4" /> Back to stories
         </button>
       </div>
     </div>

@@ -25,7 +25,7 @@ import StoreBuildPriceNote from "@/components/store/StoreBuildPriceNote";
 //    buyer owns it, and a plain label while it is coming soon or still being built.
 // A review average is shown only when approved reviews back it — no invented
 // rating or review counters.
-export default function ShopCard({ product, rating }) {
+export default function ShopCard({ product, rating, books }) {
   const currency = useVisitorCurrency();
   const storeBuild = useStoreBuild();
   const priceLabel = formatProductPrice(product, currency);
@@ -39,8 +39,9 @@ export default function ShopCard({ product, rating }) {
   const includedLabel = /printable|bundle/i.test(storedCategory)
     ? "Included in Family Plus"
     : "Included in Reader";
-  // A saving is quoted only when the parts really cost more bought separately.
-  const savings = isFree ? null : bundleSavings(product);
+  // A saving is quoted only when the parts really cost more bought separately,
+  // and its "was" total is what the stories themselves sell at.
+  const savings = isFree ? null : bundleSavings(product, null, books);
   const membershipIncluded = includedInMembership(product);
   const downloadableIds = useDownloadableIds("digital");
 

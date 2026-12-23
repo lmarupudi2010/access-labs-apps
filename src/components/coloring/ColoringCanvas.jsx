@@ -162,15 +162,16 @@ export default function ColoringCanvas({
       const artCanvas = artRef.current;
       if (!frame || !colorCanvas || !artCanvas) return;
       const narrow = window.innerWidth < 768;
-      // A phone uses the full width and the page's own height, so the picture
-      // stays large enough to draw on. The toolbar is fixed and the page scrolls.
+      // The page is fitted into the space left between its own top edge and the
+      // toolbar, on a phone as well as a desktop: the toolbar and the site's
+      // bottom bar sit below it, so neither covers the picture a child colors.
       const maxWidth = Math.min(frame.clientWidth || window.innerWidth - 16, narrow ? window.innerWidth - 16 : 1100);
-      const top = colorCanvas.getBoundingClientRect().top;
+      const top = Math.max(0, colorCanvas.getBoundingClientRect().top);
+      // On a phone the toolbar sits below the page rather than over it, so the
+      // only thing under the picture is the site's own five-door bar.
       const bar = barRef.current?.offsetHeight || 168;
-      const reserved = bar + 24;
-      const maxHeight = narrow
-        ? Number.POSITIVE_INFINITY
-        : Math.max(520, window.innerHeight - top - reserved);
+      const reserved = narrow ? 76 : bar + 24;
+      const maxHeight = Math.max(narrow ? 300 : 520, window.innerHeight - top - reserved);
       const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
       const cssWidth = Math.max(1, Math.round(image.width * scale));
       const cssHeight = Math.max(1, Math.round(image.height * scale));
@@ -363,7 +364,7 @@ export default function ColoringCanvas({
 
       <div
         ref={barRef}
-        className="fixed inset-x-0 z-30 border-t border-border bg-background/95 px-3 pt-2 backdrop-blur bottom-[calc(3.5rem+env(safe-area-inset-bottom))] md:bottom-0 md:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className="mt-4 rounded-2xl border border-border bg-background px-3 pt-2 md:fixed md:inset-x-0 md:bottom-0 md:z-30 md:mt-0 md:rounded-none md:border-x-0 md:border-b-0 md:bg-background/95 md:backdrop-blur md:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         <div className="mx-auto flex max-w-[1100px] flex-col gap-2 pb-2">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Tools">

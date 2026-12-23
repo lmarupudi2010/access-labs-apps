@@ -6,7 +6,7 @@ import { isFillable } from "@/lib/printableFill";
 import { formatProductPrice, isFreeProduct } from "@/lib/digitalProducts";
 import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import NotifyMeLink from "@/components/catalog/NotifyMeLink";
-import { productCheckoutHref } from "@/lib/checkoutLinks";
+import { isOwnSiteHref, productCheckoutHref } from "@/lib/checkoutLinks";
 import { fileForViewing, recordHasFile, useDownloadableIds } from "@/lib/protectedDownloads";
 import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
 import RateInvite from "@/components/reviews/RateInvite";
@@ -37,7 +37,10 @@ export default function DigitalProductActions({ product, inviteAfterDownload = f
   const buildPending = product?.status === "build_pending";
   const comingSoon = !free && !onSale && !buildPending;
   const hasDownload = recordHasFile("digital", product, downloadableIds);
-  const external = String(product?.buy_url || "").trim();
+  // A buy_url that points back at this site's own checkout is not an outside shop: the
+  // Buy control is built from the record id and opens in this tab.
+  const storedBuyUrl = String(product?.buy_url || "").trim();
+  const external = isOwnSiteHref(storedBuyUrl) ? "" : storedBuyUrl;
   const coloring = String(product?.category || "").trim().toLowerCase() === "coloring book";
 
   // The nudge shown on the product page once a free download has been taken.

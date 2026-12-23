@@ -5,11 +5,11 @@ import { checkCallerRateLimit } from '../../shared/callerRateLimit.ts';
 // Writes a review for a signed-in reader. It runs here rather than in the browser so
 // `user_id`, the display name, `is_verified` and `verified_purchase` are trustworthy.
 //
-// ONLY VERIFIED READERS MAY POST. A reader counts as verified when they hold one of the
-// app's own access records: an active membership (a Gumroad licence
-// verified by verifyClubKey), a verified book purchase, a paid digital purchase or
-// subscription, or a finished read-along. Every accepted review is therefore saved with
-// is_verified true; the flag is decided here and can never come from the client.
+// ANY SIGNED-IN PARENT MAY POST, so every book can collect ratings and comments. A reader
+// counts as verified when they hold one of the app's own access records: an active
+// membership (a Gumroad licence verified by verifyClubKey), a verified book purchase, a
+// paid digital purchase or subscription, or a finished read-along. is_verified and
+// verified_purchase are decided here, never by the client, so the badges stay honest.
 //
 // The review text is never written or edited here: only what the reviewer typed is saved,
 // and every review starts as `status: "pending"` until an admin approves it.
@@ -34,17 +34,7 @@ export default async function (req) {
       return Response.json({ ok: true, verified });
     }
 
-    if (!verified) {
-      console.log('submitReview: not a verified reader user=' + user.id);
-      return Response.json({
-        ok: false,
-        verified: false,
-        message:
-          'Reviews come from verified readers. Join a membership plan, or add the purchase key from your receipt, and you can review right away.',
-      });
-    }
-
-    // A verified reader may write a handful of reviews, not an unlimited stream
+    // A reader may write a handful of reviews, not an unlimited stream
     // of them: the row is created with the service role, so the cap lives here.
     if (!(await checkCallerRateLimit(base44, user.id, { prefix: 'submit_review', windowMs: 60 * 60 * 1000, max: 10 }))) {
       return Response.json(
@@ -74,7 +64,7 @@ export default async function (req) {
       body: String(payload.body || '').trim(),
       readingTip: String(payload.readingTip || '').trim(),
       user_id: user.id,
-      is_verified: true,
+      is_verified: verified,
       verified_purchase: verifiedPurchase,
       status: 'pending',
       isApproved: false,

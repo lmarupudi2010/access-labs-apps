@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { BadgeCheck, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useToast } from "@/components/ui/use-toast";
@@ -9,9 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-// Reviews come from verified readers only — a member, a family who
-// bought a title, or a reader who finished a read-along. The server decides that and
-// sets the verified flag, so this form never writes a review itself.
+// Any signed-in parent can rate and comment on a book. The server decides whether the
+// reviewer's access is verified (a member, a family who bought the title, or a reader who
+// finished a read-along) and sets those badges, so this form never writes a review itself.
 export default function ReviewForm({ targetType, targetId, onSubmitted }) {
   const { toast } = useToast();
   const { user, isLoadingAuth } = useAuth();
@@ -25,8 +24,7 @@ export default function ReviewForm({ targetType, targetId, onSubmitted }) {
 
   const shell = "rounded-2xl border border-border bg-card p-6 soft-shadow space-y-4 h-fit";
 
-  // Ask the server first: readers without a verified access record are told how to
-  // become one instead of being handed a form that always fails.
+  // Ask the server whether this reader's access is verified, so the form can say so.
   useEffect(() => {
     if (!user) {
       setEligible(null);
@@ -113,39 +111,12 @@ export default function ReviewForm({ targetType, targetId, onSubmitted }) {
     );
   }
 
-  if (eligible === null) {
-    return (
-      <div className={shell}>
-        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  if (!eligible) {
-    return (
-      <div className={shell}>
-        <h3 className="inline-flex items-center gap-2 text-lg font-bold text-foreground">
-          <BadgeCheck className="w-5 h-5 text-primary" /> Reviews come from verified readers
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          Join a membership plan, or add the purchase key from your receipt, and you can review
-          this right away.
-        </p>
-        <Link
-          to="/membership"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
-        >
-          See membership plans
-        </Link>
-      </div>
-    );
-  }
-
   return (
     <form onSubmit={submit} className={shell}>
       <h3 className="text-lg font-bold text-foreground">Write a review</h3>
       <p className="text-xs text-muted-foreground">
-        Reviewing as {user.full_name || user.email} &middot; verified reader
+        Reviewing as {user.full_name || user.email}
+        {eligible ? " · verified reader" : ""}
       </p>
       <div>
         <Label className="text-sm font-medium text-foreground">Your rating</Label>

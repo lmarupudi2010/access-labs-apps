@@ -273,7 +273,12 @@ async function publishFolder(base44: any, auth: any, folder: any, job: any, inde
   const live = Boolean(coverUrl);
   const finishingDraft =
     Boolean(existing) && (existing.isPublished === false || String(existing.status || '') === 'draft');
-  const fields: any = {
+  // A published record whose Complete Book was never put on the CDN (its folder
+  // was named explicitly) is finished in place as well: only its files and the
+  // flag that says they are hosted change.
+  const finishingMissingPdf =
+    Boolean(existing) && !finishingDraft && existing.hasCompletePdf !== true;
+  let fields: any = {
     title,
     folderNumber: number,
     sourceFolder: folder.name,
@@ -291,7 +296,10 @@ async function publishFolder(base44: any, auth: any, folder: any, job: any, inde
   // A book already on the record was written by hand, so finishing its draft
   // keeps its title, subtitle, description, slug, price, page count and age
   // range exactly as they are: only its files and its published state change.
-  if (finishingDraft) {
+  if (finishingMissingPdf) {
+    fields = { sourceFolder: folder.name, completePdfUrl: pdf.url, hasCompletePdf: true };
+    if (coverUrl) fields.coverImageUrl = coverUrl;
+  } else if (finishingDraft) {
     if (coverUrl) fields.coverImageUrl = coverUrl;
   } else {
     if (coverUrl) fields.coverImageUrl = coverUrl;
@@ -323,6 +331,9 @@ async function publishFolder(base44: any, auth: any, folder: any, job: any, inde
   const found = await base44.asServiceRole.entities.Printable
     .filter({ related_book: bookId, category: 'Complete Books' }, { limit: 10 })
     .then((page: any) => page?.items || []);
+  // A book that is already published keeps its Complete Book live, even when its
+  // own cover came from the record rather than from the folder.
+  const printableLive = finishingMissingPdf ? true : live;
   const printableFields: any = {
     title: printableTitle,
     category: 'Complete Books',
@@ -330,8 +341,8 @@ async function publishFolder(base44: any, auth: any, folder: any, job: any, inde
     related_book: bookId,
     downloadUrl: pdf.url,
     sortOrder: -1,
-    isPublished: live,
-    status: live ? 'published' : 'draft',
+    isPublished: printableLive,
+    status: printableLive ? 'published' : 'draft',
     show_on_printables_shelf: false,
   };
   if (coverUrl) printableFields.imageUrl = coverUrl;
@@ -458,12 +469,15 @@ export default async function (req: any) {
     };
 
     // A draft is an unfinished book, not a published one. When the folders are
-    // named explicitly, a folder whose record is still a draft is eligible and
-    // that record is finished in place. A whole-root run never touches an
-    // existing record, and a published record is always skipped.
-    const finishDrafts = explicit.length > 0;
+    // named explicitly, a folder whose record is still a draft is eligible, and so
+    // is a folder whose record is published but has no Complete Book on the CDN
+    // yet (hasCompletePdf not true): both are finished in place. A whole-root run
+    // never touches an existing record, and a published record that already has
+    // its Complete Book is always skipped.
+    const finishExisting = explicit.length > 0;
     const isDraft = (book: any) =>
       Boolean(book) && (book.isPublished === false || String(book.status || '') === 'draft');
+    const isMissingPdf = (book: any) => Boolean(book) && book.hasCompletePdf !== true;
 
     const startedAt = Date.now();
     const outOfTime = () => Date.now() - startedAt > TIME_BUDGET_MS;
@@ -481,9 +495,12 @@ export default async function (req: any) {
       const number = String(folder.name).match(FOLDER_NAME)?.[1] || '';
       const registered = registeredMatch(folder);
       // Already in the catalogue: never touched again, unless an explicitly named
-      // folder's own record is still a draft, which is finished in place.
-      const finishingDraft = Boolean(registered) && finishDrafts && isDraft(registered);
-      if (registered && !finishingDraft) {
+      // folder's own record is still a draft, or is published without its Complete
+      // Book on the CDN, in which case it is finished in place.
+      const finishingDraft = Boolean(registered) && finishExisting && isDraft(registered);
+      const finishingMissingPdf =
+        Boolean(registered) && finishExisting && !isDraft(registered) && isMissingPdf(registered);
+      if (registered && !finishingDraft && !finishingMissingPdf) {
         skippedRegistered += 1;
         continue;
       }

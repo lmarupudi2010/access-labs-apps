@@ -4,6 +4,7 @@ import { uploadPublicAsset, assetKey } from '../../shared/r2Storage.ts';
 import { findIntakeRoot } from '../../shared/driveIntake.ts';
 import { pickStoryPages } from '../../shared/bookPreview.ts';
 import { decodeImage, shrink, encodeJpeg } from './image.ts';
+import { sceneEntries, readEntry } from './epubImages.ts';
 
 // Admin-only: give a storybook the three sample pages its "Look inside" and
 // "Read the first pages free" boxes show.
@@ -76,9 +77,14 @@ async function imageBytes(auth: any, file: any) {
       // fall through to the original file
     }
   }
+  return fileBytes(auth, file);
+}
+
+// The whole of a Drive file.
+async function fileBytes(auth: any, file: any) {
   const res = await fetch(
     `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media&supportsAllDrives=true`,
-    { headers: auth, signal: AbortSignal.timeout(60000) }
+    { headers: auth, signal: AbortSignal.timeout(120000) }
   );
   if (!res.ok) return null;
   const bytes = new Uint8Array(await res.arrayBuffer());
@@ -186,11 +192,45 @@ export default async function (req: any) {
       const imageFolder =
         subfolders.find((s: any) => /^0?4[_\s-]?images/i.test(s.name)) ||
         subfolders.find((s: any) => /images/i.test(s.name));
-      if (!imageFolder) {
-        results.push({ ...entry, skipped: 'no images folder' });
-        continue;
+
+      // Where the book's page pictures live: the loose Scene_NN files when the
+      // folder has them, otherwise the same pictures inside its Kindle EPUB,
+      // which every folder of this batch carries even when 04_Images is empty.
+      let hasPage: (n: number) => boolean = () => false;
+      let pageBytes: (n: number) => Promise<Uint8Array | null> = async () => null;
+      let sourceLabel = '';
+      const scenes = imageFolder ? await sceneFiles(auth, imageFolder) : new Map<number, any>();
+      if (scenes.size) {
+        hasPage = (n: number) => scenes.has(n);
+        pageBytes = (n: number) => {
+          const file = scenes.get(n);
+          return file ? imageBytes(auth, file) : Promise.resolve(null);
+        };
+        sourceLabel = 'folder images';
+      } else {
+        const nested: any[] = [];
+        for (const sub of subfolders) {
+          const inner = await driveList(auth, `'${sub.id}' in parents and trashed=false`);
+          nested.push(...inner);
+        }
+        const epub = [...kids, ...nested].find((f: any) => /\.epub$/i.test(String(f.name || '')));
+        if (!epub) {
+          results.push({ ...entry, skipped: 'no page images and no Kindle edition' });
+          continue;
+        }
+        const epubBytes = await fileBytes(auth, epub);
+        const entries = epubBytes ? sceneEntries(epubBytes) : new Map<number, any>();
+        if (!entries.size) {
+          results.push({ ...entry, skipped: 'no scene pictures in the Kindle edition' });
+          continue;
+        }
+        hasPage = (n: number) => entries.has(n);
+        pageBytes = (n: number) => {
+          const found = entries.get(n);
+          return found ? readEntry(epubBytes as Uint8Array, found) : Promise.resolve(null);
+        };
+        sourceLabel = `Kindle edition (${epub.name})`;
       }
-      const scenes = await sceneFiles(auth, imageFolder);
 
       // The pages the site's own rule samples: the opening page and two later
       // ones, taken over the book's whole page list so the numbers match what
@@ -211,12 +251,11 @@ export default async function (req: any) {
       // an upload, and doing them in turn left most of a run waiting.
       const built = await Promise.all(
         wanted.map(async (pageNumber: number) => {
-          const file = scenes.get(pageNumber);
           const record = ordered.find((page: any) => Number(page.pageNumber) === pageNumber);
-          if (!record || !file) return { pageNumber, missing: true };
-          if (dryRun) return { pageNumber, file: file.name, dryRun: true };
+          if (!record || !hasPage(pageNumber)) return { pageNumber, missing: true };
+          if (dryRun) return { pageNumber, source: sourceLabel, dryRun: true };
           try {
-            const bytes = await imageBytes(auth, file);
+            const bytes = await pageBytes(pageNumber);
             if (!bytes) throw new Error('no image data');
             const decoded = decodeImage(bytes);
             const small = shrink(decoded.data, decoded.width, decoded.height, SAMPLE_WIDTH);
@@ -254,7 +293,7 @@ export default async function (req: any) {
         // so a title with no artwork in its folder never uses up a slot.
         done += 1;
       }
-      results.push({ ...entry, pagesWritten: updates.map((u: any) => u.pageNumber), missing });
+      results.push({ ...entry, source: sourceLabel, pagesWritten: updates.map((u: any) => u.pageNumber), missing });
     }
 
     const left = books.filter(

@@ -420,7 +420,16 @@ export default async function (req: any) {
       .filter(
         {},
         {
-          fields: ['folderNumber', 'sourceFolder', 'slug', 'title', 'catalogNumber', 'isPublished', 'status'],
+          fields: [
+            'folderNumber',
+            'sourceFolder',
+            'slug',
+            'title',
+            'catalogNumber',
+            'isPublished',
+            'status',
+            'hasCompletePdf',
+          ],
           limit: 2000,
         }
       )

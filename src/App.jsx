@@ -86,6 +86,8 @@ import Author from './pages/Author';
 import AuthorRao from './pages/AuthorRao';
 import Contact from './pages/Contact';
 import Faq from './pages/Faq';
+const GapReportsIndex = lazy(() => import('./pages/GapReportsIndex'));
+const GapReportPage = lazy(() => import('./pages/GapReportPage'));
 import SearchResults from './pages/SearchResults';
 // The Browse page is now a section of /books; /Browse redirects there below.
 import Privacy from './pages/Privacy';
@@ -390,6 +392,10 @@ const AuthenticatedApp = () => {
       <Route path="/contact" element={<Contact />} />
       {/* The questions families ask, in one place, with FAQPage structured data. */}
       <Route path="/faq" element={<Faq />} />
+      {/* Read-only kids content gap analysis (Dec 2026). Public; no catalog or
+          age-gate changes. */}
+      <Route path="/reports/content-gap" element={<GapReportsIndex />} />
+      <Route path="/reports/content-gap/:slug" element={<GapReportPage />} />
       {/* The printer settings that give a clean colouring page, reached from
           the link beside every Print button. Public, no account. */}
       <Route path="/printing-help" element={<PrintingHelp />} />

@@ -15,6 +15,8 @@ export function decodeImage(bytes: Uint8Array) {
 }
 
 // Never enlarges: a picture already narrower than `target` is returned as it is.
+// Pixels are picked one per output pixel rather than averaged: a sample page is
+// a thumbnail, and averaging every source pixel cost more CPU than a run allows.
 export function shrink(data: Uint8Array, width: number, height: number, target: number) {
   if (width <= target) return { data, width, height };
   const outW = target;
@@ -23,29 +25,15 @@ export function shrink(data: Uint8Array, width: number, height: number, target: 
   const stepX = width / outW;
   const stepY = height / outH;
   for (let y = 0; y < outH; y += 1) {
-    const y0 = Math.floor(y * stepY);
-    const y1 = Math.min(height, Math.max(y0 + 1, Math.floor((y + 1) * stepY)));
+    const sy = Math.min(height - 1, Math.floor((y + 0.5) * stepY));
+    const rowStart = sy * width;
     for (let x = 0; x < outW; x += 1) {
-      const x0 = Math.floor(x * stepX);
-      const x1 = Math.min(width, Math.max(x0 + 1, Math.floor((x + 1) * stepX)));
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let count = 0;
-      for (let sy = y0; sy < y1; sy += 1) {
-        let i = (sy * width + x0) * 4;
-        for (let sx = x0; sx < x1; sx += 1) {
-          r += data[i];
-          g += data[i + 1];
-          b += data[i + 2];
-          count += 1;
-          i += 4;
-        }
-      }
+      const sx = Math.min(width - 1, Math.floor((x + 0.5) * stepX));
+      const i = (rowStart + sx) * 4;
       const o = (y * outW + x) * 4;
-      out[o] = count ? Math.round(r / count) : 255;
-      out[o + 1] = count ? Math.round(g / count) : 255;
-      out[o + 2] = count ? Math.round(b / count) : 255;
+      out[o] = data[i];
+      out[o + 1] = data[i + 1];
+      out[o + 2] = data[i + 2];
       out[o + 3] = 255;
     }
   }

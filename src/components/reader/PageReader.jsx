@@ -64,6 +64,9 @@ export default function PageReader({
   onExit,
   // A printed QR scan opens straight into Read for Me instead of the chooser.
   autoListen = false,
+  // A book-page Digital edition link asks for the read-along player even when
+  // this book was last opened in Read by Myself.
+  forceReadAlong = false,
   // A strip that belongs to the reader's own layout — a free-week pass notice,
   // for example. It is laid out in the flow on a long book, so it can never
   // cover the page.
@@ -732,13 +735,15 @@ export default function PageReader({
 
   // A scan asks for audio straight away: once the pages are in, open in Read
   // for Me rather than the chooser. A reader who has already picked a mode for
-  // this book keeps their own choice, and a coloring book never narrates.
+  // this book keeps their own choice, unless the Digital edition link asked
+  // for the read-along player. A coloring book never narrates.
   useEffect(() => {
-    if (!autoListen || mode !== null || savedMode) return;
+    if (!autoListen || mode !== null) return;
+    if (savedMode && !forceReadAlong) return;
     if (pagesApi.pagesLoading || pagesApi.pages.length === 0) return;
     if (isColoringBook(book)) return;
     handleModeSelect("readToMe");
-  }, [autoListen, mode, savedMode, pagesApi.pagesLoading, pagesApi.pages.length, book]);
+  }, [autoListen, forceReadAlong, mode, savedMode, pagesApi.pagesLoading, pagesApi.pages.length, book]);
 
   const readAgain = () => {
     setCompleted(false);

@@ -531,8 +531,8 @@ export default function ReadAlong() {
   // A printed QR scan, or a cover clicked on the home page, asks the reader to
   // start on audio rather than the chooser.
   const readerParams = new URLSearchParams(window.location.search);
-  const scannedQr =
-    readerParams.get("source") === "qr" || readerParams.get("mode") === "readToMe";
+  const wantsReadAlongPlayer = readerParams.get("mode") === "readToMe";
+  const scannedQr = readerParams.get("source") === "qr" || wantsReadAlongPlayer;
   // What opened the book, in plain words: a free week, with the way to see what
   // comes after it. The reader lays this out in its own flow, so it never covers
   // the page on a long book.
@@ -575,6 +575,7 @@ export default function ReadAlong() {
         pdfSignedUrl={content?.pdfSignedUrl}
         onExit={backToBook}
         autoListen={scannedQr}
+        forceReadAlong={wantsReadAlongPlayer}
         notice={passNotice}
         inlineNotice={
           content?.limitReached ? <ReadCapPrompt readCap={content.readCap} compact /> : null

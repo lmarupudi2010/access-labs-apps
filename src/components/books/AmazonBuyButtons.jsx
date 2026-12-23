@@ -14,7 +14,8 @@ const isExternal = (href) => /^https?:\/\//i.test(String(href || ""));
 // The retail and digital buttons on a book page. Only a listing the record really
 // holds is linked: no Amazon search page stands in for a paperback or Kindle
 // edition that is not listed, and the button is not there until the link is. In
-// its place the book's own digital edition on this site is offered.
+// its place the book's read-along player is offered. The digital edition is
+// the read-along.
 export default function AmazonBuyButtons({ book }) {
   const storeBuild = useStoreBuild();
   const { storeKey } = useAmazonStore();

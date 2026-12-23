@@ -78,7 +78,8 @@ export default function BookFormatPrices({ book, variant = "card", className = "
             </span>
           </div>
         );
-        // The digital line opens this book's own digital edition on this site.
+        // The digital line opens this book's read-along player. The digital
+        // edition is the read-along, so the price never leads to a separate view.
         const digitalLink = format.key === "digital" && digitalHref ? digitalHref : "";
         return (
           <div key={format.key} className="flex items-center gap-2">

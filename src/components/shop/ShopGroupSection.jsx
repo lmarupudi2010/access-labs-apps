@@ -63,7 +63,7 @@ function AppTile({ app }) {
   );
 }
 
-export default function ShopGroupSection({ group, ratings }) {
+export default function ShopGroupSection({ group, ratings, books }) {
   return (
     <section className="container-pad mx-auto max-w-pad pb-12" aria-label={group.title}>
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -87,7 +87,7 @@ export default function ShopGroupSection({ group, ratings }) {
           group.kind === "app" ? (
             <AppTile key={item.id} app={item} />
           ) : (
-            <ShopCard key={item.id} product={item} rating={(ratings || {})[item.id]} />
+            <ShopCard key={item.id} product={item} rating={(ratings || {})[item.id]} books={books} />
           )
         )}
       </div>

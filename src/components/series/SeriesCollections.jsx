@@ -12,7 +12,7 @@ const STATUS_LABEL = {
   build_pending: "In preparation",
 };
 
-export default function SeriesCollections({ seriesName, bundles }) {
+export default function SeriesCollections({ seriesName, bundles, books }) {
   if (!bundles.length) return null;
 
   return (
@@ -54,11 +54,12 @@ export default function SeriesCollections({ seriesName, bundles }) {
               </span>
             </div>
             {/* The same "was" total and saving the Shop and every book page show,
-                read from the one shared arithmetic in src/lib/shopPricing. */}
-            {bundle.status === "on_sale" && bundleSavings(bundle) && (
+                read from the one shared arithmetic in src/lib/shopPricing — with
+                the series' own books, so the total is what the stories cost. */}
+            {bundle.status === "on_sale" && bundleSavings(bundle, null, books) && (
               <p className="mt-2 text-xs font-bold text-muted-foreground">
-                Was {formatUsd(bundleSavings(bundle).total)} · save{" "}
-                {formatUsd(bundleSavings(bundle).saveUsd)}
+                Was {formatUsd(bundleSavings(bundle, null, books).total)} · save{" "}
+                {formatUsd(bundleSavings(bundle, null, books).saveUsd)}
               </p>
             )}
           </Link>

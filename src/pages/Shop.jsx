@@ -179,7 +179,10 @@ export default function Shop() {
 
   // Four shelves instead of one long grid: single books, series bundles,
   // printable packs and family apps. Nothing is hand-listed.
-  const groups = useMemo(() => groupShop({ products: gridProducts, apps }), [gridProducts, apps]);
+  const groups = useMemo(
+    () => groupShop({ products: gridProducts, apps, books }),
+    [gridProducts, apps, books]
+  );
 
   if (loading) return <PageLoader />;
 
@@ -240,7 +243,9 @@ export default function Shop() {
           </div>
         </section>
       ) : (
-        groups.map((group) => <ShopGroupSection key={group.key} group={group} ratings={ratings} />)
+        groups.map((group) => (
+          <ShopGroupSection key={group.key} group={group} ratings={ratings} books={books} />
+        ))
       )}
 
       <section className="container-pad mx-auto max-w-pad pb-16">

@@ -6,9 +6,12 @@
 // cannot be priced from the catalogue returns null, and its card then shows no
 // saving claim at all.
 
+import { isStoryType } from "@/lib/bookType";
+
 export const SINGLE_PRICE_USD = {
-  // A single story, eBook + read-along: the price the book records themselves
-  // sell at, so a "bought one at a time" total matches the price shown beside it.
+  // A single story, eBook + read-along. This is only the fallback for a caller
+  // that could not read the catalogue: wherever the books are at hand, a total is
+  // summed from the price each story actually sells at on its own page.
   story: 6.99,
   ebook: 10, // the four Growing Good Kids eBooks sell at the same single-book price
   pack: 3.99, // one printable activity pack
@@ -52,6 +55,53 @@ const COMPOSITIONS = [
   { match: /everything bundle/i, total: EVERYTHING_BUNDLE_USD },
 ];
 
+// One story's own price: the amount its page and its card charge for it, read the
+// same way the book page reads it. A free story costs nothing, so it adds nothing
+// to a "bought one at a time" total.
+function storyPrice(book) {
+  if (!book || book.isFree === true) return 0;
+  const price = Number(book.price_digital_usd ?? book.price);
+  return Number.isFinite(price) && price > 0 ? price : 0;
+}
+
+// The stories of a volume, in reading order, up to the number the volume holds —
+// so a volume that carries extra or duplicate records still compares like for
+// like with the 15 stories its bundle sells.
+export function volumeStories(books, volumes) {
+  const wanted = (Array.isArray(volumes) ? volumes : []).map(Number).filter(Number.isFinite);
+  if (!wanted.length) return [];
+  const list = (Array.isArray(books) ? books : []).filter(
+    (b) => b && b.isPublished !== false && wanted.includes(Number(b.volume))
+  );
+  const ordered = [...list].sort(
+    (a, b) =>
+      (Number(a.series_number) || 0) - (Number(b.series_number) || 0) ||
+      (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0) ||
+      String(a.title || "").localeCompare(String(b.title || ""))
+  );
+  return ordered.slice(0, wanted.length * STORIES_PER_VOLUME);
+}
+
+// What a volume's stories cost bought one at a time, from their own prices, or
+// null when the caller has no books to read them from.
+export function volumeStoryTotalUsd(books, volumes) {
+  const stories = volumeStories(books, volumes);
+  if (!stories.length) return null;
+  const total = stories.reduce((sum, book) => sum + storyPrice(book), 0);
+  return total > 0 ? Math.round(total * 100) / 100 : null;
+}
+
+// The prices single stories sell at, from the catalogue itself, so the shop's
+// "single books" line can never quote a price no story carries.
+export function storyPriceRange(books) {
+  const prices = (Array.isArray(books) ? books : [])
+    .filter((b) => b && b.isPublished !== false && isStoryType(b))
+    .map(storyPrice)
+    .filter((n) => n > 0);
+  if (!prices.length) return null;
+  return { min: Math.min(...prices), max: Math.max(...prices) };
+}
+
 // The volumes' own prices, summed from the catalogue when the caller has it.
 function volumeSetUsd(catalogue) {
   const volumes = (Array.isArray(catalogue) ? catalogue : []).filter(
@@ -63,18 +113,23 @@ function volumeSetUsd(catalogue) {
 }
 
 // What the contents cost as separate items, or null when that cannot be proven.
-export function singleTotalUsd(product, catalogue) {
+// `storyBooks` is the catalogue's Book records; when they are supplied, a volume's
+// total is the sum of the prices its stories really sell at.
+export function singleTotalUsd(product, catalogue, storyBooks) {
   if (!product) return null;
   const title = String(product.title || "");
 
   if (product.series_slug === "amazing-me") {
-    // A single volume's "was" is its stories bought one at a time. The complete
-    // set is capped at the ten volumes' own buy prices — a family would buy the
-    // volumes, not 150 separate stories, so that is the honest comparison.
+    // A single volume's "was" is its stories bought one at a time, each at the
+    // price shown on its own page. The complete set is capped at the ten volumes'
+    // own buy prices — a family would buy the volumes, not 150 separate stories,
+    // so that is the honest comparison.
     const volumes = Array.isArray(product.unlock_volumes) ? product.unlock_volumes : [];
     if (volumes.length === 0) {
       return volumeSetUsd(catalogue) || AMAZING_ME_VOLUME_COUNT * AMAZING_ME_VOLUME_PRICE_USD;
     }
+    const fromStories = volumeStoryTotalUsd(storyBooks, volumes);
+    if (fromStories) return fromStories;
     return bundleStoryCount(product) * SINGLE_PRICE_USD.story;
   }
 
@@ -95,8 +150,8 @@ export function bundleStoryCount(product) {
 
 // { total, saveUsd, savePct } when the bundle genuinely costs less than its
 // separate parts; null when there is nothing truthful to show.
-export function bundleSavings(product, catalogue) {
-  const total = singleTotalUsd(product, catalogue);
+export function bundleSavings(product, catalogue, storyBooks) {
+  const total = singleTotalUsd(product, catalogue, storyBooks);
   const price = Number(product?.price_usd);
   if (!total || !price || total <= price) return null;
   const saveUsd = Math.round((total - price) * 100) / 100;

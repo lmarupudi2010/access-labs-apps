@@ -59,7 +59,7 @@ export default function BookSeriesBundle({ book }) {
       const inside = volumes.length
         ? asArray(books).filter((b) => volumes.includes(volumeOf(b, series)))
         : asArray(books);
-      setOffer({ bundle, count: inside.length });
+      setOffer({ bundle, count: inside.length, books: inside });
     })();
     return () => {
       cancelled = true;
@@ -69,7 +69,9 @@ export default function BookSeriesBundle({ book }) {
   if (!offer || offer.count < 2) return null;
 
   const { bundle } = offer;
-  const savings = bundleSavings(bundle);
+  // The stories of this volume, so the "bought one at a time" total is the sum of
+  // the prices they actually sell at — never a flat price per story.
+  const savings = bundleSavings(bundle, null, offer.books);
   if (!savings) return null;
   const stories = bundleStoryCount(bundle);
 

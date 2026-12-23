@@ -2,7 +2,20 @@
 // buyer reads the catalogue as four kinds of thing rather than one long grid,
 // and a new record files itself the moment it is published.
 import { formatUsd } from "@/lib/bookPricing";
-import { SINGLE_PRICE_USD } from "@/lib/shopPricing";
+import { SINGLE_PRICE_USD, storyPriceRange } from "@/lib/shopPricing";
+
+// The "single books" line quotes what single stories really sell at: the lowest
+// price in the catalogue ("from $4.99") when they differ, the one price when they
+// do not. The fixed figure is only used when the catalogue is not at hand.
+function singlesBlurb(books) {
+  const range = storyPriceRange(books);
+  const amount = !range
+    ? formatUsd(SINGLE_PRICE_USD.story)
+    : range.min === range.max
+    ? formatUsd(range.min)
+    : `from ${formatUsd(range.min)}`;
+  return `One story at a time — eBook and read-along editions ${amount}.`;
+}
 
 const BOOK_SINGLES = new Set(["eBook"]);
 const SERIES_BUNDLES = new Set(["Book Collection"]);
@@ -12,9 +25,9 @@ export const SHOP_GROUPS = [
   {
     key: "singles",
     title: "Single books",
-    // The price is the single-story price the cards themselves charge, read from
-    // the one pricing module, so the line can never drift from them.
-    blurb: `One story at a time — eBook and read-along editions ${formatUsd(SINGLE_PRICE_USD.story)}.`,
+    // Filled in by groupShop from the prices the stories actually carry, so the
+    // line can never drift from the cards.
+    blurb: singlesBlurb(),
     cta: { label: "Browse every story", to: "/books" },
   },
   {
@@ -49,7 +62,7 @@ function groupKeyFor(product) {
 
 // Returns the groups that actually hold something, each with its items already
 // ordered: paid before free, then by the catalogue's own sortOrder.
-export function groupShop({ products = [], apps = [] } = {}) {
+export function groupShop({ products = [], apps = [], books = [] } = {}) {
   const buckets = { singles: [], series: [], printables: [], apps: [] };
 
   for (const product of products) {
@@ -66,6 +79,7 @@ export function groupShop({ products = [], apps = [] } = {}) {
 
   return SHOP_GROUPS.map((group) => ({
     ...group,
+    blurb: group.key === "singles" ? singlesBlurb(books) : group.blurb,
     items: group.key === "apps" ? apps : buckets[group.key],
     kind: group.key === "apps" ? "app" : "product",
   })).filter((group) => group.items.length > 0);

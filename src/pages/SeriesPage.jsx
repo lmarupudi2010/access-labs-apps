@@ -209,7 +209,7 @@ export default function SeriesPage() {
               </div>
             </header>
 
-            <SeriesCollections seriesName={series.name} bundles={bundles} />
+            <SeriesCollections seriesName={series.name} bundles={bundles} books={books} />
 
             {bookCount > 0 && !series.readerBookBand && (
               <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter this series by age">

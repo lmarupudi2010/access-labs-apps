@@ -16,7 +16,7 @@ export default function ReaderEditionFallback({ book, onExit }) {
           type="button"
           onClick={onExit}
           className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
-          aria-label="Back to book"
+          aria-label="Back to stories"
         >
           <ArrowLeft className="h-4 w-4" /> Back
         </button>

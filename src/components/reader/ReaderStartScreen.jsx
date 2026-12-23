@@ -4,6 +4,7 @@ import { Image } from "@/components/ui/image";
 import { resolveImage } from "@/lib/recordImage";
 import AuthorLink from "@/components/shared/AuthorLink";
 import { modeLabel } from "@/lib/readerMode";
+import BackToStories from "@/components/reader/BackToStories";
 
 // The chooser every entry into a story lands on: the hero's "Start reading
 // free", a library or shop card, a search result, the book page, the end of
@@ -25,7 +26,12 @@ export default function ReaderStartScreen({
   const paperback = String(book?.amazon_url || "").trim();
 
   return (
-    <div className="reader-shell min-h-screen flex flex-col items-center justify-center px-4 py-10">
+    <div className="reader-shell relative min-h-screen flex flex-col items-center justify-center px-4 pb-10 pt-16">
+      {/* The cover chooser is a screen of its own, so it carries its own way out
+          rather than relying on the browser's Back. */}
+      <div className="absolute left-3 top-3">
+        <BackToStories variant="button" />
+      </div>
       <div className="max-w-md w-full animate-fade-up">
         <div className="reader-paper reader-paper-grain overflow-hidden aspect-[2/3] w-full max-w-[17rem] mx-auto flex items-center justify-center mb-8 p-3">
           {resolveImage(book) ? (

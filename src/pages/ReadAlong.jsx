@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Headphones, Loader2, Lock, WifiOff } from "lucide-react";
+import { Headphones, Loader2, Lock, WifiOff } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { getProgress } from "@/lib/readerProgress";
 import { readLocalProgress } from "@/lib/localProgress";
@@ -30,6 +30,7 @@ import { isRestrictedBook, readFictionUnlock } from "@/lib/restrictedBooks";
 import TotaEditionReader from "@/components/reader/TotaEditionReader";
 import { isTotaBook } from "@/lib/totaEditions";
 import ReadCapPrompt from "@/components/membership/ReadCapPrompt";
+import BackToStories, { STORIES_PATH } from "@/components/reader/BackToStories";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -374,13 +375,21 @@ export default function ReadAlong() {
   // title the reader is opening.
   const bookNoun = Number(book?.pageCount) > 100 ? "book" : "story";
 
-  // Back to the book's own page, from either reader.
-  const backToBook = () => {
-    window.location.href = `/books/${book.id}`;
+  // The way out of every reader: back to the stories list. A book page is not a
+  // place to leave a reader, and a bare book id is not a page at all.
+  const backToStories = () => {
+    window.location.href = STORIES_PATH;
   };
 
   if (settingLoading || status === "loading" || status === "checking") {
-    return <PageLoader />;
+    return (
+      <>
+        <div className="fixed left-3 top-3 z-50">
+          <BackToStories variant="button" />
+        </div>
+        <PageLoader />
+      </>
+    );
   }
 
   if (book && isRestrictedBook(book) && !fictionOk) {
@@ -407,6 +416,9 @@ export default function ReadAlong() {
           <Link to="/read-along-library" className="mt-6 inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold">
             Your offline books
           </Link>
+          <div className="mt-4">
+            <BackToStories variant="button" />
+          </div>
         </div>
       </PageShell>
     );
@@ -417,9 +429,9 @@ export default function ReadAlong() {
       <PageShell setting={setting}>
         <div className="container-pad mx-auto max-w-xl py-16 text-center">
           <h1 className="text-2xl font-extrabold text-foreground">Book not found</h1>
-          <Link to="/books" className="mt-4 inline-flex items-center gap-1.5 text-primary font-semibold">
-            <ArrowLeft className="w-4 h-4" /> Back to books
-          </Link>
+          <div className="mt-4 flex justify-center">
+            <BackToStories variant="button" />
+          </div>
         </div>
       </PageShell>
     );
@@ -435,7 +447,7 @@ export default function ReadAlong() {
 
   // The Ask Tota editions: the author's spreads, turned by this reader.
   if (status === "tota") {
-    return <TotaEditionReader book={book} userId={user?.id} onExit={backToBook} />;
+    return <TotaEditionReader book={book} userId={user?.id} onExit={backToStories} />;
   }
 
   if (pastHalf && content?.limitReached) {
@@ -520,6 +532,10 @@ export default function ReadAlong() {
             <p className="mt-3 text-sm font-semibold text-destructive">{promoError}</p>
           ) : null}
           <AccessCodeForm onRedeemed={() => setCheckNonce((n) => n + 1)} />
+          {/* A locked book still lets the reader leave it, in one named tap. */}
+          <div className="mt-6 flex justify-center">
+            <BackToStories variant="button" />
+          </div>
         </div>
       </PageShell>
     );
@@ -573,7 +589,7 @@ export default function ReadAlong() {
         userId={user?.id}
         initialPage={initialPage}
         pdfSignedUrl={content?.pdfSignedUrl}
-        onExit={backToBook}
+        onExit={backToStories}
         autoListen={scannedQr}
         notice={passNotice}
         inlineNotice={

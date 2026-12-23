@@ -449,7 +449,7 @@ export default function TotaEditionReader({ book, userId, onExit, loadEdition })
           onClick={onExit}
           className="mt-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20"
         >
-          Back to the book
+          Back to stories
         </button>
       </div>
     );
@@ -467,7 +467,7 @@ export default function TotaEditionReader({ book, userId, onExit, loadEdition })
           onClick={onExit}
           className="mt-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold hover:bg-white/20"
         >
-          Back to the book
+          Back to stories
         </button>
       </div>
     );
@@ -481,7 +481,7 @@ export default function TotaEditionReader({ book, userId, onExit, loadEdition })
           onClick={onExit}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20"
         >
-          <ArrowLeft className="h-4 w-4" /> Book
+          <ArrowLeft className="h-4 w-4" /> Stories
         </button>
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-sm font-bold">{book.title}</p>

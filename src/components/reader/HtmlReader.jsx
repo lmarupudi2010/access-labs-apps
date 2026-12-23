@@ -36,7 +36,7 @@ export default function HtmlReader({ book, readerHtml, onExit }) {
         type="button"
         onClick={onExit}
         className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/90 backdrop-blur border border-border text-foreground font-semibold text-sm shadow hover:bg-white transition-colors"
-        aria-label="Back to book"
+        aria-label="Back to stories"
       >
         <ArrowLeft className="w-4 h-4" /> Back
       </button>

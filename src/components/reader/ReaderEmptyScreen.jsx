@@ -51,7 +51,7 @@ export default function ReaderEmptyScreen({ book, onExit }) {
           onClick={onExit}
           className="mt-6 inline-flex items-center gap-1.5 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to book
+          <ArrowLeft className="w-4 h-4" /> Back to stories
         </button>
       </div>
     </div>

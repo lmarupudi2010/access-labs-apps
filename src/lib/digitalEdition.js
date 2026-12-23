@@ -1,13 +1,8 @@
-// The site's own digital edition of a book. The Read for Me reader comes first
-// when the record carries a read-along edition, then its Read to Myself edition,
-// and the site reader otherwise. Never a retail or search address.
+// The site's own digital edition of a book: always this book's read-along view.
+// A digital-read click never goes to a retail or search address, a PDF, the
+// choices page or the product page. The reader itself checks access, so a paid
+// title shows its own lock or guest-pass gate on the read-along route.
 export function digitalEditionPath(book) {
   if (!book?.id) return "";
-  // On a paid book the edition addresses are not in the public record, so the
-  // hasReadForMe flag stands in for readAlongUrl, and a Read to Myself edition
-  // opens in the site's reader, which checks access before loading the file.
-  if (book.hasReadForMe === true || String(book.readAlongUrl || "").trim()) return `/read-along/${book.id}`;
-  const readToMyself = String(book.readToMyselfUrl || book.read_to_myself_url || "").trim();
-  if (readToMyself && book.isFree === true) return readToMyself;
-  return `/read-along/${book.id}?edition=myself`;
+  return `/read-along/${book.id}`;
 }

@@ -28,6 +28,9 @@ export const navGroups = [
         title: "By age",
         ageThemes: true,
         links: [
+          // The children-only shelf, first: one shelf a child can browse with no
+          // teen or adult title on it.
+          { label: "Children's shelf, ages 3–12", to: "/childrens-books" },
           { label: "Ages 3–5", to: "/books?age=3-5" },
           { label: "Ages 6–8", to: "/books?age=6-8" },
           { label: "Ages 9–12", to: "/books?age=9-12" },

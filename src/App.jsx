@@ -19,6 +19,8 @@ const AppsCatalog = lazy(() => import('./pages/catalog/AppsCatalog'));
 // One catalogue only: /catalog/books now redirects to /books (see the routes
 // below). The page file stays on disk, unpublished.
 const BooksLibrary = lazy(() => import('./pages/BooksLibrary'));
+// The children-only shelf: ages 3 to 12, and nothing else.
+const ChildrenShelf = lazy(() => import('./pages/ChildrenShelf'));
 const BookPage = lazy(() => import('./pages/BookPage'));
 const BookCollection = lazy(() => import('./pages/BookCollection'));
 const EsBookPage = lazy(() => import('./pages/EsBookPage'));
@@ -266,6 +268,10 @@ const AuthenticatedApp = () => {
       <Route path="/catalog/books" element={<Navigate to="/books" replace />} />
       <Route path="/catalog/books/:id" element={<BookIdRedirect />} />
       <Route path="/books" element={<BooksLibrary />} />
+      {/* A shelf of its own for children: only published books whose own age
+          sits within 3 to 12. Teen and adult titles stay on the library and
+          Fiction paths. */}
+      <Route path="/childrens-books" element={<ChildrenShelf />} />
       <Route path="/books/:slug" element={<BookPage />} />
       <Route path="/activity-packs" element={<ActivityPacks />} />
       <Route path="/storybook-printables" element={<StorybookPrintables />} />

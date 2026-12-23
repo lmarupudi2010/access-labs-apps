@@ -162,15 +162,16 @@ export default function ColoringCanvas({
       const artCanvas = artRef.current;
       if (!frame || !colorCanvas || !artCanvas) return;
       const narrow = window.innerWidth < 768;
-      // A phone uses the full width and the page's own height, so the picture
-      // stays large enough to draw on. The toolbar is fixed and the page scrolls.
+      // The page is fitted into the space left between its own top edge and the
+      // toolbar, on a phone as well as a desktop: the toolbar and the site's
+      // bottom bar sit below it, so neither covers the picture a child colors.
       const maxWidth = Math.min(frame.clientWidth || window.innerWidth - 16, narrow ? window.innerWidth - 16 : 1100);
-      const top = colorCanvas.getBoundingClientRect().top;
+      const top = Math.max(0, colorCanvas.getBoundingClientRect().top);
       const bar = barRef.current?.offsetHeight || 168;
-      const reserved = bar + 24;
-      const maxHeight = narrow
-        ? Number.POSITIVE_INFINITY
-        : Math.max(520, window.innerHeight - top - reserved);
+      // On a phone the site's five-door bar sits under the toolbar, so both are
+      // taken off the height the page may use.
+      const reserved = bar + 24 + (narrow ? 64 : 0);
+      const maxHeight = Math.max(narrow ? 300 : 520, window.innerHeight - top - reserved);
       const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
       const cssWidth = Math.max(1, Math.round(image.width * scale));
       const cssHeight = Math.max(1, Math.round(image.height * scale));

@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, Mail } from "lucide-react";
-import { base44 } from "@/api/base44Client";
 import { AUTHORS } from "@/lib/authors";
+import { countAuthorBooks, filterAuthorBooks } from "@/lib/authorBooks";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import BookCard from "@/components/shared/BookCard";
@@ -20,16 +20,15 @@ export default function AuthorRao() {
 
   useEffect(() => {
     let cancelled = false;
-    base44.entities.Book
-      .filter({ author: profile.name, isPublished: true }, { sort: "-created_date", limit: 12 })
+    // Both credits count as his: "Rao Marupudi" and "Recreated by Rao Marupudi".
+    filterAuthorBooks(profile.name, { limit: 12 })
       .then((page) => {
         if (!cancelled) setBooks(page.items || []);
       })
       .catch(() => {
         if (!cancelled) setBooks([]);
       });
-    base44.entities.Book
-      .count({ author: profile.name, isPublished: true })
+    countAuthorBooks(profile.name)
       .then((n) => {
         if (!cancelled) setCount(n);
       })

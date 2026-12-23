@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { applySeo } from "@/lib/seo";
 import { Link } from "react-router-dom";
 import { Heart, Users, Sparkles, ArrowRight, BookOpen, Mail, Quote } from "lucide-react";
-import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import { hasText, parseFeatures } from "@/lib/homeUtils";
 import PageShell from "@/components/layout/PageShell";
@@ -10,6 +9,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import BookCard from "@/components/shared/BookCard";
 import AuthorExpertise from "@/components/author/AuthorExpertise";
 import { AUTHORS } from "@/lib/authors";
+import { countAuthorBooks, filterAuthorBooks } from "@/lib/authorBooks";
 
 const FEATURE_ICONS = [Heart, Users, Sparkles];
 
@@ -35,16 +35,15 @@ export default function Author() {
 
   useEffect(() => {
     let cancelled = false;
-    base44.entities.Book
-      .filter({ isPublished: true, author: authorName }, { sort: "-sortOrder", limit: 8 })
+    // Both credits count: the plain name and "Recreated by <name>".
+    filterAuthorBooks(authorName, { limit: 8 })
       .then((page) => {
         if (!cancelled) setBooks(page.items || []);
       })
       .catch(() => {
         if (!cancelled) setBooks([]);
       });
-    base44.entities.Book
-      .count({ isPublished: true, author: authorName })
+    countAuthorBooks(authorName)
       .then((n) => { if (!cancelled) setBooksCount(n); })
       .catch(() => {});
     return () => {

@@ -8,7 +8,7 @@ import PageLoader from "@/components/layout/PageLoader";
 import { resolveReadBook } from "@/lib/readBookResolve";
 import { applyPromoCode, promoAutoApplied, promoCodeFrom, readPromoPass } from "@/lib/promoPass";
 import { isColoringBook } from "@/lib/coloringBooks";
-import { onlineColoringPathForBook } from "@/lib/onlineColoringTarget";
+import { legacyColoringSlug, onlineColoringPathForBook } from "@/lib/onlineColoringTarget";
 
 // Permanent short link from the printed QR campaign: /read/{slug}.
 // Resolves the book with the frozen QR slug rule, redeems the site's free-week
@@ -38,7 +38,12 @@ export default function ReadShortLink() {
       setColoringPath("");
       // The one rule for turning a printed address into its published book,
       // shared with the /listen/{slug} door on the book interiors.
-      const found = await resolveReadBook(slug, window.location.search);
+      // A printed coloring code from before a title change names the old
+      // address; it still opens the book it was printed for.
+      const found = await resolveReadBook(
+        legacyColoringSlug(slug) || slug,
+        window.location.search
+      );
       if (cancelled) return;
       if (!found) {
         setStatus("notfound");

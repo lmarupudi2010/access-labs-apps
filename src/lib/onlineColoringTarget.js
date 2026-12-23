@@ -7,6 +7,21 @@ import { coloringShortPath } from "./coloringQr.js";
 // their own page pictures under /coloring-packs; every other coloring book uses
 // /color/{slug}/{page}.
 
+// Printed codes are permanent. A coloring book that was renamed after its pages
+// were printed still carries the old address on paper, so the /read door maps
+// that old address to the book it was printed for. Folder 571's Feelings
+// Coloring Book was printed as "my-feelings-coloring-book"; that address now
+// belongs to a different, later book (folder 1004), which keeps its own page and
+// canvas addresses (/books/my-feelings-coloring-book, /color/…).
+export const LEGACY_PRINTED_COLORING_SLUGS = {
+  "my-feelings-coloring-book": "feelings-coloring-book",
+};
+
+export function legacyColoringSlug(slug) {
+  const key = String(slug || "").trim().toLowerCase();
+  return LEGACY_PRINTED_COLORING_SLUGS[key] || "";
+}
+
 function pageNumberFrom(search, fallback = 1) {
   const raw = Number(new URLSearchParams(search || "").get("page"));
   if (Number.isInteger(raw) && raw >= 1) return raw;

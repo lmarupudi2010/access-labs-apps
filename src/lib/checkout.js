@@ -19,7 +19,8 @@ const TERM_FIELDS = {
 // The purchase key the server stores on Base44Purchase.productId — one form per kind of
 // purchase, so the checkout page can find its own purchase again on the way back.
 export function checkoutRequest(params) {
-  const productId = params.get("product");
+  // `product` and `productId` are the same thing: both name the DigitalProduct.
+  const productId = params.get("product") || params.get("productId");
   if (productId) return { payload: { productId }, key: productId, kind: "product", id: productId };
 
   // `book` and `bookId` are the same thing: both name the Book record, never a price.

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Sparkles, X } from "lucide-react";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
+import { promoPassActive } from "@/lib/promoPass";
 
 // Site-wide offer strip. Its words, link label, code and last day live in Site
 // Settings, so the offer can be changed or switched off without touching code.
@@ -19,6 +20,10 @@ function alreadyDismissed() {
   }
 }
 
+// A browser that has already redeemed the free week is not asked to redeem it
+// again: the strip says the week is open and leads to the read-along shelf.
+const freeWeekUnlocked = promoPassActive;
+
 export default function OfferBanner() {
   const { setting } = useSiteSetting();
   const { pathname } = useLocation();
@@ -35,11 +40,16 @@ export default function OfferBanner() {
     if (Number.isFinite(lastDay.getTime()) && lastDay.getTime() < Date.now()) return null;
   }
 
-  const text = setting.bannerText || "Seven days of every read-along, free with READFREE7 — no card, no plan.";
-  const ctaLabel = setting.bannerCtaLabel || "Redeem your code";
-  const href = setting.bannerCode
-    ? `/redeem?code=${encodeURIComponent(setting.bannerCode)}`
-    : "/redeem";
+  const unlocked = freeWeekUnlocked();
+  const text = unlocked
+    ? "Your free week is unlocked. Every read-along is open to you."
+    : setting.bannerText || "Seven days of every read-along, free with READFREE7 — no card, no plan.";
+  const ctaLabel = unlocked ? "Start reading" : setting.bannerCtaLabel || "Redeem your code";
+  const href = unlocked
+    ? "/read"
+    : setting.bannerCode
+      ? `/redeem?code=${encodeURIComponent(setting.bannerCode)}`
+      : "/redeem";
 
   const close = () => {
     try {

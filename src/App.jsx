@@ -218,6 +218,9 @@ const AuthenticatedApp = () => {
     >
       <Routes>
       <Route path="/login" element={<Login />} />
+      {/* /signin is the address printed on some older material: it opens the
+          same working sign-in page as /login. */}
+      <Route path="/signin" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />

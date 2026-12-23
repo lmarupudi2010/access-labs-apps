@@ -14,6 +14,7 @@ import DigitalPriceChip from "@/components/catalog/DigitalPriceChip";
 import DigitalProductActions from "@/components/catalog/DigitalProductActions";
 import BundleColoringBooks from "@/components/catalog/BundleColoringBooks";
 import ProductPagePreviews from "@/components/catalog/ProductPagePreviews";
+import PackColorCanvas from "@/components/catalog/PackColorCanvas";
 import YouMayAlsoLike from "@/components/catalog/YouMayAlsoLike";
 import ReviewSection from "@/components/reviews/ReviewSection";
 import { applySeo, productJsonLd } from "@/lib/seo";
@@ -91,6 +92,11 @@ export default function DigitalProductDetail() {
   const meta = productMeta(product || {});
   // The complete collection is the series bundle that unlocks every volume —
   // it is the one that carries the coloring books too.
+  // A printable coloring pack: its pages are pictures to color, so a scan of its
+  // QR can color them on the screen here.
+  const isColoringPack =
+    /coloring/i.test(`${product?.category || ""} ${product?.title || ""}`) &&
+    (product?.page_previews || []).length > 0;
   const isCompleteCollection =
     product?.category === "Book Collection" &&
     !!product?.series_slug &&
@@ -195,6 +201,11 @@ export default function DigitalProductDetail() {
                 <div className="mt-6">
                   <DigitalProductActions product={product} inviteAfterDownload />
                 </div>
+                {/* A printable coloring pack's printed QR opens this page: the
+                    pack's own pages can be colored here, with Buy above. */}
+                {isColoringPack && (
+                  <PackColorCanvas product={product} pages={pagePreviews} />
+                )}
                 {hasFile && (
                   <div className="mt-4">
                     <button

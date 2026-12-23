@@ -8,6 +8,7 @@ import LibraryCountStrip from "@/components/home/LibraryCountStrip";
 import BookCountNote from "@/components/shared/BookCountNote";
 import PlainTerm from "@/components/shared/PlainTerm";
 import useAuthorCredit from "@/hooks/useAuthorCredit";
+import { promoPassActive } from "@/lib/promoPass";
 
 const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
 const DEFAULT_HIGHLIGHT = "Read-along stories";
@@ -92,15 +93,28 @@ export default function Hero({
             </Link>
           </div>
 
+          {/* A browser that already holds the free week is told it is open, not
+              asked to redeem it again. */}
           <p className="mt-4 max-w-xl text-sm text-muted-foreground">
-            7 days of every read-along free. No card needed. After 7 days you stay on the free books
-            unless you choose a plan.{" "}
-            <Link
-              to="/redeem?code=READFREE7"
-              className="font-semibold text-primary underline underline-offset-2"
-            >
-              Redeem your code
-            </Link>
+            {promoPassActive() ? (
+              <>
+                Your free week is unlocked. Every read-along is open to you.{" "}
+                <Link to="/read" className="font-semibold text-primary underline underline-offset-2">
+                  Start reading
+                </Link>
+              </>
+            ) : (
+              <>
+                7 days of every read-along free. No card needed. After 7 days you stay on the free books
+                unless you choose a plan.{" "}
+                <Link
+                  to="/redeem?code=READFREE7"
+                  className="font-semibold text-primary underline underline-offset-2"
+                >
+                  Redeem your code
+                </Link>
+              </>
+            )}
           </p>
 
           <p className="mt-5 text-sm text-muted-foreground">

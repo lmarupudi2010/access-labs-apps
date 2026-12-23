@@ -3,6 +3,7 @@ import { internalError } from '../../shared/internalError.ts';
 import { uploadPublicAsset, assetKey } from '../../shared/r2Storage.ts';
 import { findIntakeRoot } from '../../shared/driveIntake.ts';
 import { parseReadForMeHtml } from '../../shared/readForMeHtml.ts';
+import { driveList, pageTextFromMarkdown } from '../../shared/driveListing.ts';
 import {
   decodeHtml,
   decodeImage,
@@ -32,30 +33,6 @@ const MAX_PAGES = 140;
 const ART_CONCURRENCY = 5;
 const MAX_HTML_BYTES = 12 * 1024 * 1024;
 
-async function driveList(auth: any, q: string, fields = 'files(id,name,mimeType,size)') {
-  const items: any[] = [];
-  let pageToken: string | null = null;
-  do {
-    const params = new URLSearchParams({
-      q,
-      fields: `${fields},nextPageToken`,
-      pageSize: '1000',
-      supportsAllDrives: 'true',
-      includeItemsFromAllDrives: 'true',
-    });
-    if (pageToken) params.set('pageToken', pageToken);
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params}`, {
-      headers: auth,
-      signal: AbortSignal.timeout(30000),
-    });
-    if (!res.ok) throw new Error(`Drive list failed (${res.status})`);
-    const json = await res.json();
-    items.push(...(json.files || []));
-    pageToken = json.nextPageToken || null;
-  } while (pageToken);
-  return items;
-}
-
 // A file's own text. A reader kept as a Google Doc cannot be downloaded with
 // alt=media, so it is exported as HTML instead.
 async function driveText(auth: any, file: any) {
@@ -67,27 +44,8 @@ async function driveText(auth: any, file: any) {
   return res.ok ? await res.text() : '';
 }
 
-function escapeHtml(value: string) {
-  return String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
-// One `<p>` per paragraph, markdown emphasis removed. The reader's own page
-// text is stored as HTML (that is the shape every existing page uses).
-function toPageHtml(text: string) {
-  const clean = String(text || '')
-    .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|$)/g, '$1$2')
-    .replace(/^\s*[-•]\s+/gm, '');
-  return clean
-    .split(/\n\s*\n/)
-    .map((para) => para.replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .map((para) => `<p>${escapeHtml(para)}</p>`)
-    .join('');
-}
+// The reader's own page text is stored as HTML, one <p> per paragraph; the
+// shared pageTextFromMarkdown builds it the same way everywhere.
 
 // The manuscript's own page-by-page blocks: `### Scene 07 - Title (pages 18-19)`
 // followed by that page's words. Any other heading closes the block.
@@ -305,7 +263,7 @@ export default async function (req: any) {
           rows = scenes
             .slice(0, MAX_PAGES)
             .map((scene) => ({
-              text: toPageHtml(scene.text),
+              text: pageTextFromMarkdown(scene.text),
               scene: scene.number,
               img: '',
               alt: '',

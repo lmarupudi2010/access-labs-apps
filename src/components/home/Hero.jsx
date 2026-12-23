@@ -9,8 +9,18 @@ import BookCountNote from "@/components/shared/BookCountNote";
 import PlainTerm from "@/components/shared/PlainTerm";
 import useAuthorCredit from "@/hooks/useAuthorCredit";
 
-const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
+const DEFAULT_HEADLINE =
+  "Read-along stories, printables and safety tools for ages 3–12 and 13 and plus";
+// The live SiteSetting still stores the earlier headline. Show the wider age
+// range on the homepage until that saved line is updated, and leave any other
+// custom headline unchanged.
+const LEGACY_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
 const DEFAULT_HIGHLIGHT = "Read-along stories";
+
+function homepageHeadline(stored) {
+  if (!hasText(stored) || stored === LEGACY_HEADLINE) return DEFAULT_HEADLINE;
+  return stored;
+}
 
 function renderHeadline(headline, highlight) {
   if (!hasText(headline)) return <span className="text-muted-foreground/40">—</span>;
@@ -68,7 +78,7 @@ export default function Hero({
           )}
 
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-[1.05] text-foreground text-balance">
-            {renderHeadline(s.heroHeadline || DEFAULT_HEADLINE, s.heroHighlight || DEFAULT_HIGHLIGHT)}
+            {renderHeadline(homepageHeadline(s.heroHeadline), s.heroHighlight || DEFAULT_HIGHLIGHT)}
           </h1>
 
           <p className="mt-6 text-lg text-muted-foreground max-w-xl leading-relaxed">{subText}</p>
@@ -81,7 +91,7 @@ export default function Hero({
               to={startTo}
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
             >
-              Start reading free
+              Start reading free sample
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link

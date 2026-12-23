@@ -32,9 +32,9 @@ import JustAddedShelf from "@/components/books/JustAddedShelf";
 export default function Home() {
   React.useEffect(() => {
     applySeo({
-      title: "Read-along stories, printables and safety tools for ages 3-12",
+      title: "Read-along stories, printables and safety tools for ages 3-12 and 13 and plus",
       description:
-        "Read-along stories, printables and safety tools for ages 3-12: original illustrated books your child can read along with, free printable activities and family safety guides.",
+        "Read-along stories, printables and safety tools for ages 3-12 and 13 and plus: original illustrated books your child can read along with, free printable activities and family safety guides.",
       path: "/",
     });
   }, []);

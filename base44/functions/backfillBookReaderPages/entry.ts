@@ -156,18 +156,15 @@ async function mapLimit(items: any[], limit: number, fn: (item: any, index: numb
   return out;
 }
 
-function pickReaderHtml(files: any[]) {
+// Every reader file in the folder, best first: a real HTML Read-for-Me file, then
+// a Read-Along, then the classroom Read-to-Myself, then anything else.
+function readerFiles(files: any[]) {
   const named = files.filter((f) => /(read.?along|read.?for.?me|read.?to.?myself)/i.test(String(f.name)));
-  // A file that really is HTML is read directly; a reader kept as a Google Doc
-  // is exported instead, so it is only used when no HTML file exists.
   const plain = named.filter((f) => /\.html$/i.test(String(f.name)) && /text\/html/i.test(String(f.mimeType || '')));
   const readers = plain.length ? plain : named;
-  return (
-    readers.find((f) => /read.?for.?me/i.test(f.name)) ||
-    readers.find((f) => /read.?along/i.test(f.name)) ||
-    readers[0] ||
-    null
-  );
+  const rank = (f: any) =>
+    /read.?for.?me/i.test(f.name) ? 0 : /read.?along/i.test(f.name) ? 1 : /read.?to.?myself/i.test(f.name) ? 2 : 3;
+  return [...readers].sort((a, b) => rank(a) - rank(b));
 }
 
 export default async function (req: any) {
@@ -244,39 +241,60 @@ export default async function (req: any) {
         const imageFolder = subfolders.find((s: any) => /^0?4[_\s-]?images/i.test(s.name)) ||
           subfolders.find((s: any) => /images/i.test(s.name));
 
-        const readerFile = pickReaderHtml(allFiles);
+        const readerCandidates = readerFiles(allFiles);
+        let readerFile: any = null;
         const metaFiles = nested.filter((f: any) => !metaFolder || f.parent === metaFolder.name);
+        // A manuscript is this book's own only when its name carries the book's
+        // folder number or its title: a stray file copied in from another title
+        // must never become this book's story text.
+        const titleKey = String(book.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const isOwn = (file: any) => {
+          const name = String(file.name || '').toLowerCase();
+          return name.includes(`${String(number).padStart(3, '0')}_`) || (titleKey.length > 6 && name.includes(titleKey.slice(0, 24)));
+        };
         const manuscriptFile =
-          metaFiles.find((f: any) => /Manuscript\.md$/i.test(f.name)) ||
-          metaFiles.find((f: any) => /Manuscript\.txt$/i.test(f.name)) ||
-          metaFiles.find((f: any) => /Structured-Manuscript\.txt$/i.test(f.name)) ||
-          metaFiles.find((f: any) => /\.md$/i.test(f.name) && !/guide|bible|metadata/i.test(f.name));
+          metaFiles.find((f: any) => /Manuscript\.md$/i.test(f.name) && isOwn(f)) ||
+          metaFiles.find((f: any) => /Manuscript\.txt$/i.test(f.name) && isOwn(f)) ||
+          metaFiles.find((f: any) => /Structured-Manuscript\.txt$/i.test(f.name) && isOwn(f)) ||
+          metaFiles.find((f: any) => /\.md$/i.test(f.name) && !/guide|bible|metadata/i.test(f.name) && isOwn(f));
 
         let rows: any[] = [];
         let source = '';
         let readerHtmlText = '';
 
-        if (readerFile) {
-          readerHtmlText = await driveText(auth, readerFile);
-          const parsed = readerHtmlText ? pagesFromReaderHtml(readerHtmlText, book.title) : null;
-          if (parsed && parsed.length) {
-            rows = parsed
-              .slice(0, MAX_PAGES)
-              .map((row) => ({ text: textOf(row), img: imgOf(row), alt: String(row.alt || '').trim() }))
-              .filter((r) => r.text || r.img);
-            source = `reader html: ${readerFile.name}`;
-          } else if (readerHtmlText) {
+        // The first reader file that really yields pages is the one used, and the
+        // one hosted — a folder can hold more than one reader, and only some of
+        // them carry usable page content.
+        for (const candidate of readerCandidates) {
+          const html = await driveText(auth, candidate);
+          if (!html) continue;
+          const parsed = pagesFromReaderHtml(html, book.title);
+          let found = parsed
+            ? parsed
+                .slice(0, MAX_PAGES)
+                .map((row) => ({ text: textOf(row), img: imgOf(row), alt: String(row.alt || '').trim() }))
+                .filter((r) => r.text || r.img)
+            : [];
+          let label = `reader html: ${candidate.name}`;
+          if (!found.length) {
             // A chapter-book reader keeps its words as ordinary markup rather than
             // a per-page payload: split that markup into pages the same way the
             // reader already does for an unsplit edition.
-            const chapters = parseReadForMeHtml(readerHtmlText, { title: book.title });
+            const chapters = parseReadForMeHtml(html, { title: book.title });
             if (chapters.length) {
-              rows = chapters
+              found = chapters
                 .slice(0, MAX_PAGES)
                 .map((page) => ({ text: page.pageText, img: '', alt: '' }))
                 .filter((r) => r.text);
-              source = `reader html (chapters): ${readerFile.name}`;
+              label = `reader html (chapters): ${candidate.name}`;
             }
+          }
+          if (found.length) {
+            rows = found;
+            source = label;
+            readerFile = candidate;
+            readerHtmlText = html;
+            break;
           }
         }
 

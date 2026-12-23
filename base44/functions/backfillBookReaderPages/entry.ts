@@ -30,6 +30,9 @@ import {
 // published pages is skipped.
 
 const MAX_PAGES = 140;
+// A novel runs to a few hundred pages, so the book named explicitly for this
+// repair is allowed its whole text rather than a picture book's short cap.
+const LONG_FORM_MAX_PAGES = 600;
 const ART_CONCURRENCY = 5;
 const MAX_HTML_BYTES = 12 * 1024 * 1024;
 
@@ -164,7 +167,11 @@ export default async function (req: any) {
         if (!book) { results.push({ ...entry, error: 'book not found' }); continue; }
         entry.title = book.title;
         if (book.isPublished !== true) { results.push({ ...entry, skipped: 'not published' }); continue; }
-        if (String(book.bookType || '') !== 'Storybook') {
+        // A picture book is this repair's usual subject. A long-form novel is read
+        // through the same pages, so it is allowed too, but only when the caller
+        // names that one book explicitly: a batch run never picks a novel up.
+        const anyType = item.allowAnyType === true;
+        if (!anyType && String(book.bookType || '') !== 'Storybook') {
           results.push({ ...entry, skipped: `bookType ${book.bookType || 'unset'}` });
           continue;
         }
@@ -181,7 +188,11 @@ export default async function (req: any) {
         if (existing) { results.push({ ...entry, skipped: 'already has pages' }); continue; }
 
         const padded = String(number).padStart(3, '0');
-        const folder = rootKids.find((f: any) => String(f.name).startsWith(`${padded}_`));
+        // A title can be delivered twice: the original folder and a later
+        // Version-2 folder. The Version-2 files are the current edition, so they
+        // are the ones read when both exist.
+        const sameNumber = rootKids.filter((f: any) => String(f.name).startsWith(`${padded}_`));
+        const folder = sameNumber.find((f: any) => /version[\s_-]*2/i.test(String(f.name))) || sameNumber[0];
         if (!folder) { results.push({ ...entry, error: 'Drive folder not found' }); continue; }
         entry.driveFolder = folder.name;
 
@@ -229,7 +240,7 @@ export default async function (req: any) {
           const parsed = pagesFromReaderHtml(html, book.title);
           let found = parsed
             ? parsed
-                .slice(0, MAX_PAGES)
+                .slice(0, anyType ? LONG_FORM_MAX_PAGES : MAX_PAGES)
                 .map((row) => ({ text: textOf(row), img: imgOf(row), alt: String(row.alt || '').trim() }))
                 .filter((r) => r.text || r.img)
             : [];
@@ -241,7 +252,7 @@ export default async function (req: any) {
             const chapters = parseReadForMeHtml(html, { title: book.title });
             if (chapters.length) {
               found = chapters
-                .slice(0, MAX_PAGES)
+                .slice(0, anyType ? LONG_FORM_MAX_PAGES : MAX_PAGES)
                 .map((page) => ({ text: page.pageText, img: '', alt: '' }))
                 .filter((r) => r.text);
               label = `reader html (chapters): ${candidate.name}`;
@@ -261,7 +272,7 @@ export default async function (req: any) {
           const scenes = pagesFromManuscript(md);
           const images = withArt ? await sceneImages(auth, imageFolder) : new Map();
           rows = scenes
-            .slice(0, MAX_PAGES)
+            .slice(0, anyType ? LONG_FORM_MAX_PAGES : MAX_PAGES)
             .map((scene) => ({
               text: pageTextFromMarkdown(scene.text),
               scene: scene.number,

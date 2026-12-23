@@ -1217,9 +1217,11 @@ textarea.sdp-fld { height: auto; min-height: 96px; padding: 12px 14px; resize: v
    app (header, nav, footer, toolbar, page selector, palette, cookie banner) is
    taken out of the flow, so nothing can print over the picture. The sheet is a
    US Letter page at 300 DPI, already centred inside its own small margin. */
-/* Room under the picture for the toolbar, which wraps on a phone. The height is
-   measured in the canvas and handed over as --bar-h. */
-.coloring-canvas-space { padding-bottom: calc(var(--bar-h, 168px) + 5rem); }
+/* On a phone the toolbar sits below the picture, so the only room needed under
+   it is the site's own five-door bar. On a wider screen the toolbar is fixed to
+   the bottom of the window, and the height measured in the canvas is handed over
+   as --bar-h so the page never runs underneath it. */
+.coloring-canvas-space { padding-bottom: 5rem; }
 @media (min-width: 768px) {
   .coloring-canvas-space { padding-bottom: calc(var(--bar-h, 168px) + 1.5rem); }
 }

@@ -23,7 +23,16 @@ const MIN_WORDS = 5;
 // so the story proper is taken between these two headings.
 const COPYRIGHT = /(©|\(c\)\s*\d{4}|all rights reserved|isbn|printed in the|first edition)/i;
 const FRONT_MATTER = /^(about the (tale|story|book)|meet the characters|how to (read|use|share)|a note (to|for|on)|dedication|contents|also by|other books|the (american|access) adventures)/i;
-const BACK_MATTER = /^(discussion questions|talk about|thinking questions|questions (to|for)|glossary|vocabulary|word (list|bank)|about the author|activity|activities|notes|reading (guide|tips)|what we learn|more (books|titles))/i;
+const BACK_MATTER = /^(discussion questions|talk about|thinking questions|questions (to|for)|glossary|vocabulary|word (list|bank)|about the author|follow.?up activities|activity|activities|notes|key messages|reading (guide|tips)|what we learn|more (books|titles)|also by)/i;
+
+// A title or brand page: its capitals are set letter by letter ("A M E R I C A"),
+// so most of its words are single letters.
+function isTitlePage(text: string) {
+  const tokens = String(text || '').split(/\s+/).filter(Boolean);
+  if (tokens.length < 6) return true;
+  const singles = tokens.filter((t) => t.length === 1).length;
+  return singles / tokens.length > 0.2;
+}
 
 const words = (value: string) => String(value || '').trim().split(/\s+/).filter(Boolean).length;
 
@@ -62,7 +71,8 @@ export default async function (req: any) {
 
     // unpdf is pdf.js packaged for a server: no browser worker, no canvas, and
     // it only reads text, which is all this repair needs.
-    const { extractText, getDocumentProxy } = await import('npm:unpdf@0.12.1');
+    const { getResolvedPDFJS } = await import('npm:unpdf@0.12.1');
+    const pdfjs = await getResolvedPDFJS();
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
@@ -105,15 +115,18 @@ export default async function (req: any) {
         if (!pdf) { results.push({ ...entry, error: 'no Complete Book PDF in the folder' }); continue; }
         entry.pdf = pdf.name;
 
-        const fileRes = await fetch(`https://www.googleapis.com/drive/v3/files/${pdf.id}?alt=media`, {
-          headers: auth,
-          signal: AbortSignal.timeout(180000),
-        });
-        if (!fileRes.ok) { results.push({ ...entry, error: `PDF download failed (${fileRes.status})` }); continue; }
-        const bytes = new Uint8Array(await fileRes.arrayBuffer());
-        entry.pdfMb = +(bytes.length / 1048576).toFixed(1);
-
-        const doc = await getDocumentProxy(bytes);
+        // A Complete Book PDF can run past 130 MB, which is more than a function
+        // can hold in memory. The parser reads it straight from Drive instead, a
+        // byte range at a time, so nothing bigger than a page is ever in memory.
+        entry.pdfMb = +(Number(pdf.size || 0) / 1048576).toFixed(1);
+        const doc = await pdfjs.getDocument({
+          url: `https://www.googleapis.com/drive/v3/files/${pdf.id}?alt=media&supportsAllDrives=true`,
+          httpHeaders: { Authorization: `Bearer ${accessToken}` },
+          disableAutoFetch: true,
+          isEvalSupported: false,
+          disableFontFace: true,
+          useSystemFonts: false,
+        }).promise;
         entry.pdfPages = doc.numPages;
 
         const pages: { page: number; html: string; text: string }[] = [];
@@ -129,13 +142,17 @@ export default async function (req: any) {
           pages.push({ page: n, html: paragraphsToHtml(paragraphs), text });
         }
 
-        // The story proper: from the first page after the front matter to the
-        // last page before the back matter.
-        const firstStory = pages.findIndex((p) => !FRONT_MATTER.test(p.text));
-        let lastStory = pages.length - 1;
-        while (lastStory >= 0 && BACK_MATTER.test(pages[lastStory].text)) lastStory -= 1;
-        const story = firstStory >= 0 && lastStory >= firstStory ? pages.slice(firstStory, lastStory + 1) : [];
-        entry.dropped = { front: Math.max(firstStory, 0), back: Math.max(pages.length - 1 - lastStory, 0) };
+        // The story proper: past the title, copyright and front matter, and up to
+        // the last page before the questions and notes at the back.
+        let start = 0;
+        while (start < pages.length && (FRONT_MATTER.test(pages[start].text) || isTitlePage(pages[start].text))) {
+          start += 1;
+        }
+        // The back matter runs from its first heading to the end of the book.
+        const backAt = pages.findIndex((p, index) => index > start && BACK_MATTER.test(p.text));
+        const end = backAt > start ? backAt - 1 : pages.length - 1;
+        const story = end >= start ? pages.slice(start, end + 1) : [];
+        entry.dropped = { front: start, back: Math.max(pages.length - 1 - end, 0) };
         pages.length = 0;
         pages.push(...story);
         await doc.destroy();
@@ -150,9 +167,8 @@ export default async function (req: any) {
           results.push({
             ...entry,
             dryRun: true,
-            first: pages.slice(0, 4).map((p) => ({ pdfPage: p.page, words: words(p.text), text: p.text.slice(0, 260) })),
-            last: pages.slice(-2).map((p) => ({ pdfPage: p.page, words: words(p.text), text: p.text.slice(0, 160) })),
-            all: pages.map((p) => ({ n: p.page, w: words(p.text), head: p.text.slice(0, 70) })),
+            first: pages.slice(0, 3).map((p) => ({ pdfPage: p.page, words: words(p.text), text: p.text.slice(0, 130) })),
+            last: pages.slice(-3).map((p) => ({ pdfPage: p.page, words: words(p.text), text: p.text.slice(0, 130) })),
           });
           continue;
         }

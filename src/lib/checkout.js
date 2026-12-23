@@ -22,7 +22,8 @@ export function checkoutRequest(params) {
   const productId = params.get("product");
   if (productId) return { payload: { productId }, key: productId, kind: "product", id: productId };
 
-  const bookId = params.get("book");
+  // `book` and `bookId` are the same thing: both name the Book record, never a price.
+  const bookId = params.get("book") || params.get("bookId");
   if (bookId) return { payload: { bookId }, key: `book:${bookId}`, kind: "book", id: bookId };
 
   const topupPlanId = params.get("topup");

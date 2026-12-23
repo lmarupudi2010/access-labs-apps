@@ -7,6 +7,28 @@ export function productCheckoutHref(productId) {
   return `/Checkout?product=${encodeURIComponent(productId)}`;
 }
 
+// True when a stored buy_url points back at this site: a relative path, or one of the
+// app's own domains. Such a link is not an outside shop, so it is handled in this tab
+// from the record's id instead of opening a second tab (which a popup blocker can stop).
+export function isOwnSiteHref(href) {
+  const value = String(href || "").trim();
+  if (!value) return false;
+  if (value.startsWith("/") && !value.startsWith("//")) return true;
+  try {
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://accesslabsapps.com";
+    const host = new URL(value, origin).hostname.toLowerCase().replace(/^www\./, "");
+    const here = typeof window !== "undefined" ? window.location.hostname.toLowerCase().replace(/^www\./, "") : "";
+    return (
+      (!!here && host === here) ||
+      host === "accesslabsapps.com" ||
+      host.endsWith(".accesslabsapps.com") ||
+      host === "safe-haven-labs.base44.app"
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function bookCheckoutHref(bookId) {
   return `/Checkout?book=${encodeURIComponent(bookId)}`;
 }

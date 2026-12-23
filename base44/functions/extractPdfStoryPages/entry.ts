@@ -36,18 +36,129 @@ function isTitlePage(text: string) {
 
 const words = (value: string) => String(value || '').trim().split(/\s+/).filter(Boolean).length;
 
+// A Complete Book PDF can run past 130 MB, which is more than a function can
+// hold. Its pictures are almost all of that weight, and reading text never
+// needs them, so the file is streamed once and its image streams are left out:
+// what reaches the parser is the same book's words and fonts, a few megabytes
+// instead of a hundred. Nothing on Drive is touched, and nothing is invented.
+const LOOKBACK = 8192;
+
+function findBytes(hay: Uint8Array, needle: string, from = 0) {
+  const first = needle.charCodeAt(0);
+  for (let i = from; i <= hay.length - needle.length; i += 1) {
+    if (hay[i] !== first) continue;
+    let ok = true;
+    for (let j = 1; j < needle.length; j += 1) {
+      if (hay[i + j] !== needle.charCodeAt(j)) { ok = false; break; }
+    }
+    if (ok) return i;
+  }
+  return -1;
+}
+
+function joinBytes(parts: Uint8Array[]) {
+  const total = parts.reduce((sum, part) => sum + part.length, 0);
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const part of parts) { out.set(part, at); at += part.length; }
+  return out;
+}
+
+async function stripImageStreams(url: string, headers: any) {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(180000) });
+  if (!res.ok || !res.body) throw new Error(`PDF download failed (${res.status})`);
+  const reader = res.body.getReader();
+  const kept: Uint8Array[] = [];
+  const decoder = new TextDecoder('latin1');
+  let buf = new Uint8Array(0);
+  let skipping = false;
+  let dropped = 0;
+
+  const push = (bytes: Uint8Array) => { if (bytes.length) kept.push(bytes); };
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (value && value.length) {
+      buf = buf.length ? joinBytes([buf, value]) : value;
+    }
+
+    for (;;) {
+      if (skipping) {
+        const end = findBytes(buf, 'endstream');
+        if (end < 0) {
+          dropped += Math.max(0, buf.length - 16);
+          buf = buf.slice(Math.max(0, buf.length - 16));
+          break;
+        }
+        dropped += end;
+        buf = buf.slice(end);
+        skipping = false;
+        continue;
+      }
+      const at = findBytes(buf, 'stream');
+      if (at < 0) {
+        if (buf.length > 64) {
+          push(buf.slice(0, buf.length - 64));
+          buf = buf.slice(buf.length - 64);
+        }
+        break;
+      }
+      // "endstream" ends with the keyword: step over it rather than treating it
+      // as the start of a stream.
+      if (at >= 3 && decoder.decode(buf.slice(at - 3, at)) === 'end') {
+        push(buf.slice(0, at + 6));
+        buf = buf.slice(at + 6);
+        continue;
+      }
+      const dict = decoder.decode(buf.slice(Math.max(0, at - LOOKBACK), at));
+      const tail = dict.slice(-1500);
+      const isImage = /\/Subtype\s*\/Image/.test(tail) || /\/Filter\s*\/DCTDecode/.test(tail);
+      if (!isImage) {
+        push(buf.slice(0, at + 6));
+        buf = buf.slice(at + 6);
+        continue;
+      }
+      push(buf.slice(0, at + 6));
+      buf = buf.slice(at + 6);
+      skipping = true;
+    }
+
+    if (done) break;
+  }
+  push(buf);
+  const out = joinBytes(kept);
+  return { bytes: out, dropped };
+}
+
 // One page's items → its paragraphs. A line break inside a page is a sentence
 // wrap, not a new paragraph, so runs of short lines are joined and a blank line
-// starts a new paragraph.
+// starts a new paragraph. The space between two runs is taken from where they
+// sit on the page: a gap wider than a fifth of the type size is a word break,
+// which is what stops "rail of" arriving as "railof".
 function pageParagraphs(items: any[]) {
   const lines: string[] = [];
   let current = '';
+  let prevEnd: number | null = null;
+  let prevSize = 1;
   for (const item of items) {
     const str = String(item?.str || '');
-    current += str;
+    const transform = item?.transform || [];
+    const x = Number(transform[4]);
+    const size = Math.abs(Number(transform[3])) || prevSize || 1;
+    if (str) {
+      if (prevEnd !== null && Number.isFinite(x)) {
+        const gap = x - prevEnd;
+        if (gap > size * 0.18 && !/\s$/.test(current) && !/^\s/.test(str)) current += ' ';
+      }
+      current += str;
+      const width = Number(item?.width);
+      prevEnd = Number.isFinite(x) && Number.isFinite(width) ? x + width : null;
+      prevSize = size;
+    }
     if (item?.hasEOL) {
       lines.push(current.trim());
       current = '';
+      prevEnd = null;
     }
   }
   if (current.trim()) lines.push(current.trim());
@@ -115,33 +226,19 @@ export default async function (req: any) {
         if (!pdf) { results.push({ ...entry, error: 'no Complete Book PDF in the folder' }); continue; }
         entry.pdf = pdf.name;
 
-        // A Complete Book PDF can run past 130 MB, which is more than a function
-        // can hold in memory. The parser is fed the file by byte range instead:
-        // it asks for the pieces it needs and each piece is fetched from Drive
-        // and handed straight back, so the whole book is never in memory at once.
         const length = Number(pdf.size || 0);
         if (!length) { results.push({ ...entry, error: 'the PDF has no size on Drive' }); continue; }
         entry.pdfMb = +(length / 1048576).toFixed(1);
         const fileUrl = `https://www.googleapis.com/drive/v3/files/${pdf.id}?alt=media&supportsAllDrives=true`;
-        const transport = new (pdfjs as any).PDFDataRangeTransport(length, [], false);
-        transport.requestDataRange = (begin: number, end: number) => {
-          (async () => {
-            try {
-              const r = await fetch(fileUrl, {
-                headers: { ...auth, Range: `bytes=${begin}-${end - 1}` },
-                signal: AbortSignal.timeout(60000),
-              });
-              if (!r.ok) throw new Error(`range ${begin}-${end} failed (${r.status})`);
-              transport.onDataRange(begin, new Uint8Array(await r.arrayBuffer()));
-            } catch (error: any) {
-              console.error('extractPdfStoryPages range failed', begin, end, error?.message);
-            }
-          })();
-        };
+
+        // The words only: the same PDF with its pictures left out, so a 130 MB
+        // book becomes a few megabytes and fits in memory.
+        const stripped = await stripImageStreams(fileUrl, auth);
+        entry.textOnlyMb = +(stripped.bytes.length / 1048576).toFixed(1);
+        if (!stripped.bytes.length) { results.push({ ...entry, error: 'the PDF could not be read' }); continue; }
+
         const doc = await pdfjs.getDocument({
-          range: transport,
-          disableAutoFetch: true,
-          disableStream: true,
+          data: stripped.bytes,
           isEvalSupported: false,
           disableFontFace: true,
           useSystemFonts: false,

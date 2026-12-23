@@ -28,19 +28,44 @@ export default async function (req) {
     // its seven days.
     if (action === "check") {
       const token = String(body.token || "").trim();
-      if (!token) return Response.json({ active: false });
+      const promoToken = String(body.promoToken || "").trim();
+      if (!token && !promoToken) return Response.json({ active: false });
 
-      const found = await db.entities.PhonicsPass.filter({ passToken: token }, null, 1);
-      const pass = (found || [])[0] || null;
-      if (!pass) return Response.json({ active: false });
+      if (token) {
+        const found = await db.entities.PhonicsPass.filter({ passToken: token }, null, 1);
+        const pass = (found || [])[0] || null;
+        if (pass) {
+          const end = new Date(pass.expiresAt || 0).getTime();
+          const active = Number.isFinite(end) && end > Date.now();
+          if (active) {
+            return Response.json({
+              active,
+              expiresAt: pass.expiresAt || null,
+              daysLeft: Math.max(1, Math.ceil((end - Date.now()) / DAY_MS)),
+            });
+          }
+        }
+      }
 
-      const end = new Date(pass.expiresAt || 0).getTime();
-      const active = Number.isFinite(end) && end > Date.now();
-      return Response.json({
-        active,
-        expiresAt: pass.expiresAt || null,
-        daysLeft: active ? Math.max(1, Math.ceil((end - Date.now()) / DAY_MS)) : 0,
-      });
+      // A visitor who redeemed the free-week code holds a read-along pass, not a
+      // phonics one. That pass already opens the whole library for seven days with
+      // no account, so it opens Learn to Read for the same seven days — a code
+      // scoped to one book does not, because it never opened the library.
+      if (promoToken) {
+        const rows = await db.entities.BookGuestPass.filter({ passToken: promoToken }, null, 1);
+        const guestPass = (rows || [])[0] || null;
+        const end = new Date((guestPass && guestPass.expiresAt) || 0).getTime();
+        if (guestPass && !guestPass.bookId && Number.isFinite(end) && end > Date.now()) {
+          return Response.json({
+            active: true,
+            source: "free_week",
+            expiresAt: guestPass.expiresAt || null,
+            daysLeft: Math.max(1, Math.ceil((end - Date.now()) / DAY_MS)),
+          });
+        }
+      }
+
+      return Response.json({ active: false });
     }
 
     if (action !== "redeem") {

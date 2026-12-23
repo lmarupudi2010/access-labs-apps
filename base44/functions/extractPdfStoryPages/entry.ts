@@ -116,13 +116,32 @@ export default async function (req: any) {
         entry.pdf = pdf.name;
 
         // A Complete Book PDF can run past 130 MB, which is more than a function
-        // can hold in memory. The parser reads it straight from Drive instead, a
-        // byte range at a time, so nothing bigger than a page is ever in memory.
-        entry.pdfMb = +(Number(pdf.size || 0) / 1048576).toFixed(1);
+        // can hold in memory. The parser is fed the file by byte range instead:
+        // it asks for the pieces it needs and each piece is fetched from Drive
+        // and handed straight back, so the whole book is never in memory at once.
+        const length = Number(pdf.size || 0);
+        if (!length) { results.push({ ...entry, error: 'the PDF has no size on Drive' }); continue; }
+        entry.pdfMb = +(length / 1048576).toFixed(1);
+        const fileUrl = `https://www.googleapis.com/drive/v3/files/${pdf.id}?alt=media&supportsAllDrives=true`;
+        const transport = new (pdfjs as any).PDFDataRangeTransport(length, [], false);
+        transport.requestDataRange = (begin: number, end: number) => {
+          (async () => {
+            try {
+              const r = await fetch(fileUrl, {
+                headers: { ...auth, Range: `bytes=${begin}-${end - 1}` },
+                signal: AbortSignal.timeout(60000),
+              });
+              if (!r.ok) throw new Error(`range ${begin}-${end} failed (${r.status})`);
+              transport.onDataRange(begin, new Uint8Array(await r.arrayBuffer()));
+            } catch (error: any) {
+              console.error('extractPdfStoryPages range failed', begin, end, error?.message);
+            }
+          })();
+        };
         const doc = await pdfjs.getDocument({
-          url: `https://www.googleapis.com/drive/v3/files/${pdf.id}?alt=media&supportsAllDrives=true`,
-          httpHeaders: { Authorization: `Bearer ${accessToken}` },
+          range: transport,
           disableAutoFetch: true,
+          disableStream: true,
           isEvalSupported: false,
           disableFontFace: true,
           useSystemFonts: false,

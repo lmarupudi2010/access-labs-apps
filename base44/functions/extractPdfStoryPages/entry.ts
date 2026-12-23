@@ -209,11 +209,14 @@ export default async function (req: any) {
         if (!book) { results.push({ ...entry, error: 'book not found' }); continue; }
         entry.title = book.title;
 
-        const existing = await base44.asServiceRole.entities.BookPage
-          .filter({ bookId: book.id, isPublished: true }, { limit: 1 })
-          .then((page: any) => (page?.items || [])[0] || null)
-          .catch(() => null);
-        if (existing) { results.push({ ...entry, skipped: 'already has pages' }); continue; }
+        // A book that already has pages is left alone, unless the caller asks for
+        // a refresh: then the same pages are rewritten in place from the PDF.
+        const replace = body?.replace === true;
+        const existingPages = await base44.asServiceRole.entities.BookPage
+          .filter({ bookId: book.id, isPublished: true }, { limit: 300 })
+          .then((page: any) => (page?.items || []).sort((a: any, b: any) => (a.pageNumber || 0) - (b.pageNumber || 0)))
+          .catch(() => []);
+        if (existingPages.length && !replace) { results.push({ ...entry, skipped: 'already has pages' }); continue; }
 
         const padded = String(item.folder || book.folderNumber || '').replace(/^0+(?=\d)/, '').padStart(3, '0');
         const folder = rootKids.find((f: any) => String(f.name).startsWith(`${padded}_`));
@@ -297,7 +300,15 @@ export default async function (req: any) {
           illustration_alt: '',
           isPublished: true,
         }));
-        const made = await base44.asServiceRole.entities.BookPage.bulkCreate(created);
+        const made = existingPages.length
+          ? await base44.asServiceRole.entities.BookPage.bulkUpdate(
+              existingPages.map((page: any, index: number) => ({
+                id: page.id,
+                pageText: created[index]?.pageText ?? page.pageText,
+                illustrationUrl: created[index]?.illustrationUrl ?? page.illustrationUrl,
+              }))
+            )
+          : await base44.asServiceRole.entities.BookPage.bulkCreate(created);
         results.push({
           ...entry,
           pagesCreated: Array.isArray(made) ? made.length : created.length,

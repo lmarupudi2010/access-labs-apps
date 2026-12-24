@@ -11,6 +11,7 @@ import HabitStreakRow from "./habit/HabitStreakRow";
 import HabitBadgeShelf from "./habit/HabitBadgeShelf";
 import GoalChooser from "./habit/GoalChooser";
 import LogReadingRow from "./habit/LogReadingRow";
+import ReadingGoalChart from "./habit/ReadingGoalChart";
 
 // The child habit loop for every child profile: today's minutes against their
 // own daily goal, the streak of days read in a row, and the badges earned so
@@ -188,6 +189,10 @@ export default function HabitLoopCard() {
                     saving={loggingId === row.profile.id}
                     onLog={(minutes) => logMinutes(row.profile.id, minutes)}
                   />
+                </div>
+
+                <div className="mt-4">
+                  <ReadingGoalChart activity={row.activity} profile={row.profile} />
                 </div>
 
                 <div className="mt-4">

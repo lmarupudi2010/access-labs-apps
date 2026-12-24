@@ -44,6 +44,8 @@ const LegacyFreeRedirect = lazy(() =>
 const FreePrintables = lazy(() => import('./pages/FreePrintables'));
 const FillPrintable = lazy(() => import('./pages/FillPrintable'));
 const SafetyPrintables = lazy(() => import('./pages/SafetyPrintables'));
+// One shelf for parents: every safety sheet and coloring book, by category.
+const PrintableLibrary = lazy(() => import('./pages/PrintableLibrary'));
 const SafetyPrintableDetail = lazy(() => import('./pages/SafetyPrintableDetail'));
 const SafetyPrintableFill = lazy(() => import('./pages/SafetyPrintableFill'));
 const PrintableDetail = lazy(() => import('./pages/PrintableDetail'));
@@ -335,6 +337,7 @@ const AuthenticatedApp = () => {
       <Route path="/emergency-contacts" element={<EmergencyContacts />} />
       <Route path="/nutrition" element={<NutritionCorner />} />
       <Route path="/safety-printables" element={<SafetyPrintables />} />
+      <Route path="/printable-library" element={<PrintableLibrary />} />
       <Route path="/safety-printables/fill/:formId" element={<SafetyPrintableFill />} />
       <Route path="/fill-printable/:productId" element={<FillPrintable />} />
       <Route path="/safety-printables/:slug" element={<SafetyPrintableDetail />} />

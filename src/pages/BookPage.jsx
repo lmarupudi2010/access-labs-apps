@@ -55,6 +55,7 @@ import { recordView } from "@/lib/recommendations";
 import { authorProfile } from "@/lib/authors";
 import { isActivityType, isNovel, isPrintableType } from "@/lib/bookType";
 import { canonicalSlug, isArchivedDuplicate, withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
+import { pickPublishedBook } from "@/lib/publishedBookLookup";
 import { setHreflang } from "@/lib/seo";
 import BookHead from "@/components/seo/BookHead";
 import NotFoundMeta from "@/components/seo/NotFoundMeta";
@@ -114,8 +115,8 @@ export default function BookPage() {
     (async () => {
       setStatus("loading");
       let found = null;
-      const bySlug = await base44.entities.Book.filter({ slug }, null, 1).catch(() => []);
-      found = bySlug && bySlug[0] ? bySlug[0] : null;
+      const bySlug = await base44.entities.Book.filter({ slug }, null, 10).catch(() => []);
+      found = pickPublishedBook(bySlug);
       if (!found) found = await base44.entities.Book.get(slug).catch(() => null);
       if (cancelled) return;
       if (!found || !found.isPublished) {

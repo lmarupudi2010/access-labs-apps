@@ -12,6 +12,7 @@ import SpanishEditionBadge from "@/components/books/SpanishEditionBadge";
 import { applySeo, setHreflang } from "@/lib/seo";
 import { resolveImage } from "@/lib/recordImage";
 import { authorCreditName } from "@/lib/authors";
+import { pickPublishedBook } from "@/lib/publishedBookLookup";
 
 // The Spanish view of a book, served at /es/<existing-slug>. It maps to the same
 // Book record as the English page — nothing is duplicated or rewritten — and its
@@ -29,8 +30,8 @@ export default function EsBookPage() {
     let cancelled = false;
     (async () => {
       setStatus("loading");
-      const rows = await base44.entities.Book.filter({ slug }, null, 1).catch(() => []);
-      const found = rows && rows[0] ? rows[0] : null;
+      const rows = await base44.entities.Book.filter({ slug }, null, 10).catch(() => []);
+      const found = pickPublishedBook(rows);
       if (cancelled) return;
       if (!found || !found.isPublished || !found.hasSpanishEdition) {
         setStatus("notfound");

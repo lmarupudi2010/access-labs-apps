@@ -10,8 +10,21 @@ import PlainTerm from "@/components/shared/PlainTerm";
 import useAuthorCredit from "@/hooks/useAuthorCredit";
 import { promoPassActive } from "@/lib/promoPass";
 
-const DEFAULT_HEADLINE = "Read-along stories, printables and safety tools for ages 3–12";
+const DEFAULT_HEADLINE =
+  "Read, read along stories, chapter books, printables, coloring activity books, digital packs, and safety tools for ages 3 and up.";
 const DEFAULT_HIGHLIGHT = "Read-along stories";
+// The live SiteSetting still stores the previous 3–12 headline. That stored
+// line is the homepage age-range text this page now replaces.
+const PREVIOUS_HEADLINES = new Set([
+  "Read-along stories, printables and safety tools for ages 3–12",
+  "Read-along stories, printables and safety tools for ages 3-12",
+]);
+
+function homepageHeadline(stored) {
+  const value = hasText(stored) ? String(stored).trim() : "";
+  if (!value || PREVIOUS_HEADLINES.has(value)) return DEFAULT_HEADLINE;
+  return value;
+}
 
 function renderHeadline(headline, highlight) {
   if (!hasText(headline)) return <span className="text-muted-foreground/40">—</span>;
@@ -68,8 +81,8 @@ export default function Hero({
             </span>
           )}
 
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold leading-[1.05] text-foreground text-balance">
-            {renderHeadline(s.heroHeadline || DEFAULT_HEADLINE, s.heroHighlight || DEFAULT_HIGHLIGHT)}
+          <h1 className="text-3xl md:text-4xl xl:text-5xl font-extrabold leading-[1.05] text-foreground text-balance">
+            {renderHeadline(homepageHeadline(s.heroHeadline), s.heroHighlight || DEFAULT_HIGHLIGHT)}
           </h1>
 
           <p className="mt-6 text-lg text-muted-foreground max-w-xl leading-relaxed">{subText}</p>
@@ -82,7 +95,7 @@ export default function Hero({
               to={startTo}
               className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
             >
-              Start reading free
+              Start Reading Free Sample
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link

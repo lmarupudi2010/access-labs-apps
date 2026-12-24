@@ -48,7 +48,10 @@ test("picks the real Version-2 reader names, including the numbered Read to Myse
       { name: "Shadows-on-the-Tide_Kindle-eBook-Cover_1600x2560.jpg" },
     ],
     audioFiles: [{ name: "Shadows-on-the-Tide_Read-for-Me.html" }],
-    metaFiles: [{ name: "Shadows-on-the-Tide_KDP-Metadata.txt" }],
+    metaFiles: [
+      { name: "800_KDP-Title-Subtitle-and-Author_Version-2.txt" },
+      { name: "Shadows-on-the-Tide_KDP-Metadata.txt" },
+    ],
   });
 
   assert.equal(picked.front.name, "Shadows-on-the-Tide_Front-Cover_6x9_300dpi.jpg");
@@ -56,6 +59,7 @@ test("picks the real Version-2 reader names, including the numbered Read to Myse
   assert.equal(picked.readForMe.name, "Shadows-on-the-Tide_Read-for-Me.html");
   assert.equal(picked.readToMyself.name, "800_Shadows-on-the-Tide-Version-2_Read-to-Myself.html");
   assert.equal(picked.readToMyselfPdf.name, "800_Shadows-on-the-Tide-Version-2_Read-to-Myself_Classroom-Reader.pdf");
+  assert.equal(picked.metadata.name, "Shadows-on-the-Tide_KDP-Metadata.txt");
   assert.equal(BOOK_800_PRICE_USD, 19.99);
 });
 

@@ -164,12 +164,26 @@ function pagesFromEdition(html: string, title: string) {
 }
 
 async function setBook800Price(base44: any, book: any) {
-  const before = Number(book?.price);
-  if (before === BOOK_800_PRICE_USD) {
-    return { changed: false, price: BOOK_800_PRICE_USD, previous: before };
+  const previous = {
+    price: Number(book?.price),
+    price_digital_usd: Number(book?.price_digital_usd),
+    price_paper_usd: Number(book?.price_paper_usd),
+  };
+  const already =
+    previous.price === BOOK_800_PRICE_USD &&
+    previous.price_digital_usd === BOOK_800_PRICE_USD &&
+    previous.price_paper_usd === BOOK_800_PRICE_USD;
+  if (already) {
+    return { changed: false, price: BOOK_800_PRICE_USD, previous };
   }
-  await base44.asServiceRole.entities.Book.update(BOOK_800_ID, { price: BOOK_800_PRICE_USD });
-  return { changed: true, price: BOOK_800_PRICE_USD, previous: before };
+  // The library card and checkout both need every USD field the live record
+  // already uses. Checkout charges `price`; the card prefers `price_digital_usd`.
+  await base44.asServiceRole.entities.Book.update(BOOK_800_ID, {
+    price: BOOK_800_PRICE_USD,
+    price_digital_usd: BOOK_800_PRICE_USD,
+    price_paper_usd: BOOK_800_PRICE_USD,
+  });
+  return { changed: true, price: BOOK_800_PRICE_USD, previous };
 }
 
 export default async function (req: Request): Promise<Response> {
@@ -191,7 +205,19 @@ export default async function (req: Request): Promise<Response> {
 
     if (priceOnly) {
       const price = dryRun
-        ? { changed: Number(book.price) !== BOOK_800_PRICE_USD, price: BOOK_800_PRICE_USD, previous: Number(book.price), dryRun: true }
+        ? {
+            changed:
+              Number(book.price) !== BOOK_800_PRICE_USD ||
+              Number(book.price_digital_usd) !== BOOK_800_PRICE_USD ||
+              Number(book.price_paper_usd) !== BOOK_800_PRICE_USD,
+            price: BOOK_800_PRICE_USD,
+            previous: {
+              price: Number(book.price),
+              price_digital_usd: Number(book.price_digital_usd),
+              price_paper_usd: Number(book.price_paper_usd),
+            },
+            dryRun: true,
+          }
         : await setBook800Price(base44, book);
       return Response.json({ ok: true, bookId: BOOK_800_ID, swap: null, price });
     }
@@ -267,9 +293,16 @@ export default async function (req: Request): Promise<Response> {
         swap.dryRun = true;
         swap.printPages = printPages;
         const price = {
-          changed: Number(book.price) !== BOOK_800_PRICE_USD,
+          changed:
+            Number(book.price) !== BOOK_800_PRICE_USD ||
+            Number(book.price_digital_usd) !== BOOK_800_PRICE_USD ||
+            Number(book.price_paper_usd) !== BOOK_800_PRICE_USD,
           price: BOOK_800_PRICE_USD,
-          previous: Number(book.price),
+          previous: {
+            price: Number(book.price),
+            price_digital_usd: Number(book.price_digital_usd),
+            price_paper_usd: Number(book.price_paper_usd),
+          },
           dryRun: true,
         };
         return Response.json({ ok: true, bookId: BOOK_800_ID, swap, price });
@@ -356,7 +389,19 @@ export default async function (req: Request): Promise<Response> {
     // Price is a separate write, after the swap attempt, and only on book 800.
     const latest = await base44.asServiceRole.entities.Book.get(BOOK_800_ID).catch(() => book);
     const price = dryRun
-      ? { changed: Number(latest.price) !== BOOK_800_PRICE_USD, price: BOOK_800_PRICE_USD, previous: Number(latest.price), dryRun: true }
+      ? {
+          changed:
+            Number(latest.price) !== BOOK_800_PRICE_USD ||
+            Number(latest.price_digital_usd) !== BOOK_800_PRICE_USD ||
+            Number(latest.price_paper_usd) !== BOOK_800_PRICE_USD,
+          price: BOOK_800_PRICE_USD,
+          previous: {
+            price: Number(latest.price),
+            price_digital_usd: Number(latest.price_digital_usd),
+            price_paper_usd: Number(latest.price_paper_usd),
+          },
+          dryRun: true,
+        }
       : await setBook800Price(base44, latest);
 
     return Response.json({

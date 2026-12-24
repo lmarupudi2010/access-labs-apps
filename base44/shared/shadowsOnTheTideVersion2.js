@@ -55,7 +55,6 @@ export function pickBook800Version2Files({ rootFiles = [], coverFiles = [], audi
     rootFiles.find((file) => /read[-_ ]?to[-_ ]?myself.*\.pdf$/i.test(file.name) && isPdf(file)) || null;
   const metadata =
     metaFiles.find((file) => /kdp[-_ ]?metadata.*\.txt$/i.test(file.name)) ||
-    metaFiles.find((file) => /\.txt$/i.test(file.name)) ||
     null;
 
   return { front, back, complete, readForMe, readToMyself, readToMyselfPdf, metadata };

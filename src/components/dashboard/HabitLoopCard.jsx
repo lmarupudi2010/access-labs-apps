@@ -4,11 +4,13 @@ import { Flame, Sparkles, Target } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { awardProfileBadges, listProfiles } from "@/lib/readerProfiles";
-import { buildHabit, setDailyGoal, DEFAULT_GOAL } from "@/lib/habitLoop";
+import { buildHabit, setDailyGoal, localDay, DEFAULT_GOAL } from "@/lib/habitLoop";
+import { logReadingMinutes } from "@/lib/readingActivity";
 import HabitGoalRing from "./habit/HabitGoalRing";
 import HabitStreakRow from "./habit/HabitStreakRow";
 import HabitBadgeShelf from "./habit/HabitBadgeShelf";
 import GoalChooser from "./habit/GoalChooser";
+import LogReadingRow from "./habit/LogReadingRow";
 
 // The child habit loop for every child profile: today's minutes against their
 // own daily goal, the streak of days read in a row, and the badges earned so
@@ -18,6 +20,7 @@ export default function HabitLoopCard() {
   const { user } = useAuth();
   const [rows, setRows] = useState(null);
   const [savingId, setSavingId] = useState(null);
+  const [loggingId, setLoggingId] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -76,6 +79,31 @@ export default function HabitLoopCard() {
       setError("That goal could not be saved. Please try again.");
     } finally {
       setSavingId(null);
+    }
+  };
+
+  // Minutes a parent logs by hand go into the child's own row for today, the
+  // same row the reader ticks, so the ring and the streak both update.
+  const logMinutes = async (profileId, minutes) => {
+    if (!user?.id) return;
+    setLoggingId(profileId);
+    setError("");
+    try {
+      await logReadingMinutes({ userId: user.id, profileId, minutes });
+      setRows((prev) =>
+        (prev || []).map((row) =>
+          row.profile.id === profileId
+            ? {
+                ...row,
+                activity: [...(row.activity || []), { profileId, day: localDay(), minutes }],
+              }
+            : row
+        )
+      );
+    } catch {
+      setError("Those minutes could not be saved. Please try again.");
+    } finally {
+      setLoggingId(null);
     }
   };
 
@@ -153,6 +181,13 @@ export default function HabitLoopCard() {
                     met={habit.goalMet}
                   />
                   <HabitStreakRow streak={habit.streak} week={habit.week} />
+                </div>
+
+                <div className="mt-4">
+                  <LogReadingRow
+                    saving={loggingId === row.profile.id}
+                    onLog={(minutes) => logMinutes(row.profile.id, minutes)}
+                  />
                 </div>
 
                 <div className="mt-4">

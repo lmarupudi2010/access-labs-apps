@@ -26,6 +26,16 @@ function homepageHeadline(stored) {
   return value;
 }
 
+const DEFAULT_EYEBROW = "For ages 3 and up";
+// The live SiteSetting still stores the previous 3–12 eyebrow above the headline.
+const PREVIOUS_EYEBROWS = new Set(["For ages 3 to 12", "For ages 3–12", "For ages 3-12"]);
+
+function homepageEyebrow(stored) {
+  const value = hasText(stored) ? String(stored).trim() : "";
+  if (!value || PREVIOUS_EYEBROWS.has(value)) return DEFAULT_EYEBROW;
+  return value;
+}
+
 function renderHeadline(headline, highlight) {
   if (!hasText(headline)) return <span className="text-muted-foreground/40">—</span>;
   if (!hasText(highlight)) return headline;
@@ -51,6 +61,7 @@ export default function Hero({
   books = [],
 }) {
   const s = setting || {};
+  const eyebrow = homepageEyebrow(s.heroEyebrow);
   const hasRealRating = !!rating && rating.count > 0;
   // The credit names the authors the published catalogue actually credits.
   const authorCredit = useAuthorCredit();
@@ -74,10 +85,10 @@ export default function Hero({
               read-along promise it leads with. */}
           <LibraryCountStrip counts={counts} />
           <BookCountNote counts={counts} className="mt-3" />
-          {hasText(s.heroEyebrow) && (
+          {hasText(eyebrow) && (
             <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-semibold mb-6">
               <Sparkles className="w-4 h-4" />
-              {s.heroEyebrow}
+              {eyebrow}
             </span>
           )}
 

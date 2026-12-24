@@ -12,7 +12,13 @@ import { promoPassActive } from "@/lib/promoPass";
 
 const DEFAULT_HEADLINE =
   "Read, read along stories, chapter books, printables, coloring activity books, digital packs, and safety tools for ages 3 and up.";
-const DEFAULT_HIGHLIGHT = "Read-along stories";
+// Warm headline colors. The site amber is too light for text on the cream
+// background, so "read along stories" uses a deeper amber from the same hue.
+// "chapter books" uses the site coral. Both stay above 4.5:1 on #FAF9F5.
+const HEADLINE_PHRASES = [
+  { text: "read along stories", className: "text-[#9A5B12]" },
+  { text: "chapter books", className: "text-coral" },
+];
 // The live SiteSetting still stores the previous 3–12 headline. That stored
 // line is the homepage age-range text this page now replaces.
 const PREVIOUS_HEADLINES = new Set([
@@ -36,17 +42,22 @@ function homepageEyebrow(stored) {
   return value;
 }
 
-function renderHeadline(headline, highlight) {
+function renderHeadline(headline) {
   if (!hasText(headline)) return <span className="text-muted-foreground/40">—</span>;
-  if (!hasText(highlight)) return headline;
-  const parts = String(headline).split(highlight);
-  if (parts.length === 1) return headline;
-  return parts.map((p, i) => (
-    <React.Fragment key={i}>
-      {p}
-      {i < parts.length - 1 && <span className="text-accent">{highlight}</span>}
-    </React.Fragment>
-  ));
+  const source = String(headline);
+  const pattern = new RegExp(
+    `(${HEADLINE_PHRASES.map((phrase) => phrase.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`,
+    "g",
+  );
+  return source.split(pattern).map((part, index) => {
+    const phrase = HEADLINE_PHRASES.find((item) => item.text === part);
+    if (!phrase) return <React.Fragment key={index}>{part}</React.Fragment>;
+    return (
+      <span key={index} className={phrase.className}>
+        {part}
+      </span>
+    );
+  });
 }
 
 // The top of the home page: one promise, one subhead counted live from the
@@ -93,7 +104,7 @@ export default function Hero({
           )}
 
           <h1 className="text-3xl md:text-4xl xl:text-5xl font-extrabold leading-[1.05] text-foreground text-balance">
-            {renderHeadline(homepageHeadline(s.heroHeadline), s.heroHighlight || DEFAULT_HIGHLIGHT)}
+            {renderHeadline(homepageHeadline(s.heroHeadline))}
           </h1>
 
           <p className="mt-6 text-lg text-muted-foreground max-w-xl leading-relaxed">{subText}</p>

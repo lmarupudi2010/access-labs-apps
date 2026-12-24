@@ -12,12 +12,17 @@ import { promoPassActive } from "@/lib/promoPass";
 
 const DEFAULT_HEADLINE =
   "Read, read along stories, chapter books, printables, coloring activity books, digital packs, and safety tools for ages 3 and up.";
-// Warm headline colors. The site amber is too light for text on the cream
-// background, so "read along stories" uses a deeper amber from the same hue.
-// "chapter books" uses the site coral. Both stay above 4.5:1 on #FAF9F5.
+// Each named phrase has its own vivid color. All eight stay at or above 4.5:1
+// on the cream page background #FAF9F5. Connecting words stay the dark headline neutral.
 const HEADLINE_PHRASES = [
-  { text: "read along stories", className: "text-[#9A5B12]" },
-  { text: "chapter books", className: "text-coral" },
+  { text: "coloring activity books", className: "text-[#7C3AED]" },
+  { text: "read along stories", className: "text-[#C2410C]" },
+  { text: "ages 3 and up", className: "text-[#A16207]" },
+  { text: "chapter books", className: "text-[#E10600]" },
+  { text: "digital packs", className: "text-[#1D4ED8]" },
+  { text: "safety tools", className: "text-[#4D7C0F]" },
+  { text: "printables", className: "text-[#BE185D]" },
+  { text: "Read", className: "text-[#0F766E]" },
 ];
 // The live SiteSetting still stores the previous 3–12 headline. That stored
 // line is the homepage age-range text this page now replaces.
@@ -46,7 +51,10 @@ function renderHeadline(headline) {
   if (!hasText(headline)) return <span className="text-muted-foreground/40">—</span>;
   const source = String(headline);
   const pattern = new RegExp(
-    `(${HEADLINE_PHRASES.map((phrase) => phrase.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`,
+    `(${[...HEADLINE_PHRASES]
+      .sort((a, b) => b.text.length - a.text.length)
+      .map((phrase) => phrase.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("|")})`,
     "g",
   );
   return source.split(pattern).map((part, index) => {

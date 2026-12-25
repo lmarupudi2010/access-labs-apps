@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { StarInput } from "@/components/reviews/StarRating";
 import ReviewsSheetExport from "@/components/admin/ReviewsSheetExport";
+import PrintableFeedbackAdmin from "@/components/admin/PrintableFeedbackAdmin";
 
 const TARGET_ICON = {
   Book: BookOpen,
@@ -405,6 +406,10 @@ export default function AdminReviews() {
           </div>
         )}
       </div>
+
+      {/* The no-account notes parents leave under a printable, shown on that
+          sheet's page once approved here. */}
+      <PrintableFeedbackAdmin />
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && closeEdit()}>
         <DialogContent className="sm:max-w-md">

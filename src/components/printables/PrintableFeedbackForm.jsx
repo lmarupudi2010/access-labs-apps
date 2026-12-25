@@ -9,15 +9,24 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 
 const MESSAGES = {
   rating_required: "Please choose a star rating first.",
-  how_used_required: "Please tell us a little about how you used it in class.",
+  how_used_required: "Please add a short comment.",
   rate_limited: "That is a few too many notes for now — please try again later.",
   not_found: "We could not find this printable. Please reload the page.",
 };
 
-// A light feedback card under a printable: a star rating and the teacher's own
-// words about how they used the sheet in class. No account is needed, and no
-// contact details are collected.
-export default function PrintableFeedbackForm({ printableType, printableId, printableTitle }) {
+// A light feedback card under a printable: a star rating and a few words about
+// how the sheet was used. No account is needed, and no contact details are
+// collected. The page may give the heading and the comment field's wording, so
+// the same card reads for a teacher's class or for a parent at home.
+export default function PrintableFeedbackForm({
+  printableType,
+  printableId,
+  printableTitle,
+  heading = "How did this work in your class?",
+  intro = "Rate the sheet and tell us how you used it — it helps other teachers and tells us what to make next. No account needed.",
+  commentLabel = "How you used it",
+  commentPlaceholder = "e.g. We used the fire-safety sheet as a whole-class warm-up, then sent it home in folders.",
+}) {
   const [rating, setRating] = useState(0);
   const [howUsed, setHowUsed] = useState("");
   const [name, setName] = useState("");
@@ -80,10 +89,8 @@ export default function PrintableFeedbackForm({ printableType, printableId, prin
 
   return (
     <section className="mt-12 rounded-2xl border border-border bg-card p-6 soft-shadow md:p-8">
-      <h2 className="font-display text-2xl font-extrabold text-foreground">How did this work in your class?</h2>
-      <p className="mt-2 max-w-2xl text-muted-foreground">
-        Rate the sheet and tell us how you used it — it helps other teachers and tells us what to make next. No account needed.
-      </p>
+      <h2 className="font-display text-2xl font-extrabold text-foreground">{heading}</h2>
+      <p className="mt-2 max-w-2xl text-muted-foreground">{intro}</p>
 
       <form onSubmit={submit} className="mt-6 grid gap-5">
         <div>
@@ -92,14 +99,14 @@ export default function PrintableFeedbackForm({ printableType, printableId, prin
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="printable-feedback-used">How you used it</Label>
+          <Label htmlFor="printable-feedback-used">{commentLabel}</Label>
           <Textarea
             id="printable-feedback-used"
             value={howUsed}
             onChange={(event) => setHowUsed(event.target.value)}
             rows={4}
             maxLength={1500}
-            placeholder="e.g. We used the fire-safety sheet as a whole-class warm-up, then sent it home in folders."
+            placeholder={commentPlaceholder}
           />
         </div>
 

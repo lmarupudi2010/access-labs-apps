@@ -3,7 +3,7 @@ import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 import { internalError } from '../../shared/internalError.ts';
 import { driveList } from '../../shared/driveCovers.ts';
 import { norm } from '../../shared/driveIntake.ts';
-import { slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
+import { folderNameMatchesNumber, normalizeFolderNumber, slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
 
 // Publishes ONE coloring book from its own Drive folder, the way the live
 // coloring books are built: a Book record, its DigitalProduct (the store's
@@ -26,7 +26,6 @@ import { slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
 // the same records instead of creating duplicates.
 
 const ROOT_NAMES = ['coloring-books', 'coloringbooks', 'coloring'];
-const FOLDER = /^(\d{3})_/;
 const FRONT_COVER = /_front-cover\.(png|jpe?g)$/i;
 const FREE_MAX_PAGES = 3;
 const SITE = 'https://accesslabsapps.com';
@@ -61,8 +60,8 @@ export default async function (req: Request): Promise<Response> {
     if (!user || user.role !== 'admin') return Response.json({ error: 'admin only' }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
-    const number = String(body.folderNumber || '').trim().padStart(3, '0');
-    if (!/^\d{3}$/.test(number)) return Response.json({ error: 'folderNumber is required' }, { status: 400 });
+    const number = normalizeFolderNumber(body.folderNumber);
+    if (!number) return Response.json({ error: 'folderNumber is required' }, { status: 400 });
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
@@ -75,7 +74,7 @@ export default async function (req: Request): Promise<Response> {
     const root = folders.find((f: any) => ROOT_NAMES.includes(norm(f.name)));
     if (!root) return Response.json({ error: 'Drive folder "Coloring books" not found' }, { status: 404 });
     const folder = folders.find(
-      (f: any) => (f.parents || [])[0] === root.id && String(f.name).startsWith(`${number}_`)
+      (f: any) => (f.parents || [])[0] === root.id && folderNameMatchesNumber(f.name, number)
     );
     if (!folder) return Response.json({ error: `Drive folder ${number}_ not found` }, { status: 404 });
 

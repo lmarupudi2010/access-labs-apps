@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { findIntakeRoot } from '../../shared/driveIntake.ts';
 import { driveList, paragraphsToHtml } from '../../shared/driveListing.ts';
+import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
 
 // Admin-only repair for a published book whose folder holds only its Complete
 // Book PDF: the reader pages are read out of that PDF's own text.
@@ -218,8 +219,8 @@ export default async function (req: any) {
           .catch(() => []);
         if (existingPages.length && !replace) { results.push({ ...entry, skipped: 'already has pages' }); continue; }
 
-        const padded = String(item.folder || book.folderNumber || '').replace(/^0+(?=\d)/, '').padStart(3, '0');
-        const folder = rootKids.find((f: any) => String(f.name).startsWith(`${padded}_`));
+        const padded = normalizeFolderNumber(String(item.folder || book.folderNumber || '').replace(/^0+(?=\d)/, ''));
+        const folder = padded ? rootKids.find((f: any) => folderNameMatchesNumber(f.name, padded)) : null;
         if (!folder) { results.push({ ...entry, error: 'Drive folder not found' }); continue; }
         entry.driveFolder = folder.name;
 

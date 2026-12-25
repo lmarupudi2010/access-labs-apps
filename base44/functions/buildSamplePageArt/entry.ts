@@ -5,6 +5,7 @@ import { findIntakeRoot } from '../../shared/driveIntake.ts';
 import { pickStoryPages } from '../../shared/bookPreview.ts';
 import { decodeImage, shrink, encodeJpeg } from './image.ts';
 import { sceneEntries, readEntry } from './epubImages.ts';
+import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
 
 // Admin-only: give a storybook the three sample pages its "Look inside" and
 // "Read the first pages free" boxes show.
@@ -177,12 +178,12 @@ export default async function (req: any) {
         results.push({ ...entry, skipped: 'no reader pages' });
         continue;
       }
-      const number = String(book.folderNumber || '').replace(/^0+(?=\d)/, '');
+      const number = normalizeFolderNumber(String(book.folderNumber || '').replace(/^0+(?=\d)/, ''));
       if (!number) {
         results.push({ ...entry, skipped: 'no folder number' });
         continue;
       }
-      const folder = rootFolders.find((f: any) => String(f.name).startsWith(`${number.padStart(3, '0')}_`));
+      const folder = rootFolders.find((f: any) => folderNameMatchesNumber(f.name, number));
       if (!folder) {
         results.push({ ...entry, skipped: 'Drive folder not found' });
         continue;

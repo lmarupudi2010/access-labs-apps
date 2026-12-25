@@ -11,7 +11,13 @@ import {
 } from '../../shared/intakePublish.ts';
 import { findIntakeRoot } from '../../shared/driveIntake.ts';
 import { internalError } from '../../shared/internalError.ts';
-import { slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
+import {
+  BOOK_FOLDER_NAME,
+  folderNameMatchesNumber,
+  normalizeFolderNumber,
+  slugify,
+  tidyTitle,
+} from '../../shared/bookFolderNames.ts';
 import { pickCover, pickPdf } from '../../shared/driveBookFiles.ts';
 
 // Admin-only intake publisher for a named list of folder numbers.
@@ -35,7 +41,7 @@ import { pickCover, pickPdf } from '../../shared/driveBookFiles.ts';
 
 // A run stops well short of the platform's limit and reports what it left.
 const TIME_BUDGET_MS = 175 * 1000;
-const FOLDER_NAME = /^(\d{3,4})_/;
+const FOLDER_NAME = BOOK_FOLDER_NAME;
 
 // A folder that is a series or bundle wrapper, not one story.
 const WRAPPERS = new Set(['096', '346', '372', '505', '529', '583', '806', '807', '808']);
@@ -119,7 +125,7 @@ export default async function (req: any) {
     // The colouring shelf, only to name the colouring title that a story number
     // already holds (883–892).
     let coloringFolders: any[] = [];
-    if (numbers.some((n) => DUAL.has(String(n).padStart(3, '0')))) {
+    if (numbers.some((n) => DUAL.has(normalizeFolderNumber(n)))) {
       const shelves = await driveList(
         auth,
         `name contains 'Coloring' and mimeType='application/vnd.google-apps.folder' and trashed=false`
@@ -143,7 +149,8 @@ export default async function (req: any) {
     const byTitle = new Map<string, any>();
     for (const book of books) {
       const num = String(book.folderNumber || '').trim();
-      if (/^\d{1,4}$/.test(num)) byNumber.set(num.padStart(3, '0'), book);
+      const registered = normalizeFolderNumber(num);
+      if (registered) byNumber.set(registered, book);
       const slug = String(book.slug || '').trim().toLowerCase();
       if (slug) bySlug.set(slug, book);
       const title = normTitle(book.title);
@@ -154,22 +161,25 @@ export default async function (req: any) {
     const rows: any[] = [];
 
     for (const raw of numbers) {
-      const number = String(raw).padStart(3, '0');
+      const number = normalizeFolderNumber(raw);
       const row: any = { number: String(raw) };
 
-      if (Number(raw) > 1000) { rows.push({ ...row, status: 'blocked', note: 'number above 1000' }); continue; }
+      if (!number) {
+        rows.push({ ...row, status: 'blocked', note: 'not a bare folder number' });
+        continue;
+      }
       if (WRAPPERS.has(number)) {
         rows.push({ ...row, status: 'not_a_single_book', note: 'series or bundle wrapper' });
         continue;
       }
 
-      let folder = rootFolders.find((k: any) => String(k.name).startsWith(`${number}_`));
+      let folder = rootFolders.find((k: any) => folderNameMatchesNumber(k.name, number));
       if (!folder) {
         const elsewhere = await driveList(
           auth,
           `mimeType='application/vnd.google-apps.folder' and trashed=false and name contains '${number}_'`
         );
-        folder = elsewhere.find((k: any) => String(k.name).startsWith(`${number}_`));
+        folder = elsewhere.find((k: any) => folderNameMatchesNumber(k.name, number));
       }
       if (!folder) { rows.push({ ...row, status: 'blocked', note: 'no Drive folder for this number' }); continue; }
       row.driveFolder = folder.name;
@@ -327,9 +337,9 @@ export default async function (req: any) {
 
     // The colouring folder that shares a story number is reported, never published.
     for (const raw of numbers) {
-      const number = String(raw).padStart(3, '0');
-      if (!DUAL.has(number)) continue;
-      const coloring = coloringFolders.find((k: any) => String(k.name).startsWith(`${number}_`));
+      const number = normalizeFolderNumber(raw);
+      if (!number || !DUAL.has(number)) continue;
+      const coloring = coloringFolders.find((k: any) => folderNameMatchesNumber(k.name, number));
       if (!coloring) continue;
       const storyRow = rows.find((r) => r.number === String(raw));
       rows.push({

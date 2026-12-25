@@ -4,6 +4,7 @@ import { uploadPublicAsset, assetKey } from '../../shared/r2Storage.ts';
 import { findIntakeRoot } from '../../shared/driveIntake.ts';
 import { parseReadForMeHtml } from '../../shared/readForMeHtml.ts';
 import { driveList, pageTextFromMarkdown } from '../../shared/driveListing.ts';
+import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
 import {
   decodeHtml,
   decodeImage,
@@ -187,11 +188,13 @@ export default async function (req: any) {
           .catch(() => null);
         if (existing) { results.push({ ...entry, skipped: 'already has pages' }); continue; }
 
-        const padded = String(number).padStart(3, '0');
+        const padded = normalizeFolderNumber(number);
         // A title can be delivered twice: the original folder and a later
         // Version-2 folder. The Version-2 files are the current edition, so they
         // are the ones read when both exist.
-        const sameNumber = rootKids.filter((f: any) => String(f.name).startsWith(`${padded}_`));
+        const sameNumber = padded
+          ? rootKids.filter((f: any) => folderNameMatchesNumber(f.name, padded))
+          : [];
         const folder = sameNumber.find((f: any) => /version[\s_-]*2/i.test(String(f.name))) || sameNumber[0];
         if (!folder) { results.push({ ...entry, error: 'Drive folder not found' }); continue; }
         entry.driveFolder = folder.name;
@@ -219,7 +222,8 @@ export default async function (req: any) {
         const titleKey = String(book.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
         const isOwn = (file: any) => {
           const name = String(file.name || '').toLowerCase();
-          return name.includes(`${String(number).padStart(3, '0')}_`) || (titleKey.length > 6 && name.includes(titleKey.slice(0, 24)));
+          const ownNumber = normalizeFolderNumber(number);
+          return Boolean(ownNumber && new RegExp(`(?:^|[^0-9])${ownNumber}_`).test(name)) || (titleKey.length > 6 && name.includes(titleKey.slice(0, 24)));
         };
         const manuscriptFile =
           metaFiles.find((f: any) => /Manuscript\.md$/i.test(f.name) && isOwn(f)) ||

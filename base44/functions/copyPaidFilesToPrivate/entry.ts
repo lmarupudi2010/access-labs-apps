@@ -3,6 +3,7 @@ import { internalError } from '../../shared/internalError.ts';
 import { uploadPrivateAsset, uploadPrivateAssetFromUrl } from '../../shared/r2Storage.ts';
 import { isStoryFile } from '../../shared/bookFiles.ts';
 import { readMyselfS3Url } from '../../shared/readMyselfS3.ts';
+import { createCopyBudget, readAll } from '../../shared/bookFileCopy.ts';
 
 // Admin-only: copy a paid book's full files into private storage.
 //
@@ -25,7 +26,6 @@ import { readMyselfS3Url } from '../../shared/readMyselfS3.ts';
 // Body: { maxFiles?, bucketIsPrivate: true } — how many files to copy in this run
 // (default 20, max 200).
 
-const PAGE = 200;
 const DEFAULT_MAX_FILES = 20;
 const MAX_MAX_FILES = 200;
 // Files are large: a run stops before the platform's 5 minute limit.
@@ -61,24 +61,6 @@ const KINDS = [
     source: (book: any) => readMyselfS3Url(book),
   },
 ];
-
-// Every row of a query, a page at a time.
-async function readAll(entity: any, query: any, fields: string[]): Promise<any[]> {
-  const rows: any[] = [];
-  let cursor: string | null = null;
-  for (let page = 0; page < 30; page += 1) {
-    const options: any = { fields, sort: 'id', limit: PAGE };
-    if (cursor) options.cursor = cursor;
-    const result = await entity.filter(query, options);
-    const items = Array.isArray(result) ? result : result?.items || [];
-    rows.push(...items);
-    if (Array.isArray(result)) break;
-    const next = result?.next_cursor || null;
-    if (!result?.has_more || !next) break;
-    cursor = next;
-  }
-  return rows;
-}
 
 async function contentLength(url: string): Promise<number> {
   try {
@@ -143,8 +125,6 @@ export default async function (req: Request): Promise<Response> {
       ? Math.min(Math.floor(requested), MAX_MAX_FILES)
       : DEFAULT_MAX_FILES;
 
-    const startedAt = Date.now();
-    const outOfTime = () => Date.now() - startedAt > TIME_BUDGET_MS;
     const db = base44.asServiceRole;
 
     // Paid books only. A free book keeps its public files exactly as they are.
@@ -212,8 +192,11 @@ export default async function (req: Request): Promise<Response> {
 
     let copied = 0;
     const failed: any[] = [];
-    const full = () => copied >= maxFiles;
-    const stop = () => outOfTime() || full();
+    const { stop } = createCopyBudget({
+      timeBudgetMs: TIME_BUDGET_MS,
+      maxFiles,
+      count: () => copied,
+    });
 
     // Each file has to come down from storage and go back up, so a few are
     // copied at a time; one at a time would leave most of a run waiting.

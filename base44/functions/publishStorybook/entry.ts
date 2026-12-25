@@ -3,7 +3,7 @@ import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 import { internalError } from '../../shared/internalError.ts';
 import { driveList } from '../../shared/driveCovers.ts';
 import { findIntakeRoot } from '../../shared/driveIntake.ts';
-import { slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
+import { folderNameMatchesNumber, normalizeFolderNumber, slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
 import { pickCover, pickPdf } from '../../shared/driveBookFiles.ts';
 
 // Registers ONE storybook from its own folder in "Books Upload Ready", the way
@@ -54,8 +54,8 @@ export default async function (req: Request): Promise<Response> {
     if (!user || user.role !== 'admin') return Response.json({ error: 'admin only' }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
-    const number = String(body.folderNumber || '').trim().padStart(3, '0');
-    if (!/^\d{3}$/.test(number)) return Response.json({ error: 'folderNumber is required' }, { status: 400 });
+    const number = normalizeFolderNumber(body.folderNumber);
+    if (!number) return Response.json({ error: 'folderNumber is required' }, { status: 400 });
     const privateOnly = body.mode === 'privatePdf';
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
@@ -68,7 +68,7 @@ export default async function (req: Request): Promise<Response> {
       'files(id,name)',
       auth
     );
-    const folder = rootKids.find((f: any) => String(f.name).startsWith(`${number}_`));
+    const folder = rootKids.find((f: any) => folderNameMatchesNumber(f.name, number));
     if (!folder) return Response.json({ error: `Drive folder ${number}_ not found` }, { status: 404 });
 
     // A folder that was reworked keeps its current files in Version-2.

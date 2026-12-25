@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { findIntakeRoot } from '../../shared/driveIntake.ts';
 import { driveList, driveText, readMetadata } from '../../shared/intakePublish.ts';
+import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
 
 // Admin-only repair for the children's shelf: a published book whose site record
 // says nothing about age cannot appear there, even when its own Drive folder
@@ -140,23 +141,25 @@ export default async function (req: any) {
         continue;
       }
       // Folders above 1000 are out of scope by instruction and stay off the shelf.
-      if (!/^\d{1,4}$/.test(number)) { results.push({ ...entry, skipped: 'no folder number' }); continue; }
+      if (!/^\d+$/.test(number)) { results.push({ ...entry, skipped: 'no folder number' }); continue; }
       if (Number(number) > HIGHEST_FOLDER) { results.push({ ...entry, skipped: 'folder above 1000' }); continue; }
 
       try {
-        const padded = number.padStart(3, '0');
+        const padded = normalizeFolderNumber(number);
         // A title delivered twice keeps the Version-2 folder as its current edition.
-        const sameNumber = rootKids.filter((f: any) => String(f.name).startsWith(`${padded}_`));
+        const sameNumber = padded
+          ? rootKids.filter((f: any) => folderNameMatchesNumber(f.name, padded))
+          : [];
         let folder = sameNumber.find((f: any) => /version[\s_-]*2/i.test(String(f.name))) || sameNumber[0];
         // A few titles (the coloring books) are filed in another tree, so a number
         // the root does not hold is looked up by its own folder name.
-        if (!folder) {
+        if (!folder && padded) {
           const elsewhere = await driveList(
             auth,
             `mimeType='application/vnd.google-apps.folder' and trashed=false and name contains '${padded}_'`,
             'files(id,name)'
           );
-          const matches = elsewhere.filter((f: any) => String(f.name).startsWith(`${padded}_`));
+          const matches = elsewhere.filter((f: any) => folderNameMatchesNumber(f.name, padded));
           folder = matches.find((f: any) => /version[\s_-]*2/i.test(String(f.name))) || matches[0];
         }
         if (!folder) { results.push({ ...entry, skipped: 'Drive folder not found' }); continue; }

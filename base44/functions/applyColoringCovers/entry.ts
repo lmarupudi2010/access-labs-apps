@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { driveList } from '../../shared/driveCovers.ts';
 import { norm } from '../../shared/driveIntake.ts';
+import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
 
 // Applies a coloring book's own front cover from its Drive folder to its Book
 // record, one book at a time, and nothing else: only coverImageUrl is written,
@@ -82,13 +83,13 @@ export default async function (req: Request): Promise<Response> {
 
     const results = [];
     for (const book of books) {
-      const number = String(book.folderNumber || '').trim();
+      const number = normalizeFolderNumber(book.folderNumber);
       try {
         if (!number) {
           results.push({ bookId: book.id, title: book.title, status: 'SKIP', why: 'no folderNumber' });
           continue;
         }
-        const folder = children.find((f) => String(f.name).startsWith(`${number}_`));
+        const folder = children.find((f) => folderNameMatchesNumber(f.name, number));
         if (!folder) {
           results.push({ bookId: book.id, title: book.title, number, status: 'SKIP', why: 'no Drive folder' });
           continue;

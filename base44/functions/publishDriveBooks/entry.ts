@@ -12,11 +12,18 @@ import {
 } from '../../shared/intakePublish.ts';
 import { findIntakeRoot } from '../../shared/driveIntake.ts';
 import { internalError } from '../../shared/internalError.ts';
-import { slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
+import {
+  BOOK_FOLDER_NAME,
+  bookFolderNumber,
+  folderNameMatchesNumber,
+  normalizeFolderNumber,
+  slugify,
+  tidyTitle,
+} from '../../shared/bookFolderNames.ts';
 import { pickCover, pickPdf } from '../../shared/driveBookFiles.ts';
 
-// Admin-only batch publishing. It walks the Drive intake root for NNN_Title-Name
-// folders and turns each finished one into a Book record plus its "Complete Book"
+// Admin-only batch publishing. It walks the Drive intake root for numbered
+// Title-Name folders and turns each finished one into a Book record plus its "Complete Book"
 // printable: the folder's own KDP metadata file supplies title, description, age
 // range and page count, and the Complete Book PDF and front cover are copied into
 // the app's public asset storage.
@@ -48,7 +55,7 @@ const DEFAULT_MAX_BOOKS = 8;
 const MAX_MAX_BOOKS = 40;
 // Copying a PDF takes tens of seconds, so a run stops well short of 5 minutes.
 const TIME_BUDGET_MS = 190 * 1000;
-const FOLDER_NAME = /^(\d{3})_/;
+const FOLDER_NAME = BOOK_FOLDER_NAME;
 
 // The folder's front cover and finished PDF are chosen by the shared picker in
 // shared/driveBookFiles.ts, so every publisher picks the same way.
@@ -72,7 +79,7 @@ async function isFinished(auth: any, folder: any) {
 // result the caller reports back; a folder with no complete PDF is skipped, and
 // a folder with no usable cover is saved as a draft.
 async function publishFolder(base44: any, auth: any, folder: any, job: any, index: any = { slugs: new Map(), titles: new Map() }) {
-  const number = String(job.folder || folder.name.match(FOLDER_NAME)?.[1] || '').padStart(3, '0');
+  const number = normalizeFolderNumber(job.folder || bookFolderNumber(folder.name));
   const kids = await driveList(auth, `'${folder.id}' in parents and trashed=false`);
   const pdfFile = pickPdf(kids);
   if (!pdfFile) return { folder: number, skipped: 'no Complete Book PDF in the folder' };
@@ -243,13 +250,18 @@ export default async function (req: any) {
     if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
     const rootKids = await driveList(auth, `'${root.id}' in parents and trashed=false`);
 
-    // The folders to consider: the numbers asked for, or every NNN_ folder in the
-    // intake root in number order.
+    // The folders to consider: the numbers asked for, or every numbered folder in
+    // the intake root in number order. A name such as 868B_ is not a bare-number
+    // folder, so a whole-root run leaves it unmatched.
     let candidates: any[] = [];
     if (explicit.length) {
       for (const number of explicit) {
-        const padded = String(number).padStart(3, '0');
-        let folder = rootKids.find((k: any) => String(k.name).startsWith(`${padded}_`));
+        const padded = normalizeFolderNumber(number);
+        if (!padded) {
+          candidates.push({ missing: String(number) });
+          continue;
+        }
+        let folder = rootKids.find((k: any) => folderNameMatchesNumber(k.name, padded));
         if (!folder) {
           // A handful of folders live in another tree, so a number that is not in
           // the root is looked up by name.
@@ -257,7 +269,7 @@ export default async function (req: any) {
             auth,
             `mimeType='application/vnd.google-apps.folder' and trashed=false and name contains '${padded}_'`
           );
-          folder = elsewhere.find((k: any) => String(k.name).startsWith(`${padded}_`));
+          folder = elsewhere.find((k: any) => folderNameMatchesNumber(k.name, padded));
         }
         if (folder) candidates.push(folder);
         else candidates.push({ missing: padded });
@@ -298,7 +310,8 @@ export default async function (req: any) {
       .then((page: any) => page?.items || []);
     for (const book of books) {
       const number = String(book.folderNumber || '').trim();
-      if (/^\d{1,3}$/.test(number)) registeredNumbers.set(number.padStart(3, '0'), book);
+      const registered = normalizeFolderNumber(number);
+      if (registered) registeredNumbers.set(registered, book);
       const source = String(book.sourceFolder || '').trim();
       if (source) registeredFolders.push({ source, book });
       const slug = String(book.slug || '').trim().toLowerCase() || slugify(book.title);
@@ -309,8 +322,8 @@ export default async function (req: any) {
 
     // The record this folder already has, if any, matched in that order.
     const registeredMatch = (folder: any) => {
-      const number = String(folder.name).match(FOLDER_NAME)?.[1] || '';
-      const byNumber = number ? registeredNumbers.get(String(number).padStart(3, '0')) : null;
+      const number = normalizeFolderNumber(bookFolderNumber(folder.name));
+      const byNumber = number ? registeredNumbers.get(number) : null;
       if (byNumber) return byNumber;
       const bySource = registeredFolders.find((row) => row.source.startsWith(String(folder.name)));
       if (bySource) return bySource.book;
@@ -343,7 +356,7 @@ export default async function (req: any) {
         results.push({ folder: folder.missing, skipped: 'folder not found in Drive' });
         continue;
       }
-      const number = String(folder.name).match(FOLDER_NAME)?.[1] || '';
+      const number = normalizeFolderNumber(bookFolderNumber(folder.name));
       const registered = registeredMatch(folder);
       // Already in the catalogue: never touched again, unless an explicitly named
       // folder's own record is still a draft, or is published without its Complete

@@ -354,7 +354,7 @@ async function driveHtmlFiles(auth) {
 function intakeNumber(file, byId) {
   let cur = file;
   for (let i = 0; i < 6 && cur; i++) {
-    const m = String(cur.name || '').match(/^(\d{3})[_\s-]/);
+    const m = String(cur.name || '').match(/^(\d+)[_\s-]/);
     if (m) return m[1];
     cur = cur.parents && cur.parents[0] ? byId.get(cur.parents[0]) : null;
   }

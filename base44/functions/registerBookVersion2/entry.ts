@@ -13,6 +13,7 @@ import {
   R2_PRIVATE_PREFIX,
 } from '../../shared/r2Storage.ts';
 import { internalError } from '../../shared/internalError.ts';
+import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
 
 // Admin-only, one book per call: register the Version-2 files of a book that is
 // already on the site. It updates the existing Book record and never creates a
@@ -205,7 +206,8 @@ export default async function (req: Request): Promise<Response> {
     const body = await req.json().catch(() => ({}));
     const rawNumber = String(body?.folder ?? body?.number ?? '').trim();
     if (!rawNumber) return Response.json({ error: 'folder (book number, e.g. "001") is required' }, { status: 400 });
-    const number = rawNumber.padStart(3, '0');
+    const number = normalizeFolderNumber(rawNumber);
+    if (!number) return Response.json({ error: 'folder (book number, e.g. "001") is required' }, { status: 400 });
 
     // 1. The existing record, found by our own book number.
     const page = await base44.asServiceRole.entities.Book.filter({ folderNumber: number }, { limit: 5 });
@@ -227,13 +229,13 @@ export default async function (req: Request): Promise<Response> {
     if (!root) return Response.json({ error: 'Drive folder "Books Upload Ready" not found' }, { status: 404 });
 
     const rootKids = await driveList(auth, `'${root.id}' in parents and trashed=false`);
-    let folder = rootKids.find((k: any) => k.mimeType.includes('folder') && String(k.name).startsWith(`${number}_`));
+    let folder = rootKids.find((k: any) => k.mimeType.includes('folder') && folderNameMatchesNumber(k.name, number));
     if (!folder) {
       const elsewhere = await driveList(
         auth,
         `mimeType='application/vnd.google-apps.folder' and trashed=false and name contains '${number}_'`
       );
-      folder = elsewhere.find((k: any) => String(k.name).startsWith(`${number}_`));
+      folder = elsewhere.find((k: any) => folderNameMatchesNumber(k.name, number));
     }
     if (!folder) return Response.json({ error: `Drive folder ${number}_… not found` }, { status: 404 });
 

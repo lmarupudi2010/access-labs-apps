@@ -3,10 +3,11 @@ import {
   parseDriveVersion,
   validateIntakePackage,
 } from './productionStages.ts';
+import { BOOK_FOLDER_NAME } from './bookFolderNames.ts';
 
 // Shared Drive intake scanner used by both the admin "Drive Sync" page
 // (driveScan) and the automated watcher (driveWatchSync). Lists the
-// Books_Upload_Ready root and its NNN_Title-Name book folders, enumerates the
+// Books_Upload_Ready root and its numbered Title-Name book folders, enumerates the
 // six numbered subfolders and their files, and returns validated package
 // previews — no file contents are downloaded.
 
@@ -49,7 +50,7 @@ async function driveList(q, fields, auth) {
 //
 // Several folders carry that name — an empty one and a partial copy sit beside
 // the real tree — so the root is the one that actually holds book folders: the
-// folder with the most NNN_Title-Name children wins.
+// folder with the most numbered Title-Name children wins.
 export async function findIntakeRoot(auth) {
   const candidates = await driveList(
     "mimeType='application/vnd.google-apps.folder' and trashed=false and name contains 'Upload'",
@@ -67,7 +68,7 @@ export async function findIntakeRoot(auth) {
       'files(id,name)',
       auth
     );
-    const numbered = kids.filter((k) => /^\d{3}_/.test(String(k.name || ''))).length;
+    const numbered = kids.filter((k) => BOOK_FOLDER_NAME.test(String(k.name || ''))).length;
     const score = numbered * 10000 + kids.length;
     if (score > bestScore) {
       bestScore = score;
@@ -88,9 +89,12 @@ async function driveFolder(auth, id) {
   return await r.json();
 }
 
-// NNN_Title-Name -> { seq, title }. "001_The-Hidden-Map" -> "The Hidden Map".
+// {fullNumber}_Title-Name -> { seq, title }. "001_The-Hidden-Map" -> "The Hidden Map".
+// The whole digit run is taken, so "10022_Title" is 10022. A B suffix such as
+// "868B_Title" has a letter between the digits and the delimiter, so it stays
+// unmatched rather than being read as 868.
 export function parseBookFolder(name) {
-  const m = String(name || '').match(/^(\d{1,4})[_\-\s]+(.+)$/);
+  const m = String(name || '').match(/^(\d+)[_\-\s]+(.+)$/);
   if (!m) return { seq: null, title: name };
   const title = m[2].replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
   return { seq: m[1], title };

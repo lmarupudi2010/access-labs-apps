@@ -3,7 +3,18 @@ import {
   parseDriveVersion,
   validateIntakePackage,
 } from './productionStages.ts';
-import { BOOK_FOLDER_NAME } from './bookFolderNames.ts';
+import {
+  BOOK_FOLDER_NAME,
+  bookFolderNumber,
+  folderNameMatchesNumber,
+  normalizeFolderNumber,
+} from './bookFolderNames.ts';
+
+// Thousand-block folders are named as a closed range, such as 0001-0999 or
+// 10000-10999. They sit under _Book-Blocks and, on the current Drive, also as
+// children of Books Upload Ready. A book folder name never matches this.
+export const THOUSAND_BLOCK_NAME = /^\d{4,5}-\d{4,5}$/;
+export const BOOK_BLOCKS_FOLDER = '_Book-Blocks';
 
 // Shared Drive intake scanner used by both the admin "Drive Sync" page
 // (driveScan) and the automated watcher (driveWatchSync). Lists the
@@ -49,20 +60,29 @@ async function driveList(q, fields, auth) {
 // this to one small request.
 //
 // Several folders carry that name — an empty one and a partial copy sit beside
-// the real tree — so the root is the one that actually holds book folders: the
-// folder with the most numbered Title-Name children wins.
+// the real tree, and each thousand block now has its own Books Upload Ready —
+// so the root is the top-level folder that actually holds book folders: nested
+// copies under _Book-Blocks or a range folder are skipped, and among the rest
+// the folder with the most numbered Title-Name children wins.
 export async function findIntakeRoot(auth) {
   const candidates = await driveList(
     "mimeType='application/vnd.google-apps.folder' and trashed=false and name contains 'Upload'",
-    'files(id,name)',
+    'files(id,name,parents)',
     auth
   );
   const matching = candidates.filter((f) => norm(f.name) === 'books-upload-ready');
   if (!matching.length) return null;
 
+  const topLevel = [];
+  for (const folder of matching) {
+    if (await isNestedIntakeCopy(auth, folder)) continue;
+    topLevel.push(folder);
+  }
+  const pool = topLevel.length ? topLevel : matching;
+
   let best = null;
   let bestScore = -1;
-  for (const folder of matching) {
+  for (const folder of pool) {
     const kids = await driveList(
       `'${folder.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
       'files(id,name)',
@@ -78,10 +98,129 @@ export async function findIntakeRoot(auth) {
   return best;
 }
 
+export function isThousandBlockName(name) {
+  return THOUSAND_BLOCK_NAME.test(String(name || '').trim());
+}
+
+// A copy of Books Upload Ready that lives inside a thousand block is not the
+// intake root. The parent of a nested copy is the range folder itself.
+async function isNestedIntakeCopy(auth, folder) {
+  const parentId = folder?.parents && folder.parents[0];
+  if (!parentId) return false;
+  const parent = await driveFolder(auth, parentId);
+  if (!parent) return false;
+  if (parent.name === BOOK_BLOCKS_FOLDER || isThousandBlockName(parent.name)) return true;
+  const grandId = parent.parents && parent.parents[0];
+  if (!grandId) return false;
+  const grand = await driveFolder(auth, grandId);
+  return Boolean(grand && grand.name === BOOK_BLOCKS_FOLDER);
+}
+
+async function listChildFolders(auth, parentId) {
+  return driveList(
+    `'${parentId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
+    'files(id,name,parents)',
+    auth
+  );
+}
+
+// Numbered book folders inside one thousand-block folder: books sitting
+// directly in the range, and books inside that range's Books Upload Ready.
+// Category folders such as Coloring books stay out of the story intake.
+async function listBookFoldersInsideBlock(auth, block) {
+  const kids = await listChildFolders(auth, block.id);
+  const books = [];
+  for (const kid of kids) {
+    if (BOOK_FOLDER_NAME.test(String(kid.name || ''))) {
+      books.push(kid);
+      continue;
+    }
+    if (norm(kid.name) !== 'books-upload-ready') continue;
+    const nested = await listChildFolders(auth, kid.id);
+    for (const folder of nested) {
+      if (BOOK_FOLDER_NAME.test(String(folder.name || ''))) books.push(folder);
+    }
+  }
+  return books;
+}
+
+// Book folders that live in thousand-block folders, including _Book-Blocks
+// ranges such as 10000-10999 and range folders that sit under the intake root.
+export async function listThousandBlockBookFolders(auth, rootId) {
+  const books = [];
+  const seenBlocks = new Set();
+
+  const considerBlock = async (block) => {
+    if (!block?.id || seenBlocks.has(block.id) || !isThousandBlockName(block.name)) return;
+    seenBlocks.add(block.id);
+    books.push(...(await listBookFoldersInsideBlock(auth, block)));
+  };
+
+  if (rootId) {
+    const rootKids = await listChildFolders(auth, rootId);
+    for (const kid of rootKids) await considerBlock(kid);
+  }
+
+  const blockRoots = await driveList(
+    `mimeType='application/vnd.google-apps.folder' and trashed=false and name='${BOOK_BLOCKS_FOLDER}'`,
+    'files(id,name)',
+    auth
+  );
+  for (const blockRoot of blockRoots) {
+    const ranges = await listChildFolders(auth, blockRoot.id);
+    for (const range of ranges) await considerBlock(range);
+  }
+  return books;
+}
+
+// Keep every current root child, then add a block folder only when that book
+// number is not already present at the root. A later move can take the root
+// copy away; until then the root scan stays the source for that number.
+export function mergeRootAndBlockBookFolders(rootFolders, blockFolders) {
+  const seenIds = new Set();
+  const seenNumbers = new Set();
+  const merged = [];
+  for (const folder of rootFolders || []) {
+    if (!folder?.id || seenIds.has(folder.id)) continue;
+    seenIds.add(folder.id);
+    merged.push(folder);
+    const number = normalizeFolderNumber(bookFolderNumber(folder.name));
+    if (number) seenNumbers.add(number);
+  }
+  for (const folder of blockFolders || []) {
+    if (!folder?.id || seenIds.has(folder.id)) continue;
+    if (!BOOK_FOLDER_NAME.test(String(folder.name || ''))) continue;
+    const number = normalizeFolderNumber(bookFolderNumber(folder.name));
+    if (number && seenNumbers.has(number)) continue;
+    seenIds.add(folder.id);
+    if (number) seenNumbers.add(number);
+    merged.push(folder);
+  }
+  return merged;
+}
+
+export async function listIntakeBookFolders(auth, root) {
+  const rootFolders = await listChildFolders(auth, root.id);
+  const blockFolders = await listThousandBlockBookFolders(auth, root.id);
+  return mergeRootAndBlockBookFolders(rootFolders, blockFolders);
+}
+
+// Root first, then thousand-block folders. Callers that already search the
+// rest of Drive keep that search as the last fallback.
+export async function findIntakeBookFolder(auth, root, number) {
+  const padded = normalizeFolderNumber(number);
+  if (!padded || !root?.id) return null;
+  const rootKids = await listChildFolders(auth, root.id);
+  const atRoot = rootKids.find((folder) => folderNameMatchesNumber(folder.name, padded));
+  if (atRoot) return atRoot;
+  const blockFolders = await listThousandBlockBookFolders(auth, root.id);
+  return blockFolders.find((folder) => folderNameMatchesNumber(folder.name, padded)) || null;
+}
+
 // One folder's metadata, or null when it does not exist (a stale saved id).
 async function driveFolder(auth, id) {
   const r = await fetch(
-    `https://www.googleapis.com/drive/v3/files/${id}?fields=id,name,mimeType&supportsAllDrives=true`,
+    `https://www.googleapis.com/drive/v3/files/${id}?fields=id,name,mimeType,parents&supportsAllDrives=true`,
     { headers: auth }
   );
   if (r.status === 404) return null;
@@ -114,15 +253,20 @@ export async function scanIntakePackages(base44, options = {}) {
     return { groups: [], uploadRootFound: false, total: 0, rootId: null, bookFolderCount: 0 };
   }
 
-  // Book folders = direct children of the root, asked of the root itself. Listing
-  // the intake tree this way (instead of pulling every folder in the whole Drive
-  // and filtering afterwards) means the set can never be cut short by a cap on a
-  // whole-Drive listing: the answer is exactly the root's own children, paged to
-  // the last one.
-  const bookFolders = await driveList(
+  // Book folders = direct children of the root, asked of the root itself, plus
+  // numbered folders inside thousand-block folders. Listing the intake tree
+  // this way (instead of pulling every folder in the whole Drive and filtering
+  // afterwards) means the set can never be cut short by a cap on a whole-Drive
+  // listing: the answer is the root's own children, paged to the last one, and
+  // then any book that now lives only inside a block.
+  const rootFolders = await driveList(
     `'${root.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
     'files(id,name,parents)',
     auth
+  );
+  const bookFolders = mergeRootAndBlockBookFolders(
+    rootFolders,
+    await listThousandBlockBookFolders(auth, root.id)
   );
 
   // Subfolders of every book folder (01_Cover, 02_Interior, …), one chunk of

@@ -10,7 +10,7 @@ import {
   normTitle,
   readMetadata,
 } from '../../shared/intakePublish.ts';
-import { findIntakeRoot } from '../../shared/driveIntake.ts';
+import { findIntakeRoot, listIntakeBookFolders, listThousandBlockBookFolders } from '../../shared/driveIntake.ts';
 import { internalError } from '../../shared/internalError.ts';
 import {
   BOOK_FOLDER_NAME,
@@ -249,10 +249,13 @@ export default async function (req: any) {
     const root = await findIntakeRoot(auth);
     if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
     const rootKids = await driveList(auth, `'${root.id}' in parents and trashed=false`);
+    let blockFolders: any[] | null = null;
 
     // The folders to consider: the numbers asked for, or every numbered folder in
-    // the intake root in number order. A name such as 868B_ is not a bare-number
-    // folder, so a whole-root run leaves it unmatched.
+    // the intake root and in the thousand-block folders, in number order. A name
+    // such as 868B_ is not a bare-number folder, so a whole-root run leaves it
+    // unmatched. The root is still read first, so a book that has not moved is
+    // published from the same folder as before.
     let candidates: any[] = [];
     if (explicit.length) {
       for (const number of explicit) {
@@ -263,8 +266,12 @@ export default async function (req: any) {
         }
         let folder = rootKids.find((k: any) => folderNameMatchesNumber(k.name, padded));
         if (!folder) {
+          if (!blockFolders) blockFolders = await listThousandBlockBookFolders(auth, root.id);
+          folder = blockFolders.find((k: any) => folderNameMatchesNumber(k.name, padded));
+        }
+        if (!folder) {
           // A handful of folders live in another tree, so a number that is not in
-          // the root is looked up by name.
+          // the root or a thousand block is looked up by name.
           const elsewhere = await driveList(
             auth,
             `mimeType='application/vnd.google-apps.folder' and trashed=false and name contains '${padded}_'`
@@ -275,8 +282,8 @@ export default async function (req: any) {
         else candidates.push({ missing: padded });
       }
     } else {
-      candidates = rootKids
-        .filter((k: any) => k.mimeType.includes('folder') && FOLDER_NAME.test(String(k.name)))
+      candidates = (await listIntakeBookFolders(auth, root))
+        .filter((k: any) => FOLDER_NAME.test(String(k.name)))
         .sort((a: any, b: any) => String(a.name).localeCompare(String(b.name)));
     }
 

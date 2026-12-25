@@ -9,7 +9,7 @@ import {
   metaField,
   normTitle,
 } from '../../shared/intakePublish.ts';
-import { findIntakeRoot } from '../../shared/driveIntake.ts';
+import { findIntakeRoot, listThousandBlockBookFolders } from '../../shared/driveIntake.ts';
 import { internalError } from '../../shared/internalError.ts';
 import {
   BOOK_FOLDER_NAME,
@@ -121,6 +121,7 @@ export default async function (req: any) {
     if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
     const rootKids = await driveList(auth, `'${root.id}' in parents and trashed=false`);
     const rootFolders = rootKids.filter((k: any) => k.mimeType.includes('folder'));
+    let blockFolders: any[] | null = null;
 
     // The colouring shelf, only to name the colouring title that a story number
     // already holds (883–892).
@@ -174,6 +175,10 @@ export default async function (req: any) {
       }
 
       let folder = rootFolders.find((k: any) => folderNameMatchesNumber(k.name, number));
+      if (!folder) {
+        if (!blockFolders) blockFolders = await listThousandBlockBookFolders(auth, root.id);
+        folder = blockFolders.find((k: any) => folderNameMatchesNumber(k.name, number));
+      }
       if (!folder) {
         const elsewhere = await driveList(
           auth,

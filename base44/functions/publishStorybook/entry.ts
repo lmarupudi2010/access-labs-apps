@@ -2,8 +2,8 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 import { internalError } from '../../shared/internalError.ts';
 import { driveList } from '../../shared/driveCovers.ts';
-import { findIntakeRoot } from '../../shared/driveIntake.ts';
-import { folderNameMatchesNumber, normalizeFolderNumber, slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
+import { findIntakeBookFolder, findIntakeRoot } from '../../shared/driveIntake.ts';
+import { normalizeFolderNumber, slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
 import { pickCover, pickPdf } from '../../shared/driveBookFiles.ts';
 
 // Registers ONE storybook from its own folder in "Books Upload Ready", the way
@@ -63,12 +63,7 @@ export default async function (req: Request): Promise<Response> {
 
     const root = await findIntakeRoot(auth);
     if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
-    const rootKids = await driveList(
-      `'${root.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
-      'files(id,name)',
-      auth
-    );
-    const folder = rootKids.find((f: any) => folderNameMatchesNumber(f.name, number));
+    const folder = await findIntakeBookFolder(auth, root, number);
     if (!folder) return Response.json({ error: `Drive folder ${number}_ not found` }, { status: 404 });
 
     // A folder that was reworked keeps its current files in Version-2.

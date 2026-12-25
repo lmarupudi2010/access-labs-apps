@@ -7,6 +7,7 @@ import useColoringBookPdf from "@/hooks/useColoringBookPdf";
 import ColoringPagePicker from "@/components/books/ColoringPagePicker";
 import ColoringPagesGrid from "@/components/books/ColoringPagesGrid";
 import ProtectedDownloadButton from "@/components/downloads/ProtectedDownloadButton";
+import ColoringBookBuyButton from "@/components/books/ColoringBookBuyButton";
 import { printColoringBook } from "@/lib/printColoringBook";
 import { isActivityType } from "@/lib/bookType";
 
@@ -68,6 +69,13 @@ export default function ColoringBookActions({ book, compact = false }) {
             label="Download PDF"
             icon={<Download className={icon} />}
             className={`${base} bg-primary text-primary-foreground hover:bg-primary/90 soft-shadow disabled:opacity-60`}
+          />
+        )}
+        {!compact && (
+          <ColoringBookBuyButton
+            book={book}
+            iconClass={icon}
+            className={`${base} bg-coral text-coral-foreground hover:bg-coral/90 soft-shadow`}
           />
         )}
         <button

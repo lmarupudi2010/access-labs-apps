@@ -84,6 +84,9 @@ export const navGroups = [
       { label: "Story Printables", to: "/storybook-printables" },
       { label: "Free Printables", to: "/free-printables" },
       { label: "Paid Printables", to: "/paid-printables" },
+      // Both printable shelves side by side: every safety sheet and coloring
+      // book on one page, filtered by category.
+      { label: "Safety sheets & coloring books", to: "/printable-library" },
     ],
   },
   {
@@ -98,6 +101,7 @@ export const navGroups = [
     links: [
       { label: "Safety Corner", to: "/safety" },
       { label: "Safety sheets", to: "/safety-printables" },
+      { label: "Safety sheets & coloring books", to: "/printable-library" },
       { label: "Emergency contact builder", to: "/emergency-contacts" },
       { label: "Nutrition guides", to: "/nutrition" },
       { label: "Family apps – coming soon", to: "/apps" },

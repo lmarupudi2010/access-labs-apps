@@ -36,6 +36,7 @@ const columns = [
   {
     title: "Printables & Shop",
     links: [
+      { label: "Safety sheets & coloring books", to: "/printable-library" },
       { label: "Printables", to: "/catalog/printables" },
       { label: "Digital Products", to: "/catalog/digital" },
       { label: "Shop", to: "/shop" },

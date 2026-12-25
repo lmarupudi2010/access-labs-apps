@@ -24,7 +24,7 @@ import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/boo
 //   <NNN>_<Title>_V2_Complete-Book.pdf      → private storage (buyers only)
 //   01_Cover/*_V2_Front-Cover.jpg           → public  → coverImageUrl
 //   01_Cover/*_V2_Back-Cover.jpg            → public  → backCoverImageUrl
-//   01_Cover/*_V2_Cover-Wrap.pdf            → public  → coverWrapPdfUrl
+//   01_Cover/*_V2_Cover-Wrap.pdf            → private → sourceCoverPdfUrl (+ privateFiles.coverWrap when schema allows); coverWrapPdfUrl stays empty
 //   01_Cover/*_V2_Kindle-Cover*.jpg         → public  → sourceFiles only
 //   03_Audio/*_Read-for-Me.html  (or *Read-Along.html) → public → readAlongUrl
 //   *_Read-to-Myself_Classroom-Reader.html  → public  → readToMyselfUrl
@@ -71,7 +71,7 @@ async function driveText(auth: any, fileId: string) {
   return res.ok ? (await res.text()).slice(0, 40000) : '';
 }
 
-// A small file (cover art, wrap, reader HTML) taken whole, then stored publicly.
+// A small file (cover art, reader HTML) taken whole, then stored publicly.
 async function hostPublic(auth: any, file: any, keyPrefix: string, contentType?: string) {
   const res = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
     headers: auth,
@@ -85,6 +85,22 @@ async function hostPublic(auth: any, file: any, keyPrefix: string, contentType?:
       : /\.png$/i.test(file.name) ? 'image/png' : 'image/jpeg');
   const url = await uploadPublicAsset(assetKey(keyPrefix, file.name), bytes, type);
   return { url, bytes: bytes.length };
+}
+
+// Print cover wrap: Base44 private storage (mp/private/...), never a public URL.
+async function hostPrivateFile(auth: any, base44: any, file: any) {
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
+    headers: auth,
+    signal: AbortSignal.timeout(240000),
+  });
+  if (!res.ok) throw new Error(`download failed (${res.status})`);
+  const buf = await res.arrayBuffer();
+  const type = /\.pdf$/i.test(file.name) ? 'application/pdf' : 'application/octet-stream';
+  const upload = new File([new Blob([buf], { type })], file.name, { type });
+  const up = await base44.asServiceRole.integrations.Core.UploadPrivateFile({ file: upload });
+  const ref = String(up?.file_uri || up?.fileUri || '').trim();
+  if (!ref.startsWith('mp/private/')) throw new Error('UploadPrivateFile did not return mp/private/…');
+  return { ref, bytes: buf.byteLength };
 }
 
 // A large file copied in parts, so a 100 MB PDF never has to sit in memory.
@@ -281,7 +297,7 @@ export default async function (req: Request): Promise<Response> {
 
     await keep('frontCover', () => hostPublic(auth, picked.front, `books-v2/${number}/cover`));
     if (picked.back) await keep('backCover', () => hostPublic(auth, picked.back, `books-v2/${number}/cover`));
-    if (picked.wrap) await keep('coverWrap', () => hostPublic(auth, picked.wrap, `books-v2/${number}/cover`));
+    if (picked.wrap) await keep('coverWrap', () => hostPrivateFile(auth, base44, picked.wrap));
     if (picked.kindle) await keep('kindleCover', () => hostPublic(auth, picked.kindle, `books-v2/${number}/cover`));
     if (picked.readForMe) await keep('readForMe', () => hostPublic(auth, picked.readForMe, `books-v2/${number}/reader`));
     if (picked.rtmHtml) await keep('readToMyself', () => hostPublic(auth, picked.rtmHtml, `books-v2/${number}/reader`));
@@ -320,12 +336,13 @@ export default async function (req: Request): Promise<Response> {
       ...existingPrivate,
       completePdf: stored.completePdf.ref,
     };
+    if (stored.coverWrap) privateFiles.coverWrap = stored.coverWrap.ref;
     if (stored.readToMyselfPdf) privateFiles.readToMyselfPdf = stored.readToMyselfPdf.ref;
 
     const sourceFiles = [
       stored.frontCover && `Front cover: ${stored.frontCover.url}`,
       stored.backCover && `Back cover: ${stored.backCover.url}`,
-      stored.coverWrap && `Cover wrap: ${stored.coverWrap.url}`,
+      stored.coverWrap && `Cover wrap: ${stored.coverWrap.ref}`,
       stored.kindleCover && `Kindle cover: ${stored.kindleCover.url}`,
       `Complete book: ${stored.completePdf.ref}`,
       stored.readForMe && `Read for Me: ${stored.readForMe.url}`,
@@ -336,6 +353,8 @@ export default async function (req: Request): Promise<Response> {
     const fields: any = {
       coverImageUrl: stored.frontCover.url,
       completePdfUrl: '',
+      // Print wrap stays private; never leave a public address for anonymous reads.
+      coverWrapPdfUrl: '',
       hasCompletePdf: true,
       hasReadForMe: Boolean(stored.readForMe),
       hasReadToMyself: Boolean(stored.readToMyself),
@@ -346,8 +365,9 @@ export default async function (req: Request): Promise<Response> {
       sourceFiles,
       sourceFolder: `${root.name}/${folder.name}/${v2.name}`,
     };
+    // Live schema accepts sourceCoverPdfUrl today; privateFiles.coverWrap lands once published.
+    if (stored.coverWrap) fields.sourceCoverPdfUrl = stored.coverWrap.ref;
     if (stored.backCover) fields.backCoverImageUrl = stored.backCover.url;
-    if (stored.coverWrap) fields.coverWrapPdfUrl = stored.coverWrap.url;
     if (stored.readForMe) fields.readAlongUrl = stored.readForMe.url;
     if (stored.readToMyself) fields.readToMyselfUrl = stored.readToMyself.url;
     if (facts.pageCount) fields.pageCount = facts.pageCount;

@@ -26,9 +26,20 @@ export default async function (req: Request): Promise<Response> {
       );
     }
     const res = await fetch(url);
-    const items: any[] = await res.json();
-    const start = Number(body.start || 0);
-    const limit = Number(body.limit || 10);
+    const parsed = await res.json().catch(() => null);
+    if (!Array.isArray(parsed)) {
+      return Response.json(
+        { ok: false, error: "manifest must be a JSON list of books" },
+        { status: 400 }
+      );
+    }
+    // Nothing is written for an entry without a slug and a title: a bad list
+    // must not leave junk Book or Printable records behind.
+    const items: any[] = parsed.filter(
+      (it) => it && typeof it.slug === "string" && it.slug.trim() && typeof it.title === "string" && it.title.trim()
+    );
+    const start = Math.max(0, Number(body.start) || 0);
+    const limit = Math.min(Math.max(1, Number(body.limit) || 10), 50);
     const chunk = items.slice(start, start + limit);
     const results: any[] = [];
 

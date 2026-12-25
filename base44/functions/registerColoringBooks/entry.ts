@@ -1,12 +1,30 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.31";
+import { isSafeExternalUrl } from '../../shared/ssrfGuard.ts';
 
+// Imports a coloring-book list into Book and Printable records. Admin only, on
+// the same guard publishColoringBook uses: the check runs before the manifest is
+// fetched and before any record is read or written, so a caller who is not a
+// signed-in admin can neither publish a book nor replace a cover or PDF.
+// The manifest address must also be a public http(s) URL, so the list can never
+// be read from a private, loopback or cloud-metadata host.
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me().catch(() => null);
+    if (!user || user.role !== "admin") {
+      return Response.json({ ok: false, error: "admin only" }, { status: 403 });
+    }
+
     let body: any = {};
     try { body = await req.json(); } catch (_) { body = {}; }
     const url = body.manifestUrl;
     if (!url) return Response.json({ ok: false, error: "manifestUrl required" }, { status: 400 });
+    if (!isSafeExternalUrl(url)) {
+      return Response.json(
+        { ok: false, error: "manifestUrl must be a public http(s) address" },
+        { status: 400 }
+      );
+    }
     const res = await fetch(url);
     const items: any[] = await res.json();
     const start = Number(body.start || 0);

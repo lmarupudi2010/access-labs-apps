@@ -17,6 +17,7 @@ import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
 import { readAlongPath } from "@/lib/bookFilters";
 import { readAlongCountLabel, readAlongLibraryBooks } from "@/lib/readAlongLibrary";
 import { withoutTeluguAdultHealth } from "@/lib/adultHealthGuide";
+import { displayTitle } from "@/lib/displayTitle";
 
 const PAGE_SIZE = 12;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -251,11 +252,11 @@ export default function ReadAlongLibrary() {
                   className="group w-36 shrink-0 snap-start sm:w-40"
                 >
                   <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-border bg-muted">
-                    <BookCover record={book} title={book.title} />
+                    <BookCover record={book} title={displayTitle(book.title)} />
                   </div>
                   <p className="mt-2 text-xs font-bold text-primary">Open the story</p>
                   <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-foreground group-hover:text-primary">
-                    {book.title}
+                    {displayTitle(book.title)}
                   </p>
                 </Link>
               ))}

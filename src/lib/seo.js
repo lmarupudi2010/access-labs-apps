@@ -4,6 +4,7 @@ import { authorCreditName } from "@/lib/authors";
 import { postalAddressFrom } from "@/lib/usStates";
 import { BOOK_TYPE, bookTypeOf } from "@/lib/bookType";
 import { bookDescriptionText } from "@/lib/suppliedBookDescriptions";
+import { displayTitle } from "@/lib/displayTitle";
 
 // Per-page titles, descriptions, Open Graph tags and schema.org JSON-LD.
 // index.html is served as-is, so these are applied to the document head at
@@ -310,7 +311,7 @@ export function bookJsonLd(book, path) {
       availability: "https://schema.org/InStock",
       url,
       category: "digital",
-      itemOffered: { "@type": "Book", name: book.title, bookFormat: "EBook" },
+      itemOffered: { "@type": "Book", name: displayTitle(book.title), bookFormat: "EBook" },
     });
   }
   const paper = paperbackPriceOf(book);
@@ -322,7 +323,7 @@ export function bookJsonLd(book, path) {
       priceCurrency: "USD",
       price: paper.toFixed(2),
       category: "print",
-      itemOffered: { "@type": "Book", name: book.title, bookFormat: "Paperback" },
+      itemOffered: { "@type": "Book", name: displayTitle(book.title), bookFormat: "Paperback" },
     });
   }
   // "3-5" — schema.org's typicalAgeRange syntax, taken from the record's own age
@@ -332,7 +333,7 @@ export function bookJsonLd(book, path) {
   return {
     "@context": "https://schema.org",
     "@type": free ? "Book" : ["Book", "Product"],
-    name: book.title,
+    name: displayTitle(book.title),
     // Never guess an author: use the book's own record, and omit it when empty.
     author: credit ? { "@type": "Person", name: credit } : undefined,
     description: bookDescriptionText(book) || undefined,
@@ -431,7 +432,7 @@ export function bookSeoTitle(book) {
   const story = bookTypeOf(book) === BOOK_TYPE.STORYBOOK || bookTypeOf(book) === "";
   if (story) {
     const ageBit = ages ? `Ages ${ages} Read-Along Story` : "Read-Along Story";
-    return `${book?.title || "Book"} | ${ageBit} | ${SITE_NAME}`;
+    return `${displayTitle(book?.title) || "Book"} | ${ageBit} | ${SITE_NAME}`;
   }
   const kind =
     BOOK_TITLE_KIND_BY_TYPE[bookTypeOf(book)] ||
@@ -442,7 +443,7 @@ export function bookSeoTitle(book) {
   // The credit is never part of the title: the record's own author field can
   // already read "Recreated by Rao Marupudi", and prefixing it would print "by"
   // twice. The credit is printed on the page exactly as stored instead.
-  return `${book?.title || "Book"} \u2013 ${middle} | ${SITE_NAME}`;
+  return `${displayTitle(book?.title) || "Book"} \u2013 ${middle} | ${SITE_NAME}`;
 }
 
 // Cut a blurb at the last whole sentence that fits inside the 155-character

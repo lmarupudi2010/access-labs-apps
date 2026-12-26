@@ -10,6 +10,7 @@ import useHeroBookSlideshow from "@/hooks/useHeroBookSlideshow";
 import usePrefersReducedMotion from "@/hooks/usePrefersReducedMotion";
 import HeroBookSlide from "@/components/home/HeroBookSlide";
 import HeroBookControls from "@/components/home/HeroBookControls";
+import { displayTitle } from "@/lib/displayTitle";
 
 // A click opens the book itself, not its details page: the read-along reader,
 // already set to Read for Me, so the story starts reading aloud.
@@ -123,7 +124,7 @@ export default function HeroBookSlideshow({ books = [] }) {
           className="flex min-h-24 items-center justify-between gap-4 border-t border-border px-4 py-3 md:px-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <div className="min-w-0">
-            <h2 className="line-clamp-2 font-display text-xl font-extrabold leading-tight text-foreground md:text-2xl">{book.title}</h2>
+            <h2 className="line-clamp-2 font-display text-xl font-extrabold leading-tight text-foreground md:text-2xl">{displayTitle(book.title)}</h2>
             <p className="mt-1 truncate text-sm text-muted-foreground">{[authorCreditName(book.author) ? `by ${authorCreditName(book.author)}` : null, ageText(book)].filter(Boolean).join(" · ")}</p>
           </div>
           <span className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-primary transition-colors group-hover:text-accent">

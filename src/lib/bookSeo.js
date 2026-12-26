@@ -1,5 +1,6 @@
 import { sizedImageUrl } from "@/lib/coverUrl";
 import { bookDescriptionText } from "@/lib/suppliedBookDescriptions";
+import { displayTitle } from "@/lib/displayTitle";
 import { authorCreditName } from "@/lib/authors";
 import {
   ageRangeLabel,
@@ -123,7 +124,7 @@ export function bookSchema(book, url) {
   return dropEmpty({
     "@context": "https://schema.org",
     "@type": "Book",
-    name: book?.title || undefined,
+    name: displayTitle(book?.title) || undefined,
     author: authorCreditName(book?.author) ? { "@type": "Person", name: authorCreditName(book?.author) } : undefined,
     bookFormat: "EBook",
     inLanguage: book?.language || undefined,
@@ -141,7 +142,7 @@ export function bookBreadcrumbSchema(book, path) {
   return breadcrumbJsonLd([
     { name: "Home", path: "/" },
     { name: "Library", path: "/books" },
-    { name: book?.title || "Book", path: path || "/books" },
+    { name: displayTitle(book?.title) || "Book", path: path || "/books" },
   ]);
 }
 

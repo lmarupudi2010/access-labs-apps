@@ -11,6 +11,7 @@ import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import ColoringPrintButton from "@/components/books/ColoringPrintButton";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { promoPassToken } from "@/lib/promoPass";
+import { displayTitle } from "@/lib/displayTitle";
 
 // Card for the Read-Along Library. Checks entitlement via verifyBookAccess:
 // - Free or accessible books link straight to the read-along reader.
@@ -54,8 +55,8 @@ export default function ReadAlongLibraryCard({ book }) {
         <div className="relative aspect-[2/3] bg-muted overflow-hidden">
           <BookCover
             record={book}
-            title={book.title}
-            alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
+            title={displayTitle(book.title)}
+            alt={`Cover of ${displayTitle(book.title)}${book.author ? ` by ${book.author}` : ""}`}
             zoom
           />
           {/* Free badge */}
@@ -78,7 +79,7 @@ export default function ReadAlongLibraryCard({ book }) {
       <div className="p-5 flex flex-col flex-1">
         <Link to={linkTo}>
           <h3 className="text-lg font-bold text-foreground leading-tight hover:text-primary transition-colors">
-            {book.title}
+            {displayTitle(book.title)}
           </h3>
         </Link>
         {ageText(book) && (

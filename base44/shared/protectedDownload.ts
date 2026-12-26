@@ -161,7 +161,7 @@ function isColoringSample(kind: DownloadKind, record: any, book: any) {
   return /coloring|activity/i.test(type);
 }
 
-async function coloringPageNumbers(base44: any, bookId: string) {
+export async function coloringPageNumbers(base44: any, bookId: string) {
   if (!bookId) return [];
   const pages = asRows(await base44.asServiceRole.entities.BookPage.filter({ bookId }).catch(() => []));
   const spreads = pages

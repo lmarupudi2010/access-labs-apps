@@ -35,6 +35,8 @@ export default function PrintableSamplePages({ book, className = "" }) {
   // Fewer than three pages: the cover leads, then whatever pages there are.
   // The free look is the cover, then three pictures to color. Never more than four.
   const pictures = chosen.filter((page) => page.illustrationUrl !== cover).slice(0, 3);
+  // Cover first, then three pictures. A hand-picked strip of three stays three
+  // when the book has no separate cover image.
   const shown = [...(cover ? [{ illustrationUrl: cover, label: "Cover" }] : []), ...pictures].slice(0, 4);
   const previewUrl = String(book?.lookInsideCoverUrl || "").trim() || cover;
   const loading = !handPicked && serverLoading;
@@ -56,16 +58,18 @@ export default function PrintableSamplePages({ book, className = "" }) {
 
   return (
     <section aria-label="Sample pages" className={`rounded-2xl border border-border bg-card p-5 soft-shadow sm:p-6 ${className}`}>
-      <h2 className="font-display text-2xl font-extrabold text-foreground">Three sample pages</h2>
+      <h2 className="font-display text-2xl font-extrabold text-foreground">
+        {shown.length >= 4 ? "Cover and three pictures" : "Sample pages"}
+      </h2>
 
       {loading ? (
-        <div className="mt-4 grid grid-cols-3 gap-3">
-          {[0, 1, 2].map((i) => (
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
             <div key={i} className="aspect-[3/4] animate-pulse rounded-xl bg-muted" />
           ))}
         </div>
       ) : shown.length ? (
-        <div className="mt-4 grid grid-cols-3 gap-3">
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {shown.map((spread, index) => (
             <a
               key={`${spread.pageNumber ?? spread.label ?? "sample"}-${index}`}

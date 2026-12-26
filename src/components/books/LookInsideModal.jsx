@@ -132,7 +132,7 @@ export default function LookInsideModal({ book, spreads: givenSpreads, onClose }
               </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-muted-foreground">
-                  Three sample pages. The full book opens in the reader.
+                  Sample pages. The full book opens in the reader.
                 </p>
                 <button
                   type="button"

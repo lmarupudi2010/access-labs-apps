@@ -131,6 +131,9 @@ export async function pickSamplePages(pdf, count = 3, { title = "" } = {}) {
   const opensTheBook = (raw) => {
     const text = plain(raw).toLowerCase();
     if (FRONT_MATTER.some((re) => re.test(text))) return true;
+    // A title page can lose its first letter in the PDF text. The words
+    // "coloring book" still mark it as the title, not a picture.
+    if (/colou?ring book/i.test(text)) return true;
     if (name.length < 4) return false;
     if (text.includes(name)) return true;
     // The same title followed by its own blurb ("DINOSAURS Lined Style Coloring
@@ -139,15 +142,18 @@ export async function pickSamplePages(pdf, count = 3, { title = "" } = {}) {
     return false;
   };
   let start = await detectStartPage(pdf);
-  for (let guard = 0; guard < 6 && start < end; guard += 1) {
+  // A short sample can end on the title page. Keep walking past front matter
+  // even when that page is also the last page the sample still holds.
+  for (let guard = 0; guard < 8 && start <= pdf.numPages; guard += 1) {
     if (!opensTheBook(await readPageText(pdf, start))) break;
     start += 1;
   }
   // A practice page can open the pictures: the first sample starts on a picture.
-  for (let guard = 0; guard < 4 && start < end; guard += 1) {
+  for (let guard = 0; guard < 4 && start <= pdf.numPages; guard += 1) {
     if (!PRACTICE_ONLY.test(await readPageText(pdf, start))) break;
     start += 1;
   }
+  if (start > end || start > pdf.numPages || opensTheBook(await readPageText(pdf, start))) return [];
   const span = end - start;
   const fractions = [0, 0.5, 1];
   const chosen = [];
@@ -161,7 +167,10 @@ export async function pickSamplePages(pdf, count = 3, { title = "" } = {}) {
     if (n >= start && !chosen.includes(n)) chosen.push(n);
   }
   for (let n = start; chosen.length < count && n <= end; n += 1) {
-    if (!chosen.includes(n)) chosen.push(n);
+    if (chosen.includes(n)) continue;
+    const text = await readPageText(pdf, n);
+    if (opensTheBook(text) || PRACTICE_ONLY.test(text) || FRONT_MATTER.some((re) => re.test(text))) continue;
+    chosen.push(n);
   }
   return chosen.slice(0, count);
 }

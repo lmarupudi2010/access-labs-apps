@@ -19,6 +19,22 @@ test("samples are the cover and three pictures, never the title or copyright pag
   );
 });
 
+test("a short book title still marks its own title page", () => {
+  const spreads = [
+    { pageNumber: 1, illustrationUrl: "cover", pageText: "" },
+    { pageNumber: 2, illustrationUrl: "title", pageText: "Owl" },
+    { pageNumber: 3, illustrationUrl: "copy", pageText: "Copyright 2026" },
+    { pageNumber: 4, illustrationUrl: "p1", pageText: "" },
+    { pageNumber: 5, illustrationUrl: "p2", pageText: "" },
+    { pageNumber: 6, illustrationUrl: "p3", pageText: "" },
+  ];
+  const sample = sampleSpreads(spreads, "Owl");
+  assert.deepEqual(
+    sample.map((page) => page.pageNumber),
+    [1, 4, 5, 6]
+  );
+});
+
 test("sample page numbers stay within four pages", () => {
   assert.deepEqual(samplePageNumbers(20, [4, 5, 6, 7, 8, 18]), [1, 4, 7, 18]);
 });

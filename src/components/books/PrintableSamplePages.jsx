@@ -4,6 +4,7 @@ import { Image } from "@/components/ui/image";
 import LookInsideModal from "@/components/books/LookInsideModal";
 import useBookSamplePages from "@/hooks/useBookSamplePages";
 import { openPreviewPdf } from "@/lib/previewPdf";
+import { sampleHeading } from "@/lib/sampleHeading";
 
 const cleanUrls = (list) =>
   (Array.isArray(list) ? list : [])
@@ -59,7 +60,7 @@ export default function PrintableSamplePages({ book, className = "" }) {
   return (
     <section aria-label="Sample pages" className={`rounded-2xl border border-border bg-card p-5 soft-shadow sm:p-6 ${className}`}>
       <h2 className="font-display text-2xl font-extrabold text-foreground">
-        {shown.length >= 4 ? "Cover and three pictures" : "Sample pages"}
+        {sampleHeading(shown)}
       </h2>
 
       {loading ? (

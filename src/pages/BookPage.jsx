@@ -401,7 +401,9 @@ export default function BookPage() {
               </div>
             )}
 
-            <BookProductDetails book={book} />
+            {/* A coloring or activity page already shows its printable facts and
+                samples above. BookProductDetails repeats that strip for printables. */}
+            {!coloring && <BookProductDetails book={book} />}
 
             {/* The Parents and Teachers Guide for this book, when one exists. */}
             <BookGuideLinks bookId={book.id} />

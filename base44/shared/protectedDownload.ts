@@ -171,7 +171,8 @@ export async function coloringPageNumbers(base44: any, bookId: string) {
       illustrationUrl: page.illustrationUrl,
       pageText: page.pageText || "",
     }));
-  return sampleSpreads(spreads).map((page: any) => page.pageNumber);
+  const book = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
+  return sampleSpreads(spreads, book?.title || "").map((page: any) => page.pageNumber);
 }
 
 export async function samplePdf(base44: any, kind: DownloadKind, record: any, book: any) {

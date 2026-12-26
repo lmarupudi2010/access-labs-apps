@@ -3,6 +3,8 @@ import { X, BookOpen, FileText, Loader2 } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { openPreviewPdf } from "@/lib/previewPdf";
 import useBookSamplePages from "@/hooks/useBookSamplePages";
+import { isPrintableType } from "@/lib/bookType";
+import { sampleHeading } from "@/lib/sampleHeading";
 
 // "Look inside": the book's three sample pages, from the server's own rules —
 // art and page numbers only, never the story text. A collection labels each page
@@ -18,15 +20,24 @@ export default function LookInsideModal({ book, spreads: givenSpreads, onClose }
   const loading = givenSpreads ? false : serverLoading;
   // The book's own Look inside picture leads the panel; a book without one shows
   // its front cover when its samples were chosen by hand.
-  const coverUrl =
+  const coverCandidate =
     String(book?.lookInsideCoverUrl || "").trim() ||
     (givenSpreads ? String(book?.coverImageUrl || "").trim() : "");
+  // The printable strip already leads with the cover. Do not show that cover twice.
+  const listHasCover = list.some(
+    (spread) =>
+      spread?.label === "Cover" ||
+      spread?.pageNumber === 0 ||
+      (coverCandidate && spread?.illustrationUrl === coverCandidate)
+  );
+  const coverUrl = listHasCover ? "" : coverCandidate;
+  const displayed = coverUrl ? [{ label: "Cover", illustrationUrl: coverUrl }, ...list] : list;
 
   const viewPdf = async () => {
     setPdfBusy(true);
     setPdfError(false);
     try {
-      await openPreviewPdf({ title: book.title, spreads: list });
+      await openPreviewPdf({ title: book.title, spreads: displayed });
     } catch {
       setPdfError(true);
     } finally {
@@ -132,7 +143,9 @@ export default function LookInsideModal({ book, spreads: givenSpreads, onClose }
               </div>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-muted-foreground">
-                  Sample pages. The full book opens in the reader.
+                  {isPrintableType(book)
+                    ? `${sampleHeading(displayed)}. The rest of the book stays with a purchase or a plan.`
+                    : "Sample pages. The full book opens in the reader."}
                 </p>
                 <button
                   type="button"

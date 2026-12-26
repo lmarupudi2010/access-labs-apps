@@ -41,7 +41,10 @@ const SKIP_PAGE = [
 const sameTitle = (text: string, title: string) => {
   const a = plain(text).toLowerCase();
   const b = plain(title).toLowerCase();
-  return Boolean(a) && Boolean(b) && a === b;
+  if (!a || !b) return false;
+  if (a === b) return true;
+  // "Owl Coloring Book" is still the title page of a book named Owl.
+  return a.startsWith(`${b} `) || a.startsWith(`${b}:`);
 };
 
 // The book's own pages: numbered, illustrated, one record per page number (the
@@ -107,7 +110,9 @@ export function pickPicturePages(book: any, pages: any[]): any[] {
     const text = plain(page.pageText);
     return !SKIP_PAGE.some((re) => re.test(text));
   });
-  return pickAt(pictures.length >= 3 ? pictures : list, [0.05, 0.5, 0.95]);
+  // Never fall back to the unfiltered pages: that puts the title page back
+  // into the sample when a book has fewer than three picture pages.
+  return pickAt(pictures, [0.05, 0.5, 0.95]);
 }
 
 export function coverSpread(book: any): Spread | null {

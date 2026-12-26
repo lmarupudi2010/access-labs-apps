@@ -134,8 +134,11 @@ export async function pickSamplePages(pdf, count = 3, { title = "" } = {}) {
     // A title page can lose its first letter in the PDF text. The words
     // "coloring book" still mark it as the title, not a picture.
     if (/colou?ring book/i.test(text)) return true;
-    if (name.length < 4) return false;
-    if (text.includes(name)) return true;
+    if (!name) return false;
+    // A short title such as "Owl" still names its own title page. Match the
+    // whole title, not a short word hiding inside a longer picture caption.
+    if (text === name || text.startsWith(`${name} `) || text.startsWith(`${name}:`)) return true;
+    if (name.length >= 4 && text.includes(name)) return true;
     // The same title followed by its own blurb ("DINOSAURS Lined Style Coloring
     // Book 12 detailed dinosaur scenes to color"): still the title page.
     if (nameWords.length > 1 && text.startsWith(nameWords.slice(0, 2).join(" "))) return true;

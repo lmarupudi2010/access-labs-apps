@@ -48,7 +48,7 @@ export default async function(req: Request): Promise<Response> {
       }));
 
     if (!access.hasAccess && printable) {
-      return Response.json({ spreads: sampleSpreads(spreads), sample: true });
+      return Response.json({ spreads: sampleSpreads(spreads, book?.title || ""), sample: true });
     }
     return Response.json({ spreads, sample: false });
   } catch (error) {

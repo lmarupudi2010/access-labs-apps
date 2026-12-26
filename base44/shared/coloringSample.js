@@ -17,26 +17,31 @@ const plain = (value) =>
     .replace(/\s+/g, " ")
     .trim();
 
-export function isFrontMatterPage(page, index) {
+export function isFrontMatterPage(page, index, title = "") {
   const text = plain(page?.pageText);
   if (index === 0) return true;
   if (FRONT.some((rule) => rule.test(text))) return true;
   // The opening title page names the book. A picture page is usually wordless.
   if (index > 0 && index < 4 && /colou?ring book/i.test(text)) return true;
+  const name = plain(title).toLowerCase();
+  const lower = text.toLowerCase();
+  if (index > 0 && index < 4 && name && (lower === name || lower.startsWith(`${name} `) || lower.startsWith(`${name}:`))) {
+    return true;
+  }
   return false;
 }
 
-export function activitySpreads(spreads) {
+export function activitySpreads(spreads, title = "") {
   const pages = [...(spreads || [])].sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
-  return pages.filter((page, index) => page.illustrationUrl && !isFrontMatterPage(page, index));
+  return pages.filter((page, index) => page.illustrationUrl && !isFrontMatterPage(page, index, title));
 }
 
 // Cover plus the first picture, one from the middle, and one near the end.
-export function sampleSpreads(spreads) {
+export function sampleSpreads(spreads, title = "") {
   const pages = [...(spreads || [])].sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
   if (!pages.length) return [];
   const cover = pages[0];
-  const pictures = activitySpreads(pages);
+  const pictures = activitySpreads(pages, title);
   const picks = [];
   if (pictures.length) picks.push(pictures[0]);
   if (pictures.length > 2) picks.push(pictures[Math.floor(pictures.length / 2)]);

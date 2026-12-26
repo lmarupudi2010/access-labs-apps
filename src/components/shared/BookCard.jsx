@@ -14,6 +14,7 @@ import ReadingLevelBadge from "@/components/books/ReadingLevelBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
 import CardRating from "@/components/reviews/CardRating";
 import DrawBookQr from "@/components/books/DrawBookQr";
+import { displayTitle } from "@/lib/displayTitle";
 
 export default function BookCard({ book }) {
   return (
@@ -23,8 +24,8 @@ export default function BookCard({ book }) {
       <Link to={bookPath(book)} className="block"><div className="relative aspect-[2/3] bg-muted overflow-hidden">
         <BookCover
           record={book}
-          title={book.title}
-          alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
+          title={displayTitle(book.title)}
+          alt={`Cover of ${displayTitle(book.title)}${book.author ? ` by ${book.author}` : ""}`}
           zoom
         />
         <div className="absolute left-3 top-3">
@@ -38,7 +39,7 @@ export default function BookCard({ book }) {
         </div>
       </div></Link>
       <div className="p-5 flex flex-col flex-1">
-        <Link to={bookPath(book)}><h3 className="text-lg font-bold text-foreground leading-tight hover:text-primary transition-colors">{book.title}</h3></Link>
+        <Link to={bookPath(book)}><h3 className="text-lg font-bold text-foreground leading-tight hover:text-primary transition-colors">{displayTitle(book.title)}</h3></Link>
         {hasText(book.author) && (
           <p className="text-sm text-muted-foreground mt-1">
             by <AuthorLink name={book.author} />

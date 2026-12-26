@@ -5,6 +5,7 @@ import { Image } from "@/components/ui/image";
 import { resolveImage } from "@/lib/recordImage";
 import { sizedImageUrl } from "@/lib/coverUrl";
 import { authorCreditName } from "@/lib/authors";
+import { displayTitle } from "@/lib/displayTitle";
 
 // One cover in the hero. The visible (active) cover is its own link to that
 // title's page, so a click always opens the book on screen — the covers behind
@@ -24,7 +25,7 @@ export default function HeroBookSlide({ book, href, active, previous, priority =
     if (!cover) onReady(book.id);
   }, [book.id, cover, onReady]);
 
-  const alt = `Cover of ${book.title}${credit ? ` by ${credit}` : ""}`;
+  const alt = `Cover of ${displayTitle(book.title)}${credit ? ` by ${credit}` : ""}`;
 
   const frame = `absolute inset-0 bg-card transition-opacity duration-300 motion-reduce:transition-none ${
     active ? "z-10 opacity-100" : previous ? "z-0 opacity-100" : "z-0 opacity-0"
@@ -33,7 +34,7 @@ export default function HeroBookSlide({ book, href, active, previous, priority =
   const artwork = failed || !cover ? (
     <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-muted p-8 text-center">
       <BookOpen className="h-12 w-12 text-primary/40" aria-hidden="true" />
-      <span className="font-display text-3xl text-foreground">{book.title}</span>
+      <span className="font-display text-3xl text-foreground">{displayTitle(book.title)}</span>
     </div>
   ) : (
     <Image

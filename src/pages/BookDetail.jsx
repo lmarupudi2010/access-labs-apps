@@ -23,6 +23,7 @@ import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { ageText } from "@/lib/ageBands";
+import { displayTitle } from "@/lib/displayTitle";
 import BookFinishButton from "@/components/progress/BookFinishButton";
 import ContinueReading from "@/components/reader/ContinueReading";
 import OfflineBookButton from "@/components/pwa/OfflineBookButton";
@@ -106,7 +107,7 @@ export default function BookDetail() {
           <ChevronRight className="w-3.5 h-3.5" />
           <Link to="/books" className="hover:text-primary">Books</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-foreground font-medium truncate max-w-[200px]">{book?.title}</span>
+          <span className="text-foreground font-medium truncate max-w-[200px]">{displayTitle(book?.title)}</span>
         </nav>
 
         {status === "notfound" || !book ? (
@@ -120,7 +121,7 @@ export default function BookDetail() {
           <div className="max-w-4xl mx-auto">
             <div className="grid md:grid-cols-[280px_1fr] gap-8">
               <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[3/4]">
-                <BookCover record={book} title={book.title} alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`} />
+                <BookCover record={book} title={displayTitle(book.title)} alt={`Cover of ${displayTitle(book.title)}${book.author ? ` by ${book.author}` : ""}`} />
               </div>
               <div>
                 {hasText(book.category) && (
@@ -128,7 +129,7 @@ export default function BookDetail() {
                     {categoryLabel(book.category)}
                   </span>
                 )}
-                <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight">{book.title}</h1>
+                <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight">{displayTitle(book.title)}</h1>
                 {hasText(book.author) && (
                   <p className="mt-2 text-muted-foreground">
                     by <AuthorLink name={book.author} />
@@ -203,7 +204,7 @@ export default function BookDetail() {
             <BookSpreadGallery bookId={book.id} bookTitle={book.title} galleryImages={book.galleryImages} />
 
             <div className="mt-8">
-              <ShareButtons title={book.title} slug={book.slug || book.title} />
+              <ShareButtons title={displayTitle(book.title)} slug={book.slug || book.title} />
             </div>
 
             <DetailSections specs={book.specs} />

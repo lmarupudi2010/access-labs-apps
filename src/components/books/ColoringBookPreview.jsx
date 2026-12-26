@@ -6,6 +6,7 @@ import { Image } from "@/components/ui/image";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { applySeo } from "@/lib/seo";
 import { categoryLabel } from "@/lib/categoryLabels";
+import { displayTitle } from "@/lib/displayTitle";
 
 // A silent look inside a coloring book: the illustrated spreads turn page by
 // page (illustration left, caption right) with no narration, no audio controls
@@ -16,8 +17,8 @@ export default function ColoringBookPreview({ book }) {
 
   useEffect(() => {
     applySeo({
-      title: `${book.title} — a printable coloring book`,
-      description: `Look inside ${book.title}, then download or print the pages to color.`,
+      title: `${displayTitle(book.title)} — a printable coloring book`,
+      description: `Look inside ${displayTitle(book.title)}, then download or print the pages to color.`,
       path: `/books/${book.slug || book.id}`,
     });
   }, [book.id, book.slug, book.title]);
@@ -59,7 +60,7 @@ export default function ColoringBookPreview({ book }) {
           Library
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
-        <span className="text-foreground font-medium truncate max-w-[240px]">{book.title}</span>
+        <span className="text-foreground font-medium truncate max-w-[240px]">{displayTitle(book.title)}</span>
       </nav>
 
       <div className="max-w-2xl">
@@ -67,7 +68,7 @@ export default function ColoringBookPreview({ book }) {
           <Palette className="w-3.5 h-3.5" /> {categoryLabel("Coloring Book")}
         </span>
         <h1 className="mt-4 font-display text-3xl md:text-4xl font-extrabold text-foreground text-balance">
-          {book.title}
+          {displayTitle(book.title)}
         </h1>
         <p className="mt-3 text-muted-foreground">
           Look inside, then download or print the pages to color. No read-along for this book.

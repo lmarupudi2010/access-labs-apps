@@ -64,6 +64,7 @@ import { isRestrictedBook, readFictionUnlock, withoutRestrictedBooks } from "@/l
 import { isTeluguAdultHealthBook } from "@/lib/adultHealthGuide";
 import { isTotaBook } from "@/lib/totaEditions";
 import { bookDescriptionText } from "@/lib/suppliedBookDescriptions";
+import { displayTitle } from "@/lib/displayTitle";
 
 // The age band a book advertises, as two numbers, read through the one shared
 // age helper so every page agrees. Null when the record carries no age at all.
@@ -260,7 +261,7 @@ export default function BookPage() {
             Library
           </Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-foreground font-medium truncate max-w-[200px]">{book?.title}</span>
+          <span className="text-foreground font-medium truncate max-w-[200px]">{displayTitle(book?.title)}</span>
         </nav>
 
         {status === "notfound" || !book ? (

@@ -5,6 +5,7 @@ import PageShell from "@/components/layout/PageShell";
 import { Image } from "@/components/ui/image";
 import { base44 } from "@/api/base44Client";
 import { formatDay } from "@/lib/pictureBooks";
+import { displayTitle } from "@/lib/displayTitle";
 
 // One live picture book, read on the page: the read-along edition is embedded
 // and also opens in its own tab, with the guide beside it. Editor-only links
@@ -34,8 +35,8 @@ export default function PictureBookDetail() {
   const book = state.book;
   const seo = book
     ? {
-        title: `${book.title} — read along`,
-        description: book.description || `Read ${book.title} along with the words, then print the guide.`,
+        title: `${displayTitle(book.title)} — read along`,
+        description: book.description || `Read ${displayTitle(book.title)} along with the words, then print the guide.`,
         path: `/picture-books/${book.slug}`,
       }
     : { title: "Picture book", path: `/picture-books/${slug}` };
@@ -80,7 +81,7 @@ export default function PictureBookDetail() {
                   {book.cover_image_url ? (
                     <Image
                       src={book.cover_image_url}
-                      alt={`Front cover of ${book.title}`}
+                      alt={`Front cover of ${displayTitle(book.title)}`}
                       fittingType="fill"
                       className="h-full w-full object-cover"
                     />
@@ -102,7 +103,7 @@ export default function PictureBookDetail() {
                   </span>
                 </div>
                 <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight text-foreground md:text-4xl">
-                  {book.title}
+                  {displayTitle(book.title)}
                 </h1>
                 {book.description ? (
                   <p className="mt-3 max-w-2xl text-muted-foreground">{book.description}</p>
@@ -141,7 +142,7 @@ export default function PictureBookDetail() {
                 <div className="overflow-hidden rounded-3xl border border-border bg-card soft-shadow">
                   <iframe
                     src={readAlong}
-                    title={`Read-along edition of ${book.title}`}
+                    title={`Read-along edition of ${displayTitle(book.title)}`}
                     className="h-[70vh] w-full bg-white"
                     loading="lazy"
                     allow="fullscreen"

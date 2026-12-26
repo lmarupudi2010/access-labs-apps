@@ -26,6 +26,7 @@ import { coloringBookPath, searchColoringPacks } from "@/lib/coloringPilot";
 import { closeTitles } from "@/lib/searchFuzzy";
 import { columnForPrintable } from "@/lib/freePrintableColumns";
 import { adultShelfOpen, withoutTeluguAdultHealth } from "@/lib/adultHealthGuide";
+import { displayTitle } from "@/lib/displayTitle";
 
 const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
 // Search reads every published book, in pages of 500, so a misspelling is not
@@ -346,7 +347,7 @@ export default function SearchResults() {
                         to={item.pages ? coloringBookPath(item.slug) : `/books/${item.slug || item.id}`}
                         className="font-semibold text-primary hover:underline"
                       >
-                        {item.title}
+                        {displayTitle(item.title)}
                       </Link>
                     </li>
                   ))}

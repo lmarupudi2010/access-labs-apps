@@ -21,11 +21,14 @@ test("coloringShortUrl routes a book with its own share address through /c/", ()
     id: "6b12b92501c7e4b7b879a840",
     coloring_qr_url: "https://www.canva.com/design/DAGtest/view",
   };
+  const printed = new URL(coloringShortUrl(book, 3));
   assert.equal(
-    coloringShortUrl(book, 3),
+    printed.href,
     `${COLORING_PUBLIC_ORIGIN}/c/sweet-treats-and-cute-food-coloring-book/3`
   );
-  assert.equal(coloringShortUrl(book, 3).includes("canva.com"), false);
+  assert.equal(printed.hostname, "accesslabsapps.com");
+  assert.equal(printed.hostname, new URL(COLORING_PUBLIC_ORIGIN).hostname);
+  assert.notEqual(printed.hostname, new URL(book.coloring_qr_url).hostname);
 });
 
 test("a stored page-1 share address still prints the requested page", () => {

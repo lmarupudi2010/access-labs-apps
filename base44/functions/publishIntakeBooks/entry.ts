@@ -9,7 +9,7 @@ import {
   metaField,
   normTitle,
 } from '../../shared/intakePublish.ts';
-import { findIntakeRoot, listThousandBlockBookFolders } from '../../shared/driveIntake.ts';
+import { findIntakeBookFolder, findIntakeRoot, listColoringBookFolders } from '../../shared/driveIntake.ts';
 import { internalError } from '../../shared/internalError.ts';
 import {
   BOOK_FOLDER_NAME,
@@ -118,22 +118,13 @@ export default async function (req: any) {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
     const root = await findIntakeRoot(auth);
-    if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
-    const rootKids = await driveList(auth, `'${root.id}' in parents and trashed=false`);
-    const rootFolders = rootKids.filter((k: any) => k.mimeType.includes('folder'));
-    let blockFolders: any[] | null = null;
 
     // The colouring shelf, only to name the colouring title that a story number
-    // already holds (883–892).
+    // already holds (883–892). Current Coloring books stay first; block copies
+    // are used only when that number is gone from the top-level folder.
     let coloringFolders: any[] = [];
     if (numbers.some((n) => DUAL.has(normalizeFolderNumber(n)))) {
-      const shelves = await driveList(
-        auth,
-        `name contains 'Coloring' and mimeType='application/vnd.google-apps.folder' and trashed=false`
-      );
-      for (const shelf of shelves.slice(0, 3)) {
-        coloringFolders.push(...(await driveList(auth, `'${shelf.id}' in parents and trashed=false`)));
-      }
+      coloringFolders = await listColoringBookFolders(auth, root?.id);
     }
 
     const books = await base44.asServiceRole.entities.Book
@@ -174,11 +165,7 @@ export default async function (req: any) {
         continue;
       }
 
-      let folder = rootFolders.find((k: any) => folderNameMatchesNumber(k.name, number));
-      if (!folder) {
-        if (!blockFolders) blockFolders = await listThousandBlockBookFolders(auth, root.id);
-        folder = blockFolders.find((k: any) => folderNameMatchesNumber(k.name, number));
-      }
+      let folder = await findIntakeBookFolder(auth, root, number);
       if (!folder) {
         const elsewhere = await driveList(
           auth,

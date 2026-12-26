@@ -1,13 +1,11 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import {
-  driveList,
-  findIntakeRoot,
   bookFolderIndex,
   listFilesByBookFolder,
   pickCorrectedCover,
 } from '../../shared/driveCovers.ts';
-import { norm } from '../../shared/driveIntake.ts';
+import { findIntakeRoot, listIntakeCoverTree, norm } from '../../shared/driveIntake.ts';
 
 // Pulls the corrected cover artwork straight from Google Drive for the books on
 // Admin → Covers to replace, instead of uploading them one at a time.
@@ -62,14 +60,12 @@ export default async function (req: Request): Promise<Response> {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
 
-    const folders = await driveList(
-      "mimeType='application/vnd.google-apps.folder' and trashed=false",
-      'files(id,name,parents)',
-      auth
-    );
-    const root = findIntakeRoot(folders);
-    if (!root) return Response.json({ error: 'Drive root "Books Upload Ready" not found' }, { status: 404 });
-    const { findFolder, subByParent, folderNameById } = bookFolderIndex(folders, root.id);
+    const root = await findIntakeRoot(auth);
+    const { bookFolders, folders } = await listIntakeCoverTree(auth, root);
+    if (!root && !bookFolders.length) {
+      return Response.json({ error: 'Drive root "Books Upload Ready" not found' }, { status: 404 });
+    }
+    const { findFolder, subByParent, folderNameById } = bookFolderIndex(folders, root?.id, bookFolders);
 
     const withFolder = [];
     const notInDrive = [];

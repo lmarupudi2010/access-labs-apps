@@ -1,8 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
-import { findIntakeRoot } from '../../shared/driveIntake.ts';
+import { findIntakeBookFolder, findIntakeRoot } from '../../shared/driveIntake.ts';
 import { driveList, paragraphsToHtml } from '../../shared/driveListing.ts';
-import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
+import { normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
 
 // Admin-only repair for a published book whose folder holds only its Complete
 // Book PDF: the reader pages are read out of that PDF's own text.
@@ -189,12 +189,6 @@ export default async function (req: any) {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
     const root = await findIntakeRoot(auth);
-    if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
-    const rootKids = await driveList(
-      auth,
-      `'${root.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
-      'files(id,name)'
-    );
 
     const results: any[] = [];
     for (const item of items) {
@@ -220,7 +214,7 @@ export default async function (req: any) {
         if (existingPages.length && !replace) { results.push({ ...entry, skipped: 'already has pages' }); continue; }
 
         const padded = normalizeFolderNumber(String(item.folder || book.folderNumber || '').replace(/^0+(?=\d)/, ''));
-        const folder = padded ? rootKids.find((f: any) => folderNameMatchesNumber(f.name, padded)) : null;
+        const folder = padded ? await findIntakeBookFolder(auth, root, padded) : null;
         if (!folder) { results.push({ ...entry, error: 'Drive folder not found' }); continue; }
         entry.driveFolder = folder.name;
 

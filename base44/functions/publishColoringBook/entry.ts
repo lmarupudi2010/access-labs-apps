@@ -2,8 +2,8 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 import { internalError } from '../../shared/internalError.ts';
 import { driveList } from '../../shared/driveCovers.ts';
-import { norm } from '../../shared/driveIntake.ts';
-import { folderNameMatchesNumber, normalizeFolderNumber, slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
+import { findColoringBookFolder, findIntakeRoot } from '../../shared/driveIntake.ts';
+import { normalizeFolderNumber, slugify, tidyTitle } from '../../shared/bookFolderNames.ts';
 
 // Publishes ONE coloring book from its own Drive folder, the way the live
 // coloring books are built: a Book record, its DigitalProduct (the store's
@@ -25,7 +25,6 @@ import { folderNameMatchesNumber, normalizeFolderNumber, slugify, tidyTitle } fr
 // Body: { folderNumber: "570" }. Admin only. Idempotent: a second run updates
 // the same records instead of creating duplicates.
 
-const ROOT_NAMES = ['coloring-books', 'coloringbooks', 'coloring'];
 const FRONT_COVER = /_front-cover\.(png|jpe?g)$/i;
 const FREE_MAX_PAGES = 3;
 const SITE = 'https://accesslabsapps.com';
@@ -66,16 +65,8 @@ export default async function (req: Request): Promise<Response> {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
 
-    const folders = await driveList(
-      "mimeType='application/vnd.google-apps.folder' and trashed=false",
-      'files(id,name,parents)',
-      auth
-    );
-    const root = folders.find((f: any) => ROOT_NAMES.includes(norm(f.name)));
-    if (!root) return Response.json({ error: 'Drive folder "Coloring books" not found' }, { status: 404 });
-    const folder = folders.find(
-      (f: any) => (f.parents || [])[0] === root.id && folderNameMatchesNumber(f.name, number)
-    );
+    const root = await findIntakeRoot(auth);
+    const folder = await findColoringBookFolder(auth, number, root?.id);
     if (!folder) return Response.json({ error: `Drive folder ${number}_ not found` }, { status: 404 });
 
     const files = await driveList(

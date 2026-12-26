@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { uploadPublicAsset, assetKey } from '../../shared/r2Storage.ts';
-import { findIntakeRoot } from '../../shared/driveIntake.ts';
+import { findIntakeBookFolder, findIntakeRoot, listIntakeBookFolders } from '../../shared/driveIntake.ts';
 import { parseReadForMeHtml } from '../../shared/readForMeHtml.ts';
 import { driveList, pageTextFromMarkdown } from '../../shared/driveListing.ts';
 import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
@@ -147,12 +147,8 @@ export default async function (req: any) {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
     const root = await findIntakeRoot(auth);
-    if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
-    const rootKids = await driveList(
-      auth,
-      `'${root.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
-      'files(id,name)'
-    );
+    const intakeFolders = await listIntakeBookFolders(auth, root);
+    if (!root && !intakeFolders.length) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
 
     const results: any[] = [];
     for (const item of items) {
@@ -193,9 +189,11 @@ export default async function (req: any) {
         // Version-2 folder. The Version-2 files are the current edition, so they
         // are the ones read when both exist.
         const sameNumber = padded
-          ? rootKids.filter((f: any) => folderNameMatchesNumber(f.name, padded))
+          ? intakeFolders.filter((f: any) => folderNameMatchesNumber(f.name, padded))
           : [];
-        const folder = sameNumber.find((f: any) => /version[\s_-]*2/i.test(String(f.name))) || sameNumber[0];
+        const folder = sameNumber.find((f: any) => /version[\s_-]*2/i.test(String(f.name)))
+          || sameNumber[0]
+          || (padded ? await findIntakeBookFolder(auth, root, padded) : null);
         if (!folder) { results.push({ ...entry, error: 'Drive folder not found' }); continue; }
         entry.driveFolder = folder.name;
 

@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
-import { findIntakeRoot } from '../../shared/driveIntake.ts';
+import { findIntakeBookFolder, findIntakeRoot, listIntakeBookFolders } from '../../shared/driveIntake.ts';
 import { driveList, driveText, readMetadata } from '../../shared/intakePublish.ts';
 import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
 
@@ -125,12 +125,8 @@ export default async function (req: any) {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
     const root = await findIntakeRoot(auth);
-    if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
-    const rootKids = await driveList(
-      auth,
-      `'${root.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
-      'files(id,name)'
-    );
+    const intakeFolders = await listIntakeBookFolders(auth, root);
+    if (!root && !intakeFolders.length) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
 
     const results: any[] = [];
     for (const book of wanted) {
@@ -148,11 +144,14 @@ export default async function (req: any) {
         const padded = normalizeFolderNumber(number);
         // A title delivered twice keeps the Version-2 folder as its current edition.
         const sameNumber = padded
-          ? rootKids.filter((f: any) => folderNameMatchesNumber(f.name, padded))
+          ? intakeFolders.filter((f: any) => folderNameMatchesNumber(f.name, padded))
           : [];
         let folder = sameNumber.find((f: any) => /version[\s_-]*2/i.test(String(f.name))) || sameNumber[0];
         // A few titles (the coloring books) are filed in another tree, so a number
-        // the root does not hold is looked up by its own folder name.
+        // the intake list does not hold is looked up by its own folder name.
+        if (!folder && padded) {
+          folder = await findIntakeBookFolder(auth, root, padded);
+        }
         if (!folder && padded) {
           const elsewhere = await driveList(
             auth,

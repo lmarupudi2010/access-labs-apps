@@ -51,8 +51,8 @@ function titleKey(value) {
   return norm(String(value || '').replace(/['’`]/g, ''));
 }
 
-export function bookFolderIndex(folders, rootId) {
-  const bookFolders = folders.filter((f) => (f.parents || [])[0] === rootId);
+export function bookFolderIndex(folders, rootId, listedBooks) {
+  const bookFolders = listedBooks || folders.filter((f) => (f.parents || [])[0] === rootId);
   const folderNameById = new Map(folders.map((f) => [f.id, f.name]));
   const entries = bookFolders.map((folder) => {
     const title = parseBookFolder(folder.name).title;

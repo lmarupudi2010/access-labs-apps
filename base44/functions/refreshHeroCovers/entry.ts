@@ -1,12 +1,11 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import {
-  driveList,
-  findIntakeRoot,
   bookFolderIndex,
   listFilesByBookFolder,
   pickHeroCover,
 } from '../../shared/driveCovers.ts';
+import { findIntakeRoot, listIntakeCoverTree } from '../../shared/driveIntake.ts';
 
 // Refreshes the home hero's scrolling covers from Google Drive.
 //
@@ -77,18 +76,14 @@ export default async function (req: Request): Promise<Response> {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
 
-    // The Drive tree: the "Books Upload Ready" root, its NNN_Title folders, and
-    // the one level of subfolders inside each (01_Cover, KDP Final, …).
-    const folders = await driveList(
-      "mimeType='application/vnd.google-apps.folder' and trashed=false",
-      'files(id,name,parents)',
-      auth
-    );
-    const root = findIntakeRoot(folders);
-    if (!root) {
+    // The Drive tree: Books Upload Ready, Stories, the index, and the thousand
+    // blocks, plus the one level of subfolders inside each book (01_Cover, …).
+    const root = await findIntakeRoot(auth);
+    const { bookFolders, folders } = await listIntakeCoverTree(auth, root);
+    if (!root && !bookFolders.length) {
       return Response.json({ error: 'Drive root "Books Upload Ready" not found' }, { status: 404 });
     }
-    const { bookFolders, findFolder, subByParent, folderNameById } = bookFolderIndex(folders, root.id);
+    const { findFolder, subByParent, folderNameById } = bookFolderIndex(folders, root?.id, bookFolders);
 
     // Which books still need a cover, and which of those Drive can supply.
     const missing = force ? books : books.filter((b) => !byBook.get(b.id)?.sourceFileId);

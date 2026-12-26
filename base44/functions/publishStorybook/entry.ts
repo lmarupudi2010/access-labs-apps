@@ -62,7 +62,6 @@ export default async function (req: Request): Promise<Response> {
     const auth = { Authorization: `Bearer ${accessToken}` };
 
     const root = await findIntakeRoot(auth);
-    if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
     const folder = await findIntakeBookFolder(auth, root, number);
     if (!folder) return Response.json({ error: `Drive folder ${number}_ not found` }, { status: 404 });
 

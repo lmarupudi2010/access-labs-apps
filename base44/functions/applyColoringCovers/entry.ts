@@ -1,8 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { driveList } from '../../shared/driveCovers.ts';
-import { norm } from '../../shared/driveIntake.ts';
-import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
+import { findColoringBookFolder, findIntakeRoot } from '../../shared/driveIntake.ts';
+import { normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
 
 // Applies a coloring book's own front cover from its Drive folder to its Book
 // record, one book at a time, and nothing else: only coverImageUrl is written,
@@ -18,7 +18,6 @@ import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/boo
 // coloring book with a folderNumber is considered, so a re-run fills the gaps.
 // Admin only.
 
-const ROOT_NAMES = ['coloring-books', 'coloringbooks', 'coloring'];
 const FRONT_COVER = /_front-cover\.(png|jpe?g)$/i;
 const BATCH_DEFAULT = 8;
 
@@ -72,14 +71,7 @@ export default async function (req: Request): Promise<Response> {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
 
-    const folders = await driveList(
-      "mimeType='application/vnd.google-apps.folder' and trashed=false",
-      'files(id,name,parents)',
-      auth
-    );
-    const root = folders.find((f) => ROOT_NAMES.includes(norm(f.name)));
-    if (!root) return Response.json({ error: 'Drive folder "Coloring books" not found' }, { status: 404 });
-    const children = folders.filter((f) => (f.parents || [])[0] === root.id);
+    const root = await findIntakeRoot(auth);
 
     const results = [];
     for (const book of books) {
@@ -89,7 +81,7 @@ export default async function (req: Request): Promise<Response> {
           results.push({ bookId: book.id, title: book.title, status: 'SKIP', why: 'no folderNumber' });
           continue;
         }
-        const folder = children.find((f) => folderNameMatchesNumber(f.name, number));
+        const folder = await findColoringBookFolder(auth, number, root?.id);
         if (!folder) {
           results.push({ bookId: book.id, title: book.title, number, status: 'SKIP', why: 'no Drive folder' });
           continue;

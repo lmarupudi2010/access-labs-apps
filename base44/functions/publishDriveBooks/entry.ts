@@ -10,7 +10,7 @@ import {
   normTitle,
   readMetadata,
 } from '../../shared/intakePublish.ts';
-import { findIntakeRoot, listIntakeBookFolders, listThousandBlockBookFolders } from '../../shared/driveIntake.ts';
+import { findIntakeBookFolder, findIntakeRoot, listIntakeBookFolders } from '../../shared/driveIntake.ts';
 import { internalError } from '../../shared/internalError.ts';
 import {
   BOOK_FOLDER_NAME,
@@ -247,15 +247,14 @@ export default async function (req: any) {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
     const root = await findIntakeRoot(auth);
-    if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
-    const rootKids = await driveList(auth, `'${root.id}' in parents and trashed=false`);
-    let blockFolders: any[] | null = null;
+    const intakeFolders = await listIntakeBookFolders(auth, root);
+    if (!root && !intakeFolders.length) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
 
     // The folders to consider: the numbers asked for, or every numbered folder in
-    // the intake root and in the thousand-block folders, in number order. A name
-    // such as 868B_ is not a bare-number folder, so a whole-root run leaves it
-    // unmatched. The root is still read first, so a book that has not moved is
-    // published from the same folder as before.
+    // the intake root, Stories, the index, and the thousand-block folders, in
+    // number order. A name such as 868B_ is not a bare-number folder, so a
+    // whole-root run leaves it unmatched. The root is still read first, so a
+    // book that has not moved is published from the same folder as before.
     let candidates: any[] = [];
     if (explicit.length) {
       for (const number of explicit) {
@@ -264,14 +263,10 @@ export default async function (req: any) {
           candidates.push({ missing: String(number) });
           continue;
         }
-        let folder = rootKids.find((k: any) => folderNameMatchesNumber(k.name, padded));
-        if (!folder) {
-          if (!blockFolders) blockFolders = await listThousandBlockBookFolders(auth, root.id);
-          folder = blockFolders.find((k: any) => folderNameMatchesNumber(k.name, padded));
-        }
+        let folder = await findIntakeBookFolder(auth, root, padded);
         if (!folder) {
           // A handful of folders live in another tree, so a number that is not in
-          // the root or a thousand block is looked up by name.
+          // the root, the index, or a thousand block is looked up by name.
           const elsewhere = await driveList(
             auth,
             `mimeType='application/vnd.google-apps.folder' and trashed=false and name contains '${padded}_'`
@@ -282,7 +277,7 @@ export default async function (req: any) {
         else candidates.push({ missing: padded });
       }
     } else {
-      candidates = (await listIntakeBookFolders(auth, root))
+      candidates = intakeFolders
         .filter((k: any) => FOLDER_NAME.test(String(k.name)))
         .sort((a: any, b: any) => String(a.name).localeCompare(String(b.name)));
     }

@@ -1,11 +1,11 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { uploadPublicAsset, assetKey } from '../../shared/r2Storage.ts';
-import { findIntakeRoot } from '../../shared/driveIntake.ts';
+import { findIntakeBookFolder, findIntakeRoot } from '../../shared/driveIntake.ts';
 import { pickStoryPages } from '../../shared/bookPreview.ts';
 import { decodeImage, shrink, encodeJpeg } from './image.ts';
 import { sceneEntries, readEntry } from './epubImages.ts';
-import { folderNameMatchesNumber, normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
+import { normalizeFolderNumber } from '../../shared/bookFolderNames.ts';
 
 // Admin-only: give a storybook the three sample pages its "Look inside" and
 // "Read the first pages free" boxes show.
@@ -150,12 +150,6 @@ export default async function (req: any) {
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
     const root = await findIntakeRoot(auth);
-    if (!root) return Response.json({ error: 'Intake folder not found' }, { status: 404 });
-    const rootFolders = await driveList(
-      auth,
-      `'${root.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`,
-      'files(id,name)'
-    );
 
     const results: any[] = [];
     let done = 0;
@@ -183,7 +177,7 @@ export default async function (req: any) {
         results.push({ ...entry, skipped: 'no folder number' });
         continue;
       }
-      const folder = rootFolders.find((f: any) => folderNameMatchesNumber(f.name, number));
+      const folder = await findIntakeBookFolder(auth, root, number);
       if (!folder) {
         results.push({ ...entry, skipped: 'Drive folder not found' });
         continue;

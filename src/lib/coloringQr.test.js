@@ -13,17 +13,32 @@ test("preferredColoringQrUrl trims Book.coloring_qr_url", () => {
   assert.equal(preferredColoringQrUrl(null), "");
 });
 
-// A book with its own share address is opened through the counted link first,
-// which then forwards the reader to that address.
+// A book with its own share address is opened through the counted link first.
+// The printed code keeps the requested page and stays on Access Labs.
 test("coloringShortUrl routes a book with its own share address through /c/", () => {
   const book = {
     slug: "sweet-treats-and-cute-food-coloring-book",
     id: "6b12b92501c7e4b7b879a840",
     coloring_qr_url: "https://www.canva.com/design/DAGtest/view",
   };
+  const printed = new URL(coloringShortUrl(book, 3));
   assert.equal(
-    coloringShortUrl(book, 3),
+    printed.href,
     `${COLORING_PUBLIC_ORIGIN}/c/sweet-treats-and-cute-food-coloring-book/3`
+  );
+  assert.equal(printed.hostname, "accesslabsapps.com");
+  assert.equal(printed.hostname, new URL(COLORING_PUBLIC_ORIGIN).hostname);
+  assert.notEqual(printed.hostname, new URL(book.coloring_qr_url).hostname);
+});
+
+test("a stored page-1 share address still prints the requested page", () => {
+  const book = {
+    slug: "african-textile-patterns-coloring-book",
+    coloring_qr_url: "https://accesslabsapps.com/color/african-textile-patterns-coloring-book/1",
+  };
+  assert.equal(
+    coloringShortUrl(book, 4),
+    `${COLORING_PUBLIC_ORIGIN}/c/african-textile-patterns-coloring-book/4`
   );
 });
 

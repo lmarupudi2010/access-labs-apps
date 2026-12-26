@@ -1,8 +1,9 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { coloringScanDestination } from '../../shared/coloringScanDestination.js';
 
 // Counts one scan of a printed coloring QR code and says where to send the
 // visitor. The QR now points at this site (so the scan can be counted) and this
-// function forwards to the book's own share address.
+// function forwards to that coloring book page on Access Labs.
 //
 // Deliberately public: a reader scanning a page has no account. Only the
 // destination of a published book is ever returned, and nothing about the
@@ -31,8 +32,7 @@ export default async function(req) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
 
-    const destination = String(book.coloring_qr_url || '').trim()
-      || `/color/${encodeURIComponent(book.slug || book.id)}/${page}`;
+    const destination = coloringScanDestination(book, page);
 
     // The count is best effort: a scan must always still reach its page.
     try {

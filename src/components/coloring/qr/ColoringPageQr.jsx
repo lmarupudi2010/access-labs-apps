@@ -4,9 +4,10 @@ import { coloringQrImageUrl, coloringShortUrl } from "@/lib/coloringQr";
 import QrTapButton from "@/components/coloring/qr/QrTapButton";
 
 // The scan door for one coloring page, shown beside Color online.
-// A catalogue book prefers Book.coloring_qr_url when set; otherwise it opens
-// through /color/{slug}/{page}. A coloring pack passes its own url, because
-// those pictures are not catalogue books.
+// A catalogue book with Book.coloring_qr_url opens through /c/{slug}/{page};
+// otherwise it opens through /color/{slug}/{page}. Either address stays on
+// Access Labs and keeps the requested page. A coloring pack passes its own
+// url, because those pictures are not catalogue books.
 export default function ColoringPageQr({ book, pageNumber, url: pageUrl, label }) {
   const url = pageUrl || (book ? coloringShortUrl(book, pageNumber) : "");
   if (!url || !pageNumber) return null;

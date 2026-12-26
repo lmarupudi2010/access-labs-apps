@@ -107,15 +107,15 @@ export async function circularPhotoDataUrl(dataUrl, size = 1000) {
 // The book's cover as a small mark for the PDF. Read through an anonymous CORS
 // image so the canvas stays untainted; a cover that will not load is left off.
 export async function coverMarkDataUrl(url, width = 200) {
-  const trimmed = String(url || "").trim();
-  if (!trimmed) return null;
+  const src = sizedImageUrl(url);
+  if (!src) return null;
   try {
     const img = await new Promise((resolve, reject) => {
       const el = new Image();
       el.crossOrigin = "anonymous";
       el.onload = () => resolve(el);
       el.onerror = () => reject(new Error("cover"));
-      el.src = sizedImageUrl(trimmed);
+      el.src = src;
     });
     const height = Math.round((width * (img.height || 1)) / (img.width || 1)) || width;
     const canvas = document.createElement("canvas");

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Image } from "@/components/ui/image";
 import { resolveImage, imageAlt } from "@/lib/recordImage";
 import { sizedImageUrl } from "@/lib/coverUrl";
@@ -27,7 +27,13 @@ export default function RecordImage({
   // A URL handed in directly goes through the same rewrite, so a cover passed as
   // a raw app file address is sized by the pipeline instead of downloading the
   // full-size original.
-  const image = resolveImage(record) || sizedImageUrl(typeof src === "string" ? src.trim() : null);
+  const image = resolveImage(record) || sizedImageUrl(src);
+
+  // A new cover is a new check. A failed load on the previous address must not
+  // keep the next book's cover hidden.
+  useEffect(() => {
+    setFailed(false);
+  }, [image]);
 
   if (!image || failed) {
     return (

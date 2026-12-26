@@ -8,18 +8,23 @@
 const APP_FILE_PATH = /^\/api\/apps\/[^/]+\/files\/mp\/public\/([^/]+)\/(.+)$/;
 const MEDIA_ORIGIN = "https://media.base44.com";
 
+// A cover is drawn only when it is an http or https address. A missing value,
+// a non-string, a relative path, or a script or data address is not an image
+// the card can load, so the caller gets null and shows the title placeholder.
 export function sizedImageUrl(url) {
-  if (typeof url !== "string" || !url.trim()) return url;
+  if (typeof url !== "string" || !url.trim()) return null;
   const trimmed = url.trim();
+  let parsed;
   try {
-    const parsed = new URL(trimmed);
-    if (parsed.hostname !== "base44.app") return trimmed;
-    const match = parsed.pathname.match(APP_FILE_PATH);
-    if (!match) return trimmed;
-    return `${MEDIA_ORIGIN}/images/public/${match[1]}/${match[2]}`;
+    parsed = new URL(trimmed);
   } catch {
-    return trimmed;
+    return null;
   }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+  if (parsed.hostname !== "base44.app") return trimmed;
+  const match = parsed.pathname.match(APP_FILE_PATH);
+  if (!match) return trimmed;
+  return `${MEDIA_ORIGIN}/images/public/${match[1]}/${match[2]}`;
 }
 
 // The same rewrite for a printable's PDF. The app file path answers 403 to a

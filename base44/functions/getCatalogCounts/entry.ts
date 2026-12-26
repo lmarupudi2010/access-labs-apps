@@ -4,6 +4,7 @@ import { readCatalogCounts } from "../../shared/catalogCounts.ts";
 import { readCatalogSnapshot, saveCatalogSnapshot, SNAPSHOT_FRESH_MS } from "../../shared/catalogSnapshot.ts";
 import { countFreeShelfCards, countShelfCards } from "../../shared/printableShelf.ts";
 import { availableIds } from "../../shared/protectedDownload.ts";
+import { listCursor, listRows } from "../../shared/entityList.ts";
 
 const SNAPSHOT_KEY = "catalogCounts";
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -51,8 +52,8 @@ async function computeCounts(base44: any, previous: any) {
                 ...(cursor ? { cursor } : {}),
               }
             );
-            sheets.push(...page.items);
-            cursor = page.has_more ? page.next_cursor : null;
+            sheets.push(...listRows(page));
+            cursor = listCursor(page);
           } while (cursor);
           if (withFile.size > 0) {
             const counted = countShelfCards(sheets, withFile);

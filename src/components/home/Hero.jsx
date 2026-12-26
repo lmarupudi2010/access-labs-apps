@@ -8,8 +8,7 @@ import PlainTerm from "@/components/shared/PlainTerm";
 import useAuthorCredit from "@/hooks/useAuthorCredit";
 import { promoPassActive } from "@/lib/promoPass";
 
-const DEFAULT_HEADLINE =
-  "Read, read along stories, chapter books, printables, coloring activity books, digital packs, and safety tools for ages 3 and up.";
+const DEFAULT_HEADLINE = "Stories that read aloud while your child follows along.";
 // Each named phrase has its own vivid color. All eight stay at or above 4.5:1
 // on the cream page background #FAF9F5. Connecting words stay the dark headline neutral.
 const HEADLINE_PHRASES = [
@@ -27,6 +26,7 @@ const HEADLINE_PHRASES = [
 const PREVIOUS_HEADLINES = new Set([
   "Read-along stories, printables and safety tools for ages 3–12",
   "Read-along stories, printables and safety tools for ages 3-12",
+  "Read, read along stories, chapter books, printables, coloring activity books, digital packs, and safety tools for ages 3 and up.",
 ]);
 
 function homepageHeadline(stored) {

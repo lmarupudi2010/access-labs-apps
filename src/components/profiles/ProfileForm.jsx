@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 // Creating a profile: a nickname, one picture from the catalogue, one age band.
 // There is deliberately no other field — no email, no birthday, no photo upload.
 export default function ProfileForm({ profileCount = 0, onCreated }) {
-  const [options, setOptions] = useState({ avatars: [], ageBands: [], maxProfiles: 4 });
+  const [options, setOptions] = useState({ avatars: [], ageBands: [], maxProfiles: 1 });
   const [open, setOpen] = useState(false);
   const [nickname, setNickname] = useState("");
   const [avatarKey, setAvatarKey] = useState("");
@@ -29,7 +29,8 @@ export default function ProfileForm({ profileCount = 0, onCreated }) {
     };
   }, []);
 
-  const full = profileCount >= (options.maxProfiles || 4);
+  const limit = options.maxProfiles || 1;
+  const full = profileCount >= limit;
 
   const submit = async (event) => {
     event.preventDefault();
@@ -50,7 +51,11 @@ export default function ProfileForm({ profileCount = 0, onCreated }) {
   };
 
   if (full) {
-    return <p className="text-sm text-muted-foreground">You can have up to 4 child profiles.</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        You can have up to {limit} child profile{limit === 1 ? "" : "s"}.
+      </p>
+    );
   }
 
   if (!open) {

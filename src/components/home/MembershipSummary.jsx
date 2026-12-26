@@ -10,7 +10,7 @@ import PlainTerm from "@/components/shared/PlainTerm";
 // active yet never appears.
 export default function MembershipSummary() {
   const { plans, loading } = usePlans();
-  const cards = plans.filter((p) => !p.isFree && !p.isSchool && (p.monthly || p.yearly));
+  const cards = plans.filter((p) => !p.isSchool && (p.isFree || p.monthly || p.yearly));
 
   if (loading || !cards.length) return null;
 
@@ -27,9 +27,9 @@ export default function MembershipSummary() {
             Pick how many books a month
           </h2>
           <p className="mt-2 text-muted-foreground">
-            Free books stay free for everyone. Every plan opens the narrated library, up to its
-            monthly book allowance. {familyName} adds every printable pack and kit, the family
-            safety printables and up to four child profiles.
+            Free books stay free for everyone. Free includes 1 child profile. Reader includes 2.
+            Every paid plan opens the narrated library, up to its monthly book allowance. {familyName} adds
+            every printable pack and kit, the family safety printables and 4 child profiles.
           </p>
           <PlainTerm term="family-plus" className="mt-2" />
         </div>

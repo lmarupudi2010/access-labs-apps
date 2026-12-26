@@ -58,7 +58,7 @@ export function bookBlurb(book, limit = DESCRIPTION_LIMIT) {
 // The book's own cover, on the public media address so a scraper can fetch it.
 function coverOf(book) {
   const cover = String(book?.coverImageUrl || "").trim();
-  return cover ? sizedImageUrl(cover) : "";
+  return cover ? sizedImageUrl(cover) || "" : "";
 }
 
 // The cover's own pixel size, read from the image itself — never an assumed

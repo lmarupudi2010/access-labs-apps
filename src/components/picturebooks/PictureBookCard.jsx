@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, FileText } from "lucide-react";
-import { Image } from "@/components/ui/image";
+import BookCover from "@/components/shared/BookCover";
 
 const PRIMARY_BUTTON =
   "inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90";
@@ -18,18 +18,12 @@ export default function PictureBookCard({ book }) {
     <article className="group flex flex-col overflow-hidden rounded-3xl border border-border bg-card soft-shadow">
       <Link to={`/picture-books/${book.slug}`} className="block bg-muted" aria-label={book.title}>
         <div className="aspect-[3/4] w-full overflow-hidden">
-          {book.cover_image_url ? (
-            <Image
-              src={book.cover_image_url}
-              alt={`Front cover of ${book.title}`}
-              fittingType="fit"
-              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
-              Cover coming soon
-            </div>
-          )}
+          <BookCover
+            record={book}
+            src={book.cover_image_url || book.coverImageUrl}
+            title={book.title}
+            className="transition-transform duration-300 group-hover:scale-[1.02]"
+          />
         </div>
       </Link>
 

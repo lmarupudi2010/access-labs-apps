@@ -25,7 +25,8 @@ export function resolveImage(record) {
     // A file stored in the app's own file store is rewritten to the canonical
     // media address, so every card asks the image pipeline for the size it
     // draws instead of downloading the full-size original.
-    if (typeof value === "string" && value.trim()) return sizedImageUrl(value.trim());
+    const image = sizedImageUrl(value);
+    if (image) return image;
   }
   return null;
 }

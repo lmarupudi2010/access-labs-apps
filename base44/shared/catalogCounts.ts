@@ -1,4 +1,5 @@
 import { withoutArchivedDuplicates } from "./archivedDuplicates.ts";
+import { listCursor, listRows } from "./entityList.ts";
 
 // Authoritative catalog definitions. Counts query current records, never reader
 // pages, featured covers, saved Series.books lists or advertised bundle sizes.
@@ -20,8 +21,8 @@ async function readPages(entity, query, fields) {
   let cursor;
   do {
     const page = await entity.filter(query, { limit: 500, fields, ...(cursor ? { cursor } : {}) });
-    records.push(...page.items);
-    cursor = page.has_more ? page.next_cursor : null;
+    records.push(...listRows(page));
+    cursor = listCursor(page);
   } while (cursor);
   return records;
 }

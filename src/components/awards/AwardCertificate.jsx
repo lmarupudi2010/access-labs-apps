@@ -36,7 +36,7 @@ export default function AwardCertificate({
             {/* The print copy loads eagerly: a lazy image inside the print-only
                 sheet would not be fetched in time for the printer. */}
             {print ? (
-              <img src={sizedImageUrl(coverUrl)} alt="" loading="eager" />
+              <img src={sizedImageUrl(coverUrl) || undefined} alt="" loading="eager" />
             ) : (
               <Image src={coverUrl} alt="" fittingType="fill" className="block w-full h-full" />
             )}

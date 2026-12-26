@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen } from "lucide-react";
 import { Image } from "@/components/ui/image";
@@ -15,22 +15,29 @@ import { authorCreditName } from "@/lib/authors";
 // the first cover only: it loads eagerly, every other slide waits.
 export default function HeroBookSlide({ book, href, active, previous, priority = false, onReady }) {
   const [failed, setFailed] = useState(false);
-  const cover = book.heroImageUrl || resolveImage(book);
+  const cover = sizedImageUrl(book.heroImageUrl) || resolveImage(book);
   const credit = authorCreditName(book.author);
+
+  // A missing or rejected cover still finishes the slide, so the hero does not
+  // wait on an image that will never load.
+  useEffect(() => {
+    if (!cover) onReady(book.id);
+  }, [book.id, cover, onReady]);
+
   const alt = `Cover of ${book.title}${credit ? ` by ${credit}` : ""}`;
 
   const frame = `absolute inset-0 bg-card transition-opacity duration-300 motion-reduce:transition-none ${
     active ? "z-10 opacity-100" : previous ? "z-0 opacity-100" : "z-0 opacity-0"
   }`;
 
-  const artwork = failed ? (
+  const artwork = failed || !cover ? (
     <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-muted p-8 text-center">
       <BookOpen className="h-12 w-12 text-primary/40" aria-hidden="true" />
       <span className="font-display text-3xl text-foreground">{book.title}</span>
     </div>
   ) : (
     <Image
-      src={sizedImageUrl(cover)}
+      src={cover}
       alt={alt}
       fittingType="fit"
       className="h-full w-full object-contain"

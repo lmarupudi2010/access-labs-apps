@@ -45,13 +45,15 @@ base44 dev --remote
 
 ## Publish Your Changes
 
-After pushing your changes to git, open the Base44 dashboard and publish the app:
+A merge to `main` updates the code Base44 holds. It does not put that code on the live site. Wait until the app has finished syncing GitHub, then publish the app:
 
 ```bash
 base44 dashboard open
 ```
 
-This repo syncs to Base44 through git, so publish from the dashboard rather than `base44 deploy` — a CLI deploy ships your local tree directly, bypassing the sync, and the deployed state silently diverges from the repo.
+Publishing is what serves the site and the Base44 functions to visitors. This repo syncs to Base44 through git, so publish from the dashboard rather than `base44 deploy` — a CLI deploy ships your local tree directly, bypassing the sync, and the deployed state silently diverges from the repo.
+
+After publishing, check https://accesslabsapps.com. A successful publish is the page the visitor sees, not the merge alone.
 
 ## Docs & Support
 

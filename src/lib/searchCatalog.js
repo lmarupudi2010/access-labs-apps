@@ -72,30 +72,8 @@ export function searchTextFor(kind, item) {
     .join(" ")} ${extraText(kind, item)}`.toLowerCase();
 }
 
-function editDistance(a, b) {
-  if (a === b) return 0;
-  if (!a.length) return b.length;
-  if (!b.length) return a.length;
-  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i += 1) {
-    let prev = row[0];
-    row[0] = i;
-    for (let j = 1; j <= b.length; j += 1) {
-      const next = row[j];
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + cost);
-      prev = next;
-    }
-  }
-  return row[b.length];
-}
-
-function wordMatches(text, word) {
-  if (text.includes(word)) return true;
-  // One missing or extra letter is forgiven on words of four letters or more.
-  if (word.length < 4) return false;
-  return text.split(/[^a-z0-9]+/).some((token) => token.length >= 3 && editDistance(word, token) <= 1);
-}
+// The spelling tolerance itself lives in @/lib/searchFuzzy, so the search box
+// and the "did you mean" suggestions agree on what counts as a close word.
 
 export function matchesTerm(text, term) {
   const words = String(term || "")

@@ -17,6 +17,28 @@ const TOOLS = [
 
 const MAX_UNDO = 5;
 
+function coloringStoreKey(slug, pageNumber) {
+  return `alabs-color:${slug || "page"}:${pageNumber || 1}`;
+}
+
+function readSavedColoring(slug, pageNumber) {
+  try {
+    return window.localStorage.getItem(coloringStoreKey(slug, pageNumber)) || "";
+  } catch {
+    return "";
+  }
+}
+
+function writeSavedColoring(slug, pageNumber, canvas) {
+  try {
+    const key = coloringStoreKey(slug, pageNumber);
+    if (!canvas) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, canvas.toDataURL("image/png"));
+  } catch {
+    /* a full or blocked store still lets the child color this visit */
+  }
+}
+
 function hexToRgb(hex) {
   const value = hex.replace("#", "");
   return [
@@ -170,7 +192,7 @@ export default function ColoringCanvas({
       // On a phone the toolbar sits below the page rather than over it, so the
       // only thing under the picture is the site's own five-door bar.
       const bar = barRef.current?.offsetHeight || 168;
-      const reserved = narrow ? 76 : bar + 24;
+      const reserved = narrow ? bar + 80 : bar + 24;
       const maxHeight = Math.max(narrow ? 300 : 520, window.innerHeight - top - reserved);
       const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
       const cssWidth = Math.max(1, Math.round(image.width * scale));
@@ -196,7 +218,21 @@ export default function ColoringCanvas({
       artCtx.clearRect(0, 0, width, height);
       artCtx.drawImage(image, 0, 0, width, height);
       wallsRef.current = buildWalls(artCtx.getImageData(0, 0, width, height));
-      setReady(true);
+      const saved = readSavedColoring(slug, pageNumber);
+      if (saved) {
+        const kept = new Image();
+        kept.onload = () => {
+          if (cancelled) return;
+          colorCtx.drawImage(kept, 0, 0, width, height);
+          setReady(true);
+        };
+        kept.onerror = () => {
+          if (!cancelled) setReady(true);
+        };
+        kept.src = saved;
+      } else {
+        setReady(true);
+      }
     };
     image.onerror = () => {
       if (!cancelled) setReady(false);
@@ -238,6 +274,12 @@ export default function ColoringCanvas({
     ctx.restore();
   };
 
+  const persist = () => {
+    const canvas = colorRef.current;
+    if (!canvas || !slug) return;
+    writeSavedColoring(slug, pageNumber, canvas);
+  };
+
   const onPointerDown = (event) => {
     if (!ready || !wallsRef.current) return;
     event.preventDefault();
@@ -246,6 +288,7 @@ export default function ColoringCanvas({
     remember();
     if (tool === "fill") {
       floodFill(colorRef.current.getContext("2d", { willReadFrequently: true }), wallsRef.current, at.x, at.y, color);
+      persist();
       return;
     }
     drawing.current = true;
@@ -263,6 +306,7 @@ export default function ColoringCanvas({
   const onPointerUp = () => {
     drawing.current = false;
     last.current = null;
+    persist();
   };
 
   const undo = () => {
@@ -278,6 +322,7 @@ export default function ColoringCanvas({
     if (!canvas || !ready) return;
     remember();
     canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+    writeSavedColoring(slug, pageNumber, null);
   };
 
   // The finished page: what the child coloured, under the book's own lines, on a
@@ -364,7 +409,7 @@ export default function ColoringCanvas({
 
       <div
         ref={barRef}
-        className="mt-4 rounded-2xl border border-border bg-background px-3 pt-2 md:fixed md:inset-x-0 md:bottom-0 md:z-30 md:mt-0 md:rounded-none md:border-x-0 md:border-b-0 md:bg-background/95 md:backdrop-blur md:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className="mt-4 rounded-2xl border border-border bg-background px-3 pt-2 max-md:fixed max-md:inset-x-0 max-md:bottom-16 max-md:z-30 max-md:mt-0 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:bg-background/95 md:fixed md:inset-x-0 md:bottom-0 md:z-30 md:mt-0 md:rounded-none md:border-x-0 md:border-b-0 md:bg-background/95 md:backdrop-blur md:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         <div className="mx-auto flex max-w-[1100px] flex-col gap-2 pb-2">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Tools">
@@ -427,6 +472,13 @@ export default function ColoringCanvas({
             >
               <RotateCcw className="h-5 w-5" aria-hidden="true" />
               Clear
+            </button>
+            <button
+              type="button"
+              onClick={clearColors}
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground"
+            >
+              Start again
             </button>
           </div>
 

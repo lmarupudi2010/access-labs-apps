@@ -4,6 +4,7 @@ import {
   animalBookNumber,
   bookNumbers,
   drawPartChoices,
+  drawViewPath,
   guideDrawPath,
   isDrawEveryAnimalBook,
   partChoiceLabel,
@@ -49,6 +50,11 @@ test("each of the five books offers every real part before any page opens", () =
       ["1 of 3", "2 of 3", "3 of 3"]
     );
   }
+});
+
+test("a single animal book code opens the part that holds that book", () => {
+  assert.equal(drawViewPath({ title: "Draw Every Animal Book 5", slug: "draw-every-animal-book-5", parts: [] }), "/draw/draw-every-animal-book-5/3");
+  assert.equal(drawViewPath({ title: "Draw Every Animal Book 1", slug: "draw-every-animal-book-1", parts: [] }), "/draw/draw-every-animal-book-1/1");
 });
 
 test("a book with its own parts uses that count", () => {

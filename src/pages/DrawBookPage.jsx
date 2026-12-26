@@ -7,10 +7,10 @@ import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import ColoringCanvas from "@/components/coloring/ColoringCanvas";
 import PdfPageBatch from "@/components/printables/PdfPageBatch";
-import { publicFileUrl } from "@/lib/coverUrl";
 import { loadColoringPages } from "@/lib/coloringPages";
 import { renderColoringLineArt } from "@/lib/coloringLineArt";
-import { drawPartChoices, partChoiceLabel, partsForBook } from "@/lib/drawMatch";
+import { partChoiceLabel } from "@/lib/drawMatch";
+import { sampleBlobUrl } from "@/lib/protectedDownloads";
 import { pageRenderPixels, PAGE_BATCH_SIZE } from "@/lib/pdfPageBatch";
 
 function rowsOf(value) {
@@ -25,17 +25,13 @@ async function loadBook(slug) {
   return base44.entities.Book.get(slug).catch(() => null);
 }
 
-async function loadDrawParts(book) {
-  const own = partsForBook(book, []);
-  if (own.length) return drawPartChoices(book, []);
-  const page = await base44.entities.Book.filter(
-    { isPublished: true, title: { $regex: "Draw Every Animal" } },
-    null,
-    20
-  ).catch(() => []);
-  const host = rowsOf(page).find((row) => partsForBook(row, []).length);
-  if (!host) return [];
-  return drawPartChoices(book, partsForBook(host, []));
+async function loadDrawFile(book, part) {
+  const res = await base44.functions.invoke("getDrawBookFile", {
+    bookId: book.id,
+    slug: book.slug,
+    part,
+  });
+  return res?.data || {};
 }
 
 // Draw Every Animal (and any book with drawing PDF parts): pick a part, then
@@ -51,12 +47,15 @@ export default function DrawBookPage() {
   const [pages, setPages] = useState([]);
   const [lineArt, setLineArt] = useState("");
   const [artError, setArtError] = useState("");
+  const [pdfUrl, setPdfUrl] = useState("");
+  const [sampleOnly, setSampleOnly] = useState(false);
+  const [samplePages, setSamplePages] = useState(0);
   const pagesRef = useRef(null);
 
   const pageNumber = Number(searchParams.get("page")) || 0;
   const current = chosen == null ? null : parts[chosen] || null;
-  const pdfUrl = current ? publicFileUrl(current.pdfUrl) : "";
   const shownPage = pageNumber || pages[0]?.pageNumber || 1;
+  const pageLocked = sampleOnly && shownPage > samplePages;
 
   useEffect(() => {
     let cancelled = false;
@@ -68,8 +67,9 @@ export default function DrawBookPage() {
         setStatus("missing");
         return;
       }
-      const list = await loadDrawParts(found);
+      const data = await loadDrawFile(found, Number(partParam) || 1).catch(() => ({}));
       if (cancelled) return;
+      const list = Array.isArray(data.parts) ? data.parts : [];
       setBook(found);
       setParts(list);
       setStatus(list.length ? "ready" : "nopdf");
@@ -97,6 +97,24 @@ export default function DrawBookPage() {
   }, [chosen, pageNumber]);
 
   useEffect(() => {
+    if (!book || chosen == null) return undefined;
+    let cancelled = false;
+    setPdfUrl("");
+    (async () => {
+      const data = await loadDrawFile(book, chosen + 1).catch(() => ({}));
+      if (cancelled) return;
+      const url = data.url || sampleBlobUrl(data.sample);
+      setSampleOnly(!data.allowed);
+      setSamplePages(Number(data.samplePages || data.sample?.pages) || 0);
+      setPdfUrl(url || "");
+      if (!url) setArtError("These pages could not be opened.");
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [book, chosen]);
+
+  useEffect(() => {
     if (!pdfUrl) return undefined;
     let cancelled = false;
     setArtError("");
@@ -109,6 +127,7 @@ export default function DrawBookPage() {
         const wanted = list.some((page) => page.pageNumber === pageNumber)
           ? pageNumber
           : list[0]?.pageNumber || 1;
+        // A locked page stays on its own address, so the lock can explain it.
         if (!pageNumber && wanted) {
           setSearchParams({ page: String(wanted) }, { replace: true });
         }
@@ -122,7 +141,7 @@ export default function DrawBookPage() {
   }, [pdfUrl, pageNumber, setSearchParams]);
 
   useEffect(() => {
-    if (!pdfUrl || !shownPage) return undefined;
+    if (!pdfUrl || !shownPage || pageLocked) return undefined;
     let cancelled = false;
     setArtError("");
     setLineArt("");
@@ -138,7 +157,7 @@ export default function DrawBookPage() {
     return () => {
       cancelled = true;
     };
-  }, [pdfUrl, shownPage]);
+  }, [pdfUrl, shownPage, pageLocked]);
 
   const pickPart = (index) => {
     setChosen(index);
@@ -152,6 +171,7 @@ export default function DrawBookPage() {
   return (
     <PageShell
       setting={setting}
+      hideFooter
       seo={{
         title: `${title} — draw on screen`,
         description: `Choose a part of ${title}. Draw and color its pages on the screen.`,
@@ -184,7 +204,7 @@ export default function DrawBookPage() {
                   const label = partChoiceLabel(index + 1, parts.length);
                   return (
                     <button
-                      key={`${item.pdfUrl}-${label}`}
+                      key={`${item.label}-${label}`}
                       type="button"
                       aria-pressed={selected}
                       onClick={() => pickPart(index)}
@@ -214,7 +234,19 @@ export default function DrawBookPage() {
                   Page {shownPage}
                   {current?.books ? ` · ${current.books}` : ""}
                 </p>
-                {lineArt ? (
+                {pageLocked ? (
+                  <div className="rounded-2xl border border-border bg-card p-6">
+                    <p className="font-semibold text-foreground">This page is locked.</p>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      Buy this book, or join Reader or Family Plus to open it. Sample pages stay free.
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <Link to={`/books/${book.slug || book.id}`} className="font-semibold text-primary hover:underline">Buy this book</Link>
+                      <Link to="/membership" className="font-semibold text-primary hover:underline">See membership plans</Link>
+                      <Link to="/login" className="font-semibold text-primary hover:underline">Sign in</Link>
+                    </div>
+                  </div>
+                ) : lineArt ? (
                   <ColoringCanvas
                     lineArtUrl={lineArt}
                     title={`${book.title}, page ${shownPage}`}

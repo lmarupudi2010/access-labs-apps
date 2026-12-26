@@ -50,11 +50,12 @@ export function drawingParts(book) {
   const parts = Array.isArray(book?.parts) ? book.parts : [];
   return parts
     .map((part, index) => {
+      const label = String(part?.label || "").trim();
       const pdfUrl = String(part?.pdfUrl || "").trim();
-      if (!pdfUrl) return null;
+      if (!label && !pdfUrl) return null;
       return {
         index,
-        label: String(part?.label || `Part ${index + 1}`).trim(),
+        label: label || `Part ${index + 1}`,
         books: String(part?.books || "").trim(),
         pages: Number(part?.pages) || 0,
         pdfUrl,
@@ -108,6 +109,10 @@ export function partForAnimalBook(bookNumber) {
 export function drawViewPath(book) {
   const slug = String(book?.slug || book?.id || "").trim();
   if (!slug) return "";
+  // A single Draw Every Animal book opens the part that holds that book,
+  // not the list of three parts.
+  const part = partForAnimalBook(animalBookNumber(book?.title));
+  if (part && !drawingParts(book).length) return `/draw/${encodeURIComponent(slug)}/${part}`;
   return `/draw/${encodeURIComponent(slug)}`;
 }
 

@@ -1,15 +1,13 @@
 import React, { useState } from "react";
 import { Download, Loader2, QrCode } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import { qrImageDataUrl } from "@/lib/qrLocal";
 
 // The address printed inside the physical book, so a reader's phone lands on the
 // custom domain rather than the platform host.
 const PUBLIC_BASE = "https://accesslabsapps.com";
 
-const qrImage = (url) =>
-  `https://api.qrserver.com/v1/create-qr-code/?size=440x440&margin=12&ecc=M&data=${encodeURIComponent(
-    url
-  )}`;
+const qrImage = (url) => qrImageDataUrl(url, 440);
 
 // The QR code a printed copy carries, shown on the book page with a button that
 // saves the same PNG for print.

@@ -37,6 +37,7 @@ import { isColoringBook } from "@/lib/coloringBooks";
 import { bookMatchesCategory } from "@/lib/bookType";
 import { bookInLanguage, languageCountsOf } from "@/lib/languages";
 import { OCCASIONS, booksForOccasion } from "@/lib/occasions";
+import { withoutTeluguAdultHealth } from "@/lib/adultHealthGuide";
 import useTeacherAccess from "@/hooks/useTeacherAccess";
 
 // Every filter key in the URL and the state bucket it fills.
@@ -322,7 +323,8 @@ export default function BooksLibrary() {
           known[String(raw)] = { key, label: s.name || key };
         });
     });
-    return books.map((book) => {
+    const listed = (state.ages || []).includes("13+") ? books : withoutTeluguAdultHealth(books);
+    return listed.map((book) => {
       const raw = String(book.series || "").trim();
       const match = known[raw];
       return {
@@ -331,7 +333,7 @@ export default function BooksLibrary() {
         seriesKey: match ? match.key : raw,
       };
     });
-  }, [books, seriesNames]);
+  }, [books, seriesNames, state.ages]);
 
   // Every series that has a published book — the Series records that hold books
   // and the series a book names directly (Little Leaders, Maybe Box, Ninepin

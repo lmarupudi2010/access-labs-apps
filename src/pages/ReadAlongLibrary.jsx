@@ -15,6 +15,7 @@ import { LEVEL_BANDS, levelOf, matchesLevelBands } from "@/lib/readingLevels";
 import { hasText } from "@/lib/homeUtils";
 import { readAlongPath } from "@/lib/bookFilters";
 import { readAlongCountLabel, readAlongLibraryBooks } from "@/lib/readAlongLibrary";
+import { withoutTeluguAdultHealth } from "@/lib/adultHealthGuide";
 
 const PAGE_SIZE = 12;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -54,7 +55,7 @@ async function loadReadAlongs() {
     cursor = page?.has_more ? page.next_cursor : null;
     if (!items.length) break;
   } while (cursor);
-  return readAlongLibraryBooks(books);
+  return withoutTeluguAdultHealth(readAlongLibraryBooks(books));
 }
 
 function storiesAddedThisWeek(books, now = Date.now()) {

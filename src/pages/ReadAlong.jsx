@@ -27,6 +27,7 @@ import { saveListenEdition } from "@/lib/listenEdition";
 import { siblingEdition } from "@/lib/editionPairs";
 import FictionLock from "@/components/books/FictionLock";
 import { isRestrictedBook, readFictionUnlock } from "@/lib/restrictedBooks";
+import { isTeluguAdultHealthBook } from "@/lib/adultHealthGuide";
 import TotaEditionReader from "@/components/reader/TotaEditionReader";
 import { isTotaBook } from "@/lib/totaEditions";
 import ReadCapPrompt from "@/components/membership/ReadCapPrompt";
@@ -392,7 +393,7 @@ export default function ReadAlong() {
     );
   }
 
-  if (book && isRestrictedBook(book) && !fictionOk) {
+  if (book && (isRestrictedBook(book) || isTeluguAdultHealthBook(book)) && !fictionOk) {
     return (
       <PageShell setting={setting}>
         <FictionLock book={book} onUnlock={() => setFictionOk(true)} />

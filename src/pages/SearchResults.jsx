@@ -23,6 +23,7 @@ import BookCountNote from "@/components/shared/BookCountNote";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
 import { coloringBookPath, searchColoringPacks } from "@/lib/coloringPilot";
 import { columnForPrintable } from "@/lib/freePrintableColumns";
+import { adultShelfOpen, withoutTeluguAdultHealth } from "@/lib/adultHealthGuide";
 
 const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
 // The first search still reads 300 published books. Load more asks for the next
@@ -145,7 +146,11 @@ export default function SearchResults() {
       // The archived copies are published but never listed, so a search finds
       // each title once, at its canonical record.
       setResults({
-        books: filterByTerm("book", withSeries(bookPageItems(bookPage)), q),
+        books: filterByTerm(
+          "book",
+          adultShelfOpen() ? withSeries(bookPageItems(bookPage)) : withoutTeluguAdultHealth(withSeries(bookPageItems(bookPage))),
+          q
+        ),
         safety: filterByTerm("safety", safetyRows, q),
         printables: filterByTerm(
           "printable",
@@ -183,7 +188,11 @@ export default function SearchResults() {
       bookCursor.current = nextCursor || null;
       if (nextCursor) seenCursors.current.add(nextCursor);
       setHasMoreBooks(Boolean(nextCursor));
-      const added = filterByTerm("book", withSeries(bookPageItems(page)), term);
+      const added = filterByTerm(
+        "book",
+        adultShelfOpen() ? withSeries(bookPageItems(page)) : withoutTeluguAdultHealth(withSeries(bookPageItems(page))),
+        term
+      );
       setResults((current) => {
         const seen = new Set(current.books.map((book) => book.id));
         return { ...current, books: [...current.books, ...added.filter((book) => !seen.has(book.id))] };

@@ -18,7 +18,7 @@ export default function GuideHeaderBar({
   return (
     <header className="guide-bar">
       <div className="guide-bar-inner">
-        <p className="guide-bar-title">Complete Health and Fitness Guide</p>
+        <p className="guide-bar-title">{lang === "te" ? "సంపూర్ణ ఆరోగ్య మరియు ఫిట్‌నెస్ గైడ్" : "Complete Health and Fitness Guide"}</p>
         {showLanguage && <GuideLanguageSwitch lang={lang} onChange={onLang} />}
         <GuideControls
           sections={sections}

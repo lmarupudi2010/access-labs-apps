@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
 import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
 import { isRestrictedBook } from "@/lib/restrictedBooks";
+import { isTeluguAdultHealthBook } from "@/lib/adultHealthGuide";
 import { isStorybookType } from "@/lib/bookType";
 
 // The hero is only for individual read-along stories. Coloring books and
@@ -46,7 +47,7 @@ async function readStoryCovers(query, limit = Infinity) {
     (result?.items || []).forEach((book) => {
       if (isArchivedDuplicate(book)) return;
       // The home page is the children's front door: a fiction novel never slides here.
-      if (isRestrictedBook(book)) return;
+      if (isRestrictedBook(book) || isTeluguAdultHealthBook(book)) return;
       if (hasCover(book) && isHeroStory(book)) books.push(book);
     });
     if (!result?.has_more || !result?.next_cursor) break;

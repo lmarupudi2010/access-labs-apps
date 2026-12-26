@@ -61,6 +61,7 @@ import BookHead from "@/components/seo/BookHead";
 import NotFoundMeta from "@/components/seo/NotFoundMeta";
 import FictionLock from "@/components/books/FictionLock";
 import { isRestrictedBook, readFictionUnlock } from "@/lib/restrictedBooks";
+import { isTeluguAdultHealthBook } from "@/lib/adultHealthGuide";
 import { isTotaBook } from "@/lib/totaEditions";
 
 // The age band a book advertises, as two numbers, read through the one shared
@@ -209,7 +210,7 @@ export default function BookPage() {
   if (redirectTo) return <Navigate to={redirectTo} replace />;
   if (settingLoading || status === "loading") return <PageLoader />;
 
-  if (book && isRestrictedBook(book) && !fictionOk) {
+  if (book && (isRestrictedBook(book) || isTeluguAdultHealthBook(book)) && !fictionOk) {
     return (
       <PageShell setting={setting}>
         <FictionLock book={book} onUnlock={() => setFictionOk(true)} />

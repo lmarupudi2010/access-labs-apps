@@ -27,12 +27,16 @@ import {
   missingSwapFiles,
   pickBlackwoodVersion2Files,
   readVersion2PageCount,
+  storefrontPriceFields,
+  writesStorefrontDigitalPrice,
 } from '../../shared/blackwoodVersion2Books.js';
 
 // Admin-only Version-2 reader swap for books 801–808. One book per call.
 // Book 800 is refused. The live card keeps its id, slug, catalog number and
 // purchase links. If the swap cannot finish, the best current Version-2 state
 // is published at $19.99 and the missing pieces are reported.
+// Books 802–808 also set price_digital_usd, which the book page and the
+// displayed checkout price read. priceOnly writes those price fields alone.
 //
 // Drive source: Books Upload Ready / <Version-2 or 805 full-length folder>
 // Live readers follow readAlongUrl, readToMyselfUrl and BookPage rows.
@@ -165,26 +169,27 @@ function pagesFromEdition(html: string, title: string) {
   }));
 }
 
-async function publishAtPrice(base44: any, spec: any, book: any, dryRun: boolean) {
-  const fields: any = {
-    price: BLACKWOOD_PRICE_USD,
-    isPublished: true,
-    status: 'published',
-    isFree: false,
-  };
+async function publishAtPrice(base44: any, spec: any, book: any, dryRun: boolean, publish = true) {
+  const fields: any = storefrontPriceFields(spec.number, { publish });
   if (dryRun) {
     return {
       dryRun: true,
       previousPrice: Number(book.price),
+      previousDigitalPrice: Number(book.price_digital_usd),
       price: BLACKWOOD_PRICE_USD,
+      price_digital_usd: writesStorefrontDigitalPrice(spec.number)
+        ? BLACKWOOD_PRICE_USD
+        : book.price_digital_usd ?? null,
       previousPublished: book.isPublished === true,
     };
   }
   await base44.asServiceRole.entities.Book.update(spec.liveId, fields);
   return {
     previousPrice: Number(book.price),
+    previousDigitalPrice: Number(book.price_digital_usd),
     price: BLACKWOOD_PRICE_USD,
-    published: true,
+    price_digital_usd: fields.price_digital_usd ?? book.price_digital_usd ?? null,
+    published: publish ? true : book.isPublished === true,
   };
 }
 
@@ -242,10 +247,29 @@ export default async function (req: Request): Promise<Response> {
       return Response.json({ error: 'book must be one of 801 through 808' }, { status: 400 });
     }
     const dryRun = body?.dryRun === true;
+    const priceOnly = body?.priceOnly === true;
 
     const book = await base44.asServiceRole.entities.Book.get(spec.liveId).catch(() => null);
     if (!isLiveBlackwoodBook(book, spec)) {
       return Response.json({ error: `Live record mismatch for book ${spec.number}; nothing was written` }, { status: 409 });
+    }
+
+    // Price-only writes the storefront fields and leaves readers, covers, and
+    // Drive files alone. Books 800 and 801 are refused.
+    if (priceOnly) {
+      if (!writesStorefrontDigitalPrice(spec.number)) {
+        return Response.json({ error: 'priceOnly is only for books 802 through 808' }, { status: 400 });
+      }
+      const price = await publishAtPrice(base44, spec, book, dryRun, false);
+      return Response.json({
+        ok: true,
+        book: spec.number,
+        bookId: spec.liveId,
+        title: spec.title,
+        priceOnly: true,
+        price,
+        seconds: Math.round((Date.now() - startedAt) / 1000),
+      });
     }
 
     const swap: any = {

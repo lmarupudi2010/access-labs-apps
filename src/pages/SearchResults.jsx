@@ -22,12 +22,29 @@ import { matchesReadingLevel } from "@/lib/bookLevelFacts";
 import BookCountNote from "@/components/shared/BookCountNote";
 import useCatalogCounts from "@/hooks/useCatalogCounts";
 import { coloringBookPath, searchColoringPacks } from "@/lib/coloringPilot";
+import { closeTitles } from "@/lib/searchFuzzy";
 import { columnForPrintable } from "@/lib/freePrintableColumns";
+import { adultShelfOpen, withoutTeluguAdultHealth } from "@/lib/adultHealthGuide";
 
 const EMPTY_RESULTS = { books: [], safety: [], printables: [], digital: [], apps: [] };
-// The first search still reads 300 published books. Load more asks for the next
-// 300, the same way the library grid asks for its next page.
-const BOOK_BATCH = 300;
+// Search reads every published book, in pages of 500, so a misspelling is not
+// left behind Load more.
+const BOOK_BATCH = 500;
+
+async function loadAllPublishedBooks() {
+  const books = [];
+  let cursor;
+  do {
+    const page = await base44.entities.Book.filter(
+      { isPublished: true },
+      { sort: "sortOrder", limit: BOOK_BATCH, ...(cursor ? { cursor } : {}) }
+    );
+    books.push(...bookPageItems(page));
+    cursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
+    if (!bookPageItems(page).length) break;
+  } while (cursor);
+  return books;
+}
 
 function bookPageItems(page) {
   if (Array.isArray(page)) return page;
@@ -90,6 +107,7 @@ export default function SearchResults() {
   // home page, the library and the footer.
   const { counts } = useCatalogCounts({ staleTime: 5 * 60 * 1000 });
   const [results, setResults] = useState(EMPTY_RESULTS);
+  const [catalogBooks, setCatalogBooks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMoreBooks, setHasMoreBooks] = useState(false);
@@ -120,10 +138,10 @@ export default function SearchResults() {
     (async () => {
       const safe = (p, f) => p.catch(() => f);
       // Every catalogue a visitor can buy or print from is searched, so a term
-      // like "fire" finds a safety sheet as readily as a story. Books stay at
-      // the first 300; the rest arrive only when Load more is pressed.
-      const [bookPage, safetyRows, printables, digital, apps, seriesRows] = await Promise.all([
-        safe(base44.entities.Book.filter({ isPublished: true }, { sort: "sortOrder", limit: BOOK_BATCH }), { items: [] }),
+      // like "fire" finds a safety sheet as readily as a story. Every published
+      // book is read, so a small spelling mistake can still find the title.
+      const [bookRows, safetyRows, printables, digital, apps, seriesRows] = await Promise.all([
+        safe(loadAllPublishedBooks(), []),
         safe(base44.entities.SafetyPrintable.filter({ status: "published" }, "title", 300), []),
         safe(base44.entities.Printable.filter({ isPublished: true }, "sortOrder", 300), []),
         safe(base44.entities.DigitalProduct.filter({ isPublished: true }, "sortOrder", 300), []),
@@ -138,14 +156,15 @@ export default function SearchResults() {
         if (s.id) names[s.id] = s.name || "";
       });
       seriesNames.current = names;
-      const nextCursor = !Array.isArray(bookPage) && bookPage?.has_more ? bookPage.next_cursor : null;
-      bookCursor.current = nextCursor || null;
-      if (nextCursor) seenCursors.current.add(nextCursor);
-      setHasMoreBooks(Boolean(nextCursor));
+      bookCursor.current = null;
+      setHasMoreBooks(false);
       // The archived copies are published but never listed, so a search finds
-      // each title once, at its canonical record.
+      // each title once, at its canonical record. Every published book is read,
+      // so a misspelling is not left waiting behind Load more.
+      const listedBooks = adultShelfOpen() ? withSeries(bookRows) : withoutTeluguAdultHealth(withSeries(bookRows));
+      setCatalogBooks(listedBooks);
       setResults({
-        books: filterByTerm("book", withSeries(bookPageItems(bookPage)), q),
+        books: filterByTerm("book", listedBooks, q),
         safety: filterByTerm("safety", safetyRows, q),
         printables: filterByTerm(
           "printable",
@@ -183,7 +202,11 @@ export default function SearchResults() {
       bookCursor.current = nextCursor || null;
       if (nextCursor) seenCursors.current.add(nextCursor);
       setHasMoreBooks(Boolean(nextCursor));
-      const added = filterByTerm("book", withSeries(bookPageItems(page)), term);
+      const added = filterByTerm(
+        "book",
+        adultShelfOpen() ? withSeries(bookPageItems(page)) : withoutTeluguAdultHealth(withSeries(bookPageItems(page))),
+        term
+      );
       setResults((current) => {
         const seen = new Set(current.books.map((book) => book.id));
         return { ...current, books: [...current.books, ...added.filter((book) => !seen.has(book.id))] };
@@ -243,6 +266,7 @@ export default function SearchResults() {
   };
 
   const coloringPacks = searchColoringPacks(q);
+  const suggestions = closeTitles([...catalogBooks, ...coloringPacks], q);
   const total =
     bookResults.length +
     coloringPacks.length +
@@ -309,10 +333,25 @@ export default function SearchResults() {
         {!loading && hasText(q) && total === 0 && (
           <div className="mt-10 rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">
             <p className="text-muted-foreground">
-              {hasMoreBooks
-                ? `Nothing in these books matched “${q}”. Load more books to keep searching.`
-                : `Nothing matched “${q}”. Try a theme like “kindness”, a topic like “fire”, or an author’s name.`}
+              {`Nothing matched “${q}”. Try a theme like “kindness”, a topic like “fire”, or an author’s name.`}
             </p>
+            {suggestions.length > 0 && (
+              <div className="mt-4">
+                <p className="text-sm font-semibold text-foreground">Close titles</p>
+                <ul className="mt-2 space-y-1">
+                  {suggestions.map((item) => (
+                    <li key={item.id || item.slug}>
+                      <Link
+                        to={item.pages ? coloringBookPath(item.slug) : `/books/${item.slug || item.id}`}
+                        className="font-semibold text-primary hover:underline"
+                      >
+                        {item.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
 

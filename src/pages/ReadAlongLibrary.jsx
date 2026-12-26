@@ -13,10 +13,9 @@ import BookCover from "@/components/shared/BookCover";
 import { bandForLowestAge } from "@/lib/ageBands";
 import { LEVEL_BANDS, levelOf, matchesLevelBands } from "@/lib/readingLevels";
 import { hasText } from "@/lib/homeUtils";
-import { isBundleType, isStoryType } from "@/lib/bookType";
-import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 import { readAlongPath } from "@/lib/bookFilters";
-import { storiesShort } from "@/lib/catalogCounts";
+import { readAlongCountLabel, readAlongLibraryBooks } from "@/lib/readAlongLibrary";
+import { withoutTeluguAdultHealth } from "@/lib/adultHealthGuide";
 
 const PAGE_SIZE = 12;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -35,15 +34,15 @@ const AGE_CHIPS = [
 const STORY_FIELDS = [
   "id", "title", "slug", "author", "category", "bookType", "price", "isFree",
   "price_digital_usd", "price_digital_inr", "price_paper_usd", "price_paper_inr",
-  "coverImageUrl", "amazon_url", "kindle_url", "readAlongEnabled", "reading_level",
-  "level_source", "readingLevel", "age_min", "age_max", "ageRange", "themes",
-  "theme_tags", "description", "created_date", "isPublished", "member_book_ids",
+  "coverImageUrl", "amazon_url", "kindle_url", "readAlongEnabled", "readAlongUrl",
+  "hasReadForMe", "reading_level", "level_source", "readingLevel", "age_min",
+  "age_max", "ageRange", "themes", "theme_tags", "description", "created_date",
+  "isPublished", "member_book_ids",
 ];
 
-// Every published story, past the 200-row cap the old call stopped at. The
-// catalogue's story total is this same set: Storybook and Bundle/Collection,
-// without archived copies.
-async function loadStories() {
+// Every published book with a Read for Me edition, past the 200-row cap.
+// The home page Read for Me count uses this same set.
+async function loadReadAlongs() {
   const books = [];
   let cursor;
   do {
@@ -56,7 +55,7 @@ async function loadStories() {
     cursor = page?.has_more ? page.next_cursor : null;
     if (!items.length) break;
   } while (cursor);
-  return withoutArchivedDuplicates(books).filter((book) => isStoryType(book) && !isBundleType(book));
+  return withoutTeluguAdultHealth(readAlongLibraryBooks(books));
 }
 
 function storiesAddedThisWeek(books, now = Date.now()) {
@@ -132,7 +131,7 @@ export default function ReadAlongLibrary() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    loadStories()
+    loadReadAlongs()
       .then((rows) => {
         if (!cancelled) {
           setBooks(rows);
@@ -152,8 +151,8 @@ export default function ReadAlongLibrary() {
   const topics = useMemo(() => buildTopics(books), [books]);
   const categories = useMemo(() => buildCategories(books), [books]);
   const newThisWeek = useMemo(() => storiesAddedThisWeek(books), [books]);
-  const storyTotal = !loading && books.length ? books.length : counts?.stories;
-  const storyLabel = storiesShort(storyTotal) || "Stories";
+  const readAlongTotal = !loading ? books.length : counts?.readAlongEditions;
+  const storyLabel = readAlongCountLabel(readAlongTotal) || "Read for Me editions";
 
   const showAllStories = () => {
     setActiveBand("all");
@@ -194,9 +193,9 @@ export default function ReadAlongLibrary() {
     <PageShell
       setting={setting}
       seo={{
-        title: "Read-along library",
+        title: "Read-Along Library",
         description:
-          "Picture books and chapter books in one place. Read for Me narration is on the titles that have a narrated edition.",
+          "Every published book with a Read for Me edition. Paid titles show a lock until a plan or a purchase opens them.",
       }}
     >
       <div className="container-pad mx-auto max-w-pad py-10">
@@ -223,10 +222,12 @@ export default function ReadAlongLibrary() {
 
         <div className="mt-8 flex items-center gap-3">
           <Headphones className="w-8 h-8 text-accent" strokeWidth={2} />
-          <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">Read</h1>
+          <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">Read-Along Library</h1>
         </div>
         <p className="mt-2 text-muted-foreground">
-          {loading ? "Loading…" : `${storyLabel}. Read for Me narration is on the titles that have a narrated edition.`}
+          {loading
+            ? "Loading…"
+            : `${storyLabel}. Every published book with a Read for Me edition is listed here. Paid titles show a lock.`}
         </p>
         <button
           type="button"

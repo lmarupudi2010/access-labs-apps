@@ -5,8 +5,14 @@ export function lockedMessageFor(reason, kind = "printable") {
   switch (reason) {
     case "auth_required":
       return {
-        text: `Sign in or create a free account to download the full ${item}. It takes a moment, and the sample pages are free to look at.`,
-        action: { label: "Sign in or create a free account", login: true },
+        text:
+          kind === "digital" || kind === "printable"
+            ? "Buy this pack, or join Reader or Family Plus to download."
+            : `Sign in or create a free account to download the full ${item}. It takes a moment, and the sample pages are free to look at.`,
+        action:
+          kind === "digital" || kind === "printable"
+            ? { label: "See membership plans", to: "/membership" }
+            : { label: "Sign in or create a free account", login: true },
       };
     case "plan_required":
       return {

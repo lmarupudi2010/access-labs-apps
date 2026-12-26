@@ -1,6 +1,7 @@
 import React from "react";
 import { QrCode } from "lucide-react";
 import { coloringQrImageUrl, coloringShortUrl } from "@/lib/coloringQr";
+import QrTapButton from "@/components/coloring/qr/QrTapButton";
 
 // The scan door for one coloring page, shown beside Color online.
 // A catalogue book prefers Book.coloring_qr_url when set; otherwise it opens
@@ -12,23 +13,18 @@ export default function ColoringPageQr({ book, pageNumber, url: pageUrl, label }
   if (!pageUrl && !book?.id) return null;
   const src = coloringQrImageUrl(url, 280);
   const heading = label || `Scan to color page ${pageNumber}`;
+  const alt = label ? `QR code for ${label}` : `QR code that opens page ${pageNumber} of ${book.title} for coloring`;
 
   return (
     <section className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4">
-      <img
-        src={src}
-        alt={label ? `QR code for ${label}` : `QR code that opens page ${pageNumber} of ${book.title} for coloring`}
-        width="120"
-        height="120"
-        className="h-[120px] w-[120px] rounded-xl border border-border bg-white p-1.5"
-      />
+      <QrTapButton src={src} alt={alt} href={url} />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-2 font-bold text-foreground">
           <QrCode className="h-4 w-4 text-primary" aria-hidden="true" />
           {heading}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Scan the code to open this page on a phone or tablet.
+          Tap or scan to color. Scan to color on a phone or iPad.
         </p>
       </div>
     </section>

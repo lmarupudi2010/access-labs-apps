@@ -18,6 +18,11 @@ import {
   readFictionUnlock,
   withoutRestrictedBooks,
 } from "@/lib/restrictedBooks";
+import {
+  HEALTH_GUIDE_PATH,
+  TELUGU_HEALTH_TITLE,
+  withoutTeluguAdultHealth,
+} from "@/lib/adultHealthGuide";
 
 // One category of the library on its own address (/collections/picture-books),
 // with the same live grid the library shows. It carries its own title,
@@ -36,7 +41,9 @@ export default function BookCollection() {
   // main library, never on a category page a child browses.
   const items = useMemo(() => {
     const list = booksInCollection(books, collection);
-    return collection?.slug === "ages-13-plus" ? list : withoutRestrictedBooks(list);
+    return collection?.slug === "ages-13-plus"
+      ? list
+      : withoutTeluguAdultHealth(withoutRestrictedBooks(list));
   }, [books, collection]);
 
   if (!collection) return <PageNotFound />;
@@ -85,6 +92,22 @@ export default function BookCollection() {
         <p className="mt-1 text-sm text-muted-foreground">
           {items.length} {items.length === 1 ? "book" : "books"}
         </p>
+
+        {collection.slug === "ages-13-plus" && (
+          <Link
+            to={HEALTH_GUIDE_PATH}
+            className="mt-6 flex items-center justify-between rounded-2xl border border-border bg-card px-5 py-4 hover:border-primary/40"
+          >
+            <span>
+              <span className="block text-xs font-bold uppercase tracking-wide text-muted-foreground">Ages 18+</span>
+              <span className="mt-1 block font-bold text-foreground">{TELUGU_HEALTH_TITLE}</span>
+              <span className="mt-1 block text-sm text-muted-foreground">
+                Adult health guide in Telugu. Opens after a grown-up confirms their age.
+              </span>
+            </span>
+            <ChevronRight className="h-5 w-5 text-primary" />
+          </Link>
+        )}
 
         {items.length === 0 ? (
           <div className="mt-8 rounded-2xl border border-dashed border-border bg-muted/40 p-12 text-center">

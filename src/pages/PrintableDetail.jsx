@@ -145,7 +145,7 @@ export default function PrintableDetail() {
   };
   const hasFile = recordHasFile("printable", printable, downloadableIds);
   const freeForEveryone = Boolean(printable?.related_book && freeBooks?.has(String(printable.related_book)));
-  const priceLabel = freeForEveryone ? "Free" : "Included in Family Plus";
+  const priceLabel = freeForEveryone || isFreePrintableItem(printable) ? "Free" : "Included in Family Plus";
   const hasDietitianContent =
     hasText(printable?.recommended_diet) ||
     hasText(printable?.nutritional_values) ||

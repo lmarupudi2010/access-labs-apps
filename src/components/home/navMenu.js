@@ -15,6 +15,7 @@ export const navGroups = [
           { label: "Ages 6–8", to: "/books?age=6-8" },
           { label: "Ages 9–12", to: "/books?age=9-12" },
           { label: "Teens", to: "/books?age=13%2B" },
+          { label: "Adults", to: "/collections/ages-13-plus" },
         ],
       },
       {

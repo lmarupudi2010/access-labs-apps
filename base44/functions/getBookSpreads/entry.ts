@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
+import { sampleSpreads } from '../../shared/coloringSample.js';
 
 // Returns each illustrated spread as an image + text pair (pageNumber,
 // illustrationUrl, pageText) for a book's BookPage records. BookPage is
@@ -22,18 +23,17 @@ export default async function(req: Request): Promise<Response> {
     // unpublished books and non-entitled callers.
     const access = await checkBookAccess(base44, user, bookId);
 
-    // Coloring books are free printable activity books: their illustrated pages are
-    // the preview itself (no story text to protect), so they are readable without an
-    // entitlement. Every other book still needs the normal entitlement gate.
-    let allowed = access.hasAccess;
-    if (!allowed) {
-      const book = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
-      allowed =
-        !!book &&
-        book.isPublished !== false &&
-        String(book.category || "").trim().toLowerCase() === "coloring book";
-    }
-    if (!allowed) {
+    // A paid coloring or activity book opens only its sample pages to a visitor
+    // who has not bought it and has no membership that covers it. Story pages
+    // stay behind the normal entitlement gate.
+    const book = access.book || (await base44.asServiceRole.entities.Book.get(bookId).catch(() => null));
+    const printable =
+      !!book &&
+      book.isPublished !== false &&
+      (/coloring/i.test(String(book.bookType || "")) ||
+        /activity/i.test(String(book.bookType || "")) ||
+        String(book.category || "").trim().toLowerCase() === "coloring book");
+    if (!access.hasAccess && !printable) {
       return Response.json({ error: "access denied" }, { status: 403 });
     }
 
@@ -47,7 +47,10 @@ export default async function(req: Request): Promise<Response> {
         pageText: p.pageText || "",
       }));
 
-    return Response.json({ spreads });
+    if (!access.hasAccess && printable) {
+      return Response.json({ spreads: sampleSpreads(spreads, book?.title || ""), sample: true });
+    }
+    return Response.json({ spreads, sample: false });
   } catch (error) {
     return internalError(error, "getBookSpreads");
   }

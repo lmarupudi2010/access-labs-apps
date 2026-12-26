@@ -466,7 +466,16 @@
           },
           "pdfUrl": {
             "type": "string",
-            "description": "Public URL of this part's own PDF, opened by the part's Download Part PDF button."
+            "description": "URL of this part's own PDF. The drawing page asks getDrawBookFile, which returns the file only after the same check as a download.",
+            "rls": {
+              "read": {
+                "$or": [
+                  { "data.isFree": true },
+                  { "created_by_id": "{{user.id}}" },
+                  { "user_condition": { "role": "admin" } }
+                ]
+              }
+            }
           }
         }
       }

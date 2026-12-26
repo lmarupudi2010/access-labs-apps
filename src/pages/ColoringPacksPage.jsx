@@ -1,15 +1,18 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { ArrowLeft, Loader2, Printer } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 import PageShell from "@/components/layout/PageShell";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
+import { isColoringType } from "@/lib/bookType";
+import { isColoringPackProduct } from "@/lib/digitalProducts";
+import { findPilotForBook, onlineColoringPathForBook } from "@/lib/onlineColoringTarget";
 import ColoringCanvas from "@/components/coloring/ColoringCanvas";
 import ColoringPageQr from "@/components/coloring/qr/ColoringPageQr";
 import { coloringPackPageUrl, coloringPackPrintLabel } from "@/lib/coloringQr";
 import { printPackSheets } from "@/lib/printColoringPdf";
 import {
   COLORING_BOOKS,
-  COLORING_PACKS_CATALOG,
   COLORING_PACKS_PATH,
   COLORING_PILOT,
   coloringBookPath,
@@ -84,6 +87,64 @@ export default function ColoringPacksPage() {
   const picture = legacyPicture || pictureParam;
   const book = slug ? findColoringBook(slug) : null;
   const page = picture ? findColoringPage(book, picture) : null;
+  const [catalogPacks, setCatalogPacks] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const books = [];
+      let cursor;
+      try {
+        do {
+          const pageResult = await base44.entities.Book.filter(
+            { isPublished: true },
+            { sort: "title", limit: 500, ...(cursor ? { cursor } : {}) }
+          );
+          const rows = Array.isArray(pageResult) ? pageResult : pageResult?.items || [];
+          books.push(...rows);
+          cursor = !Array.isArray(pageResult) && pageResult?.has_more ? pageResult.next_cursor : null;
+          if (!rows.length) break;
+        } while (cursor);
+      } catch {
+        /* the shelf still lists the on-screen packs */
+      }
+      let products = [];
+      try {
+        const productResult = await base44.entities.DigitalProduct.filter({ isPublished: true }, "title", 300);
+        products = Array.isArray(productResult) ? productResult : productResult?.items || [];
+      } catch {
+        products = [];
+      }
+      if (cancelled) return;
+      const bookRows = books.filter((item) => isColoringType(item) && !findPilotForBook(item));
+      const listedTitles = new Set(bookRows.map((item) => String(item.title || "").trim().toLowerCase()));
+      COLORING_BOOKS.forEach((item) => listedTitles.add(String(item.title || "").trim().toLowerCase()));
+      const productRows = products.filter((item) => {
+        if (!isColoringPackProduct(item)) return false;
+        const title = String(item.title || "").trim().toLowerCase();
+        return title && !listedTitles.has(title);
+      });
+      setCatalogPacks([
+        ...bookRows.map((item) => ({
+          key: `book-${item.id}`,
+          title: item.title,
+          href: `/books/${item.slug || item.id}`,
+          colorHref: onlineColoringPathForBook(item, "?page=1"),
+          cover: item.coverImageUrl || "",
+        })),
+        ...productRows.map((item) => ({
+          key: `product-${item.id}`,
+          title: item.title,
+          href: `/catalog/digital/${item.id}`,
+          colorHref: (item.page_previews || []).length ? `/catalog/digital/${item.id}?color=1` : "",
+          cover: item.imageUrl || item.preview_images?.[0] || "",
+        })),
+      ]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (legacyPicture && page) {
     return <Navigate to={coloringPackPagePath(book.slug, page.number)} replace />;
@@ -229,7 +290,7 @@ export default function ColoringPacksPage() {
       setting={setting}
       seo={{
         title: "Coloring packs",
-        description: "Color My First Colors and Kids Mandala on the screen. Pick a color and tap the picture. No download.",
+        description: "Every coloring pack, with Color on screen when a picture can be colored here. Pick a color and tap. No download.",
         path: COLORING_PACKS_PATH,
       }}
     >
@@ -239,7 +300,7 @@ export default function ColoringPacksPage() {
           Coloring packs
         </h1>
         <p className="mt-2 max-w-xl text-muted-foreground">
-          Pick a book, then a picture. Pick a color and tap to fill. The lines stay put. Nothing downloads unless you choose to keep it.
+          Every coloring pack is listed here. Pick a book, then a picture. Pick a color and tap to fill. The lines stay put. Nothing downloads unless you choose to keep it.
         </p>
         <ColoringPageQr
           book={qrBook(COLORING_PILOT)}
@@ -265,18 +326,38 @@ export default function ColoringPacksPage() {
               <span className="block px-4 py-4">
                 <span className="block text-lg font-bold text-foreground">{item.title}</span>
                 <span className="mt-1 block text-sm text-muted-foreground">{bookLine(item)}</span>
+                <span className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">
+                  Color on screen
+                </span>
               </span>
             </Link>
           ))}
         </div>
 
-        <p className="mt-8 text-sm text-muted-foreground">
-          These two books color on the screen. The other coloring packs are still here to look through.{" "}
-          <Link to={COLORING_PACKS_CATALOG} className="font-semibold text-primary">
-            See the other coloring packs
-          </Link>
-          .
-        </p>
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+          {catalogPacks.map((item) => (
+            <li key={item.key} className="overflow-hidden rounded-2xl border border-border bg-card">
+              {item.cover ? (
+                <img src={item.cover} alt="" className="aspect-[4/3] w-full bg-white object-contain" />
+              ) : null}
+              <div className="px-4 py-4">
+                <Link to={item.href} className="text-lg font-bold text-foreground hover:text-primary">
+                  {item.title}
+                </Link>
+                {item.colorHref ? (
+                  <Link
+                    to={item.colorHref}
+                    className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
+                  >
+                    Color on screen
+                  </Link>
+                ) : (
+                  <p className="mt-3 text-sm text-muted-foreground">This pack has no page to color on the screen yet.</p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </PageShell>
   );

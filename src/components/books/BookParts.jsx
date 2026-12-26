@@ -47,8 +47,8 @@ export default function BookParts({ parts, book }) {
                     {Number(part.pages)} pages
                   </p>
                 )}
-                {pdf && (
-                  <div className="mt-4 flex flex-col gap-2">
+                <div className="mt-4 flex flex-col gap-2">
+                  {pdf && (
                     <a
                       href={pdf}
                       target="_blank"
@@ -57,16 +57,16 @@ export default function BookParts({ parts, book }) {
                     >
                       <Download className="w-4 h-4" /> Download Part PDF
                     </a>
-                    {book?.slug && (
-                      <Link
-                        to={`/draw/${encodeURIComponent(book.slug)}/${index + 1}`}
-                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-primary/30 text-primary font-semibold hover:bg-primary/10 transition-colors"
-                      >
-                        <Pencil className="w-4 h-4" /> Draw on screen
-                      </Link>
-                    )}
-                  </div>
-                )}
+                  )}
+                  {book?.slug && (
+                    <Link
+                      to={`/draw/${encodeURIComponent(book.slug)}/${index + 1}`}
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-primary/30 text-primary font-semibold hover:bg-primary/10 transition-colors"
+                    >
+                      <Pencil className="w-4 h-4" /> Draw on screen
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           );

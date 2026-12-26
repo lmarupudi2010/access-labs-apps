@@ -1,8 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Pencil, QrCode } from "lucide-react";
-import { drawQrImageUrl } from "@/lib/drawEveryAnimal";
+import { drawQrImageUrl, drawViewUrl } from "@/lib/drawEveryAnimal";
 import { drawViewPath, guideDrawPath, isDrawEveryAnimalBook } from "@/lib/drawMatch";
+import QrTapButton from "@/components/coloring/qr/QrTapButton";
 
 // A code built from this book's draw address, shown on the book card and the
 // book page. Scanning it opens the draw-on-screen view on a phone or tablet.
@@ -15,18 +16,16 @@ export default function DrawBookQr({ book, printable, compact = false }) {
 
   return (
     <div className={compact ? "mt-3 flex items-center gap-3" : "mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-card p-4"}>
-      <img
+      <QrTapButton
         src={src}
         alt={`QR code that opens the draw-on-screen view for ${name}`}
-        width={size}
-        height={size}
-        className="rounded-xl border border-border bg-white p-1"
-        style={{ width: size, height: size }}
+        href={drawViewUrl(path)}
+        size={size}
       />
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-sm font-bold text-foreground">
           <QrCode className="h-4 w-4 text-primary" aria-hidden="true" />
-          Scan to draw
+          Tap or scan to draw
         </p>
         {!compact && (
           <p className="mt-1 text-sm text-muted-foreground">

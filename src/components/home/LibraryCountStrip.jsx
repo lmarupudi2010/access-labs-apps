@@ -40,7 +40,7 @@ export default function LibraryCountStrip({ counts = null }) {
     {
       // How many published books really have a Read for Me edition of their own
       // — a separate figure from the story total, which is not a read-along count.
-      to: "/read-for-me",
+      to: "/read-along-library",
       label: "Read for Me editions",
       value: showCount(counts?.readAlongEditions),
       Icon: Headphones,

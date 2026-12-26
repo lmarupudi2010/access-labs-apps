@@ -4,6 +4,11 @@ import GuideHeaderBar from "@/components/healthguide/GuideHeaderBar";
 import GuideHero from "@/components/healthguide/GuideHero";
 import GuideBlock from "@/components/healthguide/GuideBlock";
 import useGuideNarration from "@/hooks/useGuideNarration";
+import PageShell from "@/components/layout/PageShell";
+import FictionLock from "@/components/books/FictionLock";
+import { useSiteSetting } from "@/hooks/useSiteSetting";
+import { readFictionUnlock } from "@/lib/restrictedBooks";
+import { HEALTH_GUIDE_PATH, TELUGU_HEALTH_SLUG, TELUGU_HEALTH_TITLE } from "@/lib/adultHealthGuide";
 
 const SIZE_KEY = "health-guide:text-size";
 const MIN_SIZE = 15;
@@ -19,10 +24,12 @@ function readSize() {
 // either scrolls it (Read by Myself) or has it read aloud (Read for Me), and the
 // same page carries both.
 export default function HealthGuide() {
+  const { setting } = useSiteSetting();
+  const [adultOk, setAdultOk] = useState(readFictionUnlock);
   // One content file holds the whole book; every block says which language it
   // is written in, and the reader shows one language at a time.
   const [allBlocks, setAllBlocks] = useState(null);
-  const [lang, setLang] = useState("en");
+  const [lang, setLang] = useState("te");
   const [size, setSize] = useState(readSize);
   const [progress, setProgress] = useState(0);
   const blockRefs = useRef([]);
@@ -44,15 +51,17 @@ export default function HealthGuide() {
 
   useEffect(() => {
     applySeo({
-      title: "Complete Health and Fitness Guide — read online",
+      title: `${TELUGU_HEALTH_TITLE} — read online`,
       description:
-        "Science-based nutrition, movement and holistic wellness for lasting transformation, by Rao Marupudi, with clinical guidance from Sam R. Marupudi, MD and colleagues.",
-      path: "/health-guide",
+        "An adult health guide in Telugu by Rao Marupudi, with clinical guidance from Sam R. Marupudi, MD and colleagues.",
+      path: HEALTH_GUIDE_PATH,
     });
   }, []);
 
   // The book itself: one ordered list of blocks, served as a static file.
+  // The file is not opened until a grown-up has passed the adult check.
   useEffect(() => {
+    if (!adultOk) return undefined;
     let cancelled = false;
     fetch(`${import.meta.env.BASE_URL}complete-health-fitness-guide.json`)
       .then((response) => {
@@ -63,10 +72,9 @@ export default function HealthGuide() {
         if (cancelled) return;
         const list = Array.isArray(data) ? data : Array.isArray(data?.blocks) ? data.blocks : [];
         setAllBlocks(list);
-        // Open in Telugu when the file holds Telugu but no English yet, so the
-        // guide never opens on an empty page.
-        const hasEnglish = list.some((block) => (block.lang || "en") === "en");
-        if (!hasEnglish && list.some((block) => block.lang === "te")) setLang("te");
+        // This reader is the Telugu adult book. Open in Telugu whenever that
+        // text is present, even if an English block also exists.
+        if (list.some((block) => block.lang === "te")) setLang("te");
       })
       .catch(() => {
         if (cancelled) return;
@@ -75,7 +83,7 @@ export default function HealthGuide() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [adultOk]);
 
   // How far through the book the reader has scrolled.
   useEffect(() => {
@@ -142,6 +150,17 @@ export default function HealthGuide() {
     },
     [narration]
   );
+
+  if (!adultOk) {
+    return (
+      <PageShell setting={setting}>
+        <FictionLock
+          book={{ slug: TELUGU_HEALTH_SLUG, title: TELUGU_HEALTH_TITLE, age_min: 18, ageRange: "Ages 18+" }}
+          onUnlock={() => setAdultOk(true)}
+        />
+      </PageShell>
+    );
+  }
 
   return (
     <div className="guide-shell" data-lang={lang}>

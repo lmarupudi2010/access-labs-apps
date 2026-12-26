@@ -51,7 +51,7 @@ export default function PrintableColoringPage() {
         return;
       }
       setPdfUrl(file.url);
-      setStatus("ready");
+      setStatus(file.isSample ? "sample" : "ready");
     })();
     return () => {
       cancelled = true;
@@ -59,7 +59,7 @@ export default function PrintableColoringPage() {
   }, [slug]);
 
   useEffect(() => {
-    if (!pdfUrl || status !== "ready") return undefined;
+    if (!pdfUrl || (status !== "ready" && status !== "sample")) return undefined;
     let cancelled = false;
     setArtError("");
     setLineArt("");
@@ -68,6 +68,10 @@ export default function PrintableColoringPage() {
         const list = await loadColoringPages({ pdfUrl });
         if (cancelled) return;
         setPages(list);
+        if (status === "sample" && !list.some((page) => page.pageNumber === pageNumber)) {
+          setArtError("locked");
+          return;
+        }
         const wanted = list.some((page) => page.pageNumber === pageNumber)
           ? pageNumber
           : list[0]?.pageNumber || 1;
@@ -92,7 +96,7 @@ export default function PrintableColoringPage() {
   const detailPath = printable ? `/printables/${printable.slug || printable.id}` : "/activity-packs";
 
   return (
-    <PageShell setting={setting}>
+    <PageShell setting={setting} hideFooter>
       <div className="container-pad mx-auto max-w-pad py-8">
         <Link to={detailPath} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
           <ArrowLeft className="h-4 w-4" /> {printable?.title || "Printable"}
@@ -114,7 +118,14 @@ export default function PrintableColoringPage() {
             </p>
 
             <div className="mt-6">
-              {lineArt ? (
+              {artError === "locked" ? (
+                <div className="rounded-2xl border border-border bg-card p-6">
+                  <p className="font-semibold text-foreground">This page is locked.</p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Buy this pack, or join Reader or Family Plus to download.
+                  </p>
+                </div>
+              ) : lineArt ? (
                 <ColoringCanvas
                   lineArtUrl={lineArt}
                   title={`${printable.title}, page ${shownPage}`}

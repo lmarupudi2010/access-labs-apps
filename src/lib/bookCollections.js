@@ -29,7 +29,7 @@ export const BOOK_COLLECTIONS = [
     label: "Non-fiction",
     title: "Non-fiction books for children",
     description:
-      "Factual books for young readers, from health and fitness to thinking skills, with narration and word highlighting.",
+      "Factual books for young readers, from science and thinking skills, with narration and word highlighting.",
     match: (book) => bookInGenre(book, "non-fiction"),
   },
   {

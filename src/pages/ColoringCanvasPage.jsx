@@ -64,7 +64,7 @@ export default function ColoringCanvasPage() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const [book, setBook] = useState(null);
   const [status, setStatus] = useState(parsed ? "loading" : "missing");
-  const { pdfUrl, loading: pdfLoading } = useColoringBookPdf(book);
+  const { pdfUrl, loading: pdfLoading, isSample } = useColoringBookPdf(book);
   // A story's Read to Myself PDF, when this reader may open it (a free book, or
   // one their purchase or membership covers). Otherwise the page pictures are
   // used, as for any book without a PDF.
@@ -121,10 +121,19 @@ export default function ColoringCanvasPage() {
         const list = await loadColoringPages({ book, pdfUrl: artPdf });
         if (cancelled) return;
         setPages(list);
-        const wanted = list.some((page) => page.pageNumber === parsed.pageNumber)
-          ? parsed.pageNumber
-          : list[0]?.pageNumber || parsed.pageNumber;
-        setShownPage(wanted);
+        const firstPicture = list[0]?.pageNumber || 1;
+        // A code or a link that lands on the cover opens the first picture instead.
+        if (parsed.pageNumber < firstPicture && list.length) {
+          navigate(coloringPagePath(book.id, firstPicture), { replace: true });
+          return;
+        }
+        const allowed = !isSample || list.some((page) => page.pageNumber === parsed.pageNumber);
+        if (!allowed) {
+          setArtError("locked");
+          return;
+        }
+        setShownPage(parsed.pageNumber);
+        const wanted = parsed.pageNumber;
         if (artPdf) {
           const css = Math.min(window.innerWidth - 32, 1100);
           const art = await renderColoringLineArt(artPdf, wanted, pageRenderPixels(css, window.devicePixelRatio), 3);
@@ -147,12 +156,12 @@ export default function ColoringCanvasPage() {
     return () => {
       cancelled = true;
     };
-  }, [book, artPdf, pdfLoading, readerPdfLoading, parsed?.pageNumber]);
+  }, [book, artPdf, pdfLoading, readerPdfLoading, parsed?.pageNumber, isSample, navigate]);
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
   return (
-    <PageShell setting={setting}>
+    <PageShell setting={setting} hideFooter>
       <div className="container-pad mx-auto max-w-pad py-8">
         <Link
           to={book ? `/books/${book.slug || book.id}` : "/books"}
@@ -177,7 +186,19 @@ export default function ColoringCanvasPage() {
             )}
 
             <div className="mt-6">
-              {lineArt ? (
+              {artError === "locked" ? (
+                <div className="rounded-2xl border border-border bg-card p-6">
+                  <p className="font-semibold text-foreground">This page is locked.</p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Buy this book, or join Reader or Family Plus to open it. Sample pages stay free.
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <Link to={`/books/${book.slug || book.id}`} className="font-semibold text-primary hover:underline">Buy this book</Link>
+                    <Link to="/membership" className="font-semibold text-primary hover:underline">See membership plans</Link>
+                    <Link to="/login" className="font-semibold text-primary hover:underline">Sign in</Link>
+                  </div>
+                </div>
+              ) : lineArt ? (
                 <ColoringCanvas
                   lineArtUrl={lineArt}
                   title={`${book.title}, page ${shownPage}`}

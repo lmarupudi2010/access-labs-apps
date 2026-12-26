@@ -253,7 +253,8 @@ test("the client's Family Plus label matches the server's rule", () => {
 });
 
 test("every locked reason has a message; sign-in and plan reasons offer the next step", () => {
-  assert.equal(clientLabels.lockedMessageFor("auth_required").action.login, true);
+  assert.equal(clientLabels.lockedMessageFor("auth_required", "book").action.login, true);
+  assert.match(clientLabels.lockedMessageFor("auth_required", "digital").text, /Buy this pack/);
   assert.equal(clientLabels.lockedMessageFor("plan_required").action.to, "/Membership");
   assert.equal(clientLabels.lockedMessageFor("purchase_required", "digital").action.to, "/Membership");
   assert.equal(clientLabels.lockedMessageFor("rate_limited").action, null);

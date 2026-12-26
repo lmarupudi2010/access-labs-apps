@@ -93,12 +93,14 @@ export default function ColoringBookActions({ book, compact = false }) {
           )}
           {printLabel}
         </button>
-        <Link
-          to={coloringPagePath(book.id, pages[0]?.pageNumber || 1)}
-          className={`${base} bg-accent text-accent-foreground hover:bg-accent/90`}
-        >
-          <Palette className={icon} /> Color online
-        </Link>
+        {(pages.length > 0 || pdfUrl) && (
+          <Link
+            to={coloringPagePath(book.id, pages[0]?.pageNumber || 1)}
+            className={`${base} bg-accent text-accent-foreground hover:bg-accent/90`}
+          >
+            <Palette className={icon} /> Color online
+          </Link>
+        )}
         <Link
           to="/printing-help"
           className="inline-flex items-center gap-1 text-sm font-semibold text-primary underline underline-offset-4 hover:no-underline"
@@ -107,9 +109,9 @@ export default function ColoringBookActions({ book, compact = false }) {
         </Link>
       </div>
 
-      {!compact && (
-        <ColoringPageQr book={book} pageNumber={pages[0]?.pageNumber || 1} />
-      )}
+      {!compact && pages[0]?.pageNumber ? (
+        <ColoringPageQr book={book} pageNumber={pages[0].pageNumber} />
+      ) : null}
 
       {isSample && !loading && (
         <p className="text-sm text-muted-foreground">Showing the sample pages. The whole book prints with Family Plus or a purchase.</p>

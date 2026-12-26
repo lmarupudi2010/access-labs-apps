@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from "../../shared/internalError.ts";
 import { signPrivateFileRef } from "../../shared/r2Storage.ts";
 import { checkBookAccess } from "../../shared/entitlements.ts";
-import { samplePdfFromUrl } from "../../shared/protectedDownload.ts";
+import { coloringPageNumbers, samplePdfFromUrl } from "../../shared/protectedDownload.ts";
 import {
   bundleSpreads,
   pictureSpreads,
@@ -129,7 +129,11 @@ export default async function (req: Request): Promise<Response> {
       const pdfUrl = await completePdfUrl(base44, book, true);
       if (!pdfUrl) return Response.json({ title, spreads: fallback });
       if (entitled) return Response.json({ title, spreads: [], needsPdf: true, pdfUrl });
-      const sample = await samplePdfFromUrl(pdfUrl, title);
+      // A coloring or activity look-inside is the cover and three pictures, not
+      // the title and copyright pages at the front of the file.
+      const sample = PRINTABLE.test(type)
+        ? await samplePdfFromUrl(pdfUrl, title, 0, await coloringPageNumbers(base44, book.id))
+        : await samplePdfFromUrl(pdfUrl, title);
       return sample
         ? Response.json({ title, spreads: [], needsPdf: true, pdfBase64: sample.pdfBase64 })
         : Response.json({ title, spreads: fallback });

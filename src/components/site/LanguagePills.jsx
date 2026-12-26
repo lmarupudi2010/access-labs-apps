@@ -2,11 +2,17 @@ import React from "react";
 import { Globe } from "lucide-react";
 import { LANGUAGE_NOTE, SITE_LANGUAGES } from "@/lib/siteLanguage";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
+import useLibraryIndex from "@/hooks/useLibraryIndex";
+import { bookInLanguage, languageCountsOf } from "@/lib/languages";
+import { adultShelfOpen, withoutTeluguAdultHealth } from "@/lib/adultHealthGuide";
 
 // The same language choice in the mobile menu: every language on its own button,
 // so it is a single tap rather than a dropdown.
 export default function LanguagePills() {
   const { language, setLanguage, t } = useSiteLanguage();
+  const { books, loading } = useLibraryIndex();
+  const listed = adultShelfOpen() ? books : withoutTeluguAdultHealth(books);
+  const counts = languageCountsOf(listed, bookInLanguage);
 
   return (
     <div>
@@ -17,6 +23,7 @@ export default function LanguagePills() {
       <div className="flex flex-wrap gap-2 px-1">
         {SITE_LANGUAGES.map((lang) => {
           const active = lang.id === language;
+          const count = counts[lang.id] || 0;
           return (
             <button
               key={lang.id}
@@ -29,7 +36,10 @@ export default function LanguagePills() {
                   : "bg-card text-foreground border-border hover:bg-muted"
               }`}
             >
-              {lang.native}
+              <span className="block">{lang.native}</span>
+              <span className={`block text-xs font-normal ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
+                {loading ? "…" : count ? `${count} ${count === 1 ? "book" : "books"}` : "No books yet"}
+              </span>
             </button>
           );
         })}

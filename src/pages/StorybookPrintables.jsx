@@ -125,7 +125,6 @@ export default function StorybookPrintables() {
               {items.map((item) => {
                 const book = books.get(item.related_book);
                 const cover = resolveImage(item) || resolveImage(book) || fileUrl(book?.coverImageUrl);
-                const coverFile = fileUrl(book?.coverWrapPdfUrl) || fileUrl(book?.coverImageUrl) || cover;
                 const hasPdf =
                   Boolean(printableFiles?.has(String(item.id))) ||
                   Boolean(item.related_book && bookFiles?.has(String(item.related_book)));
@@ -143,10 +142,10 @@ export default function StorybookPrintables() {
                       </h2>
                     </Link>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {coverFile && (
-                        <a href={coverFile} target="_blank" rel="noopener noreferrer" className={ACTION}>
+                      {cover && (
+                        <Link to={interior || detail} className={ACTION}>
                           <ImageIcon className="h-3.5 w-3.5" /> Cover
-                        </a>
+                        </Link>
                       )}
                       {interior && (
                         <Link to={interior} className={ACTION}>

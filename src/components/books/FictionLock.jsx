@@ -4,6 +4,7 @@ import { Lock, ShieldCheck } from "lucide-react";
 import GrownUpGate from "@/components/gate/GrownUpGate";
 import { MIN_FICTION_AGE, saveFictionUnlock } from "@/lib/restrictedBooks";
 import { recordAgeRange } from "@/lib/ageBands";
+import { ADULT_HEALTH_MIN_AGE, isTeluguAdultHealthBook, TELUGU_HEALTH_TITLE } from "@/lib/adultHealthGuide";
 
 // Shown in place of a fiction novel, or of the fiction section itself, until a
 // grown-up has confirmed their age. The books behind it are never rendered, so
@@ -17,15 +18,25 @@ export default function FictionLock({ book, section, onUnlock }) {
     onUnlock();
   };
 
+  const adultGuide = !section && isTeluguAdultHealthBook(book);
   const heading = section
     ? "This section is for older readers"
-    : "This novel is for older readers";
+    : adultGuide
+      ? "This book is for adults"
+      : "This novel is for older readers";
 
   // The book's own recorded age, so a 16+ novel is never described as a 13+ one.
-  const minAge = Math.max(MIN_FICTION_AGE, recordAgeRange(book || {})?.[0] || 0);
+  const minAge = adultGuide
+    ? ADULT_HEALTH_MIN_AGE
+    : Math.max(MIN_FICTION_AGE, recordAgeRange(book || {})?.[0] || 0);
 
   const body = section ? (
-    <>Our fiction novels are written for readers aged {minAge} and over.</>
+    <>This shelf holds titles for readers aged {minAge} and over, including adult books.</>
+  ) : adultGuide ? (
+    <>
+      <span className="font-semibold text-foreground">{TELUGU_HEALTH_TITLE}</span> is an adult
+      health book. It stays on the adult shelf.
+    </>
   ) : book?.title ? (
     <>
       <span className="font-semibold text-foreground">{book.title}</span> is a fiction novel for

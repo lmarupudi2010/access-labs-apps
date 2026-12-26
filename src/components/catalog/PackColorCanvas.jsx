@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Palette } from "lucide-react";
 import ColoringCanvas from "@/components/coloring/ColoringCanvas";
 import { Image } from "@/components/ui/image";
+import { requestDownload } from "@/lib/protectedDownloads";
 
 // A printable coloring pack colored on the screen.
 //
@@ -9,11 +11,24 @@ import { Image } from "@/components/ui/image";
 // lands on something a child can color straight away, drawn from the pack's own
 // inside pages, while the Buy controls above stay exactly as they are.
 export default function PackColorCanvas({ product, pages = [] }) {
-  const images = (pages || []).filter(Boolean);
+  const [fullAccess, setFullAccess] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    if (!product?.id) return undefined;
+    requestDownload("digital", product.id).then((answer) => {
+      if (!cancelled) setFullAccess(Boolean(answer.allowed));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [product?.id]);
+  // Sample pages only, unless this visitor bought the pack or a plan opens it.
+  const images = (pages || []).filter(Boolean).slice(0, fullAccess ? undefined : 4);
   // A code or a link that names a page opens the canvas straight away:
   // /catalog/digital/{id}?color=3 starts on page 3.
   const asked = Number(new URLSearchParams(window.location.search).get("color"));
   const [open, setOpen] = useState(Number.isInteger(asked) && asked >= 1);
+  const lockedAsk = Number.isInteger(asked) && asked > images.length && images.length > 0 && !fullAccess;
   const [index, setIndex] = useState(
     Number.isInteger(asked) && asked >= 1 ? Math.min(asked - 1, Math.max(0, images.length - 1)) : 0
   );
@@ -66,7 +81,14 @@ export default function PackColorCanvas({ product, pages = [] }) {
         </button>
       </div>
 
-      {open && (
+      {open && lockedAsk && (
+        <div className="mt-4 rounded-2xl border border-border bg-background p-4">
+          <p className="font-semibold text-foreground">This page is locked.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Buy this pack, or join Reader or Family Plus to download.</p>
+          <Link to="/membership" className="mt-3 inline-flex font-semibold text-primary hover:underline">See membership plans</Link>
+        </div>
+      )}
+      {open && !lockedAsk && (
         <>
           {images.length > 1 && (
             <div className="mt-4 flex gap-2 overflow-x-auto pb-1" aria-label="Pages in this pack">

@@ -3,6 +3,7 @@ import { paperbackPriceOf } from "@/lib/bookPrices";
 import { authorCreditName } from "@/lib/authors";
 import { postalAddressFrom } from "@/lib/usStates";
 import { BOOK_TYPE, bookTypeOf } from "@/lib/bookType";
+import { bookDescriptionText } from "@/lib/suppliedBookDescriptions";
 
 // Per-page titles, descriptions, Open Graph tags and schema.org JSON-LD.
 // index.html is served as-is, so these are applied to the document head at
@@ -334,7 +335,7 @@ export function bookJsonLd(book, path) {
     name: book.title,
     // Never guess an author: use the book's own record, and omit it when empty.
     author: credit ? { "@type": "Person", name: credit } : undefined,
-    description: book.short_description || book.description || undefined,
+    description: bookDescriptionText(book) || undefined,
     image: book.coverImageUrl || undefined,
     url,
     inLanguage: book.language || "en",
@@ -419,12 +420,25 @@ const BOOK_TITLE_KIND_BY_CATEGORY = {
 // book it is, and the age band it is written for. A record with no age on it gets
 // a title without an age band rather than an invented one.
 export function bookSeoTitle(book) {
-  const ages = ageRangeLabel(book);
+  const min = Number(book?.age_min);
+  const max = Number(book?.age_max);
+  const ages =
+    Number.isFinite(min) && min > 0 && Number.isFinite(max) && max >= min
+      ? min === max
+        ? `${min}`
+        : `${min}-${max}`
+      : "";
+  const story = bookTypeOf(book) === BOOK_TYPE.STORYBOOK || bookTypeOf(book) === "";
+  if (story) {
+    const ageBit = ages ? `Ages ${ages} Read-Along Story` : "Read-Along Story";
+    return `${book?.title || "Book"} | ${ageBit} | ${SITE_NAME}`;
+  }
   const kind =
     BOOK_TITLE_KIND_BY_TYPE[bookTypeOf(book)] ||
     BOOK_TITLE_KIND_BY_CATEGORY[String(book?.category || "").trim().toLowerCase()] ||
     "Read-Along Story";
-  const middle = `${kind}${ages ? ` for Ages ${ages}` : ""}`;
+  const label = ageRangeLabel(book);
+  const middle = `${kind}${label ? ` for Ages ${label}` : ""}`;
   // The credit is never part of the title: the record's own author field can
   // already read "Recreated by Rao Marupudi", and prefixing it would print "by"
   // twice. The credit is printed on the page exactly as stored instead.
@@ -493,47 +507,11 @@ function closeSentence(text) {
 // a collection of separate stories carries no narration of its own, so the
 // narration claim is only made for the books that are actually read aloud.
 export function bookSeoDescription(book) {
-  const title = tidyText(book?.title) || "This book";
-  const ages = ageRangeLabel(book);
-  const key = String(book?.category || "").trim().toLowerCase();
-  // The same category wording the page title uses, so a search result and a share
-  // card never describe a novel as a picture book.
-  const noun = BOOK_DESCRIPTION_NOUN[key] || "read-along picture book";
-  const narrated = book?.readAlongEnabled !== false && key !== "book collection" && key !== "coloring book";
-  const lead = `${title} \u2014 a ${noun}${ages ? ` for ages ${ages}` : ""}.`;
-  const rawBlurb = tidyText(book?.description || book?.short_description);
-  const blurb = rawBlurb && rawBlurb.toLowerCase() !== title.toLowerCase() ? rawBlurb : "";
-
-  // Facts the record holds. Narration and word highlighting are named only for a
-  // title that is really read aloud.
-  const facts = [];
-  if (book?.pageCount) facts.push(`${book.pageCount} pages${narrated ? " with narration and word highlighting" : ""}.`);
-  const credit = authorCreditName(book?.author);
-  if (credit) facts.push(`Written by ${credit}.`);
-  if (book?.themes) facts.push(`Themes: ${tidyText(book.themes)}.`);
-  if (narrated) facts.push("Narration and word highlighting let a child follow every word.");
-  // A short last resort, so a title with few facts behind it still reaches the
-  // 120-character floor instead of a stub.
-  facts.push(narrated ? "Read along with narration." : "Part of the Access Labs Apps library.");
-
-  let text = lead;
-  if (blurb) {
-    // Leave room for the space and the full stop the cut blurb is closed with,
-    // so the blurb can never push the description past the ceiling.
-    const room = DESCRIPTION_LIMIT - lead.length - 2;
-    if (room > 45) {
-      const fitted = closeSentence(sentenceTrim(blurb, room));
-      if (fitted && lead.length + 1 + fitted.length <= DESCRIPTION_LIMIT) {
-        text = `${lead} ${fitted}`;
-      }
-    }
-  }
-  // Too short still? Top up with facts the record holds, never past the ceiling.
-  for (const fact of facts) {
-    if (text.length >= DESCRIPTION_MIN) break;
-    if (text.length + 1 + fact.length <= DESCRIPTION_LIMIT) text = `${text} ${fact}`;
-  }
-  return text.length > DESCRIPTION_LIMIT ? sentenceTrim(text) : text;
+  // Only the book's own summary, or a summary the owner supplied. A book with
+  // neither is left blank rather than given an invented description.
+  const rawBlurb = tidyText(bookDescriptionText(book));
+  if (!rawBlurb) return "";
+  return rawBlurb.length > DESCRIPTION_LIMIT ? sentenceTrim(rawBlurb) : rawBlurb;
 }
 
 // BreadcrumbList for the trail shown on the page. Items are { name, path }.

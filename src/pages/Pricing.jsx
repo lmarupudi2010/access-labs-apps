@@ -104,6 +104,14 @@ export default function Pricing() {
           Print prices are the ones on the book, and only for an edition that has a store link.
         </p>
 
+        <p className="mt-5 text-sm text-muted-foreground">
+          Membership plans are on the{" "}
+          <Link to="/membership" className="font-semibold text-primary underline underline-offset-2">
+            membership page
+          </Link>
+          .
+        </p>
+
         <div className="mt-8 flex flex-wrap gap-3">
           <Link
             to="/books"

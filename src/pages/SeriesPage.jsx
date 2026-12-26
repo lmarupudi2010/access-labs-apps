@@ -14,6 +14,7 @@ import SeriesVolumeGroup from "@/components/series/SeriesVolumeGroup";
 import { hasText } from "@/lib/homeUtils";
 import { seriesStoryCount } from "@/lib/seriesCounts";
 import { loadAllSeriesBooks } from "@/lib/bookSeries";
+import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
 import { findSeries, seriesAgeLabel } from "@/lib/seriesCatalog";
 import { bandForLowestAge } from "@/lib/ageBands";
 import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
@@ -53,7 +54,7 @@ export default function SeriesPage() {
       setSeries(found);
       const page = await loadAllSeriesBooks(found);
       if (cancelled) return;
-      setBooks(page.books);
+      setBooks(withoutRestrictedBooks(page.books));
       const products = await base44.entities.DigitalProduct.filter(
         { isPublished: true },
         "sort_order",

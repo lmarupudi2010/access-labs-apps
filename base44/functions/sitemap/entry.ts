@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { internalError } from "../../shared/internalError.ts";
 import { withoutArchivedDuplicates } from "../../shared/archivedDuplicates.ts";
+import { isAdultNovel } from "../../shared/adultNovel.ts";
 
 // Public XML sitemap: static pages plus every published book, blog post,
 // series, printable, guide, safety printable, digital product, app and Learn to
@@ -84,7 +85,7 @@ export default async function (req: Request): Promise<Response> {
 
     // An archived copy is published but is not a page of its own - it redirects
     // to the book it duplicates - so it is never listed here.
-    const books = withoutArchivedDuplicates(publishedBooks);
+    const books = withoutArchivedDuplicates(publishedBooks).filter((book: any) => !isAdultNovel(book));
 
     // The fixed pages carry no <lastmod>: their content does not change day to
     // day, and a date that moves on every request teaches search engines to
@@ -99,7 +100,6 @@ export default async function (req: Request): Promise<Response> {
       { loc: "/paid-printables", priority: "0.8" },
       { loc: "/safety-printables", priority: "0.9" },
       { loc: "/guides", priority: "0.8" },
-      { loc: "/health-guide", priority: "0.7" },
       { loc: "/safety", priority: "0.8" },
       { loc: "/emergency-contacts", priority: "0.8" },
       { loc: "/nutrition", priority: "0.7" },

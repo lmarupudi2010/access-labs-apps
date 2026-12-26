@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
+import { isRestrictedBook } from "@/lib/restrictedBooks";
 import { buildSeriesRegistry } from "@/lib/seriesCatalog";
 import { listCursor, listRows } from "@/lib/entityList";
 
@@ -9,7 +10,7 @@ import { listCursor, listRows } from "@/lib/entityList";
 // the Fiction shelf and is not counted with the children's stories. This small
 // metadata index preserves the existing age, theme, skill and recommendation
 // shortcuts.
-const FIELDS = ["id", "isPublished", "title", "slug", "author", "category", "bookType", "catalogNumber", "catalog_number", "catalogCategory", "catalog_category", "price", "isFree", "price_digital_usd", "price_digital_inr", "price_paper_usd", "price_paper_inr", "price_hardcover_usd", "hardcover_url", "series", "series_number", "sortOrder", "coverImageUrl", "created_date", "age_min", "age_max", "ageRange", "readingLevel", "reading_level", "themes", "theme_tags", "skill_tags", "readAlongEnabled", "readAlongUrl", "hasReadForMe", "hasReadToMyself", "amazon_url", "kindle_url", "language", "hasSpanishEdition", "hindiPilot", "reading_time_minutes", "word_count", "description", "short_description", "long_description", "lesson_learned", "character_names", "vocabulary_words", "occasions"];
+const FIELDS = ["id", "isPublished", "title", "slug", "author", "category", "bookType", "catalogNumber", "catalog_number", "catalogCategory", "catalog_category", "price", "isFree", "price_digital_usd", "price_digital_inr", "price_paper_usd", "price_paper_inr", "price_hardcover_usd", "hardcover_url", "series", "series_number", "sortOrder", "coverImageUrl", "created_date", "age_min", "age_max", "ageRange", "readingLevel", "reading_level", "themes", "theme_tags", "skill_tags", "readAlongEnabled", "readAlongUrl", "hasReadForMe", "hasReadToMyself", "pageCount", "coming_soon", "amazon_url", "kindle_url", "language", "hasSpanishEdition", "hindiPilot", "reading_time_minutes", "word_count", "description", "short_description", "long_description", "lesson_learned", "character_names", "vocabulary_words", "occasions"];
 async function readIndex() {
   const books = [];
   // The archived copies stay published, so the index is where they are set
@@ -23,7 +24,7 @@ async function readIndex() {
     });
     listRows(page).forEach((book) => {
       if (isArchivedDuplicate(book)) archivedIds.push(book.id);
-      else books.push(book);
+      else if (!isRestrictedBook(book)) books.push(book);
     });
     cursor = listCursor(page);
   } while (cursor);

@@ -60,9 +60,10 @@ import { setHreflang } from "@/lib/seo";
 import BookHead from "@/components/seo/BookHead";
 import NotFoundMeta from "@/components/seo/NotFoundMeta";
 import FictionLock from "@/components/books/FictionLock";
-import { isRestrictedBook, readFictionUnlock } from "@/lib/restrictedBooks";
+import { isRestrictedBook, readFictionUnlock, withoutRestrictedBooks } from "@/lib/restrictedBooks";
 import { isTeluguAdultHealthBook } from "@/lib/adultHealthGuide";
 import { isTotaBook } from "@/lib/totaEditions";
+import { bookDescriptionText } from "@/lib/suppliedBookDescriptions";
 
 // The age band a book advertises, as two numbers, read through the one shared
 // age helper so every page agrees. Null when the record carries no age at all.
@@ -174,7 +175,9 @@ export default function BookPage() {
       if (cancelled) return;
       // Archived copies never reach a shelf, a series order or a related row.
       const all = withoutArchivedDuplicates(published);
-      const others = all.filter((b) => b.id !== found.id);
+      // A children's book page never recommends an adult title. The adult book
+      // page may still show the adult books beside it.
+      const others = (isRestrictedBook(found) ? all : withoutRestrictedBooks(all)).filter((b) => b.id !== found.id);
       setRelated(relatedBooks(found, others));
       // The author's other titles for the spotlight: the same shelf first (a
       // chapter-book reader is shown chapter books), then anything else they
@@ -219,7 +222,7 @@ export default function BookPage() {
   }
 
   const tags = book ? themeTags(book) : [];
-  const description = book ? book.long_description || book.description || "" : "";
+  const description = book ? bookDescriptionText(book) : "";
   // A Coloring Book or an Activity/Workbook is a printable book: it gets the
   // printable page — Download PDF, Print, printing help, page count, ages, what
   // is inside and the pages themselves — and none of the story furniture.

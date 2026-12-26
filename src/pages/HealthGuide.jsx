@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { applySeo } from "@/lib/seo";
+import { applyNoindex, applySeo } from "@/lib/seo";
 import GuideHeaderBar from "@/components/healthguide/GuideHeaderBar";
 import GuideHero from "@/components/healthguide/GuideHero";
 import GuideBlock from "@/components/healthguide/GuideBlock";
@@ -56,6 +56,7 @@ export default function HealthGuide() {
         "An adult health guide in Telugu by Rao Marupudi, with clinical guidance from Sam R. Marupudi, MD and colleagues.",
       path: HEALTH_GUIDE_PATH,
     });
+    return applyNoindex();
   }, []);
 
   // The book itself: one ordered list of blocks, served as a static file.

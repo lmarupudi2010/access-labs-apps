@@ -1,5 +1,6 @@
 import { withoutArchivedDuplicates } from "./archivedDuplicates.ts";
 import { listCursor, listRows } from "./entityList.ts";
+import { isAdultNovel } from "./adultNovel.ts";
 
 // Authoritative catalog definitions. Counts query current records, never reader
 // pages, featured covers, saved Series.books lists or advertised bundle sizes.
@@ -10,8 +11,8 @@ export const PUBLISHED_BOOKS = { isPublished: true };
 // Activity/Workbook are printable books, not stories, so no story total counts
 // them; they share the one coloring-and-activity total instead. Non-Fiction is
 // the factual shelf on its own. Novel stays in the story total and off the
-// picture-book shelf.
-export const STORY_TYPES = ["Storybook", "Novel"];
+// picture-book shelf. Adult novels stay off the children's totals.
+export const STORY_TYPES = ["Storybook"];
 export const PRINTABLE_TYPES = ["Coloring Book", "Activity/Workbook"];
 export const NON_FICTION_TYPE = "Non-Fiction";
 export const STORY_BOOKS = { ...PUBLISHED_BOOKS, bookType: { $in: STORY_TYPES } };
@@ -37,12 +38,12 @@ export async function readCatalogCounts(base44) {
   // Paginate only public metadata to build the totals and the two catalog
   // facets instead.
   const [metadata, seriesRecords] = await Promise.all([
-    readPages(Book, PUBLISHED_BOOKS, ["id", "slug", "category", "bookType", "series", "price", "isFree", "age_min", "age_max", "readAlongUrl", "hasReadForMe"]),
+    readPages(Book, PUBLISHED_BOOKS, ["id", "slug", "title", "category", "bookType", "series", "price", "isFree", "age_min", "age_max", "ageRange", "readAlongUrl", "hasReadForMe"]),
     readPages(base44.entities.Series, {}, ["id", "name", "slug"]),
   ]);
   // An archived copy is published but is not a book of its own, so no total and
   // no facet counts it — the canonical record is the one counted.
-  const canonical = withoutArchivedDuplicates(metadata);
+  const canonical = withoutArchivedDuplicates(metadata).filter((book) => !isAdultNovel(book));
   const books = canonical.length;
   const ofType = (type) => canonical.filter((book) => book.bookType === type).length;
   const collections = ofType("Bundle/Collection");

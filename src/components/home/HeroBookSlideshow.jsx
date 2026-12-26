@@ -29,7 +29,7 @@ const SWIPE_THRESHOLD = 40;
 // the book (heroImageUrl), else the cover on the book's own record.
 const coverOf = (book) => (book && book.heroImageUrl) || resolveImage(book);
 
-export default function HeroBookSlideshow({ books = [] }) {
+export default function HeroBookSlideshow({ books = [], libraryCount = null }) {
   const list = useMemo(() => books.filter((book) => hasText(coverOf(book))), [books]);
   const reducedMotion = usePrefersReducedMotion();
   const [paused, setPaused] = useState(false);
@@ -144,7 +144,9 @@ export default function HeroBookSlideshow({ books = [] }) {
           the carousel is showing. No fixed number is written anywhere. */}
       {list.length > 0 && (
         <p className="mt-1 pl-1 text-sm text-muted-foreground">
-          Featured covers from {booksLabel(list.length)}
+          {libraryCount
+            ? `${list.length} covers today, from ${booksLabel(libraryCount)}`
+            : `Featured covers from ${booksLabel(list.length)}`}
         </p>
       )}
     </div>

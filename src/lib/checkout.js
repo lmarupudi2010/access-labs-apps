@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { digitalPrice } from "@/lib/bookPricing";
+import { bookIsSellable } from "@/lib/bookSale";
 import { withBuyerIntent } from "@/lib/checkoutIntent";
 import { bookSaleBlocked } from "@/lib/bookSaleReady";
 
@@ -89,6 +90,14 @@ export async function loadCheckoutItem(request) {
     }
     if (request.kind === "book") {
       const book = await base44.entities.Book.get(request.id);
+      if (!bookIsSellable(book)) {
+        return {
+          title: book?.title || "Book",
+          subtitle: "Digital Read-Along Only",
+          amount: "",
+          blocked: "This book is not ready to open yet, so it cannot be bought.",
+        };
+      }
       // The same digital price the book's card shows, so the summary and the
       // card agree; the server charges from that field too.
       const amount = digitalPrice(book).usd;

@@ -190,7 +190,17 @@ Deno.serve(async (req: Request) => {
       // Charged at the price the book's card displays — the book record's own
       // `price`, which every surface on the site quotes.
       const configured = bookDigitalPriceUsd(book);
-      if (!book || !book.isPublished || book.isFree || book.readAlongEnabled === false) {
+      const pages = book
+        ? await base44.asServiceRole.entities.BookPage.filter({ bookId }, null, 1).catch(() => [])
+        : [];
+      const pageRows = Array.isArray(pages) ? pages : pages?.items || [];
+      const opens =
+        !!book &&
+        book.isPublished &&
+        book.coming_soon !== true &&
+        book.readAlongEnabled !== false &&
+        (pageRows.length > 0 || book.hasReadForMe === true || String(book.readAlongUrl || "").trim() !== "");
+      if (!book || !book.isPublished || book.isFree || book.readAlongEnabled === false || !opens) {
         console.error("create-checkout: book is not sellable", { bookId });
         return new Response(JSON.stringify({ error: "This book isn't available to buy" }), { status: 400 });
       }

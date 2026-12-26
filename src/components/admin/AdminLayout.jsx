@@ -85,10 +85,18 @@ const NAV = [
   { to: "/admin/subscribers", label: "Subscribers", Icon: Users },
   { to: "/admin/downloads", label: "Top Downloads", Icon: Download },
   { to: "/admin/site", label: "Site Settings", Icon: Settings },
+  { to: "/admin/reports/content-gap", label: "Gap reports", Icon: FileText },
 ];
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
+  if (user && user.role !== "admin") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <p className="text-foreground font-semibold">This page is for the site admin.</p>
+      </div>
+    );
+  }
   return (
     <div className="min-h-screen bg-muted/30 flex">
       <aside className="w-64 shrink-0 bg-card border-r border-border flex flex-col sticky top-0 h-screen">

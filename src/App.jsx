@@ -476,6 +476,8 @@ const AuthenticatedApp = () => {
           <Route path="/admin/teachers" element={<AdminTeachers />} />
           <Route path="/admin/schoolenquiries" element={<AdminSchoolEnquiries />} />
           <Route path="/admin/compress-pdf" element={<AdminCompressPdf />} />
+          <Route path="/admin/reports/content-gap" element={<GapReportsIndex />} />
+          <Route path="/admin/reports/content-gap/:slug" element={<GapReportPage />} />
         </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />

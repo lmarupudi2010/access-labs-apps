@@ -317,7 +317,11 @@ export default function useReaderNarration({
       scheduleAdvance();
     };
     if (!fullText.trim()) {
-      finish();
+      // An empty page is not a finished page: stay here and say the voice failed.
+      setIsPlaying(false);
+      setIsSpeaking(false);
+      playingRef.current = false;
+      setAudioFailed(true);
       return;
     }
     wordOffsetsRef.current = offsets;
@@ -355,6 +359,7 @@ export default function useReaderNarration({
       setIsPlaying(false);
       setIsSpeaking(false);
       playingRef.current = false;
+      setAudioFailed(true);
       return;
     }
     setMissingVoiceFor(null);
@@ -432,17 +437,13 @@ export default function useReaderNarration({
       };
       u.onerror = () => {
         if (!alive()) return;
-        if (!isLast) {
-          // One unreadable sentence must not silence the rest of the page.
-          highlightWord(-1);
-          nextSentence();
-          return;
-        }
+        // A failed sentence must not race the reader onto the next page.
         highlightSentence(-1);
         highlightWord(-1);
         setIsPlaying(false);
         setIsSpeaking(false);
         playingRef.current = false;
+        setAudioFailed(true);
       };
       synth.speak(u);
     };

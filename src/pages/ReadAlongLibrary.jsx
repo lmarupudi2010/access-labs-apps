@@ -13,6 +13,7 @@ import BookCover from "@/components/shared/BookCover";
 import { bandForLowestAge } from "@/lib/ageBands";
 import { LEVEL_BANDS, levelOf, matchesLevelBands } from "@/lib/readingLevels";
 import { hasText } from "@/lib/homeUtils";
+import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
 import { readAlongPath } from "@/lib/bookFilters";
 import { readAlongCountLabel, readAlongLibraryBooks } from "@/lib/readAlongLibrary";
 import { withoutTeluguAdultHealth } from "@/lib/adultHealthGuide";
@@ -37,7 +38,7 @@ const STORY_FIELDS = [
   "coverImageUrl", "amazon_url", "kindle_url", "readAlongEnabled", "readAlongUrl",
   "hasReadForMe", "reading_level", "level_source", "readingLevel", "age_min",
   "age_max", "ageRange", "themes", "theme_tags", "description", "created_date",
-  "isPublished", "member_book_ids",
+  "isPublished", "member_book_ids", "pageCount",
 ];
 
 // Every published book with a Read for Me edition, past the 200-row cap.
@@ -55,7 +56,7 @@ async function loadReadAlongs() {
     cursor = page?.has_more ? page.next_cursor : null;
     if (!items.length) break;
   } while (cursor);
-  return withoutTeluguAdultHealth(readAlongLibraryBooks(books));
+  return withoutTeluguAdultHealth(withoutRestrictedBooks(readAlongLibraryBooks(books)));
 }
 
 function storiesAddedThisWeek(books, now = Date.now()) {

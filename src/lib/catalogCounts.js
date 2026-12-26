@@ -10,7 +10,7 @@ import { recallLastGood, rememberLastGood } from "@/lib/lastGood";
 // that formatter — never a number, a concatenation or a cached copy of its own:
 //
 //   books            all published Book records
-//   stories          published books of type Storybook or Novel
+//   stories          published children's storybooks; adult novels are not counted
 //   collections      published Bundle/Collection records
 //   coloringBooks    Coloring Book plus Activity/Workbook records
 //   activityBooks    Activity/Workbook records on their own

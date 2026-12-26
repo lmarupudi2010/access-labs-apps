@@ -18,7 +18,7 @@ export default function GapReportPage() {
     applySeo({
       title: report.title,
       description: report.summary,
-      path: `/reports/content-gap/${report.slug}`,
+      path: `/admin/reports/content-gap/${report.slug}`,
       type: "article",
     });
   }, [report]);
@@ -30,7 +30,7 @@ export default function GapReportPage() {
       <PageShell setting={setting}>
         <div className="container-pad mx-auto max-w-pad py-16 text-center">
           <h1 className="text-2xl font-bold text-foreground">Report not found</h1>
-          <Link to="/reports/content-gap" className="mt-4 inline-block text-primary font-semibold hover:text-accent">
+          <Link to="/admin/reports/content-gap" className="mt-4 inline-block text-primary font-semibold hover:text-accent">
             Back to all gap reports
           </Link>
         </div>
@@ -46,7 +46,7 @@ export default function GapReportPage() {
             Home
           </Link>
           <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-          <Link to="/reports/content-gap" className="hover:text-primary">
+          <Link to="/admin/reports/content-gap" className="hover:text-primary">
             Content gap reports
           </Link>
           <ChevronRight className="w-3.5 h-3.5 shrink-0" />
@@ -61,7 +61,7 @@ export default function GapReportPage() {
         <GapReportMarkdown markdown={report.markdown} />
 
         <footer className="mt-14 pt-8 border-t border-border">
-          <Link to="/reports/content-gap" className="text-sm font-semibold text-primary hover:text-accent">
+          <Link to="/admin/reports/content-gap" className="text-sm font-semibold text-primary hover:text-accent">
             ← All content gap reports
           </Link>
         </footer>

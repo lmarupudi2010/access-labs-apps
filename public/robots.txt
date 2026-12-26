@@ -8,6 +8,16 @@ Disallow: /read-along/
 Disallow: /readybooks/
 Disallow: /Checkout
 Disallow: /checkout
+Disallow: /reports
+Disallow: /reports/
+Disallow: /editor-login
+Disallow: /health-guide
+Disallow: /tide-fire-and-glass
+Disallow: /reset-password
+Disallow: /confirm-subscription
+Disallow: /unsubscribe
+Disallow: /free-unpaid-printables
+Disallow: /catalog/printables
 
 # Sitemap index: it references /sitemap-pages.xml (the fixed pages) and
 # /functions/sitemap (every published book, printable, guide, product, app, post

@@ -6,13 +6,14 @@ import { bookCheckoutHref } from "@/lib/checkoutLinks";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isColoringBook } from "@/lib/coloringBooks";
 import { promoPassToken } from "@/lib/promoPass";
+import { bookSaleBlocked } from "@/lib/bookSaleReady";
 
 // Compact purchase / owned state for catalog book cards. A locked book is bought through the
 // app's own Base44 Payments checkout, and the purchase unlocks the read-along on the buyer's
 // account once the payments webhook confirms it.
 export default function BookCardPurchase({ book }) {
   const navigate = useNavigate();
-  const [state, setState] = useState("checking"); // checking | accessible | locked
+  const [state, setState] = useState("checking"); // checking | accessible | locked | notready
 
   useEffect(() => {
     if (!book || isColoringBook(book)) return;
@@ -29,7 +30,8 @@ export default function BookCardPurchase({ book }) {
           guestPassToken: promoPassToken(),
         });
         if (cancelled) return;
-        setState(res.data && res.data.hasAccess ? "accessible" : "locked");
+        if (await bookSaleBlocked(book.id, res.data)) setState("notready");
+        else setState(res.data && res.data.hasAccess ? "accessible" : "locked");
       } catch {
         if (!cancelled) setState("locked");
       }
@@ -48,6 +50,14 @@ export default function BookCardPurchase({ book }) {
     return (
       <span className="px-4 py-2 rounded-xl bg-muted text-muted-foreground text-sm font-semibold">
         …
+      </span>
+    );
+  }
+
+  if (state === "notready") {
+    return (
+      <span className="px-4 py-2 rounded-xl bg-muted text-muted-foreground text-sm font-semibold">
+        Not ready yet
       </span>
     );
   }

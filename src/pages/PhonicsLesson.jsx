@@ -11,7 +11,7 @@ import HearIt from "@/components/phonics/HearIt";
 import FindIt from "@/components/phonics/FindIt";
 import BlendIt from "@/components/phonics/BlendIt";
 import ReadIt from "@/components/phonics/ReadIt";
-import { LESSON_TYPES, completeLesson, lessonReady, loadPhonicsData } from "@/lib/phonics";
+import { LESSON_TYPES, completeLesson, isFreePhonicsLesson, lessonReady, loadPhonicsData } from "@/lib/phonics";
 
 // Plays one phonics lesson and records it against the child who is reading.
 export default function PhonicsLesson() {
@@ -35,7 +35,7 @@ export default function PhonicsLesson() {
   }, []);
 
   if (settingLoading || !data || childLoading || pass.status === "checking") return <PageLoader />;
-  if (pass.status === "locked") {
+  if (pass.status === "locked" && !isFreePhonicsLesson(order, lessonType)) {
     return <PhonicsGate setting={setting} onUnlocked={pass.refresh} />;
   }
 

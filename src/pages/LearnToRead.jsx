@@ -6,11 +6,9 @@ import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import usePhonicsChild from "@/hooks/usePhonicsChild";
 import usePhonicsPass from "@/hooks/usePhonicsPass";
-import PhonicsGate from "@/components/phonics/PhonicsGate";
 import {
   LESSON_TYPES,
   isUnlocked,
-  lessonsForUnit,
   loadPhonicsData,
   loadProgress,
   playableTypes,
@@ -59,10 +57,7 @@ export default function LearnToRead() {
 
   if (settingLoading || !data || childLoading || pass.status === "checking") return <PageLoader />;
 
-  // The strand opens with a code for seven days; without a live pass it stays shut.
-  if (pass.status === "locked") {
-    return <PhonicsGate setting={setting} onUnlocked={pass.refresh} />;
-  }
+  const locked = pass.status === "locked";
 
   const units = data.units || [];
   const lessons = data.lessons || [];
@@ -92,6 +87,26 @@ export default function LearnToRead() {
             then read a little book made only from the sounds your child already knows. Separate
             from the story library — nothing here changes the stories.
           </p>
+
+          {locked && (
+            <div className="mt-5 rounded-2xl border border-border bg-muted/40 p-4">
+              <p className="font-semibold text-foreground">Try the first lesson free.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Unit 1, Hear it, is open now. The rest of the path opens for seven days with a code
+                from a membership or from the person who gave you one.{" "}
+                <Link to="/membership" className="font-semibold text-primary underline underline-offset-2">
+                  See membership
+                </Link>
+                .
+              </p>
+              <Link
+                to="/learn-to-read/1/hear"
+                className="mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
+              >
+                Open the free lesson
+              </Link>
+            </div>
+          )}
 
           <div className="mt-5 flex flex-wrap items-center gap-3 text-sm font-semibold text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
@@ -123,7 +138,7 @@ export default function LearnToRead() {
               <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {levelUnits.map((unit) => {
                   const playable = playableTypes(lessons, unit.order);
-                  const unlocked = isUnlocked(units, map, unit.order, lessons);
+                  const unlocked = locked ? Number(unit.order) === 1 : isUnlocked(units, map, unit.order, lessons);
                   const done = unitDone(map, unit.order, playable);
                   const finished = map[unit.order] || new Set();
                   const previous = units.find((u) => Number(u.order) === Number(unit.order) - 1);
@@ -179,10 +194,10 @@ export default function LearnToRead() {
 
                       {unlocked ? (
                         <Link
-                          to={`/learn-to-read/${unit.order}`}
+                          to={locked ? "/learn-to-read/1/hear" : `/learn-to-read/${unit.order}`}
                           className="mt-4 inline-flex items-center justify-center min-h-[48px] rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-colors"
                         >
-                          {done ? "Play again" : finished.size > 0 ? "Continue" : "Start unit"}
+                          {locked ? "Open the free lesson" : done ? "Play again" : finished.size > 0 ? "Continue" : "Start unit"}
                         </Link>
                       ) : (
                         <p className="mt-4 text-sm font-semibold text-muted-foreground">

@@ -15,6 +15,7 @@ import StageBadge from "@/components/books/StageBadge";
 import AuthorLink from "@/components/shared/AuthorLink";
 import CardRating from "@/components/reviews/CardRating";
 import DrawBookQr from "@/components/books/DrawBookQr";
+import { displayTitle } from "@/lib/displayTitle";
 
 // One book in the library grid. The whole tile links to the book page; the
 // "Read for Me" and "Look inside" affordances sit beside it (never nested
@@ -48,7 +49,7 @@ export default function BookTile({ book }) {
       <div className="p-5 flex flex-col flex-1">
         <Link to={bookPath(book)}>
           <h3 className="text-lg font-bold text-foreground leading-tight hover:text-primary transition-colors">
-            {book.title}
+            {displayTitle(book.title)}
           </h3>
         </Link>
         {hasText(book.catalogNumber) && (

@@ -56,7 +56,7 @@ export default function LibraryCountStrip({ counts = null }) {
           {index > 0 && <span aria-hidden="true" className="text-muted-foreground">·</span>}
           <Link
             to={to}
-            className="inline-flex items-center gap-2 rounded-full bg-card border border-border px-3.5 py-1.5 text-sm text-foreground soft-shadow hover:border-primary/40 transition-colors"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-card border border-border px-3.5 py-1.5 text-sm text-foreground soft-shadow hover:border-primary/40 transition-colors"
           >
             <Icon className="w-4 h-4 text-primary" aria-hidden="true" />
             <span className="font-extrabold">{value}</span>

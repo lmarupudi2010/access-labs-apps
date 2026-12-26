@@ -14,7 +14,7 @@ import {
 // Every menu opens on click and on Enter/Space, closes on Escape (Radix handles
 // the keyboard contract) and keeps a 44px tap target on the trigger and items.
 const TRIGGER =
-  "inline-flex items-center gap-1 min-h-[44px] px-1 rounded-lg text-[13px] lg:text-sm font-medium text-foreground/70 hover:text-primary transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex items-center gap-1 min-h-[44px] whitespace-nowrap px-1 rounded-lg text-[13px] lg:text-sm font-medium text-foreground/70 hover:text-primary transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const ITEM = "w-full min-h-[44px] rounded-lg px-3 py-2.5 flex items-center font-medium text-foreground/80";
 
 // One desktop navigation group. The Read menu is a wide three-column panel

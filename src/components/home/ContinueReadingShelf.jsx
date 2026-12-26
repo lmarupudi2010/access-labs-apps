@@ -49,7 +49,7 @@ export default function ContinueReadingShelf({ className = "mt-10" }) {
           to="/my-library"
           className="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-accent transition-colors"
         >
-          My library <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+          See all <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
         </Link>
       </div>
 

@@ -1,150 +1,115 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Loader2 } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import PageShell from "@/components/layout/PageShell";
-import PictureBookCard from "@/components/picturebooks/PictureBookCard";
+import PageLoader from "@/components/layout/PageLoader";
+import BookTile from "@/components/books/BookTile";
+import useLibraryIndex from "@/hooks/useLibraryIndex";
 import ShelfFilterBar from "@/components/shared/ShelfFilterBar";
-import { base44 } from "@/api/base44Client";
 
 const SEO = {
-  title: "Picture Books — read along and print the guide",
-  description:
-    "Read our picture books along with the words, then print the parents and teachers guide for each title.",
+  title: "Picture Books",
+  description: "Every published children's picture book, with its own page, sample and read-along when the story is ready.",
   path: "/picture-books",
 };
 
-// The categories the shelf can be narrowed to: the whole shelf, or the titles
-// that carry a given edition. Each one is read from the book's own files, so a
-// category never promises something the title does not have.
-const CATEGORIES = [
-  { value: "all", label: "All picture books" },
-  { value: "read-along", label: "Read along" },
-  { value: "guide", label: "Parents & teachers guide" },
-  { value: "complete", label: "Complete book" },
-];
+const PAGE_SIZE = 24;
 
-function inCategory(book, category) {
-  if (category === "read-along") return Boolean(book.files?.read_along_page);
-  if (category === "guide") return Boolean(book.files?.parents_teachers_guide);
-  if (category === "complete") return Boolean(book.files?.complete_book_pdf);
+// A children's picture book: the filing label Picture Book, and an age that
+// does not reach the teen years. A picture book with no age stays on the shelf.
+export function isChildrenPictureBook(book) {
+  if (String(book?.category || "").trim() !== "Picture Book") return false;
+  const max = Number(book?.age_max);
+  if (Number.isFinite(max) && max >= 13) return false;
   return true;
 }
 
-// The public picture-book shelf: only titles whose Version 2 is published and
-// unlocked, served by getPublishedPictureBooks so no draft ever reaches a reader.
+// The public picture-book shelf: every published children's picture book, not a
+// hand-picked set. The older Version 2 addresses still open their own pages.
 export default function PictureBooks() {
-  const [state, setState] = useState({ loading: true, error: "", books: [] });
+  const { books, loading, error } = useLibraryIndex();
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
+  const [visible, setVisible] = useState(PAGE_SIZE);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const response = await base44.functions.invoke("getPublishedPictureBooks", {});
-        if (cancelled) return;
-        setState({ loading: false, error: "", books: response.data?.books || [] });
-      } catch (error) {
-        if (cancelled) return;
-        setState({ loading: false, error: "The picture books could not be loaded just now.", books: [] });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const categoryOptions = useMemo(() => {
-    const books = state.books;
-    return CATEGORIES.map((option) => ({
-      ...option,
-      count:
-        option.value === "all"
-          ? books.length
-          : books.filter((book) => inCategory(book, option.value)).length,
-    })).filter((option) => option.value === "all" || option.count > 0);
-  }, [state.books]);
+  const shelf = useMemo(() => (books || []).filter(isChildrenPictureBook), [books]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return state.books.filter((book) => {
-      if (!inCategory(book, category)) return false;
-      if (!q) return true;
-      return [book.title, book.book_number, book.description]
+    if (!q) return shelf;
+    return shelf.filter((book) =>
+      [book.title, book.author, book.catalogNumber]
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
-        .includes(q);
-    });
-  }, [state.books, query, category]);
+        .includes(q)
+    );
+  }, [shelf, query]);
+
+  if (loading) return <PageLoader />;
 
   return (
     <PageShell seo={SEO}>
       <section className="container-pad pt-10 md:pt-14">
-        <span className="inline-flex items-center rounded-full bg-accent/20 px-3 py-1 text-xs font-bold uppercase tracking-wide text-foreground">
-          Picture books
-        </span>
-        <h1 className="mt-4 max-w-3xl font-display text-3xl font-extrabold leading-tight text-foreground md:text-5xl">
-          Read along, then talk about it together
+        <h1 className="max-w-3xl font-display text-3xl font-extrabold leading-tight text-foreground md:text-5xl">
+          Picture Books
         </h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">
-          Every title opens as a read-along you can share on screen, with a guide for parents and
-          teachers to print and keep.
+          {error
+            ? "The picture books could not be loaded just now."
+            : `${filtered.length} published children's picture ${filtered.length === 1 ? "book" : "books"}.`}
         </p>
       </section>
 
       <section className="container-pad py-10 md:py-14">
-        {state.loading ? (
-          <div className="flex items-center justify-center py-20 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> Loading picture books…
-          </div>
-        ) : state.error ? (
-          <p className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
-            {state.error}
-          </p>
-        ) : state.books.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
-            <h2 className="font-display text-xl font-extrabold text-foreground">No picture books are live yet</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-              New titles appear here the moment their Version 2 edition is published.
-            </p>
+        <ShelfFilterBar
+          query={query}
+          onQueryChange={(value) => {
+            setQuery(value);
+            setVisible(PAGE_SIZE);
+          }}
+          placeholder="Search by title…"
+          ariaLabel="Search the picture books"
+          options={[{ value: "all", label: "All picture books", count: shelf.length }]}
+          value="all"
+          onChange={() => {}}
+        />
+        {filtered.length === 0 ? (
+          <div className="mt-8 rounded-3xl border border-dashed border-border bg-card p-10 text-center">
+            <h2 className="font-display text-xl font-extrabold text-foreground">No picture books match</h2>
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="mt-4 inline-flex min-h-[44px] items-center rounded-full border border-border bg-card px-5 text-sm font-semibold"
+            >
+              Clear search
+            </button>
           </div>
         ) : (
           <>
-            <ShelfFilterBar
-              query={query}
-              onQueryChange={setQuery}
-              placeholder="Search by title or book number…"
-              ariaLabel="Search the picture books"
-              options={categoryOptions}
-              value={category}
-              onChange={setCategory}
-            />
-            {filtered.length === 0 ? (
-              <div className="rounded-3xl border border-dashed border-border bg-card p-10 text-center">
-                <h2 className="font-display text-xl font-extrabold text-foreground">No picture books match</h2>
-                <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-                  Try another word, or clear the search.
-                </p>
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {filtered.slice(0, visible).map((book) => (
+                <BookTile key={book.id} book={book} />
+              ))}
+            </div>
+            {visible < filtered.length && (
+              <div className="mt-8 text-center">
                 <button
                   type="button"
-                  onClick={() => {
-                    setQuery("");
-                    setCategory("all");
-                  }}
-                  className="mt-4 inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:border-primary"
+                  onClick={() => setVisible((count) => count + PAGE_SIZE)}
+                  className="inline-flex min-h-[44px] items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground"
                 >
-                  Clear search and filters
+                  Show more picture books
                 </button>
-              </div>
-            ) : (
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {filtered.map((book) => (
-                  <PictureBookCard key={book.id} book={book} />
-                ))}
               </div>
             )}
           </>
         )}
+        <p className="mt-8 text-sm text-muted-foreground">
+          Looking for a chapter book?{" "}
+          <Link to="/books?category=Chapter%20Book" className="font-semibold text-primary underline underline-offset-2">
+            Open Chapter Books
+          </Link>
+          .
+        </p>
       </section>
     </PageShell>
   );

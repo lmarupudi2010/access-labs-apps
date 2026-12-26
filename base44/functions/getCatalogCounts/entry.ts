@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.63';
 import { internalError } from "../../shared/internalError.ts";
 import { readCatalogCounts } from "../../shared/catalogCounts.ts";
 import { readCatalogSnapshot, saveCatalogSnapshot, SNAPSHOT_FRESH_MS } from "../../shared/catalogSnapshot.ts";
-import { countShelfCards } from "../../shared/printableShelf.ts";
+import { countFreeShelfCards, countShelfCards } from "../../shared/printableShelf.ts";
 import { availableIds } from "../../shared/protectedDownload.ts";
 
 const SNAPSHOT_KEY = "catalogCounts";
@@ -22,7 +22,7 @@ async function computeCounts(base44: any, previous: any) {
       return fallback;
     }
   };
-  const [printables, freePrintables, digitalBooks, safetySheets, menus, printableSheets, pageGroups] = await Promise.all([
+  const [printables, freePrintables, digitalBooks, safetySheets, menus, printableShelf, pageGroups] = await Promise.all([
     settle(Product.count({ isPublished: true, category: "Printable" }), previous.printables ?? null),
     settle(Product.count({ isPublished: true, category: "Printable", isFree: true }), previous.freePrintables ?? null),
     settle(Product.count({ isPublished: true, category: { $in: ["eBook", "Book Collection"] } }), previous.digitalBooks ?? null),
@@ -56,8 +56,9 @@ async function computeCounts(base44: any, previous: any) {
           } while (cursor);
           if (withFile.size > 0) {
             const counted = countShelfCards(sheets, withFile);
-            console.log("getCatalogCounts printables shelf", { sheets: sheets.length, withFile: withFile.size, counted });
-            return counted;
+            const freeCounted = countFreeShelfCards(sheets, withFile);
+            console.log("getCatalogCounts printables shelf", { sheets: sheets.length, withFile: withFile.size, counted, freeCounted });
+            return { counted, freeCounted };
           }
           console.error("getCatalogCounts printables shelf read returned no files", { attempt, sheets: sheets.length });
         } catch (error) {
@@ -83,7 +84,13 @@ async function computeCounts(base44: any, previous: any) {
     printables, freePrintables, digitalBooks, safetySheets, menus,
     // The two printables shelves together: the same cards those pages show.
     printablesLibrary:
-      typeof printableSheets === "number" ? printableSheets : previous.printablesLibrary ?? 0,
+      typeof printableShelf?.counted === "number"
+        ? printableShelf.counted
+        : typeof printableShelf === "number"
+          ? printableShelf
+          : previous.printablesLibrary ?? 0,
+    freePrintableShelf:
+      typeof printableShelf?.freeCounted === "number" ? printableShelf.freeCounted : previous.freePrintableShelf ?? 0,
     ageMin: ranges.length ? Math.min(...ranges.map((book) => book.age_min)) : null,
     ageMax: ranges.length ? Math.min(13, Math.max(...ranges.map((book) => book.age_max))) : null,
   };

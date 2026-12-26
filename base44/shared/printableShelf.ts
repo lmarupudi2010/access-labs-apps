@@ -78,3 +78,23 @@ export function isShelfCard(row: any, ids: Set<string>) {
 export function countShelfCards(rows: any[], ids: Set<string>) {
   return (Array.isArray(rows) ? rows : []).filter((row) => isShelfCard(row, ids)).length;
 }
+
+const FREE_COLORING_SLUGS = new Set([
+  "amazing-me-coloring-page-brave-little-me",
+  "i-am-brave-colouring-page",
+  "chotus-christmas-colouring",
+]);
+
+// The cards the Free Printables page itself lists (src/lib/printTabs.js).
+export function isFreeShelfCard(row: any, ids: Set<string>) {
+  if (!isShelfCard(row, ids)) return false;
+  const slug = String(row?.slug || "").trim().toLowerCase();
+  if (/^amazing-me-free-printables-v\d+$/i.test(slug)) return true;
+  if (/amazing me printable book/i.test(String(row?.title || ""))) return true;
+  if (FREE_COLORING_SLUGS.has(slug)) return true;
+  return FREE_SHELF_SLUGS.includes(slug);
+}
+
+export function countFreeShelfCards(rows: any[], ids: Set<string>) {
+  return (Array.isArray(rows) ? rows : []).filter((row) => isFreeShelfCard(row, ids)).length;
+}

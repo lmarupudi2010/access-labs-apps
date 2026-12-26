@@ -1,11 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Star, Sparkles } from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 import { hasText } from "@/lib/homeUtils";
 import { showCount } from "@/lib/catalogCounts";
 import HeroBookSlideshow from "@/components/home/HeroBookSlideshow";
-import LibraryCountStrip from "@/components/home/LibraryCountStrip";
-import BookCountNote from "@/components/shared/BookCountNote";
 import PlainTerm from "@/components/shared/PlainTerm";
 import useAuthorCredit from "@/hooks/useAuthorCredit";
 import { promoPassActive } from "@/lib/promoPass";
@@ -96,45 +94,41 @@ export default function Hero({
   }your child can read, plus printable activities and family safety guides.`;
 
   return (
-    <section id="top" className="container-pad mx-auto max-w-pad lg:max-w-[1600px] pt-12 md:pt-20 lg:pt-6 pb-16 md:pb-24 lg:pb-8">
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-10 lg:gap-14 items-center">
+    <section id="top" className="container-pad mx-auto max-w-pad lg:max-w-[1600px] pt-4 md:pt-8 lg:pt-4 pb-8 md:pb-10">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.7fr)] gap-6 lg:gap-10 items-start">
         {/* Left: the promise */}
         <div className="animate-fade-up">
-          {/* Top-left of the page: what the library actually holds, above the
-              read-along promise it leads with. */}
-          <LibraryCountStrip counts={counts} />
-          <BookCountNote counts={counts} className="mt-3" />
-          {hasText(eyebrow) && (
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-semibold mb-6">
-              <Sparkles className="w-4 h-4" />
-              {eyebrow}
-            </span>
-          )}
-
           <h1 className="text-3xl md:text-4xl xl:text-5xl font-extrabold leading-[1.05] text-foreground text-balance">
             {renderHeadline(homepageHeadline(s.heroHeadline))}
           </h1>
 
-          <p className="mt-6 text-lg text-muted-foreground max-w-xl leading-relaxed">{subText}</p>
-          <PlainTerm term="read-along" className="mt-2 max-w-xl" />
+          <p className="mt-3 text-base md:text-lg text-muted-foreground max-w-xl leading-relaxed">{subText}</p>
 
           {/* One primary action, one quiet way to browse: the trial is a line of
               text under them, never a third button competing for the tap. */}
-          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link
               to={startTo}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
+              className="inline-flex min-h-[44px] items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
             >
-              Start Reading Free Sample
+              Start reading free
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link
               to="/books#browse-by-age"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4 hover:text-accent"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4 hover:text-accent"
             >
               Browse by age
             </Link>
           </div>
+          {storyCount ? (
+            <p className="mt-3 text-sm font-semibold text-foreground">{storyCount} original illustrated stories</p>
+          ) : null}
+
+          {hasText(eyebrow) && (
+            <p className="mt-3 text-sm font-semibold text-primary">{eyebrow}</p>
+          )}
+          <PlainTerm term="read-along" className="mt-2 max-w-xl" />
 
           {/* A browser that already holds the free week is told it is open, not
               asked to redeem it again. */}

@@ -4,6 +4,11 @@ import { base44 } from "@/api/base44Client";
 // child's own progress through them. Stories are untouched — this is its own
 // path, with its own vocabulary and its own rules.
 
+// The one lesson anyone can open before a code: unit 1, Hear it.
+export function isFreePhonicsLesson(unitOrder, lessonType) {
+  return Number(unitOrder) === 1 && lessonType === "hear";
+}
+
 export const LESSON_TYPES = [
   { type: "hear", label: "Hear it", blurb: "The sound, and the shape your mouth makes" },
   { type: "find", label: "Find it", blurb: "Tap the picture that starts with the sound" },

@@ -280,6 +280,11 @@ export default function BookPage() {
               book={book}
               editions={editions}
               afterDescription={<ThoughtForTheDay book={book} />}
+              actions={
+                !coloring && !comingSoon ? (
+                  <ReadAlongAccess book={book} pending={checkoutPending} />
+                ) : null
+              }
               seriesOrder={seriesOrder}
               seriesTotal={storyCount}
             />
@@ -339,42 +344,38 @@ export default function BookPage() {
               </div>
             )}
 
-            <div className="mt-6 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-4">
               {seriesRow && seriesPath ? (
                 <Link
                   to={seriesPath}
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
+                  className="inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-primary hover:underline"
                 >
                   <Layers className="w-4 h-4" /> Part of the {seriesRow.name} series
                 </Link>
-              ) : (
-                <span />
-              )}
-              {!coloring && !comingSoon && (
-                <div className="flex flex-wrap items-center gap-4">
+              ) : null}
+            </div>
+
+            {!coloring && !comingSoon && (
+              <details className="mt-4 rounded-2xl border border-border bg-card p-4">
+                <summary className="min-h-[44px] cursor-pointer font-semibold text-foreground">More</summary>
+                <div className="mt-3 flex flex-col gap-3">
                   <BookPriceBlock
                     book={book}
                     compact
                     digitalHref={digitalEditionPath(book)}
                     digitalLabel={noRetailListing ? "Digital edition on this site" : ""}
                   />
-                  <ReadAlongAccess book={book} pending={checkoutPending} />
-                </div>
-              )}
-              {!coloring && !comingSoon && <BookEditionLinks book={book} />}
-              {!coloring && !comingSoon && (
-                <p className="mt-2 text-sm">
-                  <Link to="/read-for-me" className="font-semibold text-primary hover:underline">
+                  <BookEditionLinks book={book} />
+                  <GiftBookButton book={book} />
+                  <OfflineBookButton book={book} />
+                  <ClassroomModeLink bookId={book.id} />
+                  <PrintAndPlayPanel book={book} />
+                  <Link to="/read-for-me" className="text-sm font-semibold text-primary hover:underline">
                     What is a Read for Me edition?
                   </Link>
-                </p>
-              )}
-            </div>
-
-            {/* Everything that goes with this book — the Parents and Teachers
-                Guide, coloring pages and activity sheets — under the read
-                button. A book with none of them shows no panel. */}
-            <PrintAndPlayPanel book={book} />
+                </div>
+              </details>
+            )}
 
             {/* An Ask Tota book also offers its two editions and the free guide
                 for grown-ups, directly below the standard access gate. */}
@@ -387,16 +388,7 @@ export default function BookPage() {
             {comingSoon ? (
               <ComingSoonPanel book={book} />
             ) : (
-              <>
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <GiftBookButton book={book} />
-                </div>
-
-                {/* Entitled families can keep this story on the device to read offline. */}
-                <OfflineBookButton book={book} />
-
-                <AmazonPaperbackLine book={book} className="mt-4 max-w-xl" />
-              </>
+              <AmazonPaperbackLine book={book} className="mt-4 max-w-xl" />
             )}
 
             {/* The QR code printed inside the book, and the free tracker pack
@@ -412,12 +404,6 @@ export default function BookPage() {
 
             {/* The Parents and Teachers Guide for this book, when one exists. */}
             <BookGuideLinks bookId={book.id} />
-
-            {!comingSoon && (
-              <div className="mt-6">
-                <ClassroomModeLink bookId={book.id} />
-              </div>
-            )}
 
             {hasText(description) && (
               <section className="mt-12 max-w-3xl">

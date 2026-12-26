@@ -24,7 +24,7 @@ async function listPublishedBooks(base44) {
   do {
     const page = await base44.asServiceRole.entities.Book.filter(
       { isPublished: true },
-      { sort: "title", limit: 500, ...(cursor ? { cursor } : {}) }
+      { limit: 500, ...(cursor ? { cursor } : {}) }
     );
     const items = rowsOf(page);
     books.push(...items);

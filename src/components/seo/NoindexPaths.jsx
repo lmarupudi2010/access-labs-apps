@@ -28,12 +28,15 @@ const EXACT = {
   "/storybooks": "Storybooks",
   "/addstorybook": "Add a storybook",
   "/readalongcompanion": "Read-along companion",
+  "/editor-login": "Editor sign in",
+  "/reports/content-gap": "Content gap reports",
 };
 
 // Screens whose address carries an id: the prefix names the title. Longest
 // prefix wins, so a more specific entry can be added without touching the rest.
 const PREFIXES = [
   ["/admin", "Admin"],
+  ["/reports/content-gap/", "Content gap report"],
   ["/storybooks/", "Storybook reader"],
   ["/classroom/", "Classroom"],
   ["/fill-printable/", "Fill in a printable"],

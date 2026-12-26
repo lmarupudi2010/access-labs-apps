@@ -27,38 +27,28 @@ export default function ConsentBanner() {
   if (storeBuild || !open) return null;
 
   return (
-    <div className="relative z-30 border-b border-border bg-card px-3 py-3 sm:px-4">
-      <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-card text-foreground shadow-2xl p-4 sm:p-5">
-        <div className="flex items-start gap-3">
-          <span className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Cookie className="w-5 h-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="font-bold leading-snug">Cookies and analytics</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              We use essential storage to keep you signed in and to remember this choice. With your
-              permission we also count page views and downloads so we know which stories help
-              families. Read how we handle data in our{" "}
-              <Link to="/privacy" className="text-primary underline underline-offset-2">
-                Privacy Policy
-              </Link>
-              .
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-3">
+    <div className="relative z-30 border-b border-border bg-card px-3 py-2">
+      <div className="mx-auto flex max-w-pad flex-wrap items-center justify-between gap-2">
+        <p className="min-w-0 flex-1 text-sm text-foreground">
+          <Cookie className="mr-1.5 inline h-4 w-4 text-primary" aria-hidden="true" />
+          <span className="hidden sm:inline">Cookies keep you signed in. Analytics are optional. </span>
+          <span className="sm:hidden">Cookies. </span>
+          <Link to="/privacy" className="font-semibold text-primary underline underline-offset-2">
+            Privacy
+          </Link>
+        </p>
+        <div className="flex shrink-0 gap-2">
           <button
             type="button"
             onClick={() => choose(false)}
-            className="h-11 rounded-xl border border-border bg-background font-semibold text-foreground hover:bg-muted transition-colors"
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground hover:bg-muted"
           >
             Decline
           </button>
           <button
             type="button"
             onClick={() => choose(true)}
-            className="h-11 rounded-xl border border-border bg-background font-semibold text-foreground hover:bg-muted transition-colors"
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground hover:bg-muted"
           >
             Accept
           </button>

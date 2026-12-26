@@ -8,6 +8,7 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import PostCard from "@/components/shared/PostCard";
 import BlogNewsletterSignup from "@/components/blog/BlogNewsletterSignup";
+import { READING_BLOG_POSTS } from "@/lib/readingBlog";
 
 export default function BlogList() {
   React.useEffect(() => {
@@ -28,13 +29,13 @@ export default function BlogList() {
       .filter({ isPublished: true }, "-publishedDate", 200)
       .then((rows) => {
         if (!cancelled) {
-          setPosts(rows || []);
+          setPosts([...(rows || []), ...READING_BLOG_POSTS]);
           setLoading(false);
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setPosts([]);
+          setPosts([...READING_BLOG_POSTS]);
           setLoading(false);
         }
       });

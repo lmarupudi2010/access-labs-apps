@@ -53,7 +53,7 @@ export default function SiteHeader() {
         scrolled ? "glass border-b border-border/70 shadow-sm" : "bg-background"
       }`}
     >
-      <div className="container-pad mx-auto max-w-pad flex items-center justify-between gap-3 h-16 md:h-auto md:min-h-20 md:flex-wrap md:py-3 md:gap-y-1">
+      <div className="container-pad mx-auto max-w-pad flex items-center justify-between gap-3 h-16 md:h-auto md:min-h-16 md:py-2">
         <Link to="/" className="flex items-center gap-2.5 shrink-0">
           <span className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" strokeWidth={2} />
@@ -66,7 +66,7 @@ export default function SiteHeader() {
 
         {/* Give the full menu its own row so every top-level link stays visible.
             Below 768px, the same links appear in the mobile menu. */}
-        <nav className="hidden md:flex md:order-last md:w-full flex-wrap items-center justify-center gap-1 lg:gap-4">
+        <nav className="hidden md:flex md:flex-nowrap items-center justify-center gap-1 lg:gap-3">
           {groups.map((group) =>
             group.to && !group.links && !group.columns ? (
               <Link
@@ -133,7 +133,7 @@ export default function SiteHeader() {
             to="/shop"
             aria-label={t("Shop and checkout")}
             title={t("Shop and checkout")}
-            className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="w-11 h-11 rounded-xl bg-muted flex items-center justify-center text-foreground hover:bg-muted/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <ShoppingCart className="w-5 h-5" />
           </Link>
@@ -143,14 +143,14 @@ export default function SiteHeader() {
               type="button"
               onClick={() => setPinOpen(true)}
               aria-label={t("Parent Zone")}
-              className="hidden md:flex w-10 h-10 rounded-xl bg-muted items-center justify-center text-foreground hover:bg-muted/70 transition-colors"
+              className="hidden md:flex w-11 h-11 rounded-xl bg-muted items-center justify-center text-foreground hover:bg-muted/70 transition-colors"
             >
               <Lock className="w-5 h-5" />
             </button>
           )}
 
           <button
-            className="md:hidden w-10 h-10 rounded-xl bg-muted flex items-center justify-center text-foreground"
+            className="md:hidden w-11 h-11 rounded-xl bg-muted flex items-center justify-center text-foreground"
             onClick={() => setOpen((v) => !v)}
             aria-label={t("Toggle menu")}
             aria-expanded={open}

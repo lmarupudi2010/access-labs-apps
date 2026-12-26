@@ -67,6 +67,10 @@ export default function Checkout() {
     }
     // A plan term with no stored price must not start a charge. That includes
     // a yearly link when yearly_usd is empty, and an INR link with no rupee amount.
+    if (itemLoaded && item?.blocked) {
+      setProblem(item.blocked);
+      return;
+    }
     if (request.kind === "plan" && itemLoaded && !item?.amount) {
       setProblem(item?.blocked || "This plan has no price for that term yet, so this checkout cannot start.");
     }
@@ -98,7 +102,7 @@ export default function Checkout() {
   }
 
   const payReady =
-    !!request && (request.kind !== "plan" || (itemLoaded && !!item?.amount)) && !(requiresSignIn(request) && isLoadingAuth);
+    !!request && !item?.blocked && (request.kind !== "plan" || (itemLoaded && !!item?.amount)) && !(requiresSignIn(request) && isLoadingAuth);
 
   if (settingLoading) return <PageLoader />;
 

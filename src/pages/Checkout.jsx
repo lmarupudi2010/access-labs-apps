@@ -114,6 +114,11 @@ export default function Checkout() {
   const payReady =
     !!request && !item?.blocked && (request.kind !== "plan" || (itemLoaded && !!item?.amount)) && !(requiresSignIn(request) && isLoadingAuth);
 
+  useEffect(() => {
+    const name = item?.title ? `Checkout: ${item.title}` : "Checkout";
+    applySeo({ title: `${name} | Access Labs Apps`, description: "Checkout for Access Labs Apps.", path: "/checkout" });
+  }, [item?.title]);
+
   if (settingLoading) return <PageLoader />;
 
   return (

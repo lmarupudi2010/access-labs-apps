@@ -14,6 +14,7 @@ import { categoryLabel } from "@/lib/categoryLabels";
 import { appSlug } from "@/lib/addressSlugs";
 import { filterByTerm } from "@/lib/searchCatalog";
 import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
+import { isRestrictedBook } from "@/lib/restrictedBooks";
 import { FORMATS, filterBooks, hasReadAlong, readAlongPath } from "@/lib/bookFilters";
 import { ageText } from "@/lib/ageBands";
 import { levelBadgeText, levelOf } from "@/lib/readingLevels";
@@ -118,7 +119,7 @@ export default function SearchResults() {
   activeQuery.current = q;
 
   const withSeries = (rows) =>
-    withoutArchivedDuplicates(rows).map((book) => ({
+    withoutArchivedDuplicates(rows).filter((book) => !isRestrictedBook(book)).map((book) => ({
       ...book,
       seriesName: seriesNames.current[book.series] || "",
     }));

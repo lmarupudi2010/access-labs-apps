@@ -15,7 +15,7 @@ export default function GapReportsIndex() {
       title: "Kids content gap reports",
       description:
         "Read-only gap analysis for Access Labs children's shelves, teen (13+) inventory, and the children's-only shelf design.",
-      path: "/reports/content-gap",
+      path: "/admin/reports/content-gap",
     });
   }, []);
 
@@ -52,7 +52,7 @@ export default function GapReportsIndex() {
                     {items.map((report) => (
                       <li key={report.slug}>
                         <Link
-                          to={`/reports/content-gap/${report.slug}`}
+                          to={`/admin/reports/content-gap/${report.slug}`}
                           className="group flex h-full flex-col rounded-2xl border border-border bg-card p-5 soft-shadow hover:border-primary/40 transition-colors"
                         >
                           <span className="inline-flex items-center gap-2 text-primary">

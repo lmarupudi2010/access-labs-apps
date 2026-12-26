@@ -57,7 +57,7 @@ export default function DigitalCatalog() {
           const current = String((selectedValues.category || [])[0] || "");
           const chips = [
             { label: "All", to: "/catalog/digital", on: !current },
-            { label: "Coloring Packs", to: "/catalog/digital?category=Coloring%20Packs", on: matchesDigitalCategory({ category: "Coloring Book" }, current) && current !== "" },
+            { label: "Coloring Packs", to: "/coloring-packs", on: false },
             { label: "Bundles", to: "/catalog/digital?category=Bundles", on: matchesDigitalCategory({ category: "Bundle" }, current) && current !== "" },
           ];
           return (

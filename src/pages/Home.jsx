@@ -3,7 +3,6 @@ import { applySeo } from "@/lib/seo";
 import { useHomeData } from "@/hooks/useHomeData";
 import SiteHeader from "@/components/home/SiteHeader";
 import Hero from "@/components/home/Hero";
-import HomeAppsBand from "@/components/home/HomeAppsBand";
 import FeaturedTrustGallery from "@/components/home/FeaturedTrustGallery";
 import RecommendedByBand from "@/components/home/RecommendedByBand";
 import MembershipSummary from "@/components/home/MembershipSummary";
@@ -60,8 +59,6 @@ export default function Home() {
         <RecommendedByBand />
         <SeriesStrip />
         <FeaturedTrustGallery excludeBookIds={heroBookIds} />
-        {/* Coming-soon apps stay until the other worker's item 6 moves them. */}
-        <HomeAppsBand setting={setting} />
         <MembershipSummary />
         <section className="bg-background">
           <div className="container-pad mx-auto max-w-pad py-12 md:py-16">

@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { listCursor, listRows } from "@/lib/entityList";
+import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
 
 const CARD_FIELDS = ["id", "title", "slug", "author", "category", "price", "isFree", "price_digital_inr", "price_paper_usd", "price_paper_inr", "coverImageUrl", "amazon_url", "kindle_url", "readAlongEnabled", "readAlongUrl", "hasReadForMe", "hasReadToMyself", "reading_level", "level_source", "age_min", "age_max", "ageRange", "reading_time_minutes", "word_count", "themes", "theme_tags"];
 const PAGE_SIZE = 24;
@@ -34,7 +35,7 @@ export default function useLibraryPage({ ids, sort, active, enabled, booksTotal,
           ...(pageParam ? { cursor: pageParam } : {}),
         });
         const cursor = listCursor(page);
-        return { items: listRows(page), has_more: Boolean(cursor), next_cursor: cursor };
+        return { items: withoutRestrictedBooks(listRows(page)), has_more: Boolean(cursor), next_cursor: cursor };
       }
       const start = pageParam || 0;
       const slice = ids.slice(start, start + PAGE_SIZE);
@@ -42,7 +43,7 @@ export default function useLibraryPage({ ids, sort, active, enabled, booksTotal,
         { isPublished: true, id: { $in: slice } },
         { limit: slice.length, fields: CARD_FIELDS }
       );
-      const items = listRows(page);
+      const items = withoutRestrictedBooks(listRows(page));
       const order = new Map(slice.map((id, index) => [id, index]));
       items.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
       const next = start + PAGE_SIZE;

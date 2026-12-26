@@ -82,6 +82,17 @@ function withHeroCovers(books, heroImages) {
   return books.map((book) => ({ ...book, heroImageUrl: byBook.get(book.id) || "" }));
 }
 
+// Twelve covers a day, starting at a different book each day, so the hero does
+// not pretend the library is only the first handful of titles.
+function dailyHeroCovers(books, now = new Date()) {
+  const list = Array.isArray(books) ? books : [];
+  if (list.length <= 12) return list;
+  const start = Math.floor(now.getTime() / 86400000) % list.length;
+  const picked = [];
+  for (let i = 0; i < 12; i += 1) picked.push(list[(start + i) % list.length]);
+  return picked;
+}
+
 // Only what the home page still shows: the admin's own copy, the story-book
 // covers the hero scrolls, and the numbers the hero and the books link quote.
 export function useHomeData() {
@@ -112,7 +123,7 @@ export function useHomeData() {
         freeList.find((b) => b.readAlongEnabled !== false) || freeList[0] || null;
       setState({
         setting,
-        books: withHeroCovers(hero.books, setting?.heroBookImages),
+        books: dailyHeroCovers(withHeroCovers(hero.books, setting?.heroBookImages)),
         // Only the featured titles are kept out of the gallery below the hero;
         // the rest of the strip is simply more of the same shelf.
         heroBookIds: hero.featured.map((book) => book.id),

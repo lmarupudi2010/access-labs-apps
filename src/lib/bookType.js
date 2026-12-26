@@ -88,7 +88,10 @@ const FILING_CATEGORIES = ["Picture Book", "Chapter Book", "Anthology", "Guide",
 export function bookMatchesCategory(book, value) {
   const wanted = String(value || "").trim();
   if (!wanted) return false;
-  if (wanted === "Fiction" || wanted === BOOK_TYPE.NOVEL) return isNovel(book);
+  // The old Fiction address now opens the children's stories. Adult novels stay
+  // off that shelf; a direct Novel filter still matches a novel record.
+  if (wanted === "Fiction") return isStorybookType(book);
+  if (wanted === BOOK_TYPE.NOVEL) return isNovel(book);
   if (wanted === BOOK_TYPE.STORYBOOK) return isStorybookType(book) && !isNovel(book);
   if (FILING_CATEGORIES.includes(wanted)) return String(book?.category || "").trim() === wanted;
   return bookTypeOf(book) === wanted;

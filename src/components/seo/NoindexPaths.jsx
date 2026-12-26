@@ -28,8 +28,12 @@ const EXACT = {
   "/storybooks": "Storybooks",
   "/addstorybook": "Add a storybook",
   "/readalongcompanion": "Read-along companion",
+  "/health-guide": "Health guide",
   "/editor-login": "Editor sign in",
   "/reports/content-gap": "Content gap reports",
+  "/free-unpaid-printables": "Free printables",
+  "/catalog/printables": "Printables",
+  "/tide-fire-and-glass": "Tide, Fire and Glass",
 };
 
 // Screens whose address carries an id: the prefix names the title. Longest
@@ -37,6 +41,7 @@ const EXACT = {
 const PREFIXES = [
   ["/admin", "Admin"],
   ["/reports/content-gap/", "Content gap report"],
+  ["/reports", "Internal report"],
   ["/storybooks/", "Storybook reader"],
   ["/classroom/", "Classroom"],
   ["/fill-printable/", "Fill in a printable"],

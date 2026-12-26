@@ -19,6 +19,9 @@ const RETURN_TO = "/admin/picture-books";
 // when the account requires it) and lands straight in the publishing screens.
 // Readers never need an account: the picture books are open to everyone.
 export default function EditorLogin() {
+  useEffect(() => {
+    applySeo({ title: "Editor sign in | Access Labs Apps", description: "Editor sign in for picture book publishing.", path: "/editor-login" });
+  }, []);
   const { isAuthenticated, user } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

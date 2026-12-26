@@ -15,6 +15,7 @@ import { BOOK_COLLECTIONS, booksInCollection, collectionBySlug } from "@/lib/boo
 import FictionLock from "@/components/books/FictionLock";
 import {
   RESTRICTED_SECTIONS,
+  isAdultSectionBook,
   readFictionUnlock,
   withoutRestrictedBooks,
 } from "@/lib/restrictedBooks";
@@ -23,6 +24,8 @@ import {
   TELUGU_HEALTH_TITLE,
   withoutTeluguAdultHealth,
 } from "@/lib/adultHealthGuide";
+import { base44 } from "@/api/base44Client";
+import { withoutArchivedDuplicates } from "@/lib/archivedDuplicates";
 
 // One category of the library on its own address (/collections/picture-books),
 // with the same live grid the library shows. It carries its own title,
@@ -32,22 +35,52 @@ export default function BookCollection() {
   const collection = collectionBySlug(slug);
   const { setting, loading: settingLoading } = useSiteSetting();
   const { books, loading, error, retry } = useLibraryIndex();
+  const [adultBooks, setAdultBooks] = useState([]);
+  const [adultLoading, setAdultLoading] = useState(collection?.slug === "ages-13-plus");
 
-  // The fiction section itself asks a grown-up to confirm their age before any
-  // of its books are listed.
+  // The adult section asks a grown-up to confirm their age before any of its
+  // books are listed. The children's index does not carry those titles.
   const [fictionOk, setFictionOk] = useState(readFictionUnlock);
 
-  // The fiction novels are adult titles: they belong on the 13+ shelf and in the
-  // main library, never on a category page a child browses.
+  React.useEffect(() => {
+    if (collection?.slug !== "ages-13-plus") {
+      setAdultLoading(false);
+      return undefined;
+    }
+    let cancelled = false;
+    setAdultLoading(true);
+    (async () => {
+      const loaded = [];
+      let cursor;
+      do {
+        const page = await base44.entities.Book.filter(
+          { isPublished: true },
+          { sort: "title", limit: 200, ...(cursor ? { cursor } : {}) }
+        ).catch(() => null);
+        const rows = Array.isArray(page) ? page : page?.items || [];
+        loaded.push(...rows);
+        cursor = !Array.isArray(page) && page?.has_more ? page.next_cursor : null;
+        if (!rows.length) break;
+      } while (cursor);
+      if (cancelled) return;
+      setAdultBooks(withoutArchivedDuplicates(loaded).filter(isAdultSectionBook));
+      setAdultLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [collection?.slug]);
+
+  // Children's collections never list an adult title. The adult section lists
+  // the adult books, including the Telugu health book.
   const items = useMemo(() => {
+    if (collection?.slug === "ages-13-plus") return adultBooks;
     const list = booksInCollection(books, collection);
-    return collection?.slug === "ages-13-plus"
-      ? list
-      : withoutTeluguAdultHealth(withoutRestrictedBooks(list));
-  }, [books, collection]);
+    return withoutTeluguAdultHealth(withoutRestrictedBooks(list));
+  }, [books, collection, adultBooks]);
 
   if (!collection) return <PageNotFound />;
-  if (settingLoading || loading) return <PageLoader />;
+  if (settingLoading || loading || adultLoading) return <PageLoader />;
   if (error) return <LoadError noun="category" onRetry={retry} />;
 
   if (RESTRICTED_SECTIONS.includes(collection.slug) && !fictionOk) {
@@ -92,6 +125,13 @@ export default function BookCollection() {
         <p className="mt-1 text-sm text-muted-foreground">
           {items.length} {items.length === 1 ? "book" : "books"}
         </p>
+        {collection.slug === "ages-13-plus" && (
+          <p className="mt-3 text-sm">
+            <Link to="/health-guide" className="font-semibold text-primary hover:underline">
+              Open the Complete Health and Fitness Guide
+            </Link>
+          </p>
+        )}
 
         {collection.slug === "ages-13-plus" && (
           <Link

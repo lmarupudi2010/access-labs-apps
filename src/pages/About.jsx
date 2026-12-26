@@ -81,6 +81,32 @@ export default function About() {
           ))}
         </section>
 
+        <section className="mt-14 rounded-3xl bg-card border border-border p-6 md:p-10">
+          <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground">
+            How we make our books
+          </h2>
+          <p className="mt-4 text-lg text-foreground/80 max-w-3xl">
+            We use AI tools to help develop ideas, write the stories and create the pictures. Our
+            author directs each book, and people read and check it before it is published.
+          </p>
+          <h2 className="mt-8 font-display text-2xl md:text-3xl font-extrabold text-foreground">
+            How we check our books
+          </h2>
+          <p className="mt-4 text-lg text-foreground/80 max-w-3xl">
+            Every book goes through four checks before we publish it.
+          </p>
+          <ol className="mt-4 list-decimal space-y-2 pl-6 text-lg text-foreground/80 max-w-3xl">
+            <li>The author reads the whole book.</li>
+            <li>Separate proofreaders read it too.</li>
+            <li>Software, including AI tools, looks for errors, broken links, unsuitable words and anything that does not fit the age group.</li>
+            <li>About 10 people read an early copy before the book is released.</li>
+          </ol>
+          <p className="mt-4 text-lg text-foreground/80 max-w-3xl">
+            If you find a mistake we missed, write to contact@accesslabsapps.com and we will fix it.
+            Parent reviews appear on the home page only after a real review is approved.
+          </p>
+        </section>
+
         <section className="mt-14 rounded-3xl bg-secondary/50 border border-border p-6 md:p-10">
           <h2 className="font-display text-2xl md:text-3xl font-extrabold text-foreground">
             Our data promise in one line

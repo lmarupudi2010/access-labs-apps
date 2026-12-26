@@ -1,8 +1,8 @@
 import { sizedImageUrl } from "@/lib/coverUrl";
+import { bookDescriptionText } from "@/lib/suppliedBookDescriptions";
 import { authorCreditName } from "@/lib/authors";
 import {
   ageRangeLabel,
-  bookSeoDescription,
   bookSeoTitle,
   breadcrumbJsonLd,
   canonicalUrl,
@@ -37,10 +37,10 @@ function tidy(text) {
 }
 
 // The book's own blurb, at most 155 characters and always cut on a word boundary.
-// A record with no blurb falls back to the description built from its own fields.
+// A record with no blurb stays blank. No description is invented for it.
 export function bookBlurb(book, limit = DESCRIPTION_LIMIT) {
-  const raw = tidy(book?.long_description || book?.description || book?.short_description);
-  if (!raw) return bookSeoDescription(book);
+  const raw = tidy(bookDescriptionText(book));
+  if (!raw) return "";
   if (raw.length <= limit) return raw;
   const cut = raw.slice(0, limit);
   const space = cut.lastIndexOf(" ");
@@ -131,7 +131,7 @@ export function bookSchema(book, url) {
     numberOfPages: pageCountOf(book),
     audience: ages ? { "@type": "PeopleAudience", typicalAgeRange: ages } : undefined,
     isbn: String(book?.isbn || "").trim() || undefined,
-    description: tidy(book?.long_description || book?.description) || undefined,
+    description: tidy(bookDescriptionText(book)) || undefined,
     url,
   });
 }

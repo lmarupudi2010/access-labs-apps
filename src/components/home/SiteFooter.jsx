@@ -31,6 +31,7 @@ const columns = [
       { label: "Learn to Read · ages 3–7", to: "/learn-to-read" },
       { label: "What is Read for Me?", to: "/read-for-me" },
       { label: "Parent & Teacher Guides", to: "/guides" },
+      { label: "Adult books", to: "/collections/ages-13-plus" },
     ],
   },
   {

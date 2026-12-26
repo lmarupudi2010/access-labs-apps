@@ -5,6 +5,7 @@ import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
 import { isRestrictedBook } from "@/lib/restrictedBooks";
 import { isTeluguAdultHealthBook } from "@/lib/adultHealthGuide";
 import { isStorybookType } from "@/lib/bookType";
+import { HERO_COVER_LIMIT, selectHeroCovers } from "@/lib/heroCovers";
 
 // The hero is only for individual read-along stories. Coloring books and
 // activity workbooks are printable sheets with no story to read, and a
@@ -24,6 +25,8 @@ const HERO_FIELDS = [
   "category",
   "bookType",
   "coverImageUrl",
+  "created_date",
+  "updated_date",
 ];
 
 const isHeroStory = (book) => isStorybookType(book);
@@ -33,13 +36,14 @@ const hasCover = (book) =>
 
 // One pass over a query, keeping the books a slide can be drawn from: published,
 // not an archived copy, a story rather than a printable or a collection, and
-// with artwork of its own.
+// with artwork of its own. Newest created titles come first, so the latest
+// books lead the hero as soon as they are published.
 async function readStoryCovers(query, limit = Infinity) {
   const books = [];
   let cursor;
   for (let page = 0; page < 8 && books.length < limit; page += 1) {
     const result = await base44.entities.Book.filter(query, {
-      sort: "-updated_date",
+      sort: "-created_date",
       limit: HERO_PAGE,
       fields: HERO_FIELDS,
       ...(cursor ? { cursor } : {}),
@@ -56,19 +60,14 @@ async function readStoryCovers(query, limit = Infinity) {
   return books;
 }
 
-// How many further covers the strip takes from the shelf, past the featured ones.
-const HERO_EXTRA = 200;
-
-// The published featured selection leads the strip; the rest of the rotation is
-// filled from the library's own covers, so the hero keeps turning through titles
-// rather than repeating the same few.
+// Up to 500 published story covers, newest first. Featured IDs are kept only so
+// the gallery below the hero can leave those titles out of its own cards.
 async function loadHeroBooks() {
-  const featured = await readStoryCovers({ isPublished: true, featured: true });
-  const seen = new Set(featured.map((book) => book.id));
-  const extra = (await readStoryCovers({ isPublished: true }, HERO_EXTRA + featured.length))
-    .filter((book) => !seen.has(book.id))
-    .slice(0, HERO_EXTRA);
-  return { featured, books: featured.concat(extra) };
+  const [featured, published] = await Promise.all([
+    readStoryCovers({ isPublished: true, featured: true }),
+    readStoryCovers({ isPublished: true }, HERO_COVER_LIMIT),
+  ]);
+  return { featured, books: selectHeroCovers(published, HERO_COVER_LIMIT) };
 }
 
 // The cover the hero shows for a book: the artwork the scheduled Drive refresh
@@ -80,17 +79,6 @@ function withHeroCovers(books, heroImages) {
     (Array.isArray(heroImages) ? heroImages : []).map((item) => [item.bookId, item.imageUrl])
   );
   return books.map((book) => ({ ...book, heroImageUrl: byBook.get(book.id) || "" }));
-}
-
-// Twelve covers a day, starting at a different book each day, so the hero does
-// not pretend the library is only the first handful of titles.
-function dailyHeroCovers(books, now = new Date()) {
-  const list = Array.isArray(books) ? books : [];
-  if (list.length <= 12) return list;
-  const start = Math.floor(now.getTime() / 86400000) % list.length;
-  const picked = [];
-  for (let i = 0; i < 12; i += 1) picked.push(list[(start + i) % list.length]);
-  return picked;
 }
 
 // Only what the home page still shows: the admin's own copy, the story-book
@@ -123,7 +111,7 @@ export function useHomeData() {
         freeList.find((b) => b.readAlongEnabled !== false) || freeList[0] || null;
       setState({
         setting,
-        books: dailyHeroCovers(withHeroCovers(hero.books, setting?.heroBookImages)),
+        books: withHeroCovers(hero.books, setting?.heroBookImages),
         // Only the featured titles are kept out of the gallery below the hero;
         // the rest of the strip is simply more of the same shelf.
         heroBookIds: hero.featured.map((book) => book.id),

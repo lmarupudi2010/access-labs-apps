@@ -4,10 +4,13 @@ import {
   AGE_BANDS,
   PROFILE_VALUES,
   MAX_PROFILES,
+  childProfileLimitForPlan,
   cleanNickname,
   isAllowedAvatar,
   isAllowedAgeBand,
 } from '../../shared/childProfile.ts';
+import { subscriberPlan } from '../../shared/readCap.ts';
+import { isLiveMembershipRow } from '../../shared/membershipLifecycle.js';
 
 // Child reader profiles. A profile is a nickname, one picture from the book
 // catalogue and an age band — there is no field that could hold an email, a
@@ -20,6 +23,21 @@ import {
 //   delete    — removes the profile and ONLY records carrying its profileId
 //   favourite — save / unsave a book for the profile
 //   read      — that profile's favourites and badges (both admin-only RLS)
+async function profileLimitFor(base44, user) {
+  if (!user) return childProfileLimitForPlan('Free');
+  const plan = await subscriberPlan(base44.asServiceRole, user);
+  if (plan?.name) return childProfileLimitForPlan(plan.name);
+  // A paid membership whose plan record cannot be named keeps the previous
+  // four-profile limit, so an existing paid plan is not reduced.
+  try {
+    const subs = (await base44.asServiceRole.entities.UserSubscription.filter({ userId: user.id, status: 'active' })) || [];
+    if (subs.some((row) => isLiveMembershipRow(row))) return MAX_PROFILES;
+  } catch {
+    /* no subscription rows */
+  }
+  return childProfileLimitForPlan('Free');
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -33,11 +51,12 @@ export default async function (req) {
     const profiles = base44.asServiceRole.entities.ReaderProfile;
 
     if (action === 'options') {
+      const limit = await profileLimitFor(base44, user);
       return Response.json({
         avatars: CHILD_AVATARS,
         ageBands: AGE_BANDS,
         values: PROFILE_VALUES,
-        maxProfiles: MAX_PROFILES,
+        maxProfiles: limit,
       });
     }
 
@@ -54,8 +73,11 @@ export default async function (req) {
       }
 
       const mine = await profiles.filter({ parentUserId: user.id });
-      if ((mine || []).length >= MAX_PROFILES) {
-        return Response.json({ error: 'You can have up to 4 child profiles.' }, { status: 400 });
+      const limit = await profileLimitFor(base44, user);
+      // A family that already has more profiles than the plan allows keeps them.
+      // The limit only stops a new profile.
+      if ((mine || []).length >= limit) {
+        return Response.json({ error: `You can have up to ${limit} child profile${limit === 1 ? '' : 's'}.` }, { status: 400 });
       }
 
       const profile = await profiles.create({

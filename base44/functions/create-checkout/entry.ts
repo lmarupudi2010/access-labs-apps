@@ -25,6 +25,7 @@ import { capAccountFor, subscriberPlan } from "../../shared/readCap.ts";
 import { activeTopUp, monthKey, monthName, topUpPurchaseKey } from "../../shared/bookCap.js";
 import { hasBuyerIntent } from "../../shared/checkoutIntent.js";
 import { storyReaderReady } from "../../shared/bookReaderReady.ts";
+import { isHiddenFromNewCustomers } from "../../shared/publicPlans.js";
 
 const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
 
@@ -243,6 +244,11 @@ Deno.serve(async (req: Request) => {
       const configured = wantsInr ? inrPrice : Number(record?.[billing.field]);
       // A link marked currency=INR is charged in rupees only when that term has
       // its own rupee amount. There is no conversion from the dollar price.
+      // Premium and Unlimited stay in place for people who already pay. A new
+      // checkout for either plan is refused. Existing subscriptions are not cancelled.
+      if (record && isHiddenFromNewCustomers(record)) {
+        return new Response(JSON.stringify({ error: "This plan isn't available right now" }), { status: 400 });
+      }
       if (!record || record.is_active === false || !Number.isFinite(configured) || configured <= 0) {
         console.error("create-checkout: plan has no price for this term", { planId, term, currency: wantsInr ? "INR" : "USD" });
         return new Response(

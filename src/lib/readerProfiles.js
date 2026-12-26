@@ -58,7 +58,7 @@ export function loadProfileOptions() {
       avatars: [],
       ageBands: [],
       values: [],
-      maxProfiles: 4,
+      maxProfiles: 1,
     }));
   }
   return optionsPromise;

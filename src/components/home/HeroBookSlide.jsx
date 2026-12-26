@@ -15,9 +15,16 @@ import { displayTitle } from "@/lib/displayTitle";
 // (heroImageUrl), falling back to the book's own coverImageUrl. `priority` marks
 // the first cover only: it loads eagerly, every other slide waits.
 export default function HeroBookSlide({ book, href, active, previous, priority = false, onReady }) {
+  const normalCover = resolveImage(book);
+  const heroCover = sizedImageUrl(book.heroImageUrl);
+  const [cover, setCover] = useState(heroCover || normalCover);
   const [failed, setFailed] = useState(false);
-  const cover = sizedImageUrl(book.heroImageUrl) || resolveImage(book);
   const credit = authorCreditName(book.author);
+
+  useEffect(() => {
+    setFailed(false);
+    setCover(sizedImageUrl(book.heroImageUrl) || resolveImage(book));
+  }, [book.id, book.heroImageUrl, book.coverImageUrl]);
 
   // A missing or rejected cover still finishes the slide, so the hero does not
   // wait on an image that will never load.
@@ -47,6 +54,11 @@ export default function HeroBookSlide({ book, href, active, previous, priority =
       decoding="async"
       onLoad={() => onReady(book.id)}
       onError={() => {
+        // A missing hero picture falls back to the book's own cover.
+        if (normalCover && cover !== normalCover) {
+          setCover(normalCover);
+          return;
+        }
         setFailed(true);
         onReady(book.id);
       }}

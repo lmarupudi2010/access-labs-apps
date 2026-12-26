@@ -2,7 +2,6 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
 import { fetchReaderContent } from '../../shared/readerContent.ts';
-import { isFreeHalfBook } from '../../shared/freeHalfAllowlist.js';
 import { checkIpRateLimit } from '../../shared/ipRateLimit.ts';
 import { readForMeAudioForReader } from '../../shared/readForMeAudio.js';
 
@@ -10,28 +9,6 @@ function firstHalfPages(pages) {
   const story = (pages || []).filter((page) => Number(page?.pageNumber) > 0);
   const keep = Math.max(story.length ? 1 : 0, Math.ceil(story.length / 2));
   return story.slice(0, keep);
-}
-
-function rowsOf(value) {
-  if (Array.isArray(value)) return value;
-  if (Array.isArray(value?.items)) return value.items;
-  return [];
-}
-
-async function listPublishedBooks(base44) {
-  const books = [];
-  let cursor = null;
-  do {
-    const page = await base44.asServiceRole.entities.Book.filter(
-      { isPublished: true },
-      { limit: 500, ...(cursor ? { cursor } : {}) }
-    );
-    const items = rowsOf(page);
-    books.push(...items);
-    cursor = page?.has_more ? page.next_cursor : null;
-    if (Array.isArray(page)) break;
-  } while (cursor);
-  return books;
 }
 
 export default async function(req) {
@@ -48,8 +25,10 @@ export default async function(req) {
       guestPassToken: body.guestPassToken,
       readCap: peek ? "opened" : "count",
     });
-    // A Free half stories sample: a guest may read the first half, and no more.
-    // The rest of the pages, the PDF, and the HTML edition stay on the server.
+    // A signed-out "Read first pages" sample: the first half of a published
+    // book, and no more. The rest of the pages, the PDF, and the HTML edition
+    // stay on the server. A book with no sample pages is refused here so the
+    // book page can hide the link.
     const halfSample = body.sample === "half" && !user;
     if (halfSample) {
       // The half sample is a guest taster, so it carries no credential. It is
@@ -64,12 +43,11 @@ export default async function(req) {
       if (!access.book || access.reason === "not_found" || access.reason === "read_along_disabled") {
         return Response.json({ hasAccess: false, reason: access.reason || "not_found" }, { status: 403 });
       }
-      const catalog = await listPublishedBooks(base44);
-      if (!isFreeHalfBook(access.book, catalog)) {
-        return Response.json({ hasAccess: false, reason: "auth_required" }, { status: 403 });
-      }
       const full = await fetchReaderContent(base44, access.book, { readOnly: true });
       const pages = firstHalfPages(full.pages);
+      if (!pages.length) {
+        return Response.json({ hasAccess: false, reason: "no_sample" }, { status: 403 });
+      }
       return Response.json({
         hasAccess: true,
         accessType: "half_preview",

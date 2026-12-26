@@ -7,7 +7,7 @@ import { digitalPrice } from "@/lib/bookPricing";
 // The closing band: one clear next step, on the deep teal the site uses for
 // decisions, with the quieter ways in beside it.
 export default function TideClosing({ book }) {
-  const price = Number(digitalPrice(book) || book.price || 0).toFixed(2);
+  const price = Number(digitalPrice(book).usd).toFixed(2);
 
   return (
     <section className="bg-primary text-primary-foreground">

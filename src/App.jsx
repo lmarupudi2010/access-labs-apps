@@ -186,7 +186,6 @@ import OrganizationSchema from '@/components/seo/OrganizationSchema';
 import AddressNormalizer from '@/components/seo/AddressNormalizer';
 import LowercasePaths from '@/components/seo/LowercasePaths';
 import NoindexPaths from '@/components/seo/NoindexPaths';
-import AdminReportsGate from '@/components/reports/AdminReportsGate';
 import BookIdRedirect from '@/components/books/BookIdRedirect';
 import ConsentBanner from '@/components/ConsentBanner';
 import OfferBanner from '@/components/site/OfferBanner';
@@ -395,9 +394,11 @@ const AuthenticatedApp = () => {
       <Route path="/contact" element={<Contact />} />
       {/* The questions families ask, in one place, with FAQPage structured data. */}
       <Route path="/faq" element={<Faq />} />
-      {/* Content gap reports are admin only. */}
-      <Route path="/reports/content-gap" element={<AdminReportsGate><GapReportsIndex /></AdminReportsGate>} />
-      <Route path="/reports/content-gap/:slug" element={<AdminReportsGate><GapReportPage /></AdminReportsGate>} />
+      {/* Content gap reports stay on the admin address only. The old public
+          addresses send a visitor to that admin door, so a crawler page no
+          longer names the reports as a public shelf. */}
+      <Route path="/reports/content-gap" element={<Navigate to="/admin/reports/content-gap" replace />} />
+      <Route path="/reports/content-gap/:slug" element={<Navigate to="/admin/reports/content-gap" replace />} />
       {/* The printer settings that give a clean colouring page, reached from
           the link beside every Print button. Public, no account. */}
       <Route path="/printing-help" element={<PrintingHelp />} />

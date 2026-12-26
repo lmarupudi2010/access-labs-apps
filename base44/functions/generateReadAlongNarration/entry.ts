@@ -91,7 +91,10 @@ export default async function (req) {
     if (!bucket) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    const cacheOnly = !user && !guestPassToken;
+    // Signed-out visitors may hear the three free trial books. Saved audio is
+    // used first; if none is saved, narration may be generated for that free
+    // book only. A paid book still needs a sign-in or a guest pass.
+    let cacheOnly = !user && !guestPassToken;
     if (!(await checkCallerRateLimit(base44, bucket, { prefix: 'narration', windowMs: RATE_LIMIT_WINDOW_MS, max: RATE_LIMIT_MAX }))) {
       return Response.json({ error: 'rate_limited' }, { status: 429 });
     }
@@ -127,10 +130,14 @@ export default async function (req) {
     if (!access.hasAccess) {
       return Response.json({ hasAccess: false, reason: access.reason || 'no_entitlement' }, { status: 403 });
     }
-    // Signed out, only a free trial book may be heard, and only from audio that
-    // is already saved. A locked book's narration stays private.
+    // Signed out, only a free trial book may be heard. A locked book's
+    // narration stays private. A free book with no saved audio may still be
+    // generated, so Read for Me is not silent for a visitor with no account.
     if (cacheOnly && access.book?.isFree !== true) {
       return Response.json({ hasAccess: false, reason: 'no_entitlement' }, { status: 403 });
+    }
+    if (cacheOnly && access.book?.isFree === true) {
+      cacheOnly = false;
     }
 
     const voiceName = ALLOWED_VOICES.has(body.voiceName) ? body.voiceName : DEFAULT_VOICE;

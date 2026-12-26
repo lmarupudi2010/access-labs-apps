@@ -58,6 +58,68 @@ export function sampleSpreads(spreads, title = "") {
   return [cover, ...unique].filter((page, index, list) => list.findIndex((row) => row.pageNumber === page.pageNumber) === index);
 }
 
+const PRACTICE = /^try your colou?rs here\.?$/i;
+const BACK = [
+  /coloring tips/i,
+  /colouring tips/i,
+  /note for parents/i,
+  /notes for parents/i,
+  /talk time/i,
+  /questions to share/i,
+  /more books/i,
+  /also by/i,
+  /about the author/i,
+  /about the publisher/i,
+  /certificate/i,
+  /coloring champion/i,
+  /colouring champion/i,
+  /great job/i,
+  /finished this book/i,
+  /finished the book/i,
+  /\baward\b/i,
+];
+
+// A PDF page that is not a picture to colour: cover, title, copyright,
+// belongs-to, practice, and the pages that close the book.
+export function isColoringSampleSkip(text, pageNumber, title = "") {
+  if (pageNumber <= 1) return true;
+  const value = plain(text);
+  if (!value) return false;
+  if (PRACTICE.test(value)) return true;
+  if (FRONT.some((rule) => rule.test(value)) || BACK.some((rule) => rule.test(value))) return true;
+  if (/colou?ring book/i.test(value) && value.length < 220) return true;
+  const name = plain(title).toLowerCase();
+  const lower = value.toLowerCase();
+  if (name && (lower === name || lower.startsWith(`${name} `) || lower.startsWith(`${name}:`))) return true;
+  return false;
+}
+
+// Cover plus three picture pages, chosen from the PDF's own page text when the
+// book has no page records. Front matter and the closing pages are left out.
+export function pickColoringPagesFromTexts(pageTexts, title = "") {
+  const texts = Array.isArray(pageTexts) ? pageTexts : [];
+  if (!texts.length) return [];
+  let end = texts.length;
+  while (end > 1 && !plain(texts[end - 1])) end -= 1;
+  const pictures = [];
+  for (let pageNumber = 2; pageNumber <= end; pageNumber += 1) {
+    if (!isColoringSampleSkip(texts[pageNumber - 1], pageNumber, title)) pictures.push(pageNumber);
+  }
+  if (!pictures.length) return [];
+  const picks = [pictures[0]];
+  if (pictures.length > 2) picks.push(pictures[Math.floor(pictures.length / 2)]);
+  if (pictures.length > 1) picks.push(pictures[pictures.length - 1]);
+  const unique = [];
+  for (const pageNumber of picks) {
+    if (!unique.includes(pageNumber)) unique.push(pageNumber);
+  }
+  for (const pageNumber of pictures) {
+    if (unique.length >= 3) break;
+    if (!unique.includes(pageNumber)) unique.push(pageNumber);
+  }
+  return [1, ...unique].slice(0, 4);
+}
+
 export function samplePageNumbers(totalPages, picturePages) {
   const total = Math.max(0, Math.floor(Number(totalPages) || 0));
   const pictures = (picturePages || []).filter((n) => n >= 1 && n <= total);

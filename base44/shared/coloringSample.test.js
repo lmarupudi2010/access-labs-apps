@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { samplePageNumbers, sampleSpreads } from "./coloringSample.js";
+import { pickColoringPagesFromTexts, samplePageNumbers, sampleSpreads } from "./coloringSample.js";
 
 test("samples are the cover and three pictures, never the title or copyright page", () => {
   const spreads = [
@@ -37,4 +37,20 @@ test("a short book title still marks its own title page", () => {
 
 test("sample page numbers stay within four pages", () => {
   assert.deepEqual(samplePageNumbers(20, [4, 5, 6, 7, 8, 18]), [1, 4, 7, 18]);
+});
+
+test("PDF text picks the cover and three pictures, not belongs-to, practice, or the certificate", () => {
+  const texts = [
+    "",
+    "African Textile Patterns Coloring Book",
+    "Copyright 2026",
+    "This Book Belongs To",
+    "Try Your Colors Here",
+    "",
+    "Try Your Colors Here",
+    "",
+    "",
+    "Coloring Champion certificate",
+  ];
+  assert.deepEqual(pickColoringPagesFromTexts(texts, "African Textile Patterns Coloring Book"), [1, 6, 8, 9]);
 });

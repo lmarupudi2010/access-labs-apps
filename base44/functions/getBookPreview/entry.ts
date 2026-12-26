@@ -3,6 +3,7 @@ import { internalError } from "../../shared/internalError.ts";
 import { signPrivateFileRef } from "../../shared/r2Storage.ts";
 import { checkBookAccess } from "../../shared/entitlements.ts";
 import { coloringPageNumbers, samplePdfFromUrl } from "../../shared/protectedDownload.ts";
+import { coloringPdfPageNumbers } from "../../shared/coloringPdfPages.ts";
 import {
   bundleSpreads,
   pictureSpreads,
@@ -131,9 +132,14 @@ export default async function (req: Request): Promise<Response> {
       if (entitled) return Response.json({ title, spreads: [], needsPdf: true, pdfUrl });
       // A coloring or activity look-inside is the cover and three pictures, not
       // the title and copyright pages at the front of the file.
-      const sample = PRINTABLE.test(type)
-        ? await samplePdfFromUrl(pdfUrl, title, 0, await coloringPageNumbers(base44, book.id))
-        : await samplePdfFromUrl(pdfUrl, title);
+      let sample = null;
+      if (PRINTABLE.test(type)) {
+        const numbers = await coloringPageNumbers(base44, book.id);
+        const chosen = numbers.length ? numbers : await coloringPdfPageNumbers(pdfUrl, title);
+        sample = chosen.length ? await samplePdfFromUrl(pdfUrl, title, 0, chosen) : null;
+      } else {
+        sample = await samplePdfFromUrl(pdfUrl, title);
+      }
       return sample
         ? Response.json({ title, spreads: [], needsPdf: true, pdfBase64: sample.pdfBase64 })
         : Response.json({ title, spreads: fallback });

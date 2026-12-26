@@ -1,6 +1,7 @@
 import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 import { checkBookAccess } from './entitlements.ts';
 import { sampleSpreads } from './coloringSample.js';
+import { coloringPdfPageNumbers } from './coloringPdfPages.ts';
 import { signPrivateFileRef } from './r2Storage.ts';
 import {
   decideDownload,
@@ -181,7 +182,11 @@ export async function samplePdf(base44: any, kind: DownloadKind, record: any, bo
   if (!isColoringSample(kind, record, book)) return samplePdfFromUrl(url, title);
   const bookId = kind === "book" ? record?.id : String(record?.related_book || book?.id || "");
   const numbers = await coloringPageNumbers(base44, bookId);
-  return samplePdfFromUrl(url, title, 0, numbers.length ? numbers : [1, 4, 8, 12]);
+  const chosen = numbers.length ? numbers : await coloringPdfPageNumbers(url, title);
+  // No picture pages means no sample file. A fixed early-page list would hand
+  // over the belongs-to, practice, or certificate pages.
+  if (!chosen.length) return null;
+  return samplePdfFromUrl(url, title, 0, chosen);
 }
 
 // The first page or two of a free try-it file: enough to open and print, never

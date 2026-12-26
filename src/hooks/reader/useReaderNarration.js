@@ -659,6 +659,11 @@ export default function useReaderNarration({
         setNarrationAudioUrl(url);
         narrationAudioUrlRef.current = url;
         playAudioSource(url, page, { ttsFallback: true });
+      } else if (canSpeakLocally(languageRef.current)) {
+        // The server had no file for this page. The device voice still reads
+        // it, and a speech error stays on this page instead of racing ahead.
+        engineRef.current = "speech";
+        speakPage(page);
       } else {
         // Stay on this page. The reader shows the voice message and does not
         // turn the page when narration fails.

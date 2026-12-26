@@ -30,7 +30,7 @@ const EXACT = {
   "/readalongcompanion": "Read-along companion",
   "/health-guide": "Health guide",
   "/editor-login": "Editor sign in",
-  "/reports/content-gap": "Content gap reports",
+  "/reports/content-gap": "Internal report",
   "/free-unpaid-printables": "Free printables",
   "/catalog/printables": "Printables",
   "/tide-fire-and-glass": "Tide, Fire and Glass",
@@ -40,7 +40,7 @@ const EXACT = {
 // prefix wins, so a more specific entry can be added without touching the rest.
 const PREFIXES = [
   ["/admin", "Admin"],
-  ["/reports/content-gap/", "Content gap report"],
+  ["/reports/content-gap/", "Internal report"],
   ["/reports", "Internal report"],
   ["/storybooks/", "Storybook reader"],
   ["/classroom/", "Classroom"],

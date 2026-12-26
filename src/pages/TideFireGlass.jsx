@@ -10,6 +10,8 @@ import TideFeatures from "@/components/tide/TideFeatures";
 import TideStory from "@/components/tide/TideStory";
 import TideEditions from "@/components/tide/TideEditions";
 import TideClosing from "@/components/tide/TideClosing";
+import FictionLock from "@/components/books/FictionLock";
+import { readFictionUnlock } from "@/lib/restrictedBooks";
 
 // A dedicated landing page for Tide, Fire and Glass: the cover, the blurb, the
 // cast the blurb names, and the two ways in. Every fact on it — title, author,
@@ -23,15 +25,17 @@ export default function TideFireGlass() {
   const [book, setBook] = useState(null);
   const [telugu, setTelugu] = useState(null);
   const [ready, setReady] = useState(false);
+  const [fictionOk, setFictionOk] = useState(readFictionUnlock);
 
   useEffect(() => {
     applySeo({
       title: "Tide, Fire and Glass — A Novel for Ages 16+ | Access Labs Apps",
-      description:
-        "One borrowed dress. Two billionaire partners. Three hearts with everything to lose. Read Tide, Fire and Glass with narrated read-along, or buy the book.",
+      description: fictionOk
+        ? "One borrowed dress. Two billionaire partners. Three hearts with everything to lose. Read Tide, Fire and Glass with narrated read-along, or buy the book."
+        : "Tide, Fire and Glass is a novel for readers aged 16 and over. A grown-up confirms their age before the story opens.",
       path: "/tide-fire-and-glass",
     });
-  }, []);
+  }, [fictionOk]);
 
   useEffect(() => {
     let alive = true;
@@ -53,6 +57,17 @@ export default function TideFireGlass() {
   }, []);
 
   if (loading || !ready) return <PageLoader />;
+
+  if (!fictionOk) {
+    return (
+      <PageShell setting={setting}>
+        <FictionLock
+          book={book || { slug: SLUG, title: "Tide, Fire and Glass", age_min: 16, ageRange: "Ages 16+" }}
+          onUnlock={() => setFictionOk(true)}
+        />
+      </PageShell>
+    );
+  }
 
   if (!book) {
     return (

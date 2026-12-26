@@ -1,0 +1,22 @@
+# Access Labs Apps
+
+> Picture books with read-along narration, free printables and family safety tools for ages 3 to 12.
+
+## Pages
+
+- [Home](https://accesslabsapps.com/): Read-along stories, printables and safety tools
+- [Books](https://accesslabsapps.com/books): Children's library
+- [Picture books](https://accesslabsapps.com/picture-books): Picture-book shelf
+- [Read-Along Library](https://accesslabsapps.com/read-along-library): Read for Me editions
+- [Learn to Read](https://accesslabsapps.com/learn-to-read): Phonics for ages 3 to 7
+- [Printables](https://accesslabsapps.com/free-printables): Free printable samples
+- [Safety](https://accesslabsapps.com/safety): Family safety guides
+- [Safety printables](https://accesslabsapps.com/safety-printables): Safety sheets
+- [Membership](https://accesslabsapps.com/membership): Book prices and plans
+- [About](https://accesslabsapps.com/about): How the books are made
+- [FAQ](https://accesslabsapps.com/faq): Questions families ask
+- [Contact](https://accesslabsapps.com/contact): Contact
+- [Privacy](https://accesslabsapps.com/privacy): Privacy policy
+- [Terms](https://accesslabsapps.com/terms): Terms of use
+
+Internal reports, editor sign-in, checkout, and admin screens are not listed.

@@ -10,7 +10,7 @@ import { authorCreditName } from "@/lib/authors";
 // serif, the one-line pitch, the facts a reader checks first, and the two ways
 // in — read it now, or buy it — with the cover framed beside them.
 export default function TideHero({ book }) {
-  const price = Number(digitalPrice(book) || book.price || 0).toFixed(2);
+  const price = Number(digitalPrice(book).usd).toFixed(2);
   const facts = [
     book.ageRange || "Ages 16+",
     book.pageCount ? `${book.pageCount} pages` : null,

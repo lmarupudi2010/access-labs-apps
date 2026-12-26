@@ -1,5 +1,6 @@
 import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 import { checkBookAccess } from './entitlements.ts';
+import { sampleSpreads } from './coloringSample.js';
 import { signPrivateFileRef } from './r2Storage.ts';
 import {
   decideDownload,
@@ -121,7 +122,15 @@ function toBase64(bytes: Uint8Array): string {
 // The first pages of a PDF as a new PDF, for a visitor who may not have the
 // whole file. Built on the server from the stored file, so its address never
 // reaches the browser. Null when the file is not a readable PDF.
-export async function samplePdfFromUrl(source: string, title: string, maxPages = 0) {
+function coloringIndexes(total: number, pageNumbers: number[]) {
+  const wanted = pageNumbers.filter((n) => n >= 1 && n <= total);
+  if (wanted.length) return wanted.map((n) => n - 1);
+  if (total < 4) return Array.from({ length: total }, (_, i) => i);
+  const pictures = [4, Math.max(4, Math.round(total / 2)), Math.max(4, total - 1)];
+  return [1, ...pictures].filter((n, index, list) => n <= total && list.indexOf(n) === index).map((n) => n - 1);
+}
+
+export async function samplePdfFromUrl(source: string, title: string, maxPages = 0, pageNumbers: number[] | null = null) {
   if (!source) return null;
   try {
     const res = await fetch(source);
@@ -132,21 +141,46 @@ export async function samplePdfFromUrl(source: string, title: string, maxPages =
     if (bytes.length > MAX_SAMPLE_SOURCE_BYTES) return null;
     const full = await PDFDocument.load(bytes, { ignoreEncryption: true });
     const total = full.getPageCount();
-    const count = maxPages > 0 ? Math.min(maxPages, total) : samplePageCount(total);
-    if (count === 0) return null;
+    const indexes = pageNumbers
+      ? coloringIndexes(total, pageNumbers)
+      : Array.from({ length: maxPages > 0 ? Math.min(maxPages, total) : samplePageCount(total) }, (_, i) => i);
+    if (!indexes.length) return null;
     const sample = await PDFDocument.create();
-    const pages = await sample.copyPages(full, Array.from({ length: count }, (_, i) => i));
+    const pages = await sample.copyPages(full, indexes);
     pages.forEach((page) => sample.addPage(page));
     sample.setTitle(`${title || 'Sample'} (sample pages)`);
-    return { pdfBase64: toBase64(await sample.save()), pages: count, totalPages: total };
+    return { pdfBase64: toBase64(await sample.save()), pages: indexes.length, totalPages: total, pageNumbers: indexes.map((i) => i + 1) };
   } catch (error) {
     console.error('protectedDownload: sample could not be built', { title, error: String(error) });
     return null;
   }
 }
 
+function isColoringSample(kind: DownloadKind, record: any, book: any) {
+  const type = String(book?.bookType || record?.bookType || record?.category || "");
+  return /coloring|activity/i.test(type);
+}
+
+async function coloringPageNumbers(base44: any, bookId: string) {
+  if (!bookId) return [];
+  const pages = asRows(await base44.asServiceRole.entities.BookPage.filter({ bookId }).catch(() => []));
+  const spreads = pages
+    .filter((page: any) => page.illustrationUrl && (page.pageNumber || 0) > 0)
+    .map((page: any) => ({
+      pageNumber: page.pageNumber,
+      illustrationUrl: page.illustrationUrl,
+      pageText: page.pageText || "",
+    }));
+  return sampleSpreads(spreads).map((page: any) => page.pageNumber);
+}
+
 export async function samplePdf(base44: any, kind: DownloadKind, record: any, book: any) {
-  return samplePdfFromUrl(await fullFileUrl(base44, kind, record, book), String(record?.title || ''));
+  const url = await fullFileUrl(base44, kind, record, book);
+  const title = String(record?.title || "");
+  if (!isColoringSample(kind, record, book)) return samplePdfFromUrl(url, title);
+  const bookId = kind === "book" ? record?.id : String(record?.related_book || book?.id || "");
+  const numbers = await coloringPageNumbers(base44, bookId);
+  return samplePdfFromUrl(url, title, 0, numbers.length ? numbers : [1, 4, 8, 12]);
 }
 
 // The first page or two of a free try-it file: enough to open and print, never

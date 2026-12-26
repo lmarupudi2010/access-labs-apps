@@ -60,7 +60,7 @@ export default function StoryPdfActions({ printableId, bookSlug, previewing, onF
       const res = await base44.functions.invoke("getStoryPrintableDownload", { printableId });
       const data = res?.data || {};
       if (data.error === "auth_required") {
-        setNotice("Sign in to download");
+        setNotice("Buy or join to download");
         return;
       }
       if (data.error === "rate_limited") {
@@ -104,7 +104,7 @@ export default function StoryPdfActions({ printableId, bookSlug, previewing, onF
         <FileText className="h-3.5 w-3.5" /> {previewing ? "Hide preview" : "Open on screen"}
       </button>
       <button type="button" onClick={() => requestFile("download")} disabled={busy} className={ACTION}>
-        <Download className="h-3.5 w-3.5" /> {isAuthenticated ? "Download" : "Sign in to download"}
+        <Download className="h-3.5 w-3.5" /> {isAuthenticated ? "Download" : "Buy or join to download"}
       </button>
       {notice === "purchase_required" && (
         <p className="basis-full text-xs text-muted-foreground">

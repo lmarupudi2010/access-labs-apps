@@ -121,6 +121,12 @@ export default function ColoringCanvasPage() {
         const list = await loadColoringPages({ book, pdfUrl: artPdf });
         if (cancelled) return;
         setPages(list);
+        const firstPicture = list[0]?.pageNumber || 1;
+        // A code or a link that lands on the cover opens the first picture instead.
+        if (parsed.pageNumber < firstPicture && list.length) {
+          navigate(coloringPagePath(book.id, firstPicture), { replace: true });
+          return;
+        }
         const allowed = !isSample || list.some((page) => page.pageNumber === parsed.pageNumber);
         if (!allowed) {
           setArtError("locked");
@@ -150,7 +156,7 @@ export default function ColoringCanvasPage() {
     return () => {
       cancelled = true;
     };
-  }, [book, artPdf, pdfLoading, readerPdfLoading, parsed?.pageNumber, isSample]);
+  }, [book, artPdf, pdfLoading, readerPdfLoading, parsed?.pageNumber, isSample, navigate]);
 
   if (settingLoading || status === "loading") return <PageLoader />;
 

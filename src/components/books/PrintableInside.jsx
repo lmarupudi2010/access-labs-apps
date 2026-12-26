@@ -1,7 +1,6 @@
 import React from "react";
 import { FileText, GraduationCap } from "lucide-react";
 import { ageText } from "@/lib/bookFilters";
-import { isActivityType } from "@/lib/bookType";
 import { hasText } from "@/lib/homeUtils";
 import { sanitizeHtml } from "@/lib/sanitize";
 
@@ -15,7 +14,10 @@ export default function PrintableInside({ book }) {
   const ages = ageText(book);
   if (!pages && !ages && !hasText(book.specs)) return null;
 
-  const pageLabel = isActivityType(book) ? "Activity pages" : "Coloring pages";
+  // The stored page count includes the cover, title and copyright pages.
+  // Only pages that can be colored are called coloring pages, and that count
+  // is shown with the page chooser once those pages are listed.
+  const pageLabel = "Pages";
 
   return (
     <section aria-labelledby="inside-heading" className="mt-10 rounded-2xl border border-border bg-card p-5 soft-shadow sm:p-6">

@@ -33,10 +33,9 @@ export default function PrintableSamplePages({ book, className = "" }) {
     ? gallery.slice(0, 3).map((url, index) => ({ illustrationUrl: url, label: `Sample ${index + 1}` }))
     : pages.slice(0, 3);
   // Fewer than three pages: the cover leads, then whatever pages there are.
-  const shown =
-    chosen.length >= 3
-      ? chosen
-      : [...(cover ? [{ illustrationUrl: cover, label: "Cover" }] : []), ...chosen].slice(0, 3);
+  // The free look is the cover, then three pictures to color. Never more than four.
+  const pictures = chosen.filter((page) => page.illustrationUrl !== cover).slice(0, 3);
+  const shown = [...(cover ? [{ illustrationUrl: cover, label: "Cover" }] : []), ...pictures].slice(0, 4);
   const previewUrl = String(book?.lookInsideCoverUrl || "").trim() || cover;
   const loading = !handPicked && serverLoading;
 

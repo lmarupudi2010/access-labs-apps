@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { checkIpRateLimit } from '../../shared/ipRateLimit.ts';
+import { recordTeacherVerification, verifiedTeacher } from '../../shared/teacherAccess.ts';
 
 // School access codes: the only way a teacher becomes verified.
 //
@@ -54,17 +55,20 @@ export default async function (req) {
       );
     }
 
+    // The trusted record is the one that decides everything; the profile row is
+    // only a display mirror for the teacher's own screens.
+    const already = await verifiedTeacher(base44, user.id);
     const existing = await UserProfile.filter({ userId: user.id }, '-created_date', 1);
     const profile = (existing || [])[0] || null;
 
-    if (profile && profile.teacherVerifiedAt) {
+    if (already) {
       return Response.json({
         ok: true,
         alreadyVerified: true,
         teacherVerification: 'verified',
-        teacherVerifiedAt: profile.teacherVerifiedAt,
-        teacherSchool: profile.teacherSchool || '',
-        teacherSchoolCode: profile.teacherSchoolCode || '',
+        teacherVerifiedAt: already.verifiedAt,
+        teacherSchool: already.schoolName || '',
+        teacherSchoolCode: already.schoolCode || '',
       });
     }
 
@@ -77,6 +81,15 @@ export default async function (req) {
       // code their school was given, without ever asking them to retype it.
       teacherSchoolCode: school.code,
     };
+
+    // Written first, and only here, in an entity no account can edit itself.
+    await recordTeacherVerification(base44, {
+      userId: user.id,
+      schoolName: school.schoolName,
+      schoolCode: school.code,
+      verifiedBy: 'school_code',
+      verifiedAt,
+    });
 
     if (profile) {
       await UserProfile.update(profile.id, patch);

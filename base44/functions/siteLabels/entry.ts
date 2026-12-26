@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { activeReviewer, reviewerLanguages } from '../../shared/translationReviewers.ts';
 
 // The only server surface for the site's interface labels. SiteLabel is
 // admin-only at the data layer, so a translator reaches it through here, where
@@ -19,14 +20,14 @@ export default async function (req: Request): Promise<Response> {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const isAdmin = user.role === 'admin';
-    const isTranslator = user.role === 'translator' || user.translator === true;
-    if (!isAdmin && !isTranslator) {
+    // Language assignments come from the admin-only TranslationReviewer record,
+    // never from the caller's own editable User fields.
+    const reviewer = isAdmin ? null : await activeReviewer(base44, user);
+    if (!isAdmin && !reviewer) {
       return Response.json({ error: 'Translator access required' }, { status: 403 });
     }
 
-    const assigned: string[] = Array.isArray(user.translatorLanguages)
-      ? user.translatorLanguages.filter((code: any) => typeof code === 'string' && code)
-      : [];
+    const assigned: string[] = isAdmin ? [] : reviewerLanguages(reviewer);
     const mayEditLanguage = (language: string) =>
       isAdmin || assigned.length === 0 || assigned.includes(language);
 

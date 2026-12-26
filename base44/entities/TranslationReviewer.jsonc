@@ -1,0 +1,56 @@
+{
+  "name": "TranslationReviewer",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string",
+      "description": "The reviewer's user id. One record per reviewer."
+    },
+    "email": {
+      "type": "string",
+      "description": "The reviewer's sign-in email, kept so the admin list reads without a lookup."
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The language codes this reviewer is responsible for, e.g. ['es']. Empty means every language. Chosen by an admin only."
+    },
+    "isActive": {
+      "type": "boolean",
+      "default": true,
+      "description": "False withdraws review access without deleting the record."
+    },
+    "grantedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When an admin last granted this reviewer access."
+    }
+  },
+  "required": [
+    "userId"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

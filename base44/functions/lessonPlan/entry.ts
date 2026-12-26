@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
+import { isVerifiedTeacher } from '../../shared/teacherAccess.ts';
 
 // One book's printable lesson plan, for a teacher on the Teacher plan: the
 // approved standards it covers, objectives drawn from those standards, its
@@ -15,9 +16,11 @@ export default async function (req) {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const service = base44.asServiceRole.entities;
-    const profile = await service.UserProfile.filter({ userId: user.id }, '-created_date', 1).catch(() => []);
-    const isTeacher = user.role === 'admin' || Boolean((profile || [])[0]?.teacherVerifiedAt);
-    if (!isTeacher) return Response.json({ error: 'Forbidden' }, { status: 403 });
+    // Verification is read from the admin-only TeacherVerification record, never
+    // from the caller's own editable profile.
+    if (!(await isVerifiedTeacher(base44, user))) {
+      return Response.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const bookId = String(body.bookId || '');

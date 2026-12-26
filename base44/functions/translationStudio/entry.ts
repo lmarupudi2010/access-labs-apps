@@ -1,5 +1,12 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { languageLabel } from '../../shared/languages.ts';
+import {
+  activeReviewer,
+  clearReviewerGrant,
+  isActiveReviewer,
+  reviewerLanguages,
+  saveReviewerGrant,
+} from '../../shared/translationReviewers.ts';
 
 // The translation studio's only server surface. BookTranslation is admin-only
 // at the data layer, so reviewers (flagged users) reach it through here, where
@@ -60,13 +67,14 @@ export default async function (req: Request): Promise<Response> {
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     const isAdmin = user.role === 'admin';
-    const isTranslator = user.translator === true;
-    if (!isAdmin && !isTranslator) {
+    // Reviewer access comes from the admin-only TranslationReviewer record. The
+    // caller can edit their own User row, so its translator flag is never
+    // trusted here.
+    const reviewer = isAdmin ? null : await activeReviewer(base44, user);
+    if (!isAdmin && !reviewer) {
       return Response.json({ error: 'Translator access required' }, { status: 403 });
     }
-    const assignedLanguages: string[] = Array.isArray(user.translatorLanguages)
-      ? user.translatorLanguages.filter((code: any) => typeof code === 'string' && code)
-      : [];
+    const assignedLanguages: string[] = isAdmin ? [] : reviewerLanguages(reviewer);
 
     const mayReviewLanguage = (language: string) =>
       isAdmin || assignedLanguages.length === 0 || assignedLanguages.includes(language);
@@ -248,7 +256,7 @@ export default async function (req: Request): Promise<Response> {
       const users = await base44.asServiceRole.entities.User.list('-created_date', 200).catch(() => []);
       const person = (users || []).find((entry: any) => entry.id === userId);
       if (!person) return Response.json({ error: 'That account was not found' }, { status: 404 });
-      if (person.translator !== true) {
+      if (!(await isActiveReviewer(base44, person.id))) {
         return Response.json({ error: 'Give them review access first' }, { status: 400 });
       }
 
@@ -265,16 +273,23 @@ export default async function (req: Request): Promise<Response> {
 
     if (action === 'reviewers') {
       if (!isAdmin) return Response.json({ error: 'Admins only' }, { status: 403 });
-      const users = await base44.asServiceRole.entities.User.list('-created_date', 200).catch(() => []);
+      const [grants, users] = await Promise.all([
+        base44.asServiceRole.entities.TranslationReviewer
+          .filter({ isActive: true }, '-created_date', 200)
+          .catch(() => []),
+        base44.asServiceRole.entities.User.list('-created_date', 200).catch(() => []),
+      ]);
+      const byId = new Map((users || []).map((row: any) => [row.id, row]));
       return Response.json({
-        reviewers: (users || [])
-          .filter((row: any) => row.translator === true)
-          .map((row: any) => ({
-            id: row.id,
-            full_name: row.full_name || '',
-            email: row.email || '',
-            translatorLanguages: Array.isArray(row.translatorLanguages) ? row.translatorLanguages : [],
-          })),
+        reviewers: (grants || []).map((row: any) => {
+          const person: any = byId.get(row.userId);
+          return {
+            id: row.userId,
+            full_name: person?.full_name || '',
+            email: person?.email || row.email || '',
+            translatorLanguages: reviewerLanguages(row),
+          };
+        }),
       });
     }
 
@@ -292,6 +307,9 @@ export default async function (req: Request): Promise<Response> {
       if (!found) {
         return Response.json({ error: 'No account uses that email yet. Invite them first.' }, { status: 404 });
       }
+      // The grant itself lives in the admin-only entity; the User fields are a
+      // display mirror for the studio's own screens.
+      await saveReviewerGrant(base44, { userId: found.id, email: found.email, languages });
       await base44.asServiceRole.entities.User.update(found.id, {
         translator: true,
         translatorLanguages: languages,
@@ -303,6 +321,7 @@ export default async function (req: Request): Promise<Response> {
       if (!isAdmin) return Response.json({ error: 'Admins only' }, { status: 403 });
       const userId = String(body.userId || '');
       if (!userId) return Response.json({ error: 'userId is required' }, { status: 400 });
+      await clearReviewerGrant(base44, userId);
       await base44.asServiceRole.entities.User.update(userId, {
         translator: false,
         translatorLanguages: [],

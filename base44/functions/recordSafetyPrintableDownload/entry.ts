@@ -3,6 +3,7 @@ import { PDFDocument, StandardFonts, degrees, rgb } from 'npm:pdf-lib@1.17.1';
 import { internalError } from "../../shared/internalError.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { logPrintableDownload } from "../../shared/downloadSheet.ts";
+import { verifiedTeacher } from "../../shared/teacherAccess.ts";
 
 const VARIANTS = ["a4_colour", "a4_bw", "letter_colour", "letter_bw"];
 const MAX_STAMP_BYTES = 15 * 1024 * 1024;
@@ -27,27 +28,23 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 // Who to stamp onto the sheet: only a verified teacher, resolved server-side
-// from their own profile — never from anything the caller sends.
+// from the admin-only TeacherVerification record — never from the caller's own
+// editable profile, and never by resolving a school code the caller named.
 async function teacherMark(base44, user) {
   if (!user) return null;
-  const base44Entities = base44.asServiceRole.entities;
-  const profiles = await base44Entities.UserProfile.filter({ userId: user.id }, "-created_date", 1);
+  const verified = await verifiedTeacher(base44, user.id);
+  if (!verified) return null;
+
+  const profiles = await base44.asServiceRole.entities.UserProfile.filter(
+    { userId: user.id },
+    "-created_date",
+    1
+  );
   const profile = (profiles || [])[0];
-  if (!profile || !profile.teacherVerifiedAt) return null;
 
-  const name = pdfSafe(profile.displayName || user.full_name, 60);
-  const school = pdfSafe(profile.teacherSchool, 60);
-  let code = pdfSafe(profile.teacherSchoolCode, 20);
-
-  // Teachers verified before the code was kept on the profile, or by an admin,
-  // still get their school's active code rather than losing the stamp.
-  if (!code && profile.teacherSchool) {
-    const matches = await base44Entities.SchoolAccessCode.filter({
-      schoolName: profile.teacherSchool,
-      isActive: true,
-    });
-    code = pdfSafe((matches || [])[0]?.code, 20);
-  }
+  const name = pdfSafe(profile?.displayName || user.full_name, 60);
+  const school = pdfSafe(verified.schoolName, 60);
+  const code = pdfSafe(verified.schoolCode, 20);
 
   if (!name && !code) return null;
   return { name, school, code };
@@ -185,10 +182,11 @@ export default async function (req: Request): Promise<Response> {
 
     if (base64) {
       const filename = `${record.slug || record.id}-${variant.replace(/_/g, "-")}.pdf`;
+      // The stamp is drawn onto the file only. The school code is never echoed
+      // back in the response, so a caller cannot harvest codes from here.
       return Response.json({
         base64,
         filename,
-        watermark: mark,
         download_count: total,
         variant_downloads: counts,
       });

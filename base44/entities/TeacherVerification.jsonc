@@ -1,0 +1,65 @@
+{
+  "name": "TeacherVerification",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string",
+      "description": "The teacher's user id. One record per teacher."
+    },
+    "schoolName": {
+      "type": "string",
+      "description": "The school whose access code verified this teacher, copied from the SchoolAccessCode record by redeemTeacherCode."
+    },
+    "schoolCode": {
+      "type": "string",
+      "description": "The school access code that verified this teacher, copied server-side from the SchoolAccessCode record. Used only to stamp a printed sheet so it can be traced back to its school."
+    },
+    "verifiedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the teacher was verified. The 30-day teacher trial counts from this date, and it is stamped once and never moved."
+    },
+    "verifiedBy": {
+      "type": "string",
+      "enum": [
+        "school_code",
+        "admin"
+      ],
+      "enumColors": [
+        "blue",
+        "purple"
+      ],
+      "description": "How verification happened: the teacher redeemed their school's access code, or an admin verified them."
+    },
+    "isActive": {
+      "type": "boolean",
+      "default": true,
+      "description": "False withdraws teacher access without deleting the record."
+    }
+  },
+  "required": [
+    "userId"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

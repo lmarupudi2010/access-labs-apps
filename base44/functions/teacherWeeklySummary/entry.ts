@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { buildClassWeek, classNoteLine, classStatsLine } from '../../shared/classReport.ts';
 import { weekWindowEnding, weekLabel, zonedParts } from '../../shared/weeklySummary.ts';
+import { verifiedTeacher } from '../../shared/teacherAccess.ts';
 
 // The teacher's week in class, by email. Scheduled hourly so each teacher's
 // own Sunday 6pm is caught once: the run reads every active class, keeps only
@@ -47,8 +48,10 @@ export default async function (req) {
       try {
         const settingsRows = (await s.UserProfile.filter({ userId: teacherUserId })) || [];
         const settings = settingsRows[0] || null;
-        // Only a verified teacher has the report and its record counts.
-        if (!settings?.teacherVerifiedAt) {
+        // Only a verified teacher has the report and its record counts. The
+        // verification is read from the admin-only TeacherVerification record,
+        // never from the teacher's own editable profile.
+        if (!(await verifiedTeacher(base44, teacherUserId))) {
           results.push({ teacherUserId, skipped: 'not_verified' });
           continue;
         }

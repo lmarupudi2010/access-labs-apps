@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
+import { clearTeacherVerification, recordTeacherVerification } from '../../shared/teacherAccess.ts';
 
 // Teacher verification is an admin decision. Only this function writes
 // UserProfile.teacherVerification / teacherVerifiedAt (the profile entity lets a
@@ -60,6 +61,21 @@ export default async function (req) {
         patch.teacherVerifiedAt = new Date().toISOString();
       }
       await profiles.update(profileId, patch);
+
+      // The trusted record every teacher-only check reads. Only an admin or a
+      // redeemed school code can write it; the profile row above is a mirror.
+      if (state === 'verified') {
+        await recordTeacherVerification(base44, {
+          userId: row.userId,
+          schoolName: row.teacherSchool || '',
+          schoolCode: row.teacherSchoolCode || '',
+          verifiedBy: 'admin',
+          verifiedAt: patch.teacherVerifiedAt || row.teacherVerifiedAt || undefined,
+        });
+      } else {
+        await clearTeacherVerification(base44, row.userId);
+      }
+
       return Response.json({ ok: true, teacherVerification: state, teacherVerifiedAt: patch.teacherVerifiedAt || row.teacherVerifiedAt || null });
     }
 

@@ -187,6 +187,7 @@ import OrganizationSchema from '@/components/seo/OrganizationSchema';
 import AddressNormalizer from '@/components/seo/AddressNormalizer';
 import LowercasePaths from '@/components/seo/LowercasePaths';
 import NoindexPaths from '@/components/seo/NoindexPaths';
+import AdminReportsGate from '@/components/reports/AdminReportsGate';
 import BookIdRedirect from '@/components/books/BookIdRedirect';
 import ConsentBanner from '@/components/ConsentBanner';
 import OfferBanner from '@/components/site/OfferBanner';
@@ -395,10 +396,9 @@ const AuthenticatedApp = () => {
       <Route path="/contact" element={<Contact />} />
       {/* The questions families ask, in one place, with FAQPage structured data. */}
       <Route path="/faq" element={<Faq />} />
-      {/* Read-only kids content gap analysis (Dec 2026). Public; no catalog or
-          age-gate changes. */}
-      <Route path="/reports/content-gap" element={<GapReportsIndex />} />
-      <Route path="/reports/content-gap/:slug" element={<GapReportPage />} />
+      {/* Content gap reports are admin only. */}
+      <Route path="/reports/content-gap" element={<AdminReportsGate><GapReportsIndex /></AdminReportsGate>} />
+      <Route path="/reports/content-gap/:slug" element={<AdminReportsGate><GapReportPage /></AdminReportsGate>} />
       {/* The printer settings that give a clean colouring page, reached from
           the link beside every Print button. Public, no account. */}
       <Route path="/printing-help" element={<PrintingHelp />} />

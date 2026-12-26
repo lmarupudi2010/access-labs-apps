@@ -64,7 +64,10 @@ export default function PickOfTheMonth({ className = "mt-10" }) {
               <p className="mt-3 max-w-xl text-foreground/80">{book.short_description}</p>
             )}
 
-            <div className="mt-5 flex flex-wrap gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link to="/books" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-primary underline underline-offset-2">
+                See all
+              </Link>
               <Link
                 to={bookPath(book)}
                 className="inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"

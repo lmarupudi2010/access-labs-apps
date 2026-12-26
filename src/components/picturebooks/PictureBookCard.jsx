@@ -22,8 +22,8 @@ export default function PictureBookCard({ book }) {
             <Image
               src={book.cover_image_url}
               alt={`Front cover of ${book.title}`}
-              fittingType="fill"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              fittingType="fit"
+              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center px-4 text-center text-sm text-muted-foreground">

@@ -7,7 +7,6 @@ import FeaturedTitleCard from "@/components/home/FeaturedTitleCard";
 import ParentTestimonials from "@/components/reviews/ParentTestimonials";
 import { hasText } from "@/lib/homeUtils";
 import { ageText } from "@/lib/ageBands";
-import { showCount } from "@/lib/catalogCounts";
 import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
 import { isRestrictedBook } from "@/lib/restrictedBooks";
 import { columnForPrintable } from "@/lib/freePrintableColumns";
@@ -67,7 +66,7 @@ function GroupHeading({ title, links = [] }) {
   );
 }
 
-export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBookCount = 0 }) {
+export default function FeaturedTrustGallery({ excludeBookIds = [] }) {
   const [data, setData] = useState({ books: [], printables: [], loading: true });
   // The quote column only earns its width once there are approved reviews to
   // fill it; until then the titles take the whole row instead of leaving a gap.
@@ -234,10 +233,7 @@ export default function FeaturedTrustGallery({ excludeBookIds = [], publishedBoo
                       // opens the very shelf that number counts.
                       to: "/books?format=fiction",
                       // The shared stories count, formatted by the one module.
-                      label: (() => {
-                        const count = showCount(publishedBookCount);
-                        return count ? `All ${count} stories` : "All stories";
-                      })(),
+                      label: "See all",
                     },
                     { to: "/books?format=paperback", label: "Shop paperbacks" },
                   ]}

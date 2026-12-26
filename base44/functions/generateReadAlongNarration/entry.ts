@@ -77,10 +77,21 @@ export default async function (req) {
     // else is refused before any work is done. The bucket key is never a
     // forwarding header, which a script can rotate to reset its own bucket.
     const guestPassToken = typeof body.guestPassToken === 'string' ? body.guestPassToken.slice(0, 200) : '';
-    const bucket = user ? user.id : guestPassToken ? `guest:${await sha256Hex(guestPassToken)}` : '';
+    // A signed-out visitor may hear a free trial book. The bucket is the book,
+    // never a header a script can rotate. Paid generation still needs a sign-in
+    // or a guest pass.
+    const requestedBookId = typeof body.bookId === 'string' ? body.bookId : '';
+    const bucket = user
+      ? user.id
+      : guestPassToken
+        ? `guest:${await sha256Hex(guestPassToken)}`
+        : requestedBookId
+          ? `anon:${requestedBookId}`
+          : '';
     if (!bucket) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const cacheOnly = !user && !guestPassToken;
     if (!(await checkCallerRateLimit(base44, bucket, { prefix: 'narration', windowMs: RATE_LIMIT_WINDOW_MS, max: RATE_LIMIT_MAX }))) {
       return Response.json({ error: 'rate_limited' }, { status: 429 });
     }
@@ -115,6 +126,11 @@ export default async function (req) {
     });
     if (!access.hasAccess) {
       return Response.json({ hasAccess: false, reason: access.reason || 'no_entitlement' }, { status: 403 });
+    }
+    // Signed out, only a free trial book may be heard, and only from audio that
+    // is already saved. A locked book's narration stays private.
+    if (cacheOnly && access.book?.isFree !== true) {
+      return Response.json({ hasAccess: false, reason: 'no_entitlement' }, { status: 403 });
     }
 
     const voiceName = ALLOWED_VOICES.has(body.voiceName) ? body.voiceName : DEFAULT_VOICE;
@@ -208,6 +224,8 @@ export default async function (req) {
           audioUrl = dbCached.audioUrl;
           durationMs = dbCached.durationMs || Math.round((text.length / 15) * 1000);
           provider = dbCached.provider || 'generate_speech';
+        } else if (cacheOnly) {
+          return Response.json({ error: 'narration_unavailable' }, { status: 404 });
         } else {
           // Cache miss: generate fresh audio from whichever service can voice
           // this language (Telugu comes from the AI gateway, every other

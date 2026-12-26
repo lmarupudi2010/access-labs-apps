@@ -21,7 +21,7 @@ function bookHref(book) {
 // One stage for the covers and for the empty state: the hero reserves this box
 // before the first cover loads, so the headline beside it never jumps.
 const STAGE =
-  "relative aspect-[4/5] max-h-[19rem] sm:max-h-none sm:aspect-square lg:aspect-auto lg:h-[calc((100svh-8rem)*0.9)] lg:min-h-[18rem] lg:max-h-[46rem]";
+  "relative aspect-[4/5] max-h-[11rem] sm:max-h-[16rem] lg:aspect-auto lg:h-[22rem] lg:max-h-[22rem]";
 
 const SWIPE_THRESHOLD = 40;
 

@@ -8,6 +8,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Phone taps: menu links, footer links and buttons stay at least 44px tall. */
+@media (max-width: 767px) {
+  header a,
+  header button,
+  footer a,
+  nav a,
+  button {
+    min-height: 44px;
+  }
+}
+
 @layer base {
   :root {
     --background: 48 33% 97%; /* #FAF9F5 warm off-white */

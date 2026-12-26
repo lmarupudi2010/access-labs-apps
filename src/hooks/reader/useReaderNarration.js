@@ -524,13 +524,8 @@ export default function useReaderNarration({
       started.catch((err) => {
         if (err && err.name === "AbortError") return;
         setAudioFailed(true);
-        if (ttsFallback && canSpeakLocally(languageRef.current)) {
-          engineRef.current = "speech";
-          speakPage(page);
-        } else {
-          setIsPlaying(false);
-          playingRef.current = false;
-        }
+        setIsPlaying(false);
+        playingRef.current = false;
       });
     }
   }, [audioRef, muted, volume, canSpeakLocally, languageRef, speakPage, paceAudio]);
@@ -663,9 +658,9 @@ export default function useReaderNarration({
         setNarrationAudioUrl(url);
         narrationAudioUrlRef.current = url;
         playAudioSource(url, page, { ttsFallback: true });
-      } else if (canSpeakLocally(languageRef.current)) {
-        speakPage(page);
       } else {
+        // Stay on this page. The reader shows the voice message and does not
+        // turn the page when narration fails.
         setAudioFailed(true);
         setIsPlaying(false);
         playingRef.current = false;
@@ -827,21 +822,14 @@ export default function useReaderNarration({
     scheduleAdvance();
   }, [highlightSentence, highlightWord, autoReadRef, setNarrationAudioUrl, narrationAudioUrlRef, scheduleAdvance]);
 
-  // A page whose audio file will not load must not leave the reader silent: the
-  // device's own voice reads it instead, and only a device with no voice at all
-  // is shown the "not available" line.
+  // A failed voice stays on this page. The reader shows the message and does
+  // not turn the page, and it does not start a second voice that could finish
+  // at once and race ahead.
   const onAudioError = useCallback(() => {
-    const page = pagesRef.current[pageIndexRef.current];
-    if (page && canSpeakLocally(languageRef.current)) {
-      setAudioFailed(false);
-      engineRef.current = "speech";
-      speakPage(page, { fromChar: 0 });
-      return;
-    }
     setAudioFailed(true);
     setIsPlaying(false);
     playingRef.current = false;
-  }, [canSpeakLocally, languageRef, pagesRef, pageIndexRef, speakPage]);
+  }, []);
 
   const clearAudioFailed = useCallback(() => setAudioFailed(false), []);
   const clearMissingVoiceFor = useCallback(() => setMissingVoiceFor(null), []);

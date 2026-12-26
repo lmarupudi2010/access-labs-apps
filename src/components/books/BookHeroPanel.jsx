@@ -1,11 +1,10 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { BookOpenCheck, Clock, FileText, GraduationCap, Headphones } from "lucide-react";
+import { BookOpenCheck, Clock, FileText, GraduationCap } from "lucide-react";
 import BookCover from "@/components/shared/BookCover";
 import { Image } from "@/components/ui/image";
 import { hasText } from "@/lib/homeUtils";
-import { ageText, hasReadAlong, readAlongPath, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
-import AmazonBuyButtons from "@/components/books/AmazonBuyButtons";
+import { ageText, readingMinutes, themeLabel, themeTags } from "@/lib/bookFilters";
 import ColoringBookActions from "@/components/books/ColoringBookActions";
 import { isActivityType, isPrintableType } from "@/lib/bookType";
 import { categoryLabel } from "@/lib/categoryLabels";
@@ -14,6 +13,7 @@ import AuthorLink from "@/components/shared/AuthorLink";
 import BookEditionSwitch from "@/components/books/BookEditionSwitch";
 import SeriesPositionLabel from "@/components/books/SeriesPositionLabel";
 import DrawBookQr from "@/components/books/DrawBookQr";
+import { displayTitle } from "@/lib/displayTitle";
 
 // The label a printable book wears: its own type, in the words the page uses.
 const printableLabel = (book) => (isActivityType(book) ? "Activity workbook" : "Coloring book");
@@ -27,6 +27,7 @@ export default function BookHeroPanel({
   book,
   editions = [],
   afterDescription = null,
+  actions = null,
   seriesOrder = [],
   seriesTotal = null,
 }) {
@@ -45,8 +46,8 @@ export default function BookHeroPanel({
   const backCover = printable && hasText(book.backCoverImageUrl) ? String(book.backCoverImageUrl).trim() : "";
 
   return (
-    <div className="grid md:grid-cols-[300px_1fr] gap-8 md:gap-12 items-start">
-      <div className={backCover ? "grid grid-cols-2 gap-3 items-start" : ""}>
+    <div className="grid md:grid-cols-[180px_1fr] gap-5 md:gap-8 items-start">
+      <div className={`order-2 md:order-1 ${backCover ? "grid grid-cols-2 gap-3 items-start" : ""} max-w-[9rem] md:max-w-none`}>
         <div className="rounded-2xl overflow-hidden bg-muted soft-shadow aspect-[2/3]">
           <BookCover record={book} title={book.title} priority alt={`Cover of ${book.title}${book.author ? `, ${book.author}` : ""}`} />
         </div>
@@ -62,7 +63,7 @@ export default function BookHeroPanel({
         )}
       </div>
 
-      <div>
+      <div className="order-1 md:order-2">
         <div className="flex flex-wrap items-center gap-2">
           {printable ? (
             <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary">
@@ -79,7 +80,7 @@ export default function BookHeroPanel({
           <SeriesPositionLabel book={book} seriesOrder={seriesOrder} total={seriesTotal} />
         </div>
         <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-foreground leading-tight text-balance">
-          {book.title}
+          {displayTitle(book.title)}
         </h1>
         {hasText(book.catalogNumber) && (
           <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -99,6 +100,9 @@ export default function BookHeroPanel({
             <AuthorLink name={book.author} />
           </p>
         )}
+
+        {/* Title, age and the main button stay together, above the cover on a phone. */}
+        {actions ? <div className="mt-4">{actions}</div> : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
           {hasText(ageText(book)) && (
@@ -176,29 +180,7 @@ export default function BookHeroPanel({
               here as soon as the pages are in place.
             </p>
           </div>
-        ) : (
-          <>
-            {/* Read for Me is offered only for a title whose record carries the
-                read-along edition URL; without it there is no reader to open, so
-                no button is shown. */}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              {hasReadAlong(book) && (
-                <Link
-                  to={readAlongPath(book)}
-                  className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
-                >
-                  <Headphones className="w-5 h-5" /> Read for Me
-                </Link>
-              )}
-              <AmazonBuyButtons book={book} />
-            </div>
-            {hasReadAlong(book) && (
-              <p className="mt-3 text-sm text-muted-foreground">
-                Read for Me opens the full-screen reader with narration; titles with read-along timing also highlight the words as they are read.
-              </p>
-            )}
-          </>
-        )}
+        ) : null}
 
         <DrawBookQr book={book} />
       </div>

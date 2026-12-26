@@ -3,13 +3,9 @@ import { applySeo } from "@/lib/seo";
 import { useHomeData } from "@/hooks/useHomeData";
 import SiteHeader from "@/components/home/SiteHeader";
 import Hero from "@/components/home/Hero";
-import TrainYourBrainBand from "@/components/home/TrainYourBrainBand";
-import HearTheDifference from "@/components/home/HearTheDifference";
-import PillarsBundle from "@/components/home/PillarsBundle";
 import HomeAppsBand from "@/components/home/HomeAppsBand";
 import FeaturedTrustGallery from "@/components/home/FeaturedTrustGallery";
 import RecommendedByBand from "@/components/home/RecommendedByBand";
-import ReadingGallery from "@/components/home/ReadingGallery";
 import MembershipSummary from "@/components/home/MembershipSummary";
 import SeriesStrip from "@/components/home/SeriesStrip";
 import AgeBandSignup from "@/components/newsletter/AgeBandSignup";
@@ -17,9 +13,9 @@ import PrivacyNote from "@/components/home/PrivacyNote";
 import AuthorSection from "@/components/home/AuthorSection";
 import ContactSection from "@/components/home/ContactSection";
 import SiteFooter from "@/components/home/SiteFooter";
+import LibraryCountStrip from "@/components/home/LibraryCountStrip";
+import BookCountNote from "@/components/shared/BookCountNote";
 import TestimonialsSection from "@/components/reviews/TestimonialsSection";
-import TrustStrip from "@/components/home/TrustStrip";
-import HowItWorks from "@/components/home/HowItWorks";
 import PickOfTheMonth from "@/components/home/PickOfTheMonth";
 import ContinueReadingShelf from "@/components/home/ContinueReadingShelf";
 import JustAddedShelf from "@/components/books/JustAddedShelf";
@@ -51,29 +47,22 @@ export default function Home() {
           rating={rating}
           books={books}
         />
-        {/* The promise in three facts, the whole strip linking to the privacy page. */}
-        <TrustStrip />
-        {/* The three steps a family takes, each linking to the page it names. */}
-        <HowItWorks />
-        {/* Where this reader left off (device progress only), the month's pick,
-            then the newest titles — each one hides itself when it has nothing. */}
+        {/* Counts sit under the headline and the first button, so they no longer
+            push Start reading free below the fold. */}
+        <div className="container-pad mx-auto max-w-pad">
+          <LibraryCountStrip counts={counts} />
+          <BookCountNote counts={counts} className="mt-2" />
+        </div>
+        {/* Six shelves, each with a way to see the rest. */}
         <ContinueReadingShelf />
         <PickOfTheMonth />
         <JustAddedShelf className="mt-12" />
-        {/* The printed Train Your Brain carries a QR code to this site, so its
-            page has one clear door on the home page. */}
-        <TrainYourBrainBand />
-        <HearTheDifference />
-        <PillarsBundle />
-        {/* The three paid family apps sit below the pillars, in their own
-            section — never in the hero. */}
-        <HomeAppsBand setting={setting} />
-        <FeaturedTrustGallery excludeBookIds={heroBookIds} publishedBookCount={counts?.stories} />
-        {/* A parent picks the band their child reads in and the shelf follows. */}
         <RecommendedByBand />
-        <ReadingGallery />
-        <MembershipSummary />
         <SeriesStrip />
+        <FeaturedTrustGallery excludeBookIds={heroBookIds} />
+        {/* Coming-soon apps stay until the other worker's item 6 moves them. */}
+        <HomeAppsBand setting={setting} />
+        <MembershipSummary />
         <section className="bg-background">
           <div className="container-pad mx-auto max-w-pad py-12 md:py-16">
             <AgeBandSignup source="home" variant="bare" />

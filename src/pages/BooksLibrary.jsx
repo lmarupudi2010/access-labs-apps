@@ -84,6 +84,24 @@ function readingSelection(params) {
   return { open: false, focus: "all" };
 }
 
+// The page title is the shelf the visitor opened, not a generic library name.
+function libraryHeading({ historyView, freeHalfView, newView, selection, params }) {
+  if (historyView) return "History";
+  if (freeHalfView) return "Free half stories";
+  if (newView) return "New";
+  if (selection.open && selection.focus === "fiction") return "Stories";
+  if (selection.open && selection.focus === "non-fiction") return "Non-Fiction";
+  const categories = params.getAll("category");
+  if (categories.length === 1 && categories[0] === "Fiction") return "Fiction";
+  if (categories.length === 1 && categories[0] === "Picture Book") return "Picture Books";
+  if (categories.length === 1 && categories[0] === "Chapter Book") return "Chapter Books";
+  if (categories.length === 1 && categories[0] === "Non-Fiction") return "Non-Fiction";
+  if (categories.length === 1 && categories[0] === "Storybook") return "Storybooks";
+  const age = params.get("age");
+  if (age) return age === "13+" ? "Teens" : `Ages ${age}`;
+  return "The Library";
+}
+
 // The public book library: every published title, searchable as you type and
 // filterable by age, category, price, theme, reading length and series, with a
 // sort control for the grid. Active filters live in the URL so a filtered view
@@ -188,8 +206,15 @@ export default function BooksLibrary() {
 
   useEffect(() => {
     if (!freeHalfView) {
+      const heading = libraryHeading({
+        historyView: false,
+        freeHalfView: false,
+        newView: params.get("sort") === "newest",
+        selection: readingSelection(params),
+        params,
+      });
       applySeo({
-        title: "Children's book library & read-along stories",
+        title: heading === "The Library" ? "Children's book library & read-along stories" : heading,
         description: `Browse ${bookCount ? `${bookCount} ` : ""}original picture books and chapter books by theme, age, reading level and price, with read-along narration${ageLine ? ` ${ageLine}` : ""}.`,
         path: "/books",
       });
@@ -201,7 +226,7 @@ export default function BooksLibrary() {
         "Three stories for each age, a different set every week. The first half is free to read. Sign in to continue.",
       path: "/books?price=free",
     });
-  }, [freeHalfView, ageLine, bookCount]);
+  }, [freeHalfView, ageLine, bookCount, params]);
 
   // One shelf, not two tabs. Opening it shows stories and non-fiction together.
   // The switch inside keeps each set on its old address, so a shared link still
@@ -531,7 +556,7 @@ export default function BooksLibrary() {
         </nav>
 
         <h1 className="text-4xl md:text-5xl font-extrabold text-foreground">
-          {historyView ? "History" : freeHalfView ? "Free half stories" : newView ? "New" : "The Library"}
+          {libraryHeading({ historyView, freeHalfView, newView, selection, params })}
         </h1>
         <p className="mt-2 text-muted-foreground max-w-2xl">
           {historyView
@@ -540,6 +565,8 @@ export default function BooksLibrary() {
               ? "Three stories for each age. The set changes every week, and the first half of each story is free. Sign in to read the rest."
               : newView
                 ? "The newest items in the library. Choose a category to see only the new items of that kind."
+                : libraryHeading({ historyView, freeHalfView, newView, selection, params }) === "Stories"
+                ? "Every published children's story."
                 : "Picture books, chapter books and the rest of the library. A Read for Me edition, vocabulary, thinking questions and a note for parents are on the titles that have them."}
         </p>
         {newView && !freeHalfView && !historyView && (
@@ -551,9 +578,14 @@ export default function BooksLibrary() {
              ? "Loading…"
             : loadFailed
               ? "This didn't load. Try again."
-              : `${page.total} ${page.total === 1 ? "book" : "books"}${
-                  hasActive ? "" : ` — ${BOOK_COUNT_NOTE}`
-                }`}
+              : (() => {
+                  const heading = libraryHeading({ historyView, freeHalfView, newView, selection, params });
+                  const total =
+                    heading === "Stories" && !hasActive && catalogCounts?.stories != null
+                      ? catalogCounts.stories
+                      : page.total;
+                  return `${total} ${total === 1 ? "book" : "books"}${hasActive ? "" : ` — ${BOOK_COUNT_NOTE}`}`;
+                })()}
         </p>
         )}
         {state.occasion && (

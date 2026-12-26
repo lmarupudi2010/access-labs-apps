@@ -156,8 +156,10 @@ async function readCounts() {
     fiction: whole(counts.fiction),
     nonFiction: whole(counts.nonFiction),
     illustratedPages: whole(counts.illustratedPages),
-    // The one printables count: the sheets the free printables page lists.
-    printables: whole(counts.printablesLibrary),
+    // The free printables page's own total, so a "free printables" line matches
+    // that page. The combined shelf stays on printablesLibrary.
+    printables: whole(counts.freePrintableShelf),
+    freePrintableShelf: whole(counts.freePrintableShelf),
     safetySheets: whole(counts.safetySheets),
     digitalProducts: whole(counts.digitalProducts),
     coloringBooks: whole(counts.coloringBooks),

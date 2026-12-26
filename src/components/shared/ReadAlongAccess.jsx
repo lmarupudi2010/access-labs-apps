@@ -1,30 +1,21 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Headphones, Lock, Loader2, CreditCard, Crown } from "lucide-react";
+import { Headphones, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { digitalPriceOf, formatUsd } from "@/lib/bookPrices";
 import { usePreviewCountry } from "@/lib/previewMode";
-import useClubMembership from "@/hooks/useClubMembership";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
-import { hasReadAlong } from "@/lib/bookFilters";
-import ReadCapPrompt from "@/components/membership/ReadCapPrompt";
 import { promoPassToken } from "@/lib/promoPass";
+import { bookSaleBlocked } from "@/lib/bookSaleReady";
 
-// Read-Along access control for the book detail page. Checks entitlement server-side via
-// verifyBookAccess and shows the right state:
-//  - external illustrated edition (readAlongUrl) -> opens external link as-is
-//  - readAlongEnabled === false -> "coming soon"
-//  - accessible (free / purchased / subscribed) -> "Read Along" primary button
-//  - locked -> Buy this book + Subscribe, both through the app's own Base44 Payments checkout
+// One main action on a book page. A reader who can open the book sees Read now.
+// A locked book offers Read with a plan, then Buy this book. The first pages
+// stay a link. A book whose reader has no pages is not offered for sale.
 export default function ReadAlongAccess({ book, pending = false }) {
   const { isAuthenticated } = useAuth();
-  const [state, setState] = useState("checking"); // checking | accessible | locked | disabled | pending
-  const [lockReason, setLockReason] = useState(null);
-  const [readCap, setReadCap] = useState(null);
-  const { membershipLost } = useClubMembership({ autoReverify: true });
-
-  // An admin previewing as a visitor sees the locked state a customer sees.
+  const [state, setState] = useState("checking");
+  const [readerReady, setReaderReady] = useState(true);
   const previewCountry = usePreviewCountry();
 
   const checkAccess = useCallback(async () => {
@@ -38,12 +29,10 @@ export default function ReadAlongAccess({ book, pending = false }) {
       const res = await base44.functions.invoke("verifyBookAccess", {
         bookId: book.id,
         previewVisitor: !!previewCountry,
-        // The free-week pass this browser holds, exactly as the reader sends it,
-        // so a family who redeemed the code is not shown the lock here.
         guestPassToken: promoPassToken(),
       });
-      setLockReason(res.data && res.data.reason);
-      setReadCap((res.data && res.data.readCap) || null);
+      const blocked = await bookSaleBlocked(book.id, res.data);
+      setReaderReady(!blocked);
       setState(res.data && res.data.hasAccess ? "accessible" : "locked");
     } catch {
       setState("locked");
@@ -54,124 +43,74 @@ export default function ReadAlongAccess({ book, pending = false }) {
     checkAccess();
   }, [checkAccess]);
 
-  if (pending || state === "pending") {
+  if (pending || state === "checking") {
     return (
-      <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-accent/15 text-accent font-semibold">
-        <Loader2 className="w-5 h-5 animate-spin" /> Verifying your access…
-      </span>
-    );
-  }
-
-  if (state === "checking") {
-    return (
-      <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold">
+      <span className="inline-flex min-h-[44px] items-center gap-2 px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold">
         <Loader2 className="w-5 h-5 animate-spin" /> Checking access…
       </span>
     );
   }
 
-  if (state === "disabled") {
+  if (state === "disabled" || !readerReady) {
     return (
-      <span className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-muted text-muted-foreground font-semibold cursor-not-allowed">
-        <Headphones className="w-5 h-5" /> Read-Along coming soon
-      </span>
-    );
-  }
-
-  if (state === "accessible" && !membershipLost) {
-    // A book with no read-along edition on its record opens nothing, so no read
-    // button is shown rather than a dead one.
-    if (!hasReadAlong(book)) return null;
-    return (
-      <Link
-        to={`/read-along/${book.id}`}
-        className="inline-flex items-center gap-2 px-5 py-3 bg-accent text-accent-foreground font-semibold rounded-xl hover:bg-accent/90 soft-shadow"
-      >
-        <Headphones className="w-5 h-5" /> Read Along
-      </Link>
-    );
-  }
-
-  // The member's plan has used this month's books: the sample still opens, and
-  // the prompt offers the top-up.
-  if (lockReason === "book_limit_reached" && readCap && !membershipLost) {
-    return (
-      <div className="space-y-3">
-        {hasReadAlong(book) && (
-          <Link
-            to={`/read-along/${book.id}`}
-            className="inline-flex items-center gap-2 px-5 py-3 bg-muted text-foreground font-semibold rounded-xl hover:bg-muted/70"
-          >
-            <Headphones className="w-5 h-5" /> Read a sample
-          </Link>
-        )}
-        <ReadCapPrompt readCap={readCap} />
-      </div>
-    );
-  }
-
-  // locked
-  const expired = lockReason === "subscription_expired";
-  const clubInactive = membershipLost || lockReason === "club_inactive";
-  const digital = digitalPriceOf(book);
-  const priceLabel = digital ? formatUsd(digital) : "";
-  return (
-    <div className="rounded-2xl border border-border bg-muted/40 p-4">
-      <div className="flex items-center gap-2 text-foreground font-bold mb-1">
-        {expired ? <Crown className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-        {expired ? "Subscription expired" : "Read-Along locked"}
-      </div>
-      <p className="text-sm text-muted-foreground mb-3">
-        {clubInactive
-          ? "Your membership is no longer active. Rejoin to keep listening — your progress is saved."
-          : expired
-            ? "Your membership has ended. Renew to keep reading — your progress is saved."
-            : "Join to keep reading — free for 7 days. Your first pages stay free to preview."}
+      <p className="text-sm font-semibold text-muted-foreground">
+        This book is not ready to open yet.
       </p>
-      <div className="flex flex-wrap gap-2 [&>*]:w-full [&>*]:justify-center [&>*]:min-h-[44px] sm:[&>*]:w-auto">
+    );
+  }
+
+  const price = digitalPriceOf(book);
+  const priceLabel = price ? formatUsd(price) : "";
+  const sampleTo = `/read-along/${book.id}?sample=half`;
+
+  if (state === "accessible") {
+    return (
+      <div className="space-y-2">
+        <Link
+          to={`/read-along/${book.id}`}
+          className="inline-flex min-h-[44px] items-center gap-2 px-5 py-3 bg-primary text-primary-foreground font-semibold rounded-xl hover:bg-primary/90"
+        >
+          <Headphones className="w-5 h-5" /> Read now
+        </Link>
+        <div>
+          <Link to={sampleTo} className="text-sm font-semibold text-primary underline underline-offset-2">
+            Read first pages
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Link
           to="/membership"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-accent-foreground font-semibold hover:bg-accent/90 transition-colors"
+          className="inline-flex min-h-[44px] items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90"
         >
-          <Headphones className="w-4 h-4" /> Join to keep reading — free for 7 days
+          Read with a plan
         </Link>
-        {expired ? (
-          <Link
-            to="/membership"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
-          >
-            <Crown className="w-4 h-4" /> Renew Subscription
-          </Link>
-        ) : (
+        {!book.isFree && (
           <Link
             to={bookCheckoutHref(book.id)}
             data-testid="buy-button"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+            className="inline-flex min-h-[44px] items-center gap-2 px-5 py-3 rounded-xl border border-border bg-card font-semibold text-foreground hover:border-primary"
           >
-            <CreditCard className="w-4 h-4" /> Buy Digital Read-Along Only
-            {priceLabel ? ` · ${priceLabel}` : ""}
-          </Link>
-        )}
-        {book.subscriptionEligible !== false && !expired && (
-          <Link
-            to="/membership"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-foreground/90 text-background font-semibold hover:bg-foreground transition-colors"
-          >
-            <Crown className="w-4 h-4" /> Subscribe
-          </Link>
-        )}
-        {!isAuthenticated && (
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-muted text-foreground font-semibold hover:bg-muted/70 transition-colors"
-          >
-            Sign in
+            Buy this book{priceLabel ? ` ${priceLabel}` : ""}
           </Link>
         )}
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">
-        One purchase unlocks this story's Read-Along on your account — nothing to activate.
-      </p>
+      <Link to={sampleTo} className="text-sm font-semibold text-primary underline underline-offset-2">
+        Read first pages
+      </Link>
+      {!isAuthenticated && (
+        <p className="text-sm text-muted-foreground">
+          Already bought it?{" "}
+          <Link to="/login" className="font-semibold text-primary underline underline-offset-2">
+            Sign in
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

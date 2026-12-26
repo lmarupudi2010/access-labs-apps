@@ -24,6 +24,7 @@ import { signPrivateFileRef } from "../../shared/r2Storage.ts";
 import { capAccountFor, subscriberPlan } from "../../shared/readCap.ts";
 import { activeTopUp, monthKey, monthName, topUpPurchaseKey } from "../../shared/bookCap.js";
 import { hasBuyerIntent } from "../../shared/checkoutIntent.js";
+import { storyReaderReady } from "../../shared/bookReaderReady.ts";
 
 const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
 
@@ -196,6 +197,12 @@ Deno.serve(async (req: Request) => {
       if (!(configured >= 0.5)) {
         console.error("create-checkout: book has no price", { bookId });
         return new Response(JSON.stringify({ error: "This book has no price set yet" }), { status: 400 });
+      }
+      // A story with no reader pages cannot be opened after purchase, so it is
+      // not sold. Coloring and activity books are printables and stay sellable.
+      if (!(await storyReaderReady(base44, book))) {
+        console.error("create-checkout: book reader is not ready", { bookId });
+        return new Response(JSON.stringify({ error: "This book is not ready to open yet" }), { status: 400 });
       }
       productId = `book:${bookId}`;
       planName = String(book.title || "Book");

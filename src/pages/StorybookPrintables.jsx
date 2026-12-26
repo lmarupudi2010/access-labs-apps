@@ -16,6 +16,7 @@ import { isActivityPackPrintable, isStoryPrintable } from "@/lib/printTabs";
 import { useDownloadableIds } from "@/lib/protectedDownloads";
 import PrintSectionTabs from "@/components/printables/PrintSectionTabs";
 import StoryPdfActions from "@/components/printables/StoryPdfActions";
+import { displayTitle } from "@/lib/displayTitle";
 
 function fileUrl(value) {
   const text = String(value || "").trim();
@@ -138,7 +139,7 @@ export default function StorybookPrintables() {
                         <RecordImage record={item} src={cover} title={item.title} icon={FileText} fit="contain" />
                       </div>
                       <h2 className="mt-3 break-words font-serif text-lg font-semibold leading-snug text-foreground">
-                        {item.title}
+                        {displayTitle(item.title)}
                       </h2>
                     </Link>
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -172,7 +173,7 @@ export default function StorybookPrintables() {
                   {preview?.id === item.id && preview.url && (
                     <div className="rounded-2xl border border-border bg-card p-4 sm:col-span-2 lg:col-span-3 xl:col-span-4">
                       <h2 className="font-serif text-lg font-semibold text-foreground">
-                        {item.title}
+                        {displayTitle(item.title)}
                         {preview.isSample && <span className="ml-2 text-sm font-normal text-muted-foreground">Sample pages</span>}
                       </h2>
                       <div className="mt-3">

@@ -224,6 +224,13 @@ export default function PageReader({
     narrationAudioUrl,
     recordingTracks: recs.recordingTracks,
   });
+  const playedPagesRef = useRef(new Set());
+  const markPagePlayed = useCallback(() => {
+    const page = pagesApi.pagesRef.current[pagesApi.pageIndexRef.current];
+    if (page?.pageNumber != null) playedPagesRef.current.add(page.pageNumber);
+    else playedPagesRef.current.add(pagesApi.pageIndexRef.current + 1);
+  }, [pagesApi.pagesRef, pagesApi.pageIndexRef]);
+
   const narration = useReaderNarration({
     audioRef,
     pagesRef: pagesApi.pagesRef,
@@ -244,7 +251,10 @@ export default function PageReader({
     highlightSentence: timings.highlightSentence,
     highlightWord: timings.highlightWord,
     resetHighlights: timings.resetHighlights,
-    onAdvance: (auto) => advanceRef.current(auto),
+    onAdvance: (auto) => {
+      markPagePlayed();
+      advanceRef.current(auto);
+    },
     // A long book pauses for a moment between pages instead of running on.
     autoAdvanceDelayMs: longForm ? 1400 : 0,
     // A language the narration server cannot speak: this device's own voice is
@@ -365,7 +375,7 @@ export default function PageReader({
     <>
       {narration.audioFailed && !noVoicePanel && (
         <p className="mt-4 text-sm text-muted-foreground">
-          Audio for this page isn't available right now, but you can still read along.
+          The voice is not available right now. Read by Myself, or try again.
         </p>
       )}
       {!narration.ttsSupported && !hasAudio && (
@@ -461,6 +471,9 @@ export default function PageReader({
   }, [completed, book?.id]);
 
   const completeBook = useCallback(() => {
+    const total = pagesApi.pagesRef.current.length;
+    // A finished badge is only for a book whose pages were really read or played.
+    if (total > 0 && playedPagesRef.current.size < total) return;
     narration.stop();
     setCompleted(true);
     if (userId && pagesApi.pagesRef.current.length > 0) {
@@ -490,6 +503,10 @@ export default function PageReader({
       });
     }
   }, [narration, pagesApi.pagesRef, book?.id, userId, prefs.languageRef]);
+
+  useEffect(() => {
+    playedPagesRef.current = new Set();
+  }, [book?.id]);
 
   // Leaving the reader saves the page it is on, so the shelf and the reader's
   // resume point follow them out. The copy on this device is written at once;
@@ -605,10 +622,14 @@ export default function PageReader({
     page: selfPacePage,
     active: selfPaceActive,
     rate: speedRate(prefs.speed),
-    onTurn: () => advancePage(true),
+    onTurn: () => {
+      markPagePlayed();
+      advancePage(true);
+    },
   });
 
   const handleNext = () => {
+    markPagePlayed();
     if (pagesApi.pageIndex + 1 >= pagesApi.pages.length) {
       if (Number.isInteger(freeUntilIndex)) goToPage(pagesApi.pageIndex + 1);
       else completeBook();

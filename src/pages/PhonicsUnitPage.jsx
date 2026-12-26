@@ -49,7 +49,7 @@ export default function PhonicsUnitPage() {
   }, [profileId]);
 
   if (settingLoading || !data || childLoading || pass.status === "checking") return <PageLoader />;
-  if (pass.status === "locked") {
+  if (pass.status === "locked" && order !== 1) {
     return <PhonicsGate setting={setting} onUnlocked={pass.refresh} />;
   }
 
@@ -113,7 +113,7 @@ export default function PhonicsUnitPage() {
           </div>
         ) : (
           <ul className="mt-8 space-y-3">
-            {LESSON_TYPES.map((lesson) => {
+            {LESSON_TYPES.filter((lesson) => pass.status !== "locked" || lesson.type === "hear").map((lesson) => {
               const record = lessons.find((l) => l.type === lesson.type);
               const isDone = finished.has(lesson.type);
               const inReview = !lessonReady(record);

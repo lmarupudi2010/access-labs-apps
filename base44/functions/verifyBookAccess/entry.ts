@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
 import { readBookFiles } from '../../shared/bookFiles.ts';
+import { storyReaderReady } from '../../shared/bookReaderReady.ts';
 
 export default async function(req) {
   try {
@@ -26,8 +27,10 @@ export default async function(req) {
     const readAlongUrl = result.hasAccess ? found?.files.readForMe || "" : "";
     const readToMyselfUrl = result.hasAccess ? found?.files.readToMyself || "" : "";
     const hasReadForMe = !!found?.files.readForMe;
+    const readerReady = result.book ? await storyReaderReady(base44, result.book) : false;
     return Response.json({
       hasAccess: result.hasAccess,
+      readerReady,
       accessType: result.accessType,
       subscriptionSource: result.hasAccess ? result.accessType : null,
       reason: result.reason,

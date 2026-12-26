@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Loader2, LogIn, Mail, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { MfaScreen } from "@/components/MfaParts";
 import { loginWithMfa } from "@/lib/authMfa";
 import { signInWithProvider } from "@/lib/authMfaFlow";
 import { useAuth } from "@/lib/AuthContext";
+import { applySeo } from "@/lib/seo";
 
 const RETURN_TO = "/admin/picture-books";
 
@@ -24,6 +25,14 @@ export default function EditorLogin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [challenge, setChallenge] = useState(null);
+
+  useEffect(() => {
+    applySeo({
+      title: "Editor sign in",
+      description: "Sign in to publish picture books.",
+      path: "/editor-login",
+    });
+  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();

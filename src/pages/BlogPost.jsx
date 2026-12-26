@@ -14,6 +14,7 @@ import { sanitizeHtml } from "@/lib/sanitize";
 import { resolveImage } from "@/lib/recordImage";
 import { applySeo, breadcrumbJsonLd } from "@/lib/seo";
 import NotFoundMeta from "@/components/seo/NotFoundMeta";
+import { readingBlogBySlug } from "@/lib/readingBlog";
 
 const CATEGORY_TONE = {
   Health: "bg-primary/10 text-primary",
@@ -41,7 +42,7 @@ export default function BlogPost() {
       setStatus("loading");
       try {
         const rows = await base44.entities.BlogPost.filter({ slug, isPublished: true });
-        const current = rows && rows[0];
+        const current = (rows && rows[0]) || readingBlogBySlug(slug);
         if (!current) {
           if (!cancelled) setStatus("notfound");
           return;
@@ -58,7 +59,14 @@ export default function BlogPost() {
         setRelated(rel);
         setStatus("found");
       } catch {
-        if (!cancelled) setStatus("notfound");
+        const fallback = readingBlogBySlug(slug);
+        if (!cancelled) {
+          if (fallback) {
+            setPost(fallback);
+            setRelated([]);
+            setStatus("found");
+          } else setStatus("notfound");
+        }
       }
     })();
     return () => {

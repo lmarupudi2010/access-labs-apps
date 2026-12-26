@@ -1,6 +1,7 @@
 import { base44 } from "@/api/base44Client";
 import { coloringShortUrl } from "@/lib/coloringQr";
 import { firstActivityPage, printPageImages, printPdfPages } from "@/lib/printColoringPdf";
+import { printWidthFor } from "@/lib/printResolution";
 
 // Print a coloring book. `pageNumbers` prints exactly those pages (the ones
 // picked in the page chooser); without a list the printable PDF prints from its
@@ -10,6 +11,7 @@ export async function printColoringBook(book, pdfUrl, onProgress, pageNumbers) {
     return printPdfPages(pdfUrl, {
       pages: pageNumbers,
       onProgress,
+      printWidth: printWidthFor(book),
       qrForPage: (pageNumber) => coloringShortUrl(book, pageNumber),
     });
   }

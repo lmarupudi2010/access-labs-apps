@@ -253,7 +253,7 @@ function clearSheet(root) {
 // parents-and-teachers guide needs so the opening pages are not skipped. With
 // neither, the front matter is skipped and every colouring page after it is
 // printed.
-export async function printPdfPages(url, { pages, startPage, allPages, onProgress, qrForPage } = {}) {
+export async function printPdfPages(url, { pages, startPage, allPages, onProgress, qrForPage, printWidth } = {}) {
   if (!url) throw new Error("No printable PDF for this book.");
   const root = printSheet();
   try {
@@ -279,8 +279,11 @@ export async function printPdfPages(url, { pages, startPage, allPages, onProgres
       onProgress?.(index + 1, count);
       const page = await pdf.getPage(i);
       const base = page.getViewport({ scale: 1 });
-      // About 144 dpi across a US Letter page: crisp outlines, modest memory.
-      const scale = Math.min(2.6, 1224 / base.width);
+      // A book with a print width of its own is painted to that width: the usual
+      // scale cap would stop it short of the paper's detail. Everything else
+      // keeps the default of about 144 dpi across a US Letter page.
+      const wide = Number(printWidth) > 0;
+      const scale = wide ? Math.min(6, Number(printWidth) / base.width) : Math.min(2.6, 1224 / base.width);
       const viewport = page.getViewport({ scale });
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(viewport.width);

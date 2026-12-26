@@ -4,8 +4,9 @@ import { qrImageDataUrl } from "./qrLocal.js";
 // canvas address. The QR image is built from that link. The canvas itself
 // does not know about the code.
 //
-// When Book.coloring_qr_url is set (for example a durable Canva share URL),
-// the QR encodes that address instead of /color/{slug}/{page}.
+// When Book.coloring_qr_url is set, the QR still stays on Access Labs and
+// opens /c/{slug}/{page} so the scan can be counted. The stored share
+// address itself (often /color/{slug}/1 or a Canva link) is not printed.
 
 export const COLORING_PUBLIC_ORIGIN = "https://accesslabsapps.com";
 

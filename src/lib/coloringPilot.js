@@ -1,3 +1,5 @@
+import { wordMatches } from "./searchFuzzy.js";
+
 // On-screen books for Print → Coloring packs.
 // Pictures live in public/ so a phone can color them with no download
 // and no catalogue request.
@@ -125,7 +127,7 @@ export function searchColoringPacks(term) {
     const text = [book.title, book.slug, ...(book.pages || []).map((page) => page.title)]
       .join(" ")
       .toLowerCase();
-    return words.every((word) => text.includes(word));
+    return words.every((word) => wordMatches(text, word));
   });
 }
 

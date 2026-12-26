@@ -11,6 +11,7 @@ import { checkoutErrorMessage, checkoutRequest, loadCheckoutItem, requestFromKey
 import { sellerLine } from "@/lib/businessLine";
 import { useAuth } from "@/lib/AuthContext";
 import { requiresSignIn, signInHref } from "@/lib/checkoutSignIn";
+import { applySeo } from "@/lib/seo";
 
 // The one checkout for the whole store, at /Checkout: Base44 Payments is the only
 // purchasing system, so products, books and club plans all start here.
@@ -55,6 +56,15 @@ export default function Checkout() {
       cancelled = true;
     };
   }, [request]);
+
+  useEffect(() => {
+    const name = item?.title ? `Checkout · ${item.title}` : "Checkout";
+    applySeo({
+      title: name,
+      description: item?.title ? `Checkout for ${item.title}.` : "Checkout for this Access Labs Apps purchase.",
+      path: "/checkout",
+    });
+  }, [item?.title]);
 
   // Opening this page only shows what is being bought. The payment session, and the
   // pending purchase it stores, are created when the buyer presses the pay button, so

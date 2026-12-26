@@ -10,12 +10,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { LANGUAGE_NOTE, SITE_LANGUAGES } from "@/lib/siteLanguage";
 import { useSiteLanguage } from "@/components/i18n/SiteLanguageProvider";
+import useLibraryIndex from "@/hooks/useLibraryIndex";
+import { bookInLanguage, languageCountsOf } from "@/lib/languages";
+import { adultShelfOpen, withoutTeluguAdultHealth } from "@/lib/adultHealthGuide";
 
 // Desktop language control: a globe with the current language's two-letter code.
 // The list shows every language in its own script, with a line under it saying
 // what does and does not change.
 export default function LanguageSwitcher() {
   const { language, setLanguage, t } = useSiteLanguage();
+  const { books, loading } = useLibraryIndex();
+  const listed = adultShelfOpen() ? books : withoutTeluguAdultHealth(books);
+  const counts = languageCountsOf(listed, bookInLanguage);
   const current = SITE_LANGUAGES.find((lang) => lang.id === language) || SITE_LANGUAGES[0];
 
   return (
@@ -37,7 +43,16 @@ export default function LanguageSwitcher() {
             onSelect={() => setLanguage(lang.id)}
             className="rounded-lg px-3 py-2 font-medium"
           >
-            <span className="flex-1">{lang.native}</span>
+            <span className="flex-1">
+              <span className="block">{lang.native}</span>
+              <span className="block text-xs font-normal text-muted-foreground">
+                {loading
+                  ? "…"
+                  : counts[lang.id]
+                    ? `${counts[lang.id]} ${counts[lang.id] === 1 ? "book" : "books"}`
+                    : "No books in this language yet"}
+              </span>
+            </span>
             {lang.id === language && <Check className="w-4 h-4 text-primary" />}
           </DropdownMenuItem>
         ))}

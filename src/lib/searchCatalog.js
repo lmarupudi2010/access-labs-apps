@@ -9,6 +9,7 @@ import { bookTypeLabel } from "@/lib/bookType";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { bookLanguages, languageLabel } from "@/lib/languages";
 import { levelName, levelOf } from "@/lib/readingLevels";
+import { wordMatches } from "@/lib/searchFuzzy";
 
 export const SEARCH_FIELDS = {
   book: [
@@ -78,7 +79,7 @@ export function matchesTerm(text, term) {
     .split(/\s+/)
     .filter(Boolean);
   if (!words.length) return true;
-  return words.every((w) => text.includes(w));
+  return words.every((w) => wordMatches(text, w));
 }
 
 export function filterByTerm(kind, items, term) {

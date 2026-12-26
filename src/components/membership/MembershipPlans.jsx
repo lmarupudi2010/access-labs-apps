@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import PricingTierCard from "@/components/shop/PricingTierCard";
 import { yearlySavingPercent } from "@/components/membership/PlanChooser";
+import { useAuth } from "@/lib/AuthContext";
 
 const BTN =
   "flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-2.5 font-semibold text-primary-foreground transition-colors hover:bg-primary/90";
@@ -14,6 +15,7 @@ const BTN_ALT =
 // record prices, and the yearly saving is worked out from that record's monthly
 // price — nothing here is typed in as a marketing number.
 export default function MembershipPlans({ plans = [] }) {
+  const { isAuthenticated } = useAuth();
   if (!plans.length) return null;
 
   return (
@@ -37,7 +39,7 @@ export default function MembershipPlans({ plans = [] }) {
         let action;
         if (plan.isFree) {
           action = (
-            <Link to="/library" className={BTN}>
+            <Link to={isAuthenticated ? "/library" : "/register"} className={BTN}>
               Start free <ArrowRight className="h-4 w-4" />
             </Link>
           );

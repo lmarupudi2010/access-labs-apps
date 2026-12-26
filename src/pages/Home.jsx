@@ -27,7 +27,8 @@ import JustAddedShelf from "@/components/books/JustAddedShelf";
 export default function Home() {
   React.useEffect(() => {
     applySeo({
-      title: "Read, read along stories, chapter books, printables, coloring activity books, digital packs, and safety tools for ages 3 and up.",
+      title: "Read-Along Stories for Kids Ages 3-12 | Access Labs Apps",
+      fullTitle: true,
       description:
         "Read-along stories, printables and safety tools for ages 3-12: original illustrated books your child can read along with, free printable activities and family safety guides.",
       path: "/",

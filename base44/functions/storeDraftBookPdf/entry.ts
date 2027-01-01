@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
 import { signPrivateFileRef } from '../../shared/r2Storage.ts';
-import { buildPageSwap, jpegPage, readPdfPages } from '../../shared/pdfPageSwap.ts';
+import { buildPageSwap, jpegPage, pagePicture, readPdfPages } from '../../shared/pdfPageSwap.ts';
 import { CORRECTED_PAGES } from './correctedPages.ts';
 
 // Admin-only: store ONE unpublished book's Complete PDF in private storage,
@@ -16,6 +16,8 @@ import { CORRECTED_PAGES } from './correctedPages.ts';
 // Body: { mode, bookId, driveFileId, corrections?, pictures? }
 //   mode "check"  read the PDF's layout and say which pages would change
 //   mode "store"  store the corrected PDF privately and point the draft at it
+//   mode "samples" put three of its scene pictures (samplePages) on the draft as
+//                 the public look-inside pictures, as other storybooks have
 //   corrections   key in correctedPages.ts
 //   pictures      [{ page, driveFileId }] full-page JPEGs kept in Drive
 //
@@ -43,7 +45,7 @@ export default async function (req: Request): Promise<Response> {
     const mode = String(body?.mode || '');
     const bookId = String(body?.bookId || '').trim();
     const driveFileId = String(body?.driveFileId || '').trim();
-    if (!['check', 'store'].includes(mode) || !bookId || !validId(driveFileId)) {
+    if (!['check', 'store', 'samples'].includes(mode) || !bookId || !validId(driveFileId)) {
       return Response.json({ error: 'mode, bookId and driveFileId are required' }, { status: 400 });
     }
     const db = base44.asServiceRole;
@@ -79,6 +81,25 @@ export default async function (req: Request): Promise<Response> {
       if (res.status !== 206) throw new Error(`Drive range failed (${res.status})`);
       return new Uint8Array(await res.arrayBuffer());
     };
+
+    if (mode === 'samples') {
+      const wanted = (Array.isArray(body.samplePages) ? body.samplePages : []).map(Number).slice(0, 3);
+      if (wanted.length !== 3) return Response.json({ error: 'samplePages needs three pages' }, { status: 400 });
+      const pdf = await readPdfPages(size, readDrive);
+      const urls: string[] = [];
+      const sizes: string[] = [];
+      for (const page of wanted) {
+        const picture = await pagePicture(pdf, readDrive, page);
+        const name = `${book.slug || 'book'}_sample-page-${page}.jpg`;
+        const up = await db.integrations.Core.UploadPublicFile({ file: new File([picture.bytes], name, { type: 'image/jpeg' }) });
+        if (!up?.file_url) throw new Error('sample upload returned no url');
+        urls.push(up.file_url);
+        sizes.push(`p${page} ${picture.info} ${Math.round(picture.bytes.length / 1024)}KB`);
+      }
+      await db.entities.Book.update(book.id, { galleryImages: urls });
+      console.log('samples', JSON.stringify({ title: book.title, sizes, urls }));
+      return Response.json({ ok: true, mode, urls });
+    }
 
     const swaps = (CORRECTED_PAGES[String(body.corrections || '')] || []).map((p: any) => ({
       page: p.page,

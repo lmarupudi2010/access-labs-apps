@@ -23,7 +23,6 @@ import { STORY_PAGES } from './storyPages.ts';
 //                 picture, which the site needs before it offers a story for sale
 //   mode "split"  copy the PDF into small pieces in a Drive folder (folderId), so a
 //                 large book can be opened and corrected outside the site
-//   mode "bundlelist" note on the draft which files a bundle's ZIP holds (productId)
 //   mode "readforme" keep a Read for Me page (HTML) privately on the draft
 //   corrections   key in correctedPages.ts and storyPages.ts
 //   replaceLiveFile true lets "check" and "store" give a live book a corrected
@@ -57,7 +56,7 @@ export default async function (req: Request): Promise<Response> {
     const bookId = String(body?.bookId || '').trim();
     const parts = (Array.isArray(body?.parts) ? body.parts : []).map((id: unknown) => String(id).trim()).slice(0, 20);
     const driveFileId = String(parts[0] || body?.driveFileId || '').trim();
-    if (!['check', 'store', 'samples', 'pages', 'split', 'readforme', 'bundlelist'].includes(mode) || !bookId || !validId(driveFileId) || !parts.every(validId)) {
+    if (!['check', 'store', 'samples', 'pages', 'split', 'readforme'].includes(mode) || !bookId || !validId(driveFileId) || !parts.every(validId)) {
       return Response.json({ error: 'mode, bookId and driveFileId are required' }, { status: 400 });
     }
     const db = base44.asServiceRole;
@@ -112,31 +111,6 @@ export default async function (req: Request): Promise<Response> {
       }
       return out;
     };
-
-    if (mode === 'bundlelist') {
-      const product = await db.entities.DigitalProduct.get(String(body.productId || ''));
-      const url = await signPrivateFileRef(base44, product.file_uri, 300);
-      if (!url) return Response.json({ error: "The bundle could not be opened" }, { status: 502 });
-      const last = await fetch(url, { headers: { Range: 'bytes=-65000' }, signal: AbortSignal.timeout(60000) });
-      const total = Number(last.headers.get('content-range')?.split('/')[1]);
-      const tail = new Uint8Array(await last.arrayBuffer());
-      const view = new DataView(tail.buffer);
-      let end = tail.length - 22;
-      while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end -= 1;
-      if (last.status !== 206 || end < 0) return Response.json({ error: `The bundle could not be read (${last.status})` }, { status: 502 });
-      const from = view.getUint32(end + 16, true);
-      const res = await fetch(url, { headers: { Range: `bytes=${from}-${from + view.getUint32(end + 12, true) - 1}` }, signal: AbortSignal.timeout(60000) });
-      const dir = new Uint8Array(await res.arrayBuffer());
-      const rows = new DataView(dir.buffer);
-      const names: string[] = [];
-      for (let at = 0; at + 46 <= dir.length && rows.getUint32(at, true) === 0x02014b50; ) {
-        const n = rows.getUint16(at + 28, true);
-        names.push(`${new TextDecoder().decode(dir.slice(at + 46, at + 46 + n))} ${rows.getUint32(at + 24, true)}`);
-        at += 46 + n + rows.getUint16(at + 30, true) + rows.getUint16(at + 32, true);
-      }
-      await db.entities.Book.update(book.id, { parents_note: `${total} bytes\n${names.join('\n')}`.slice(0, 15000) });
-      return Response.json({ ok: true, mode, files: names.length });
-    }
 
     if (mode === 'split') {
       const folder = String(body.folderId || '').trim();

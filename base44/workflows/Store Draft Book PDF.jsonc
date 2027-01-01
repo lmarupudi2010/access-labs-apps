@@ -21,7 +21,7 @@
   "definition": {
     "do": [
       {
-        "check872": {
+        "store872": {
           "call": "invoke_backend_function",
           "then": "end",
           "with": {
@@ -29,20 +29,19 @@
               "bookId": "6b3713e471bd99851cda432e",
               "corrections": "872",
               "driveFileId": "1EFzGJDVx3PL2AH46xDFqnFsHjQ5BPjG4",
-              "mode": "check",
+              "mode": "store",
               "pictures": [
                 {
                   "driveFileId": "1XOPu6fXJ0InJjw3QRNBWZAY2R86pR7fl",
                   "page": 35
                 }
               ],
-              "replaceLiveFile": true,
-              "sceneSizes": true
+              "replaceLiveFile": true
             },
             "function_name": "storeDraftBookPdf"
           },
           "x-base44": {
-            "title": "Check 872"
+            "title": "Store 872"
           }
         }
       }

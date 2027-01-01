@@ -166,8 +166,11 @@ function pagesFromEdition(html: string, title: string) {
 }
 
 async function publishAtPrice(base44: any, spec: any, book: any, dryRun: boolean) {
+  // Checkout charges `price`. The book page and library card prefer
+  // `price_digital_usd` when that field is set, so both have to be $19.99.
   const fields: any = {
     price: BLACKWOOD_PRICE_USD,
+    price_digital_usd: BLACKWOOD_PRICE_USD,
     isPublished: true,
     status: 'published',
     isFree: false,
@@ -176,14 +179,18 @@ async function publishAtPrice(base44: any, spec: any, book: any, dryRun: boolean
     return {
       dryRun: true,
       previousPrice: Number(book.price),
+      previousDigitalPrice: Number(book.price_digital_usd),
       price: BLACKWOOD_PRICE_USD,
+      price_digital_usd: BLACKWOOD_PRICE_USD,
       previousPublished: book.isPublished === true,
     };
   }
   await base44.asServiceRole.entities.Book.update(spec.liveId, fields);
   return {
     previousPrice: Number(book.price),
+    previousDigitalPrice: Number(book.price_digital_usd),
     price: BLACKWOOD_PRICE_USD,
+    price_digital_usd: BLACKWOOD_PRICE_USD,
     published: true,
   };
 }

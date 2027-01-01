@@ -612,5 +612,161 @@ export const STORY_PAGES: Record<string, { page: number; text: string }[]> = {
   "page": 53,
   "text": "<p>It took until May.</p><p>Then there was a new fountain with a ribbon on it, and the real mayor came and pinned the badge on Ben. <strong>STUDENT MAYOR FOR A DAY.</strong></p><p>Ben wore it all morning. At noon, he took it off and held it out. “Your half,” he said.</p><p>Harper put it on. She had the first drink. Then she turned to the whole long line of people behind her, and she opened her notebook.</p><p>“Okay,” said the mayor. <strong>“What else?”</strong></p>"
  }
+],
+"027V2": [
+ {
+  "page": 7,
+  "text": "<p>Every morning in Sunhaven, before the roosters finished crowing, Neelo the blue train blew his whistle. Toot, toot! Once for hello. Once for I love you too. Children ran down the hill to wave, and little Tara always ran the fastest.</p>"
+ },
+ {
+  "page": 9,
+  "text": "<p>Neelo carried flour for the bakers and letters for the grandmothers. He carried flowers, mangoes, and one very wobbly goat. \"Toot twice at every station,\" said his driver, old Dada Rajan. \"Hello, and I love you too. That is how a train says everything.\"</p>"
+ },
+ {
+  "page": 11,
+  "text": "<p>One evening the sky turned the color of wet slate. Rain began to tap on the roof of the station. In the office, the telephone rang and rang. Dada Rajan listened. His face went very still. \"The road bridge at Lakeview has cracked,\" he told Neelo. \"No cars can cross. And a little boy named Arun cannot breathe well tonight. His doctor needs his medicine, and only a train can get it there.\"</p>"
+ },
+ {
+  "page": 13,
+  "text": "<p>The pharmacist ran down the hill with a small white box tied up with string. Dada Rajan tucked it inside his coat, close to his heart. \"Ready, Neelo?\" Neelo hissed. Ready. \"No whistle tonight,\" Dada whispered. \"Everyone is asleep.\" Neelo had never left a station without a toot. He rolled out into the dark, and it felt very strange.</p>"
+ },
+ {
+  "page": 15,
+  "text": "<p>The storm grew teeth. Rain slapped his windows. Wind shoved his sides. Lightning flashed, and for one second every field turned white. Chug-a-chug, chug-a-chug. Neelo did not slow down.</p>"
+ },
+ {
+  "page": 17,
+  "text": "<p>SCREEEECH! A huge branch lay across the rails. Neelo stopped with his nose a hand's width away. Dada Rajan jumped down into the mud. He pulled. He heaved. The wind tugged at his cap. Neelo shone his lamps as bright as he could, until at last the branch rolled away.</p>"
+ },
+ {
+  "page": 19,
+  "text": "<p>Then came the Silverstone tunnel, black as the inside of a boot. WHOOOOSH! Halfway through, Neelo's left lamp flickered. Flickered. Went out. Then the right one went out too. \"Dada?\" whispered Neelo. \"I can't see the way.\"</p>"
+ },
+ {
+  "page": 21,
+  "text": "<p>Dada Rajan lit the old brass lantern and hung it on Neelo's nose. It made a small, wobbling circle of light. \"We do not need to see all of it,\" he said. \"Only the next bit. Then the next bit.\" So Neelo crept forward, one small circle at a time, until the gray mouth of the tunnel opened ahead.</p>"
+ },
+ {
+  "page": 23,
+  "text": "<p>At Moonriver, the gentle river was roaring and brown, high up the iron legs of the bridge. The bridge groaned. Neelo's wheels slid on the wet rails. Clickety... clack. Clickety... clack. Halfway across, Neelo began to shiver. \"Dada, I am frightened,\" he whispered. \"I want to say hello to somebody.\" Dada Rajan looked at the dark, sleeping hills. Then he smiled. \"Go on,\" he said. \"Say it twice.\"</p>"
+ },
+ {
+  "page": 25,
+  "text": "<p>Toot, toot! The sound rolled over the water and over the sleeping hills. For a moment, nothing. Then a window glowed yellow. Then another. Then ten.</p>"
+ },
+ {
+  "page": 27,
+  "text": "<p>All along the tracks, people stood on porches in their pajamas with lanterns, flashlights, even a candle in a jam jar. They had heard the Blue Train. They knew where he was going. A path of little lights stretched all the way to Lakeview, like stars laid down on the ground. At Mango Grove, Tara held her lantern as high as her arm could go. \"Hello, Neelo!\" she shouted. Toot, toot! Hello, and I love you too.</p>"
+ },
+ {
+  "page": 29,
+  "text": "<p>At Lakeview station, Dr. Anita was waiting in the rain with a lantern. Dada Rajan pulled the white box out of his coat. It was perfectly dry. \"Thank you,\" she said. She did not say anything more. She ran.</p>"
+ },
+ {
+  "page": 31,
+  "text": "<p>Neelo waited, steaming, while the sky went gray, then pink. The rain stopped. Dada Rajan sat on a bench and found that his hands were shaking. At last Dr. Anita came back along the platform, smiling. \"He is breathing easily,\" she said. \"Arun is asleep.\" Dada Rajan laughed out loud, and Neelo sighed a long white cloud.</p>"
+ },
+ {
+  "page": 33,
+  "text": "<p>On the way home, Neelo rolled slowly past a small house with a blue door. At an upstairs window sat a boy wrapped in a blanket, with his hair sticking up in every direction. Neelo did not whisper this time. Toot, toot! And from the window, a tiny voice floated down: \"Toot! Toot!\" Hello. And I love you too.</p><p>The End</p>"
+ }
+],
+"1002": [
+ {
+  "page": 6,
+  "text": "<p><strong>A Train Like No Other</strong></p><p>In the golden valley of Sunhaven, where rivers sang and meadows danced with butterflies, there lived a very special train. His name was Neelo — the Blue Train. His body shone like the deep afternoon sky, and his wheels were edged with gleaming gold. TOOT-TOOT-TOOOOOT! Every morning, Neelo blew his horn and children ran to wave. He always honked twice — once for hello, and once for I love you too.</p>"
+ },
+ {
+  "page": 8,
+  "text": "<p><strong>Neelo’s Important Job</strong></p><p>Every day, Neelo carried people, packages, fruits, flowers, and goods from one village to another. Without Neelo, the baker would have no flour. The hospital would have no medicines. And Grandmother Uma would never get her birthday cake! “I am the thread that connects everyone together,” Neelo told the butterflies. And the butterflies fluttered happily, as if they truly understood.</p>"
+ },
+ {
+  "page": 10,
+  "text": "<p><strong>The Mountain Tunnel</strong></p><p>One misty morning, Neelo climbed toward the great Silverstone Mountains, his carriages full of warm blankets and food for the mountain village. WHOOOOOOSH! Neelo plunged into the dark tunnel, his golden headlights cutting through the blackness like two little suns. “Don’t be afraid of the dark,” whispered Grandmother softly. “The light inside a brave heart is always stronger.”</p>"
+ },
+ {
+  "page": 12,
+  "text": "<p><strong>The Snowy Pass</strong></p><p>Out of the tunnel, Neelo burst into a world of white! Snow covered everything — the hills, the pine trees, and the little wooden houses. CHUG-A-CHUG-A-CHUG! Neelo pushed steadily through the snow. His engine was warm and strong. “It looks like the clouds fell asleep on the mountains!” cried little Priya, her eyes wide with wonder.</p>"
+ },
+ {
+  "page": 14,
+  "text": "<p><strong>The Silver Bridge</strong></p><p>To cross the sparkling Moonriver, Neelo had to travel over the grand old Silverstone Bridge, whose great iron arches sang in the breeze. CLICKETY-CLACK, CLICKETY-CLACK! Fishermen in little boats below looked up and waved. A heron soared alongside Neelo for one beautiful, breathless moment. “We are both creatures of rivers and skies!” Neelo thought happily.</p>"
+ },
+ {
+  "page": 16,
+  "text": "<p><strong>The Rainbow After the Storm</strong></p><p>Just as Neelo reached the green fields of Meadowvale, the sky turned gray. Big fat raindrops fell! PITTER-PATTER-SPLAT-SPLAT! But Neelo kept moving — steady and strong. The rain drummed on his blue roof like tiny fingers playing music. “Look! A rainbow!” cried little Meera. “After every storm, Neelo finds us a treasure!”</p>"
+ },
+ {
+  "page": 18,
+  "text": "<p><strong>The Enchanted Forest</strong></p><p>The very next morning brought a magical new route — through the ancient Whispering Forest, where no train had ever gone before. Tall trees with silver bark crowded close to the tracks. Fireflies blinked like tiny green stars. Glowing mushrooms lined the rails like welcoming lanterns. “Are we inside a fairy tale?” whispered a boy named Dev, pressing his nose flat to the glass. chug...chug...chug... (Neelo slowed so everyone could see the magic.)</p>"
+ },
+ {
+  "page": 20,
+  "text": "<p><strong>The Seaside Run</strong></p><p>One glorious Tuesday, Neelo was given his most exciting job yet — deliver fresh fish, sea salt, and coconuts to the inland markets! The coastal route followed the edge of the land, where the great blue ocean stretched as far as anyone could see. Seagulls circled overhead, calling out greetings. “The sea and the train are the same!” said old fisherman Ramu. “Both carry everything from one world to another.”</p>"
+ },
+ {
+  "page": 22,
+  "text": "<p><strong>Neelo Meets Little Tara</strong></p><p>Among all the passengers, there was one Neelo would never forget — little Tara, only five years old, on her very first train journey. “It’s a house that moves! But where are the chickens?” she gasped, and the whole carriage burst into laughter. Tara named every cloud she saw: a lion, a rabbit, an elephant, and one that looked exactly like Grandpa’s nose. Neelo loved children like Tara most of all.</p>"
+ },
+ {
+  "page": 24,
+  "text": "<p><strong>The Midnight Dream</strong></p><p>At night, in the quiet train shed, while the moon painted silver stripes through the windows, Neelo dreamed. He dreamed of pink cherry blossoms blowing across the rails in spring, of frost glittering on the tracks in winter, of the rich smell of monsoon earth. Each face he had carried was a story. Each journey was a thread. Together they wove the most beautiful tapestry in the world.</p>"
+ },
+ {
+  "page": 26,
+  "text": "<p><strong>The Harvest Festival Train</strong></p><p>Once a year at harvest time, Neelo wore his finest decoration — marigold garlands, paper lanterns, and bright patterns painted by children. He became the Festival Express! Farmers sang folk songs as they loaded pots of honey, bags of grain, and baskets of fresh vegetables. The smell of marigolds and fresh earth was the most wonderful perfume in the world. “Our work feeds the whole city, and Neelo carries it there with love!” cheered the farmers.</p>"
+ },
+ {
+  "page": 28,
+  "text": "<p><strong>After Every Storm</strong></p><p>Neelo had a secret that he kept tucked in his warm engine: every difficult journey made him stronger, and every kind act made his blue color shine a little brighter. After the rainstorm, his tracks gleamed. After the snowstorm, his windows sparkled. After the dark tunnel, his headlights burned gold. “Difficulties are just tunnels,” Dada Rajan, his old driver, would say. “And every tunnel has a light at the end.”</p>"
+ },
+ {
+  "page": 30,
+  "text": "<p><strong>The Desert Crossing</strong></p><p>Beyond the green valleys lay the Sunfire Desert — wide, golden, and shimmering with heat. Even here, people needed Neelo! He carried cool water, fresh food, and bright cloth for the desert villages. A camel watched him pass with great calm eyes, as if recognizing a fellow traveler. “We are both made for long journeys,” Neelo thought cheerfully, and blew his horn. TOOT-TOOT!</p>"
+ },
+ {
+  "page": 32,
+  "text": "<p><strong>Colors of Autumn</strong></p><p>When autumn came, the whole world turned gold and red and orange, and Neelo felt as though he were riding through a painting. Leaves drifted across the tracks like tiny dancing kites. The children pressed their faces to the windows and tried to catch them — though the glass was always in the way. “Even the leaves want to travel with us!” laughed a little girl named Riya, clapping her hands with delight.</p>"
+ },
+ {
+  "page": 34,
+  "text": "<p><strong>Neelo Saves the Day</strong></p><p>One stormy night, a road bridge near Hope Valley cracked from heavy rains. A whole village had no way to get emergency medicines — except by train! CHUG-CHUG-CHUG-CHUG-CHUG! Through howling storm and darkness, Neelo pushed on without stopping. By four in the morning, the medicine had arrived. The whole village cheered. “You never give up, Neelo,” said the doctor, tears in his eyes.</p>"
+ },
+ {
+  "page": 36,
+  "text": "<p><strong>The City of Lights</strong></p><p>When Neelo finally rolled into the great city of Goldenpore at night, it shimmered with a thousand golden lights, like stars had come down to live on earth. Tall buildings glowed. Market streets hummed. Families waited on the platform — for the flour, for the fruits, for the medicines, for the freshly baked cakes. “Everything good in this city,” announced the market chief, “arrived on the Blue Train!”</p>"
+ },
+ {
+  "page": 38,
+  "text": "<p><strong>The Forgotten Basket</strong></p><p>At Mango Grove Station, little Kabir ran to catch Neelo — but arrived just one moment too late. He stood on the platform, tears on his cheeks, a basket of mangoes for his grandfather on his back. SCREEEECH! Old Dada Rajan pulled the brake and leaned from the window with a warm smile. “Hand me your basket, young friend. Your grandfather will have his mangoes today — I promise!”</p>"
+ },
+ {
+  "page": 40,
+  "text": "<p><strong>Songs on the Track</strong></p><p>Every train has a song, and Neelo’s was the most beautiful in the world. It changed with the land beneath his wheels. CLACK over the bridge! CHUG-A-CHUG up the hill! WHOOOOSH through the tunnel! The passengers learned to listen. They could close their eyes and know exactly where they were just by the music of the rails. “Every place has its own rhythm,” smiled Grandmother Uma. “And Neelo knows them all.”</p>"
+ },
+ {
+  "page": 42,
+  "text": "<p><strong>The Lost Puppy</strong></p><p>One afternoon, a small brown puppy wandered onto the platform at Hillview Station — lost, frightened, and shivering. No one knew where it had come from. A kind girl named Ananya scooped it up gently. She asked the stationmaster, who shook his head. She asked the passengers — and one old man recognized it! “That is my Moti!” he cried. “I lost him three stations back! The Blue Train brought us back together!”</p>"
+ },
+ {
+  "page": 44,
+  "text": "<p><strong>When Neelo Felt Tired</strong></p><p>One cold gray morning, Neelo’s engine sputtered. His wheels ached. His steam came out in tiny tired puffs instead of glorious white clouds. The mechanic worked through the night, and all the children in Sunhaven sent drawings — suns, flowers, and messages: Get well soon, Neelo! We miss you! “Even the strongest hearts need rest sometimes,” said Dada Rajan gently. “And then they shine twice as bright.”</p>"
+ },
+ {
+  "page": 46,
+  "text": "<p><strong>The Wedding Train</strong></p><p>On the most special day of all, Neelo carried a wedding party from Hilltown to the seaside temple! He was decorated with roses and jasmine, and his horn rang like a joyful bell. TOOT-TOOT-TOOOOOOT! The bride waved from the window as flower petals drifted through the air like colored snow. Neelo had never felt so full of happiness. “Today,” said the bride, “even the train is celebrating with us!”</p>"
+ },
+ {
+  "page": 48,
+  "text": "<p><strong>What the Stars Told Neelo</strong></p><p>On nights when the sky was very clear and the stars very bright, Neelo liked to think the stars were the lights of all the places he had never yet been — distant towns waiting for him to arrive. There were mountains he had not yet climbed, rivers he had not yet crossed, children whose faces he had not yet seen light up with wonder at their first train journey. “There is always more world to discover,” Neelo thought. “And I will carry people there with a glad heart.”</p>"
+ },
+ {
+  "page": 50,
+  "text": "<p><strong>All the Children of the Train</strong></p><p>Over all the years, thousands of children had pressed their noses to Neelo’s windows. Each one had seen something different — a waterfall, a field of sunflowers, a rainbow, a sleeping fox. And each child grew up carrying that window-view somewhere inside them — a reminder that the world is wide, beautiful, and full of wonder. “That is my greatest gift,” Neelo thought with quiet joy. “Not the flour or the medicine — but the wonder.”</p>"
+ },
+ {
+  "page": 52,
+  "text": "<p><strong>The Thread That Holds the World</strong></p><p>As the sun rose on another golden morning, Neelo took a deep breath, felt the steam warm his engine, and began his journey one more time. He was just a train. He had no hands to hug, no voice to sing. But he had his tracks, his strength, his warm steady heart — and with those things, he could connect every lonely mountain to every busy city. “I am the thread that holds the world together.” TOOT — TOOT — TOOOOOOOT!</p><p>The End</p>"
+ }
 ]
 };

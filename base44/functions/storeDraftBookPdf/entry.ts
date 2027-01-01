@@ -1,18 +1,37 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from '../../shared/internalError.ts';
 import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
+import { signPrivateFileRef } from '../../shared/r2Storage.ts';
+import { buildPageSwap, jpegPage, readPdfPages } from '../../shared/pdfPageSwap.ts';
+import { CORRECTED_PAGES } from './correctedPages.ts';
 
 // Admin-only: store ONE unpublished book's Complete PDF in private storage,
-// reading it from its Google Drive file by id.
+// reading it from its Google Drive file by id, with any corrected pages put in
+// on the way. The Drive file itself is never changed.
 //
 // publishStorybook finds its record by folder number. A storybook whose number
 // is also held by a live activity book would overwrite that live record, so this
 // function takes the Book id instead and refuses any record that is published.
 //
-// Body: { mode: "probe", bookId, driveFileId, start, length }
-//   probe  read a small range of the Drive file, change nothing
+// Body: { mode, bookId, driveFileId, corrections?, pictures? }
+//   mode "check"  read the PDF's layout and say which pages would change
+//   mode "store"  store the corrected PDF privately and point the draft at it
+//   corrections   key in correctedPages.ts
+//   pictures      [{ page, driveFileId }] full-page JPEGs kept in Drive
+//
+// The PDF is streamed: a 40-85 MB book never sits in memory.
 
-const MAX_PROBE = 200000;
+const DRIVE = 'https://www.googleapis.com/drive/v3/files/';
+const MAX_PICTURE_BYTES = 12 * 1024 * 1024;
+
+function fromBase64(text: string): Uint8Array {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+const validId = (id: string) => /^[A-Za-z0-9_-]{10,}$/.test(id);
 
 export default async function (req: Request): Promise<Response> {
   try {
@@ -21,53 +40,159 @@ export default async function (req: Request): Promise<Response> {
       return Response.json({ error: 'Admins only' }, { status: 403 });
     }
     const body = await req.json().catch(() => ({}));
+    const mode = String(body?.mode || '');
     const bookId = String(body?.bookId || '').trim();
     const driveFileId = String(body?.driveFileId || '').trim();
-    if (!bookId || !/^[A-Za-z0-9_-]{10,}$/.test(driveFileId)) {
-      return Response.json({ error: 'bookId and driveFileId are required' }, { status: 400 });
+    if (!['check', 'store'].includes(mode) || !bookId || !validId(driveFileId)) {
+      return Response.json({ error: 'mode, bookId and driveFileId are required' }, { status: 400 });
     }
-    const book = await base44.asServiceRole.entities.Book.get(bookId).catch((e: any) =>
-      e?.status === 404 ? null : Promise.reject(e)
-    );
+    const db = base44.asServiceRole;
+    const book = await db.entities.Book.get(bookId).catch((e: any) => (e?.status === 404 ? null : Promise.reject(e)));
     if (!book) return Response.json({ error: 'Book not found' }, { status: 404 });
     if (book.isPublished !== false) {
       return Response.json({ error: 'This book is published; nothing was changed' }, { status: 409 });
     }
 
-    const { accessToken } = await base44.asServiceRole.connectors.getConnection('googledrive');
+    const { accessToken } = await db.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
-    const fileUrl = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}`;
-    const metaRes = await fetch(`${fileUrl}?fields=name,size,mimeType&supportsAllDrives=true`, {
+    const metaRes = await fetch(`${DRIVE}${driveFileId}?fields=name,size,mimeType&supportsAllDrives=true`, {
       headers: auth,
       signal: AbortSignal.timeout(20000),
     });
     if (!metaRes.ok) return Response.json({ error: `Drive file not readable (${metaRes.status})` }, { status: 502 });
     const meta = await metaRes.json();
     const size = Number(meta.size) || 0;
-
-    if (body.mode === 'probe') {
-      const length = Math.min(Math.max(Number(body.length) || 1000, 1), MAX_PROBE);
-      const rawStart = Number(body.start) || 0;
-      const start = rawStart < 0 ? Math.max(size + rawStart, 0) : rawStart;
-      const end = Math.min(start + length, size) - 1;
-      const res = await fetch(`${fileUrl}?alt=media&supportsAllDrives=true`, {
-        headers: { ...auth, Range: `bytes=${start}-${end}` },
+    if (meta.mimeType !== 'application/pdf' || !size) {
+      return Response.json({ error: 'The Drive file is not a PDF' }, { status: 422 });
+    }
+    // The file's own name must be this book's, so a wrong id can't be stored.
+    const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!plain(meta.name).includes(plain(book.title))) {
+      return Response.json({ error: `"${meta.name}" is not "${book.title}"` }, { status: 409 });
+    }
+    const media = `${DRIVE}${driveFileId}?alt=media&supportsAllDrives=true`;
+    const readDrive = async (start: number, end: number) => {
+      const res = await fetch(media, {
+        headers: { ...auth, Range: `bytes=${start}-${end - 1}` },
         signal: AbortSignal.timeout(60000),
       });
-      if (res.status !== 206) return Response.json({ error: `Drive range failed (${res.status})` }, { status: 502 });
+      if (res.status !== 206) throw new Error(`Drive range failed (${res.status})`);
+      return new Uint8Array(await res.arrayBuffer());
+    };
+
+    const swaps = (CORRECTED_PAGES[String(body.corrections || '')] || []).map((p: any) => ({
+      page: p.page,
+      pageDict: p.pageDict,
+      objects: p.objects.map((o: any) => ({ dict: o.d, stream: o.s ? fromBase64(o.s) : undefined })),
+    }));
+    for (const picture of Array.isArray(body.pictures) ? body.pictures : []) {
+      if (!validId(String(picture?.driveFileId || ''))) {
+        return Response.json({ error: 'A picture has no Drive file id' }, { status: 400 });
+      }
+      const res = await fetch(`${DRIVE}${picture.driveFileId}?alt=media&supportsAllDrives=true`, {
+        headers: auth,
+        signal: AbortSignal.timeout(60000),
+      });
+      if (!res.ok) return Response.json({ error: `Picture not readable (${res.status})` }, { status: 502 });
       const bytes = new Uint8Array(await res.arrayBuffer());
-      let binary = '';
-      for (let i = 0; i < bytes.length; i += 8192) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-      }
-      const shown = binary.replace(/[^\x20-\x7e\n\r]/g, '.');
-      for (let i = 0; i < shown.length; i += 3000) {
-        console.log(`probe ${meta.name} size=${size} at=${start + i}\n${shown.slice(i, i + 3000)}`);
-      }
-      return Response.json({ ok: true, name: meta.name, size, start, got: bytes.length });
+      if (bytes.length > MAX_PICTURE_BYTES) return Response.json({ error: 'Picture is too large' }, { status: 413 });
+      swaps.push(jpegPage(Number(picture.page), bytes, 621, 630));
     }
 
-    return Response.json({ error: 'Unknown mode' }, { status: 400 });
+    const { append, pageCount, before } = swaps.length
+      ? await buildPageSwap(size, readDrive, swaps)
+      : { append: new Uint8Array(0), pageCount: (await readPdfPages(size, readDrive)).pages.length, before: [] };
+    const total = size + append.length;
+    const summary = { title: book.title, file: meta.name, size, added: append.length, total, pageCount, changed: before };
+    if (mode === 'check') {
+      console.log('check', JSON.stringify(summary));
+      return Response.json({ ok: true, mode, ...summary });
+    }
+
+    // One multipart upload, sent as it arrives from Drive.
+    const source = await fetch(media, { headers: auth, signal: AbortSignal.timeout(280000) });
+    if (!source.ok || !source.body) return Response.json({ error: `PDF download failed (${source.status})` }, { status: 502 });
+    const boundary = `----book${crypto.randomUUID()}`;
+    const name = `${book.folderNumber || book.id}_${book.slug || 'book'}_Complete-Book_v2.pdf`.replace(/[^A-Za-z0-9._-]/g, '-');
+    const encoder = new TextEncoder();
+    const lead = encoder.encode(
+      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: application/pdf\r\n\r\n`
+    );
+    const close = encoder.encode(`\r\n--${boundary}--\r\n`);
+    const pipe = new (globalThis as any).FixedLengthStream(lead.length + total + close.length);
+    const pump = (async () => {
+      const writer = pipe.writable.getWriter();
+      await writer.write(lead);
+      const reader = source.body!.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        await writer.write(value);
+      }
+      if (append.length) await writer.write(append);
+      await writer.write(close);
+      await writer.close();
+    })();
+    // The same request the SDK's Core.UploadPrivateFile makes; the SDK needs the
+    // whole file in memory, which a book this size does not fit.
+    const api = req.headers.get('Base44-Api-Url') || 'https://base44.app';
+    const appId = req.headers.get('Base44-App-Id') || '';
+    const upload = fetch(`${api}/api/apps/${appId}/integration-endpoints/Core/UploadPrivateFile`, {
+      method: 'POST',
+      headers: {
+        Authorization: req.headers.get('Base44-Service-Authorization') || '',
+        'X-App-Id': appId,
+        Accept: 'application/json',
+        'Content-Type': `multipart/form-data; boundary=${boundary}`,
+      },
+      body: pipe.readable,
+      signal: AbortSignal.timeout(280000),
+    });
+    const [uploadRes] = await Promise.all([upload, pump]);
+    const uploaded = await uploadRes.json().catch(() => ({}));
+    const fileUri = String(uploaded?.file_uri || '');
+    if (!uploadRes.ok || !fileUri.startsWith('mp/private/')) {
+      console.error('store upload failed', uploadRes.status);
+      return Response.json({ error: `Private upload failed (${uploadRes.status})` }, { status: 502 });
+    }
+
+    // Read the stored copy back before any record points at it.
+    const signed = await signPrivateFileRef(base44, fileUri, 300);
+    if (!signed) return Response.json({ error: 'Stored file could not be opened' }, { status: 502 });
+    const readStored = async (start: number, end: number) => {
+      const res = await fetch(signed, {
+        headers: { Range: `bytes=${start}-${end - 1}` },
+        signal: AbortSignal.timeout(60000),
+      });
+      if (res.status !== 206) throw new Error(`stored range failed (${res.status})`);
+      const range = res.headers.get('content-range') || '';
+      if (!range.endsWith(`/${total}`)) throw new Error(`stored size differs: ${range}`);
+      return new Uint8Array(await res.arrayBuffer());
+    };
+    const tail = new TextDecoder('latin1').decode(await readStored(total - 64, total));
+    if (!/%%EOF\s*$/.test(tail)) throw new Error('stored file has no proper end');
+
+    await db.entities.Book.update(book.id, {
+      privateFiles: { ...(book.privateFiles || {}), completePdf: fileUri },
+      hasCompletePdf: true,
+      completePdfUrl: '',
+    });
+    const rows =
+      (await db.entities.Printable.filter({ related_book: book.id, category: 'Complete Books' }, { limit: 5 })).items || [];
+    const printable = {
+      title: `${book.title} - Complete Book`,
+      category: 'Complete Books',
+      language: 'English',
+      imageUrl: book.coverImageUrl,
+      privateFileRef: fileUri,
+      related_book: book.id,
+      sortOrder: -1,
+      show_on_printables_shelf: false,
+    };
+    if (rows[0]) await db.entities.Printable.update(rows[0].id, printable);
+    else await db.entities.Printable.create({ ...printable, isPublished: false, status: 'draft' });
+    console.log('store', JSON.stringify({ ...summary, replaced: !!book.privateFiles?.completePdf }));
+    return Response.json({ ok: true, mode, ...summary });
   } catch (error) {
     return internalError(error, 'storeDraftBookPdf');
   }

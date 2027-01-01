@@ -8,7 +8,8 @@ const memory = new Map();
 const waiting = new Map();
 let opening = null;
 
-const legacyKey = (key) => `alabs-color:${key}`;
+// The old names did not tell a sample or a book's first part from the book.
+const legacyKey = (key) => `alabs-color:${key.replace(/-(sample|part-1):/, ":")}`;
 
 export function coloringKey(slug, pageNumber) {
   return `${slug || "page"}:${pageNumber || 1}`;

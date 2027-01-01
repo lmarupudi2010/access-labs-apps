@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
+import { isColoringAccessBook } from '../../shared/coloringAccess.js';
 
 // The book's own Read for Me edition, as its HTML, for the reader.
 //
@@ -28,6 +29,9 @@ export default async function (req: Request): Promise<Response> {
 
     const book = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
     if (!book) return Response.json({ error: 'not_found' }, { status: 404 });
+    if (isColoringAccessBook(book)) {
+      return Response.json({ error: 'no_edition' }, { status: 404 });
+    }
     const url = String(
       edition === 'myself' ? book.readToMyselfUrl || book.readAlongUrl : book.readAlongUrl
     ).trim();

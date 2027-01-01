@@ -3,6 +3,7 @@ import { internalError } from "../../shared/internalError.ts";
 import { signPrivateFileRef } from "../../shared/r2Storage.ts";
 import { checkBookAccess } from "../../shared/entitlements.ts";
 import { coloringPageNumbers, samplePdfFromUrl } from "../../shared/protectedDownload.ts";
+import { isColoringAccessBook } from "../../shared/coloringAccess.js";
 import {
   bundleSpreads,
   pictureSpreads,
@@ -121,7 +122,11 @@ export default async function (req: Request): Promise<Response> {
     // `fallback` is whatever samples the record already holds: a preview that
     // cannot be built from the PDF still shows those rather than nothing.
     const fromPdf = async (fallback: any[] = []) => {
-      const access: any = await checkBookAccess(base44, user, book.id, { readCap: "opened" }).catch(() => ({ hasAccess: false }));
+      const access: any = await checkBookAccess(base44, user, book.id, {
+        readCap: "opened",
+        // Look-inside asks about the PDF, not the story reader.
+        forFiles: isColoringAccessBook(book),
+      }).catch(() => ({ hasAccess: false }));
       const entitled = access?.hasAccess === true && access?.accessType !== "guest_pass";
       // The file is resolved for this function's own use. A caller who may not
       // read the book is never given its address: it receives only the opening

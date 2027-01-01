@@ -13,6 +13,7 @@ import { loadColoringPages } from "@/lib/coloringPages";
 import { coloringPagePath, parseColoringPageId } from "@/lib/coloringPageId";
 import { listBatch, PAGE_BATCH_SIZE } from "@/lib/pdfPageBatch";
 import { fetchBookFiles } from "@/lib/bookFiles";
+import { isColoringAccessBook } from "../../base44/shared/coloringAccess.js";
 
 // Books that have pictures but no PDF still move ten pages at a time.
 function PageLinks({ book, pages, current }) {
@@ -56,9 +57,8 @@ function PageLinks({ book, pages, current }) {
   );
 }
 
-const readerPdfOf = (data) => String(data?.files?.readToMyselfPdf || "").trim();
-
 // One coloring page from a library coloring book, opened at /coloring/{bookId}-{page}.
+// Coloring books are PDF-only: the canvas never opens a story Read to Myself file.
 export default function ColoringCanvasPage() {
   const { pageId } = useParams();
   const navigate = useNavigate();
@@ -68,30 +68,36 @@ export default function ColoringCanvasPage() {
   const [book, setBook] = useState(null);
   const [status, setStatus] = useState(parsed ? "loading" : "missing");
   const { pdfUrl, loading: pdfLoading, isSample, source, refresh: refreshBookPdf } = useColoringBookPdf(book);
-  // A story's Read to Myself PDF, when this reader may open it (a free book, or
-  // one their purchase or membership covers). Otherwise the page pictures are
-  // used, as for any book without a PDF.
+  const coloring = isColoringAccessBook(book);
+  // A coloring book stays on its coloring PDF, whole or a sample of pages.
+  // Activity books may still fall back to a Read to Myself PDF or page pictures
+  // when they have no PDF of their own.
   const [readerPdf, setReaderPdf] = useState("");
   const [readerPdfLoading, setReaderPdfLoading] = useState(true);
   useEffect(() => {
     if (!book?.id) return undefined;
+    if (coloring) {
+      setReaderPdf("");
+      setReaderPdfLoading(false);
+      return undefined;
+    }
     let cancelled = false;
     setReaderPdfLoading(true);
     fetchBookFiles(book.id).then((data) => {
       if (cancelled) return;
-      setReaderPdf(readerPdfOf(data));
+      setReaderPdf(String(data?.files?.readToMyselfPdf || "").trim());
       setReaderPdfLoading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [book?.id]);
+  }, [book?.id, coloring]);
 
   const waiting = !book || pdfLoading || readerPdfLoading;
-  const artPdf = pdfUrl || readerPdf;
+  const artPdf = pdfUrl || (coloring ? "" : readerPdf);
   const refresh = async () => {
-    if (pdfUrl) return refreshBookPdf();
-    const url = readerPdfOf(await fetchBookFiles(book?.id));
+    if (pdfUrl || coloring) return refreshBookPdf();
+    const url = String((await fetchBookFiles(book?.id))?.files?.readToMyselfPdf || "").trim();
     if (url) setReaderPdf(url);
     return url;
   };

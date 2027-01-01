@@ -4,6 +4,7 @@ import { isPlatformAuthorized } from '../../shared/functionAuth.ts';
 import { signPrivateFileRef } from '../../shared/r2Storage.ts';
 import { buildPageSwap, jpegPage, pagePicture, readPdfPages } from '../../shared/pdfPageSwap.ts';
 import { CORRECTED_PAGES } from './correctedPages.ts';
+import { STORY_PAGES } from './storyPages.ts';
 
 // Admin-only: store ONE unpublished book's Complete PDF in private storage,
 // reading it from its Google Drive file by id, with any corrected pages put in
@@ -18,7 +19,9 @@ import { CORRECTED_PAGES } from './correctedPages.ts';
 //   mode "store"  store the corrected PDF privately and point the draft at it
 //   mode "samples" put three of its scene pictures (samplePages) on the draft as
 //                 the public look-inside pictures, as other storybooks have
-//   corrections   key in correctedPages.ts
+//   mode "pages"  give the draft its online reader pages: each scene's words and
+//                 picture, which the site needs before it offers a story for sale
+//   corrections   key in correctedPages.ts and storyPages.ts
 //   pictures      [{ page, driveFileId }] full-page JPEGs kept in Drive
 //
 // The PDF is streamed: a 40-85 MB book never sits in memory.
@@ -45,7 +48,7 @@ export default async function (req: Request): Promise<Response> {
     const mode = String(body?.mode || '');
     const bookId = String(body?.bookId || '').trim();
     const driveFileId = String(body?.driveFileId || '').trim();
-    if (!['check', 'store', 'samples'].includes(mode) || !bookId || !validId(driveFileId)) {
+    if (!['check', 'store', 'samples', 'pages'].includes(mode) || !bookId || !validId(driveFileId)) {
       return Response.json({ error: 'mode, bookId and driveFileId are required' }, { status: 400 });
     }
     const db = base44.asServiceRole;
@@ -99,6 +102,50 @@ export default async function (req: Request): Promise<Response> {
       await db.entities.Book.update(book.id, { galleryImages: urls });
       console.log('samples', JSON.stringify({ title: book.title, sizes, urls }));
       return Response.json({ ok: true, mode, urls });
+    }
+
+    if (mode === 'pages') {
+      const scenes = STORY_PAGES[String(body.corrections || '')] || [];
+      if (!scenes.length) return Response.json({ error: 'No story pages for this book' }, { status: 400 });
+      const already = await db.entities.BookPage.filter({ bookId: book.id }, { limit: 1 });
+      if ((Array.isArray(already) ? already : already?.items || []).length) {
+        return Response.json({ error: 'This book already has reader pages; nothing was changed' }, { status: 409 });
+      }
+      const remade = new Map<number, string>();
+      for (const picture of Array.isArray(body.pictures) ? body.pictures : []) {
+        if (!validId(String(picture?.driveFileId || ''))) {
+          return Response.json({ error: 'A picture has no Drive file id' }, { status: 400 });
+        }
+        remade.set(Number(picture.page), picture.driveFileId);
+      }
+      const pdf = await readPdfPages(size, readDrive);
+      const rows: any[] = [];
+      for (let i = 0; i < scenes.length; i += 1) {
+        const { page, text } = scenes[i];
+        let bytes: Uint8Array;
+        if (remade.has(page)) {
+          const res = await fetch(`${DRIVE}${remade.get(page)}?alt=media&supportsAllDrives=true`, {
+            headers: auth,
+            signal: AbortSignal.timeout(60000),
+          });
+          if (!res.ok) return Response.json({ error: `Picture not readable (${res.status})` }, { status: 502 });
+          bytes = new Uint8Array(await res.arrayBuffer());
+        } else {
+          bytes = (await pagePicture(pdf, readDrive, page)).bytes;
+        }
+        const name = `${book.slug || 'book'}-page-${i + 1}.jpg`;
+        const up = await db.integrations.Core.UploadPublicFile({ file: new File([bytes], name, { type: 'image/jpeg' }) });
+        // The media host serves the picture at the size the reader asks for.
+        const illustrationUrl = String(up?.file_url || '').replace(
+          /^https:\/\/base44\.app\/api\/apps\/[^/]+\/files\/mp\/public\//,
+          'https://media.base44.com/images/public/'
+        );
+        if (!illustrationUrl.startsWith('https://media.base44.com/images/public/')) throw new Error('page picture upload returned no usable address');
+        rows.push({ bookId: book.id, pageNumber: i + 1, pageText: text, illustrationUrl, isPublished: true });
+      }
+      const made = await db.entities.BookPage.bulkCreate(rows);
+      console.log('pages', JSON.stringify({ title: book.title, made: Array.isArray(made) ? made.length : rows.length, remade: [...remade.keys()] }));
+      return Response.json({ ok: true, mode, pages: rows.length });
     }
 
     const swaps = (CORRECTED_PAGES[String(body.corrections || '')] || []).map((p: any) => ({

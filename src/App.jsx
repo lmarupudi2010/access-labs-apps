@@ -288,6 +288,7 @@ const AuthenticatedApp = () => {
       <Route path="/printable-color/:slug/:pageNumber" element={<PrintableColoringPage />} />
       {/* Printed on each coloring page. Resolves the book, then opens that page's canvas. */}
       <Route path="/color/:slug/:page" element={<ColoringShortLink />} />
+      <Route path="/color/:slug" element={<ColoringShortLink />} />
       {/* Printed QR for a book with its own share address: the scan is counted, then forwarded. */}
       <Route path="/c/:slug/:page" element={<ColoringScanLink />} />
       {/* Master QR on a story back cover. Lists Read for Me, Read Myself, Kindle, and Coloring. */}
@@ -399,6 +400,7 @@ const AuthenticatedApp = () => {
           longer names the reports as a public shelf. */}
       <Route path="/reports/content-gap" element={<Navigate to="/admin/reports/content-gap" replace />} />
       <Route path="/reports/content-gap/:slug" element={<Navigate to="/admin/reports/content-gap" replace />} />
+      <Route path="/reports" element={<PageNotFound />} />
       {/* The printer settings that give a clean colouring page, reached from
           the link beside every Print button. Public, no account. */}
       <Route path="/printing-help" element={<PrintingHelp />} />

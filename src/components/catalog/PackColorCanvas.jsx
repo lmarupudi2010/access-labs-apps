@@ -89,7 +89,7 @@ export default function PackColorCanvas({ product, pages = [] }) {
       {open && lockedAsk && (
         <div className="mt-4 rounded-2xl border border-border bg-background p-4">
           <p className="font-semibold text-foreground">This page is locked.</p>
-          <p className="mt-1 text-sm text-muted-foreground">Buy this pack, or join Reader or Family Plus to download.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Buy this pack, or join Family Plus to download.</p>
           <Link to="/membership" className="mt-3 inline-flex font-semibold text-primary hover:underline">See membership plans</Link>
         </div>
       )}

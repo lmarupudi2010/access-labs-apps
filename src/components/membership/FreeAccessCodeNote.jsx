@@ -17,8 +17,8 @@ export default function FreeAccessCodeNote({ setting }) {
       </h2>
       <p className="mt-2 text-sm text-muted-foreground">
         <span className="font-bold text-foreground">{code}</span> opens every read-along in the
-        library for 7 days, narration and word highlighting included. No card and no plan: you only
-        need a free account. When the 7 days end the code stops on its own, so nothing is charged
+        library for 7 days, narration and word highlighting included. No card, no plan, and no
+        account is required to redeem it. When the 7 days end the code stops on its own, so nothing is charged
         and nothing renews, and the free books stay free.
       </p>
       <Link

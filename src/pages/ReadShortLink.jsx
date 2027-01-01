@@ -1,21 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { ArrowLeft, BookOpen } from "lucide-react";
-import { base44 } from "@/api/base44Client";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { resolveReadBook } from "@/lib/readBookResolve";
-import { applyPromoCode, promoAutoApplied, promoCodeFrom, readPromoPass } from "@/lib/promoPass";
-import { isColoringBook } from "@/lib/coloringBooks";
 import { legacyColoringSlug, onlineColoringPathForBook } from "@/lib/onlineColoringTarget";
 
 // Permanent short link from the printed QR campaign: /read/{slug}.
-// Resolves the book with the frozen QR slug rule, redeems the site's free-week
-// promo once for this browser, then hands off to the existing reader route
-// /read-along/{bookId}?source=qr so narration, entitlement gating and the
-// language picker behave exactly as they do from the catalog — but a first scan
-// opens on audio with nothing to type and no account.
+// Resolves the book with the frozen QR slug rule, then hands off to the existing
+// reader route /read-along/{bookId}?source=qr. The free week starts only when
+// the visitor redeems the code. A paid book stays locked until then.
 // Coloring books are different: their printed QRs still use /read/{slug}, but a
 // scan must open the on-screen coloring page, not the narrated reader.
 export default function ReadShortLink() {
@@ -61,18 +56,6 @@ export default function ReadShortLink() {
         return;
       }
 
-      // A scan is one step: redeem the site's free-week promo once for this
-      // browser so the reader opens with narration instead of the lock. If the
-      // code is refused (used up, switched off) the reader still opens and shows
-      // its own locked state with the one-tap button and the code box.
-      // A coloring book has nothing to narrate, so it never spends a redemption.
-      if (!isColoringBook(found) && !readPromoPass() && !promoAutoApplied()) {
-        await Promise.race([
-          applyPromoCode(promoCodeFrom(setting)).catch(() => null),
-          new Promise((resolve) => setTimeout(resolve, 8000)),
-        ]);
-        if (cancelled) return;
-      }
       setBookId(found.id);
       setStatus("redirect");
     })();

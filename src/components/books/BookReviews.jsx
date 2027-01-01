@@ -7,6 +7,7 @@ import ReviewForm from "@/components/reviews/ReviewForm";
 import ParentTestimonials from "@/components/reviews/ParentTestimonials";
 import { linkedReviews } from "@/lib/reviewStats";
 import { isPrintableType } from "@/lib/bookType";
+import { displayTitle } from "@/lib/displayTitle";
 
 // The reviews block on a book page. It leads with this title's own published
 // reviews; a book nobody has reviewed yet still gets a section, filled with what
@@ -73,7 +74,7 @@ export default function BookReviews({ book }) {
       ) : fallbackCount === 0 ? (
         <div className="max-w-xl">
           <p className="text-muted-foreground">
-            No reviews of {book.title} yet. Tell other families what your child thought of this story.
+            No reviews of {displayTitle(book.title)} yet. Tell other families what your child thought of this story.
           </p>
           <div className="mt-6">{form}</div>
         </div>
@@ -82,7 +83,7 @@ export default function BookReviews({ book }) {
           <div>
             {fallbackCount !== 0 && (
               <p className="text-muted-foreground mb-2">
-                No reviews of {book.title} yet — while you are here, this is what families told us about
+                No reviews of {displayTitle(book.title)} yet — while you are here, this is what families told us about
                 our other stories.
               </p>
             )}

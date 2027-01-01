@@ -41,7 +41,6 @@ const EXACT = {
 const PREFIXES = [
   ["/admin", "Admin"],
   ["/reports/content-gap/", "Internal report"],
-  ["/reports", "Internal report"],
   ["/storybooks/", "Storybook reader"],
   ["/classroom/", "Classroom"],
   ["/fill-printable/", "Fill in a printable"],

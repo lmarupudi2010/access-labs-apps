@@ -125,7 +125,7 @@ export default function PrintableColoringPage() {
                 <div className="rounded-2xl border border-border bg-card p-6">
                   <p className="font-semibold text-foreground">This page is locked.</p>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Buy this pack, or join Reader or Family Plus to download.
+                    Buy this pack, or join Family Plus to download.
                   </p>
                 </div>
               ) : pdf.failed ? (

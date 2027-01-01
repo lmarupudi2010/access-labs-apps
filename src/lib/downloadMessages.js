@@ -7,7 +7,7 @@ export function lockedMessageFor(reason, kind = "printable") {
       return {
         text:
           kind === "digital" || kind === "printable"
-            ? "Buy this pack, or join Reader or Family Plus to download."
+            ? "Buy this pack, or join Family Plus to download."
             : `Sign in or create a free account to download the full ${item}. It takes a moment, and the sample pages are free to look at.`,
         action:
           kind === "digital" || kind === "printable"

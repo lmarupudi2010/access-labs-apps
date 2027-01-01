@@ -1,0 +1,79 @@
+{
+  "name": "Swap Blackwood downloads (one-off)",
+  "description": "Run by hand only: puts the fixed Complete Book PDFs on the three live Blackwood Bay records. Schedule is a placeholder.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "one_time",
+      "cron_expression": null,
+      "one_time_date": "2027-12-31T00:00:00Z",
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "do": [
+      {
+        "b806": {
+          "call": "invoke_backend_function",
+          "then": "b807",
+          "with": {
+            "args": {
+              "bookId": "6afeef4d6e51b2b4f809e44d",
+              "driveFileId": "1SM82DsAfjlUfLm6k29wilB9C7SLUwerd",
+              "mode": "check",
+              "replaceLiveFile": true
+            },
+            "function_name": "storeDraftBookPdf"
+          }
+        }
+      },
+      {
+        "b807": {
+          "call": "invoke_backend_function",
+          "then": "b808",
+          "with": {
+            "args": {
+              "bookId": "6afeef4d6e51b2b4f809e44e",
+              "driveFileId": "19jknCvLlHZ6Tu6kZWE7hnzAxzXpJ0sID",
+              "mode": "check",
+              "replaceLiveFile": true
+            },
+            "function_name": "storeDraftBookPdf"
+          }
+        }
+      },
+      {
+        "b808": {
+          "call": "invoke_backend_function",
+          "then": "end",
+          "with": {
+            "args": {
+              "bookId": "6afeef4d6e51b2b4f809e44f",
+              "mode": "check",
+              "parts": [
+                "1kaGXlGaw4k71ZtXPwqgCXeKfinii-2t1",
+                "1wMrjpFg6iQo-D-ywoN6csML44jhS4iSZ"
+              ],
+              "replaceLiveFile": true
+            },
+            "function_name": "storeDraftBookPdf"
+          }
+        }
+      }
+    ],
+    "document": {
+      "dsl": "1.0.0",
+      "name": "swap_blackwood_downloads",
+      "namespace": "base44",
+      "version": "1.0"
+    }
+  }
+}

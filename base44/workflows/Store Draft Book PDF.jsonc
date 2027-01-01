@@ -21,87 +21,28 @@
   "definition": {
     "do": [
       {
-        "n880": {
-          "call": "invoke_backend_function",
-          "then": "n865",
-          "with": {
-            "args": {
-              "action": "assign",
-              "entity": "Book",
-              "id": "6b3713e471bd99851cda4330"
-            },
-            "function_name": "catalogNumbers"
-          },
-          "x-base44": {
-            "title": "Catalog number 880"
-          }
-        }
-      },
-      {
-        "n865": {
-          "call": "invoke_backend_function",
-          "then": "n869",
-          "with": {
-            "args": {
-              "action": "assign",
-              "entity": "Book",
-              "id": "6b3713e471bd99851cda432c"
-            },
-            "function_name": "catalogNumbers"
-          },
-          "x-base44": {
-            "title": "Catalog number 865"
-          }
-        }
-      },
-      {
-        "n869": {
-          "call": "invoke_backend_function",
-          "then": "n872",
-          "with": {
-            "args": {
-              "action": "assign",
-              "entity": "Book",
-              "id": "6b3713e471bd99851cda432d"
-            },
-            "function_name": "catalogNumbers"
-          },
-          "x-base44": {
-            "title": "Catalog number 869"
-          }
-        }
-      },
-      {
-        "n872": {
-          "call": "invoke_backend_function",
-          "then": "n875",
-          "with": {
-            "args": {
-              "action": "assign",
-              "entity": "Book",
-              "id": "6b3713e471bd99851cda432e"
-            },
-            "function_name": "catalogNumbers"
-          },
-          "x-base44": {
-            "title": "Catalog number 872"
-          }
-        }
-      },
-      {
-        "n875": {
+        "check872": {
           "call": "invoke_backend_function",
           "then": "end",
           "with": {
             "args": {
-              "action": "assign",
-              "entity": "Book",
-              "id": "6b3713e471bd99851cda432f"
+              "bookId": "6b3713e471bd99851cda432e",
+              "corrections": "872",
+              "driveFileId": "1EFzGJDVx3PL2AH46xDFqnFsHjQ5BPjG4",
+              "mode": "check",
+              "pictures": [
+                {
+                  "driveFileId": "1XOPu6fXJ0InJjw3QRNBWZAY2R86pR7fl",
+                  "page": 35
+                }
+              ],
+              "replaceLiveFile": true,
+              "sceneSizes": true
             },
-            "function_name": "catalogNumbers"
+            "function_name": "storeDraftBookPdf"
           },
           "x-base44": {
-            "title": "Catalog number 875"
+            "title": "Check 872"
           }
         }
       }

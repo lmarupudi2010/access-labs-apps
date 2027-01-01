@@ -6,12 +6,10 @@ import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
 import ColoringCanvas from "@/components/coloring/ColoringCanvas";
-import PdfPageBatch from "@/components/printables/PdfPageBatch";
-import { loadColoringPages } from "@/lib/coloringPages";
-import { renderColoringLineArt } from "@/lib/coloringLineArt";
+import ColoringPageChooser from "@/components/coloring/ColoringPageChooser";
+import useColoringPdf from "@/hooks/useColoringPdf";
 import { partChoiceLabel } from "@/lib/drawMatch";
 import { sampleBlobUrl } from "@/lib/protectedDownloads";
-import { pageRenderPixels, PAGE_BATCH_SIZE } from "@/lib/pdfPageBatch";
 
 function rowsOf(value) {
   if (Array.isArray(value)) return value;
@@ -44,9 +42,8 @@ export default function DrawBookPage() {
   const [parts, setParts] = useState([]);
   const [status, setStatus] = useState("loading");
   const [chosen, setChosen] = useState(null);
-  const [pages, setPages] = useState([]);
-  const [lineArt, setLineArt] = useState("");
-  const [artError, setArtError] = useState("");
+  const [noFile, setNoFile] = useState(false);
+  const [openKey, setOpenKey] = useState(0);
   const [pdfUrl, setPdfUrl] = useState("");
   const [sampleOnly, setSampleOnly] = useState(false);
   const [samplePages, setSamplePages] = useState(0);
@@ -54,7 +51,21 @@ export default function DrawBookPage() {
 
   const pageNumber = Number(searchParams.get("page")) || 0;
   const current = chosen == null ? null : parts[chosen] || null;
-  const shownPage = pageNumber || pages[0]?.pageNumber || 1;
+  const refresh = async () => {
+    const data = await loadDrawFile(book, chosen + 1).catch(() => ({}));
+    const url = data.url || sampleBlobUrl(data.sample) || "";
+    if (url) setPdfUrl(url);
+    return url;
+  };
+  const pdf = useColoringPdf({
+    fileKey: `${book?.id}:${chosen}:${sampleOnly ? "sample" : "book"}`,
+    pdfUrl,
+    refresh,
+    pageNumber,
+  });
+  const { pages } = pdf;
+  const firstPage = pages[0] || 0;
+  const shownPage = pageNumber || firstPage || 1;
   const pageLocked = sampleOnly && shownPage > samplePages;
 
   useEffect(() => {
@@ -81,8 +92,6 @@ export default function DrawBookPage() {
 
   useEffect(() => {
     setChosen(null);
-    setPages([]);
-    setLineArt("");
   }, [slug]);
 
   useEffect(() => {
@@ -94,12 +103,13 @@ export default function DrawBookPage() {
   useEffect(() => {
     if (chosen == null) return;
     pagesRef.current?.scrollIntoView({ block: "start" });
-  }, [chosen, pageNumber]);
+  }, [chosen]);
 
   useEffect(() => {
     if (!book || chosen == null) return undefined;
     let cancelled = false;
     setPdfUrl("");
+    setNoFile(false);
     (async () => {
       const data = await loadDrawFile(book, chosen + 1).catch(() => ({}));
       if (cancelled) return;
@@ -107,57 +117,29 @@ export default function DrawBookPage() {
       setSampleOnly(!data.allowed);
       setSamplePages(Number(data.samplePages || data.sample?.pages) || 0);
       setPdfUrl(url || "");
-      if (!url) setArtError("These pages could not be opened.");
+      if (!url) setNoFile(true);
     })();
     return () => {
       cancelled = true;
     };
   }, [book, chosen]);
 
+  // A page with no picture opens the first one. A locked page stays on its own
+  // address, so the lock can explain it.
   useEffect(() => {
-    if (!pdfUrl) return undefined;
-    let cancelled = false;
-    setArtError("");
-    setLineArt("");
-    (async () => {
-      try {
-        const list = await loadColoringPages({ pdfUrl });
-        if (cancelled) return;
-        setPages(list);
-        const wanted = list.some((page) => page.pageNumber === pageNumber)
-          ? pageNumber
-          : list[0]?.pageNumber || 1;
-        // A locked page stays on its own address, so the lock can explain it.
-        if (!pageNumber && wanted) {
-          setSearchParams({ page: String(wanted) }, { replace: true });
-        }
-      } catch {
-        if (!cancelled) setArtError("These pages could not be opened.");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [pdfUrl, pageNumber, setSearchParams]);
+    if (firstPage && !pageLocked && !pages.includes(pageNumber)) {
+      setSearchParams({ page: String(firstPage) }, { replace: true });
+    }
+  }, [firstPage, pages, pageNumber, pageLocked, setSearchParams]);
 
-  useEffect(() => {
-    if (!pdfUrl || !shownPage || pageLocked) return undefined;
-    let cancelled = false;
-    setArtError("");
-    setLineArt("");
-    (async () => {
-      try {
-        const css = Math.min(window.innerWidth - 32, 1100);
-        const art = await renderColoringLineArt(pdfUrl, shownPage, pageRenderPixels(css, window.devicePixelRatio), 3);
-        if (!cancelled) setLineArt(art.url);
-      } catch {
-        if (!cancelled) setArtError("This page could not be opened.");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [pdfUrl, shownPage, pageLocked]);
+  const goTo = (next, replace = false) => {
+    setOpenKey((n) => n + 1);
+    if (next && next !== pageNumber) setSearchParams({ page: String(next) }, { replace });
+  };
+  const turn = async (step) => {
+    const next = await pdf.turn(step);
+    if (next) goTo(next, true);
+  };
 
   const pickPart = (index) => {
     setChosen(index);
@@ -167,6 +149,20 @@ export default function DrawBookPage() {
   if (settingLoading || status === "loading") return <PageLoader />;
 
   const title = book?.title || "Draw on screen";
+  const at = pages.indexOf(pageNumber);
+  const chooser = pages.length > 1 && !pdf.failed && (
+    <div className="mt-6">
+      <ColoringPageChooser
+        key={chosen}
+        url={pdfUrl}
+        title={`${title}, ${partChoiceLabel(chosen + 1, parts.length)}`}
+        pages={pages}
+        selected={shownPage}
+        onSelect={(next) => goTo(next)}
+        onFileError={refresh}
+      />
+    </div>
+  );
 
   return (
     <PageShell
@@ -246,30 +242,33 @@ export default function DrawBookPage() {
                       <Link to="/login" className="font-semibold text-primary hover:underline">Sign in</Link>
                     </div>
                   </div>
-                ) : lineArt ? (
+                ) : pdf.failed ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="text-sm text-muted-foreground">This page could not be opened.</p>
+                    <button type="button" onClick={pdf.retry} className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">
+                      Try again
+                    </button>
+                  </div>
+                ) : (
                   <ColoringCanvas
-                    lineArtUrl={lineArt}
+                    lineArtUrl={pdf.lineArt}
                     title={`${book.title}, page ${shownPage}`}
-                    slug={book.slug || book.id}
+                    slug={`${book.slug || book.id}-part-${chosen + 1}`}
                     pageNumber={shownPage}
                     pdfUrl={pdfUrl}
-                  />
-                ) : (
-                  <p className="text-sm text-muted-foreground">{artError || "Opening the page…"}</p>
+                    openKey={openKey}
+                    onPrevious={at > 0 ? () => turn(-1) : undefined}
+                    onNext={at >= 0 && at < pages.length - 1 ? () => turn(1) : undefined}
+                  >
+                    {chooser}
+                  </ColoringCanvas>
                 )}
-                <div className="mt-6">
-                  <PdfPageBatch
-                    key={pdfUrl}
-                    url={pdfUrl}
-                    title={`${book.title}, ${partChoiceLabel(chosen + 1, parts.length)}`}
-                    selected={shownPage}
-                    batchIndex={Math.floor((Math.max(1, shownPage) - 1) / PAGE_BATCH_SIZE)}
-                    onSelect={(next) => {
-                      if (next !== shownPage) setSearchParams({ page: String(next) });
-                    }}
-                  />
-                </div>
+                {pageLocked ? chooser : null}
               </div>
+            ) : chosen != null ? (
+              <p className="mt-6 text-sm text-muted-foreground">
+                {noFile ? "These pages could not be opened." : "Opening the page…"}
+              </p>
             ) : null}
           </>
         )}

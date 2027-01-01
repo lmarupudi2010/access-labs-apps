@@ -1,0 +1,116 @@
+{
+  "name": "Store Draft Book PDF",
+  "description": "Run by hand only: stores an unpublished book's Complete PDF in private storage. Its schedule is a placeholder far in the future.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "one_time",
+      "cron_expression": null,
+      "one_time_date": "2027-12-31T00:00:00Z",
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "do": [
+      {
+        "n880": {
+          "call": "invoke_backend_function",
+          "then": "n865",
+          "with": {
+            "args": {
+              "action": "assign",
+              "entity": "Book",
+              "id": "6b3713e471bd99851cda4330"
+            },
+            "function_name": "catalogNumbers"
+          },
+          "x-base44": {
+            "title": "Catalog number 880"
+          }
+        }
+      },
+      {
+        "n865": {
+          "call": "invoke_backend_function",
+          "then": "n869",
+          "with": {
+            "args": {
+              "action": "assign",
+              "entity": "Book",
+              "id": "6b3713e471bd99851cda432c"
+            },
+            "function_name": "catalogNumbers"
+          },
+          "x-base44": {
+            "title": "Catalog number 865"
+          }
+        }
+      },
+      {
+        "n869": {
+          "call": "invoke_backend_function",
+          "then": "n872",
+          "with": {
+            "args": {
+              "action": "assign",
+              "entity": "Book",
+              "id": "6b3713e471bd99851cda432d"
+            },
+            "function_name": "catalogNumbers"
+          },
+          "x-base44": {
+            "title": "Catalog number 869"
+          }
+        }
+      },
+      {
+        "n872": {
+          "call": "invoke_backend_function",
+          "then": "n875",
+          "with": {
+            "args": {
+              "action": "assign",
+              "entity": "Book",
+              "id": "6b3713e471bd99851cda432e"
+            },
+            "function_name": "catalogNumbers"
+          },
+          "x-base44": {
+            "title": "Catalog number 872"
+          }
+        }
+      },
+      {
+        "n875": {
+          "call": "invoke_backend_function",
+          "then": "end",
+          "with": {
+            "args": {
+              "action": "assign",
+              "entity": "Book",
+              "id": "6b3713e471bd99851cda432f"
+            },
+            "function_name": "catalogNumbers"
+          },
+          "x-base44": {
+            "title": "Catalog number 875"
+          }
+        }
+      }
+    ],
+    "document": {
+      "dsl": "1.0.0",
+      "name": "store_draft_book_pdf",
+      "namespace": "base44",
+      "version": "1.0"
+    }
+  }
+}

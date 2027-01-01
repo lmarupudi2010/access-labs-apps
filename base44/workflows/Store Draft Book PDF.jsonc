@@ -28,8 +28,7 @@
             "args": {
               "bookId": "6b37ccac56ff9ec1c9a5aa10",
               "driveFileId": "168LmwXZr1BPjrkJ68vxacNWXqjQzV4LT",
-              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
-              "mode": "split"
+              "mode": "store"
             },
             "function_name": "storeDraftBookPdf"
           }
@@ -41,10 +40,14 @@
           "then": "c",
           "with": {
             "args": {
-              "bookId": "6b37ccac56ff9ec1c9a5aa11",
-              "driveFileId": "10HoUjBx2GkiRwfWNp6LE75DyCebtkyzP",
-              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
-              "mode": "split"
+              "bookId": "6b37ccac56ff9ec1c9a5aa10",
+              "driveFileId": "168LmwXZr1BPjrkJ68vxacNWXqjQzV4LT",
+              "mode": "samples",
+              "samplePages": [
+                7,
+                27,
+                41
+              ]
             },
             "function_name": "storeDraftBookPdf"
           }
@@ -56,10 +59,10 @@
           "then": "d",
           "with": {
             "args": {
-              "bookId": "6b37ccac56ff9ec1c9a5aa0d",
-              "driveFileId": "1_rkwgpaTGIf6JLdyDpTo9OJFZeNlP78u",
-              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
-              "mode": "split"
+              "bookId": "6b37ccac56ff9ec1c9a5aa10",
+              "corrections": "557B",
+              "driveFileId": "168LmwXZr1BPjrkJ68vxacNWXqjQzV4LT",
+              "mode": "pages"
             },
             "function_name": "storeDraftBookPdf"
           }
@@ -71,10 +74,17 @@
           "then": "e",
           "with": {
             "args": {
-              "bookId": "6b37ccac56ff9ec1c9a5aa0b",
-              "driveFileId": "1rIHZ06w4HQD9HE7rYScBu2yBmYTrLzyq",
-              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
-              "mode": "split"
+              "bookId": "6b37ccac56ff9ec1c9a5aa11",
+              "mode": "store",
+              "parts": [
+                "1Mh4LbY2u7tXnXN6IVPbzfVNy_Epd5kbN",
+                "12GS34tJycTzMVeDYLV2fEFYlY1Ng6TVJ",
+                "1YXJnRHb5zN6fs9dOHIZJXSnmrTZOiIO5",
+                "12jqCX-t9fdCaXISpXSHfFsPsEUC-3Yux",
+                "1SfL8qZcLzJ0HMLW7vGwk9WQlpTloGD04",
+                "1bXIHULqPjt5mU7htc2xW_NWrpW1oSRCR",
+                "1EkxWaa9QgOmYFFD8VWuSS9sOQ0syakwT"
+              ]
             },
             "function_name": "storeDraftBookPdf"
           }
@@ -86,10 +96,14 @@
           "then": "f",
           "with": {
             "args": {
-              "bookId": "6b37ccac56ff9ec1c9a5aa0e",
-              "driveFileId": "1d6WO4-yh3168cxqk0JQFC9Srvb58AUju",
-              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
-              "mode": "split"
+              "bookId": "6b37ccac56ff9ec1c9a5aa11",
+              "driveFileId": "10HoUjBx2GkiRwfWNp6LE75DyCebtkyzP",
+              "mode": "samples",
+              "samplePages": [
+                7,
+                27,
+                41
+              ]
             },
             "function_name": "storeDraftBookPdf"
           }
@@ -98,28 +112,13 @@
       {
         "f": {
           "call": "invoke_backend_function",
-          "then": "g",
-          "with": {
-            "args": {
-              "bookId": "6b37ccac56ff9ec1c9a5aa0c",
-              "driveFileId": "1JKVZzwvWZw9gwvNMlAxXx3xxuI6DrGOR",
-              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
-              "mode": "split"
-            },
-            "function_name": "storeDraftBookPdf"
-          }
-        }
-      },
-      {
-        "g": {
-          "call": "invoke_backend_function",
           "then": "end",
           "with": {
             "args": {
-              "bookId": "6b37ccac56ff9ec1c9a5aa0f",
-              "driveFileId": "1HLqVz1DMGzlrHbsBGkxk5PCbaaaPk9oY",
-              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
-              "mode": "split"
+              "bookId": "6b37ccac56ff9ec1c9a5aa11",
+              "corrections": "558B",
+              "driveFileId": "10HoUjBx2GkiRwfWNp6LE75DyCebtkyzP",
+              "mode": "pages"
             },
             "function_name": "storeDraftBookPdf"
           }

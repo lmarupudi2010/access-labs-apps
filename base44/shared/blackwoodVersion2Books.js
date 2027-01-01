@@ -6,6 +6,29 @@
 
 export const BLACKWOOD_PRICE_USD = 19.99;
 export const ARCHIVED_DUPLICATE_SUFFIX = "-archived-duplicate";
+// The book page and the displayed checkout price read price_digital_usd first.
+// Server checkout charges price. Books 802–808 need both fields at $19.99.
+// Book 801 already shows $19.99 from price, so its digital field stays as-is.
+export const STOREFRONT_PRICE_BOOKS = new Set(["802", "803", "804", "805", "806", "807", "808"]);
+
+export function writesStorefrontDigitalPrice(number) {
+  return STOREFRONT_PRICE_BOOKS.has(String(number || "").trim());
+}
+
+export function storefrontPriceFields(number, { publish = true } = {}) {
+  const fields = {
+    price: BLACKWOOD_PRICE_USD,
+  };
+  if (writesStorefrontDigitalPrice(number)) {
+    fields.price_digital_usd = BLACKWOOD_PRICE_USD;
+  }
+  if (publish) {
+    fields.isPublished = true;
+    fields.status = "published";
+    fields.isFree = false;
+  }
+  return fields;
+}
 
 const isImage = (file) => /\.(jpe?g|png)$/i.test(String(file?.name || ""));
 const isPdf = (file) => /\.pdf$/i.test(String(file?.name || ""));

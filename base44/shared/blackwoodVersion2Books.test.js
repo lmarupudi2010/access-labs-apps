@@ -9,12 +9,31 @@ import {
   missingSwapFiles,
   pickBlackwoodVersion2Files,
   readVersion2PageCount,
+  storefrontPriceFields,
+  writesStorefrontDigitalPrice,
 } from "./blackwoodVersion2Books.js";
 
 test("book 800 is not in the 801-808 catalog", () => {
   assert.equal(blackwoodBook("800"), null);
   assert.equal(blackwoodBook("801").liveId, "6b2953088c1e4188f9cdb238");
   assert.equal(BLACKWOOD_PRICE_USD, 19.99);
+});
+
+test("books 802-808 write the digital price the page and checkout display", () => {
+  assert.equal(writesStorefrontDigitalPrice("801"), false);
+  assert.equal(writesStorefrontDigitalPrice("802"), true);
+  assert.equal(writesStorefrontDigitalPrice("808"), true);
+  assert.deepEqual(storefrontPriceFields("801"), {
+    price: 19.99,
+    isPublished: true,
+    status: "published",
+    isFree: false,
+  });
+  assert.deepEqual(storefrontPriceFields("808", { publish: false }), {
+    price: 19.99,
+    price_digital_usd: 19.99,
+  });
+  assert.equal(storefrontPriceFields("805").price_digital_usd, 19.99);
 });
 
 test("live identity is the published card, not the colliding unpublished copy", () => {

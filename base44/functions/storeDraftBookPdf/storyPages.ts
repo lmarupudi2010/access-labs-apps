@@ -510,5 +510,107 @@ export const STORY_PAGES: Record<string, { page: number; text: string }[]> = {
    "page": 55,
    "text": "<p>From then on, Nadia always left the good markers where everyone could reach them, and somehow, art class felt even more fun now that the colors were something everybody shared.</p>"
   }
- ]
+ ],
+ "559": [
+ {
+  "page": 5,
+  "text": "<p>On Tuesday the hallway was only a hallway. By Wednesday morning it was full of posters.</p><p><strong>STUDENT COUNCIL ELECTIONS,</strong> they said. <strong>THE WINNER WILL BE STUDENT MAYOR FOR A DAY!</strong></p><p>Harper Lane read the last part three times. A whole day. A whole town. And, if you looked closely, a badge.</p>"
+ },
+ {
+  "page": 7,
+  "text": "<p>She decided before the bell rang.</p><p>She would run for president, and she would win. Then she would sit behind the mayor’s big wooden desk and sign things.</p><p>Harper didn’t know what a mayor signed. She could find that out later.</p>"
+ },
+ {
+  "page": 9,
+  "text": "<p>“You’ll need a campaign manager,” said Riya Patel. Her notebook was already open.</p><p>“I was just going to ask you,” said Harper.</p><p>“I know. I wrote it down.”</p><p>Under that, Riya had written: <strong>1. Find out what a student council does.</strong></p><p>“We can skip that one,” said Harper.</p>"
+ },
+ {
+  "page": 11,
+  "text": "<p>Harper was not the only one.</p><p>“I have an announcement,” said Ben Ostrowski, right in the middle of the hall. “I am running for president. But there’s no running in the hallway. So I’m <strong>walking</strong> for president.”</p><p>And he walked, very slowly, with his chin in the air.</p><p>The whole hallway laughed. Harper laughed too, which was annoying.</p>"
+ },
+ {
+  "page": 13,
+  "text": "<p>At the pep rally, Principal Davis read both names into the microphone.</p><p>“Harper Lane!” The gym cheered.</p><p>“Ben Ostrowski!” The gym cheered again.</p><p>Harper’s stomach turned over like a pancake. It was the same gym and the same people. But that second cheer had been louder. She was nearly sure of it.</p>"
+ },
+ {
+  "page": 15,
+  "text": "<p>So that night, at the kitchen table, Harper wrote promises. She wrote big ones.</p><p><strong>LONGER RECESS. PIZZA EVERY FRIDAY. NO HOMEWORK EVER.</strong></p><p>The more she promised, the better she felt. She was going to need a bigger piece of paper.</p>"
+ },
+ {
+  "page": 17,
+  "text": "<p>Riya read the list slowly, from the top to the bottom. Then she read it again.</p><p>“Can you actually <strong>do</strong> any of this?”</p><p>“I can promise it,” said Harper.</p><p>“That’s not what I asked.”</p><p>Harper looked at the ceiling. She looked at her shoes.</p><p>“I’ll put you down for a maybe,” said Riya.</p>"
+ },
+ {
+  "page": 19,
+  "text": "<p>By Monday, Harper’s promises were on every wall, in letters you could read from the bus.</p><p><strong>PIZZA EVERY FRIDAY!</strong></p><p>People pointed. People grinned. Nobody asked her how.</p><p>Harper liked that about them.</p>"
+ },
+ {
+  "page": 21,
+  "text": "<p>Then somebody did stop her.</p><p>“Pizza’s good,” said a kid from Room 12. “But what about the water fountain?”</p><p>“What water fountain?”</p><p>“The one by the gym. It’s broken.”</p><p>“Since when?” said Harper.</p><p>“Since second grade,” said the kid. “I’m really thirsty.”</p>"
+ },
+ {
+  "page": 23,
+  "text": "<p>Harper went to look.</p><p>She had walked past that fountain every day for years. Now she saw the crack. She saw the puddle. <strong>Drip,</strong> said the fountain, in the wrong direction.</p><p>She had told the whole school what it was going to get. She had never asked anybody what was the matter.</p>"
+ },
+ {
+  "page": 25,
+  "text": "<p>“I need your notebook,” said Harper.</p><p>“Nobody gets my notebook,” said Riya. She dug in her backpack and pulled out a new one. She had bought it the very first day, just in case.</p><p>“What’s broken?” Harper asked in the hallway. She asked between classes. She asked at lunch.</p><p>At first, people thought she was selling something.</p>"
+ },
+ {
+  "page": 27,
+  "text": "<p>Then they told her.</p><p>The fountain. The lunch line, which was so long that you got your tacos just in time to throw them away. The lockers, which stuck.</p><p>“Mine’s got my coat in it,” said a boy named Marcus. “Since October.”</p><p>Harper wrote it all down. By Thursday she had eleven pages and a sore hand.</p>"
+ },
+ {
+  "page": 29,
+  "text": "<p>That night she got out her list.</p><p>She crossed out <strong>NO HOMEWORK EVER.</strong> It hurt a little. She crossed out <strong>PIZZA EVERY FRIDAY.</strong> That hurt more.</p><p>Then she wrote, in ordinary letters: <strong>Fix the fountain. Add a second lunch line. Oil the lockers.</strong></p><p>It was the smallest list she had ever made. It was also the first one she could do.</p>"
+ },
+ {
+  "page": 31,
+  "text": "<p>Ben, meanwhile, was handing out prizes.</p><p>“People say I have no plan,” he told the lunchroom. “That’s not true. I have forty little cars.”</p><p>Everybody laughed. Everybody wanted one.</p><p>“But what would you <strong>do?”</strong> asked a girl at the next table. “If you won?”</p><p>Ben opened his mouth. For once, no joke came out.</p>"
+ },
+ {
+  "page": 33,
+  "text": "<p>On debate day the whole school sat down at the same time. It sounded like thunder.</p><p>Harper’s hands were shaking, so she held on to the lectern. Now they were both shaking.</p><p>“Hello,” she said.</p><p><strong>“HELLO,”</strong> said the microphone.</p>"
+ },
+ {
+  "page": 35,
+  "text": "<p>Then she thought of Marcus’s coat, and it got easier.</p><p>“Fix the fountain by the gym,” said Harper, and she held up a picture so they could see it. “Open a second lunch line. Oil the lockers. I asked you what was broken, and that’s what you told me.”</p><p>Nobody laughed. Nobody even coughed. All over the room, people were leaning forward.</p>"
+ },
+ {
+  "page": 37,
+  "text": "<p>“Ben,” said Principal Davis, “what does <strong>fair</strong> mean to you?”</p><p>Everybody got ready to laugh.</p><p>Ben thought about it for a long time. “I gave out cars at lunch,” he said. “I ran out at table six. There are nine tables.” He looked at his hands. “So I think fair is when you count the people first.”</p><p>Harper wished that she had said that.</p>"
+ },
+ {
+  "page": 39,
+  "text": "<p>The clapping was lumpy. It started at the back, and stopped, and started again in the middle.</p><p>People looked at Harper. People looked at Ben. People looked at each other.</p><p>“Who’s winning?” somebody whispered.</p><p>Nobody knew. Riya tried to count the claps, but she lost her place at two hundred.</p>"
+ },
+ {
+  "page": 41,
+  "text": "<p>On voting day, everyone folded a paper and dropped it in the white box. After that, there was nothing to do but wait.</p><p>Harper looked at the clock. She did four math problems. She looked at the clock.</p><p>The clock had not been working very hard.</p><p>Riya crossed her fingers and held them up where Harper could see.</p>"
+ },
+ {
+  "page": 43,
+  "text": "<p>At the assembly, Principal Davis opened the envelope. It was the loudest envelope in the world.</p><p>“By eleven votes,” said the principal, “our new student council president is . . . <strong>Ben Ostrowski.”</strong></p><p>“Me?” said Ben.</p>"
+ },
+ {
+  "page": 45,
+  "text": "<p>Harper’s stomach dropped.</p><p>Eleven votes. That was one lunch table.</p><p>She remembered to smile. She put her chin up and looked at the very top of the back wall, because if she looked at anybody’s face, something was going to spill.</p>"
+ },
+ {
+  "page": 47,
+  "text": "<p>“I’m not finished,” said Principal Davis. “I counted your votes. Then I turned them over.”</p><p>People had written on the backs. <strong>Fountain,</strong> they had written. <strong>Lunch line. My coat, please.</strong></p><p>“So this year we will have a student deputy, too,” said the principal. “It’s a new job. The deputy is the one who asks. <strong>Harper Lane.”</strong></p>"
+ },
+ {
+  "page": 49,
+  "text": "<p>Ben turned around. He wasn’t joking. You could tell, because he looked scared.</p><p>“I know how to make people laugh,” he said. “I don’t know how to fix a fountain.” He held out his hand. “Do you?”</p><p>“No,” said Harper. “But I know how to find out.”</p>"
+ },
+ {
+  "page": 51,
+  "text": "<p>So they shook on it, in front of everybody.</p><p>“Where do we start?” whispered Ben.</p><p>“The custodian,” Harper whispered back. “Then the plumber. It’s on page six.”</p><p>“You have <strong>pages?”</strong></p><p>“We have pages,” said Riya.</p>"
+ },
+ {
+  "page": 53,
+  "text": "<p>It took until May.</p><p>Then there was a new fountain with a ribbon on it, and the real mayor came and pinned the badge on Ben. <strong>STUDENT MAYOR FOR A DAY.</strong></p><p>Ben wore it all morning. At noon, he took it off and held it out. “Your half,” he said.</p><p>Harper put it on. She had the first drink. Then she turned to the whole long line of people behind her, and she opened her notebook.</p><p>“Okay,” said the mayor. <strong>“What else?”</strong></p>"
+ }
+]
 };

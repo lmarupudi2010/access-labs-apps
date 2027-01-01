@@ -21,6 +21,9 @@ import { STORY_PAGES } from './storyPages.ts';
 //                 the public look-inside pictures, as other storybooks have
 //   mode "pages"  give the draft its online reader pages: each scene's words and
 //                 picture, which the site needs before it offers a story for sale
+//   mode "split"  copy the PDF into small pieces in a Drive folder (folderId), so a
+//                 large book can be opened and corrected outside the site
+//   mode "readforme" keep a Read for Me page (HTML) privately on the draft
 //   corrections   key in correctedPages.ts and storyPages.ts
 //   replaceLiveFile true lets "check" and "store" give a live book a corrected
 //                 copy of the private PDF it already sells
@@ -53,7 +56,7 @@ export default async function (req: Request): Promise<Response> {
     const bookId = String(body?.bookId || '').trim();
     const parts = (Array.isArray(body?.parts) ? body.parts : []).map((id: unknown) => String(id).trim()).slice(0, 20);
     const driveFileId = String(parts[0] || body?.driveFileId || '').trim();
-    if (!['check', 'store', 'samples', 'pages'].includes(mode) || !bookId || !validId(driveFileId) || !parts.every(validId)) {
+    if (!['check', 'store', 'samples', 'pages', 'split', 'readforme'].includes(mode) || !bookId || !validId(driveFileId) || !parts.every(validId)) {
       return Response.json({ error: 'mode, bookId and driveFileId are required' }, { status: 400 });
     }
     const db = base44.asServiceRole;
@@ -76,7 +79,7 @@ export default async function (req: Request): Promise<Response> {
       });
       if (!metaRes.ok) return Response.json({ error: `Drive file not readable (${metaRes.status})` }, { status: 502 });
       const found = await metaRes.json();
-      if (!Number(found.size) || (!parts.length && found.mimeType !== 'application/pdf')) {
+      if (!Number(found.size) || (!parts.length && found.mimeType !== (mode === 'readforme' ? 'text/html' : 'application/pdf'))) {
         return Response.json({ error: 'The Drive file is not a PDF' }, { status: 422 });
       }
       files.push({ id, name: String(found.name), size: Number(found.size), at: size });
@@ -108,6 +111,42 @@ export default async function (req: Request): Promise<Response> {
       }
       return out;
     };
+
+    if (mode === 'split') {
+      const folder = String(body.folderId || '').trim();
+      if (!validId(folder)) return Response.json({ error: 'folderId is required' }, { status: 400 });
+      const step = 7000000;
+      const count = Math.ceil(size / step);
+      const made: string[] = [];
+      for (let n = 0; n < count; n += 1) {
+        const form = new FormData();
+        const piece = `${meta.name.replace(/\.pdf$/i, '')}_part-${n + 1}-of-${count}.bin`;
+        form.append('metadata', new Blob([JSON.stringify({ name: piece, parents: [folder], mimeType: 'application/octet-stream' })], { type: 'application/json' }));
+        form.append('file', new Blob([await readDrive(n * step, Math.min((n + 1) * step, size))], { type: 'application/octet-stream' }));
+        const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', {
+          method: 'POST',
+          headers: auth,
+          body: form,
+          signal: AbortSignal.timeout(60000),
+        });
+        if (!res.ok) return Response.json({ error: `Drive would not take a piece (${res.status})`, made }, { status: 502 });
+        made.push((await res.json()).id);
+      }
+      console.log('split', JSON.stringify({ title: book.title, size, made }));
+      return Response.json({ ok: true, mode, size, made });
+    }
+
+    if (mode === 'readforme') {
+      const page = await readDrive(0, size);
+      const up = await db.integrations.Core.UploadPrivateFile({
+        file: new File([page], `${book.slug || 'book'}_Read-for-Me.html`, { type: 'text/html' }),
+      });
+      const uri = String(up?.file_uri || '');
+      if (!uri.startsWith('mp/private/')) throw new Error('private upload returned no file');
+      await db.entities.Book.update(book.id, { privateFiles: { ...(book.privateFiles || {}), readForMe: uri }, hasReadForMe: true });
+      console.log('readforme', JSON.stringify({ title: book.title, size, uri }));
+      return Response.json({ ok: true, mode, uri });
+    }
 
     if (mode === 'samples') {
       const wanted = (Array.isArray(body.samplePages) ? body.samplePages : []).map(Number).slice(0, 3);

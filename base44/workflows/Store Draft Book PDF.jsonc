@@ -21,92 +21,20 @@
   "definition": {
     "do": [
       {
-        "c880": {
+        "s880": {
           "call": "invoke_backend_function",
-          "then": "c865",
+          "then": "end",
           "with": {
             "args": {
               "bookId": "6b3713e471bd99851cda4330",
               "corrections": "880",
               "driveFileId": "1ds0V5ijFu8B7ybPWf0V9rXrWQjrrLwT1",
-              "mode": "check"
+              "mode": "store"
             },
             "function_name": "storeDraftBookPdf"
           },
           "x-base44": {
-            "title": "Check 880"
-          }
-        }
-      },
-      {
-        "c865": {
-          "call": "invoke_backend_function",
-          "then": "c869",
-          "with": {
-            "args": {
-              "bookId": "6b3713e471bd99851cda432c",
-              "corrections": "865",
-              "driveFileId": "1Hd5iwFlgtJ1lNvDvmNJ6hD8BLHlEcsK_",
-              "mode": "check"
-            },
-            "function_name": "storeDraftBookPdf"
-          },
-          "x-base44": {
-            "title": "Check 865"
-          }
-        }
-      },
-      {
-        "c869": {
-          "call": "invoke_backend_function",
-          "then": "c872",
-          "with": {
-            "args": {
-              "bookId": "6b3713e471bd99851cda432d",
-              "corrections": "869",
-              "driveFileId": "1EH5gkTLMN_ebUPNRDThWyeDAXAORrzs-",
-              "mode": "check"
-            },
-            "function_name": "storeDraftBookPdf"
-          },
-          "x-base44": {
-            "title": "Check 869"
-          }
-        }
-      },
-      {
-        "c872": {
-          "call": "invoke_backend_function",
-          "then": "c875",
-          "with": {
-            "args": {
-              "bookId": "6b3713e471bd99851cda432e",
-              "corrections": "872",
-              "driveFileId": "1EFzGJDVx3PL2AH46xDFqnFsHjQ5BPjG4",
-              "mode": "check"
-            },
-            "function_name": "storeDraftBookPdf"
-          },
-          "x-base44": {
-            "title": "Check 872"
-          }
-        }
-      },
-      {
-        "c875": {
-          "call": "invoke_backend_function",
-          "then": "end",
-          "with": {
-            "args": {
-              "bookId": "6b3713e471bd99851cda432f",
-              "corrections": "875",
-              "driveFileId": "1lsqOEZzt09LyLGhclt-mu_zuR-ugXmtX",
-              "mode": "check"
-            },
-            "function_name": "storeDraftBookPdf"
-          },
-          "x-base44": {
-            "title": "Check 875"
+            "title": "Store 880 privately"
           }
         }
       }

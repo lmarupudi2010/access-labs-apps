@@ -32,6 +32,9 @@ export default function useColoringBookPdf(book, { withFile = true } = {}) {
     queryKey: ["book-printable-pdf", source?.kind, source?.id],
     enabled: printableType && withFile && !!source,
     staleTime: 5 * 60 * 1000,
+    // The file's address is new each time. Asking again when a tablet's Wi-Fi
+    // comes back would reload a picture a child is coloring.
+    refetchOnReconnect: false,
     queryFn: () => fileForViewing(source.kind, source.id),
   });
   const waitingForFile = withFile && !!source && fileQuery.isPending;
@@ -43,5 +46,7 @@ export default function useColoringBookPdf(book, { withFile = true } = {}) {
     printable: printableType ? sourceQuery.data?.printable || null : null,
     loading: printableType && (sourceQuery.isPending || waitingForFile),
     error: printableType ? sourceQuery.error || fileQuery.error : null,
+    // A new address for the same file, for when the old one ran out.
+    refresh: async () => (await fileQuery.refetch()).data?.url || "",
   };
 }

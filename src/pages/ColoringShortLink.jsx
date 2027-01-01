@@ -13,7 +13,7 @@ import { resolveReadBook } from "@/lib/readBookResolve";
 // /coloring-packs, so those catalogues open there instead of the PDF canvas.
 export default function ColoringShortLink() {
   const { slug, page } = useParams();
-  const pageNumber = Number(page);
+  const pageNumber = page == null || page === "" ? 1 : Number(page);
   const { setting, loading: settingLoading } = useSiteSetting();
   const [bookId, setBookId] = useState("");
   const [targetPath, setTargetPath] = useState("");

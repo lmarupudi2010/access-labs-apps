@@ -5,6 +5,7 @@ import { resolveImage } from "@/lib/recordImage";
 import AuthorLink from "@/components/shared/AuthorLink";
 import { modeLabel } from "@/lib/readerMode";
 import BackToStories from "@/components/reader/BackToStories";
+import { displayTitle } from "@/lib/displayTitle";
 
 // The chooser every entry into a story lands on: the hero's "Start reading
 // free", a library or shop card, a search result, the book page, the end of
@@ -50,7 +51,7 @@ export default function ReaderStartScreen({
           className="reader-display text-3xl md:text-4xl font-medium text-[#1C2B2B] text-center"
           style={{ letterSpacing: "-0.01em" }}
         >
-          {book?.title}
+          {displayTitle(book?.title)}
         </h1>
         {book?.author && (
           <p className="reader-meta text-[#A8842F] text-center mt-3">

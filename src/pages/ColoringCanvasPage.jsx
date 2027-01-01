@@ -196,6 +196,9 @@ export default function ColoringCanvasPage() {
   if (settingLoading || status === "loading") return <PageLoader />;
 
   const listed = artPdf ? pdf.listed && !pdf.failed : numbers.length > 0;
+  // A sample file lists only the free pages. Until that list is ready, a later
+  // page must not open the canvas: the lock is decided from the list.
+  const samplePagesPending = Boolean(isSample && artPdf && !pdf.listed && !pdf.failed);
   const beyond = listed && firstPicture && pageNumber > firstPicture && !numbers.includes(pageNumber);
   const artError = beyond && isSample
     ? "locked"
@@ -246,7 +249,9 @@ export default function ColoringCanvasPage() {
             <p className="mt-1 text-sm text-muted-foreground">Page {pageNumber}. Pick any picture below to color it.</p>
 
             <div className="mt-6">
-              {artError === "locked" ? (
+              {samplePagesPending ? (
+                <PageLoader />
+              ) : artError === "locked" ? (
                 <div className="rounded-2xl border border-border bg-card p-6">
                   <p className="font-semibold text-foreground">This page is locked.</p>
                   <p className="mt-2 text-sm text-muted-foreground">

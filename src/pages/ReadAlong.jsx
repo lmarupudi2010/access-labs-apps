@@ -13,13 +13,7 @@ import PageReader from "@/components/reader/PageReader";
 import useClubMembership from "@/hooks/useClubMembership";
 import AccessCodeForm from "@/components/reader/AccessCodeForm";
 import { redeemPendingAccessCode } from "@/lib/pendingAccessCode";
-import {
-  applyPromoCode,
-  promoAutoApplied,
-  promoCodeFrom,
-  promoPassToken,
-  readPromoPass,
-} from "@/lib/promoPass";
+import { applyPromoCode, promoCodeFrom, promoPassToken } from "@/lib/promoPass";
 import ColoringBookPreview from "@/components/books/ColoringBookPreview";
 import { isColoringBook } from "@/lib/coloringBooks";
 import ProfileSwitcher from "@/components/profiles/ProfileSwitcher";
@@ -134,7 +128,7 @@ export default function ReadAlong() {
         // must sign in. A signed-in reader follows the normal access check.
         const halfSample =
           new URLSearchParams(window.location.search).get("sample") === "half" && !isAuthenticated;
-        if (halfSample && data.reason !== "read_along_disabled") {
+        if (halfSample && data.reason !== "read_along_disabled" && !(data.hasAccess && data.book?.isFree)) {
           setStatus("checking");
           return;
         }
@@ -194,27 +188,8 @@ export default function ReadAlong() {
     };
   }, [isAuthenticated]);
 
-  // A printed QR scan carries ?source=qr: redeem the site's free-week promo once
-  // for this browser and let the normal access check open the book, so a scan
-  // reaches narration with no typing and no account. A refusal (the code used
-  // up, or switched off) simply leaves the locked state below.
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("source") !== "qr") return;
-    if (readPromoPass() || promoAutoApplied()) return;
-    let cancelled = false;
-    (async () => {
-      setPromoBusy(true);
-      const result = await applyPromoCode(promoCodeFrom(setting)).catch(() => ({ ok: false }));
-      if (cancelled) return;
-      setPromoBusy(false);
-      if (result.ok) setCheckNonce((n) => n + 1);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [setting]);
-
+  // A printed QR scan opens the reader. The free week starts only when the
+  // visitor asks for it or enters the code.
   // The one-tap free week: redeem the site's promo for this browser, then run
   // the access check again in place, so the reader opens on this same book with
   // no reload and nothing to type.
@@ -252,10 +227,11 @@ export default function ReadAlong() {
         try {
           const halfSample =
             new URLSearchParams(window.location.search).get("sample") === "half" && !isAuthenticated;
+          const freeBook = book?.isFree === true;
           const r = await base44.functions.invoke("getBookReaderContent", {
             bookId: activeId,
             guestPassToken: promoPassToken(),
-            ...(halfSample ? { sample: "half" } : {}),
+            ...(halfSample && !freeBook ? { sample: "half" } : {}),
           });
           return { data: r.data, status: r.status };
         } catch (e) {

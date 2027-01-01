@@ -36,6 +36,74 @@ export function activitySpreads(spreads, title = "") {
   return pages.filter((page, index) => page.illustrationUrl && !isFrontMatterPage(page, index, title));
 }
 
+// Pages a signed-out visitor may color: the first two picture pages only.
+// Later pictures, including a middle or last page, stay closed until sign-in.
+export function guestColoringSampleSpreads(spreads, title = "") {
+  return activitySpreads(spreads, title).slice(0, 2);
+}
+
+export function guestColoringSamplePageNumbers(spreads, title = "") {
+  return guestColoringSampleSpreads(spreads, title).map((page) => page.pageNumber);
+}
+
+// A guest sample PDF keeps the book's own page numbers, so pages 3 and 4 stay
+// pages 3 and 4. It stops at the second picture and never includes a later page.
+export function guestColoringPdfPageNumbers(spreads, title = "") {
+  return guestColoringPdfPagesFromPictures(guestColoringSamplePageNumbers(spreads, title));
+}
+
+export function guestColoringPdfPagesFromPictures(pictures) {
+  const last = pictures.length ? pictures[pictures.length - 1] : 0;
+  if (!last) return [];
+  return Array.from({ length: last }, (_, index) => index + 1);
+}
+
+const PRACTICE = /^\W*try (your|the) colou?rs?\b.{0,20}$/i;
+const OPENING = [
+  /copyright/i, /all rights reserved/i, /\bisbn\b/i, /written and created/i, /created by/i, /published by/i,
+  /belongs to/i, /in this book/i, /coloring tips/i, /how each picture works/i, /get ready to (draw|color)/i,
+];
+const CLOSING = [
+  /colou?r(ing)? tips/i, /notes? (for|to) parents/i, /parents and teachers/i, /talk time/i, /questions to share/i,
+  /more (colou?ring )?books/i, /colou?ring (star|award|champion)/i, /also by/i, /about the (author|publisher)/i,
+  /all rights reserved/i, /\bisbn\b/i, /certificate/i, /finished (this|the) book/i,
+];
+
+// Picture pages of a coloring PDF, read from each page's words. The cover,
+// opening pages, practice pages and closing pages are not pictures.
+export function picturePageNumbersFromTexts(texts, title = "") {
+  const pages = Array.isArray(texts) ? texts : [];
+  const pageCount = pages.length;
+  const name = plain(title).toLowerCase();
+  const pictures = [];
+  for (let index = 0; index < pages.length; index += 1) {
+    const pageNumber = index + 1;
+    const words = plain(pages[index]);
+    if (pageNumber === 1) continue;
+    if (PRACTICE.test(words)) continue;
+    if (pageNumber <= 6 && OPENING.some((rule) => rule.test(words))) continue;
+    if (pageNumber <= 4 && /colou?ring book/i.test(words)) continue;
+    if (pageNumber <= 4 && name && words.toLowerCase().includes(name) && /colou?ring book/i.test(words)) continue;
+    if (pageNumber > pageCount - 8 && pageNumber > pageCount / 2 && CLOSING.some((rule) => rule.test(words))) continue;
+    // A blank page at the end is the back cover, not a picture.
+    if (!words && pageNumber === pageCount) continue;
+    pictures.push(pageNumber);
+  }
+  return pictures;
+}
+
+// Look-inside shows the cover and three pictures: the first, one from the
+// middle, and one near the end. These pages are for looking, not for coloring.
+export function previewColoringPdfPagesFromPictures(pictures) {
+  const list = (pictures || []).filter((n) => n >= 1);
+  if (!list.length) return [];
+  const picks = [list[0]];
+  if (list.length > 2) picks.push(list[Math.floor(list.length / 2)]);
+  if (list.length > 1) picks.push(list[list.length - 1]);
+  const unique = picks.filter((n, index) => picks.indexOf(n) === index);
+  return [1, ...unique];
+}
+
 // Cover plus the first picture, one from the middle, and one near the end.
 export function sampleSpreads(spreads, title = "") {
   const pages = [...(spreads || [])].sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));

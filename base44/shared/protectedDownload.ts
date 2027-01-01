@@ -1,6 +1,12 @@
 import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 import { checkBookAccess } from './entitlements.ts';
-import { sampleSpreads } from './coloringSample.js';
+import {
+  activitySpreads,
+  guestColoringPdfPageNumbers,
+  guestColoringPdfPagesFromPictures,
+  picturePageNumbersFromTexts,
+  previewColoringPdfPagesFromPictures,
+} from './coloringSample.js';
 import { signPrivateFileRef } from './r2Storage.ts';
 import {
   decideDownload,
@@ -126,8 +132,9 @@ function coloringIndexes(total: number, pageNumbers: number[]) {
   const wanted = pageNumbers.filter((n) => n >= 1 && n <= total);
   if (wanted.length) return wanted.map((n) => n - 1);
   if (total < 4) return Array.from({ length: total }, (_, i) => i);
-  const pictures = [4, Math.max(4, Math.round(total / 2)), Math.max(4, total - 1)];
-  return [1, ...pictures].filter((n, index, list) => n <= total && list.indexOf(n) === index).map((n) => n - 1);
+  // Opening pages only. A middle or last page is not a guest sample.
+  const opening = [1, 2, 3, 4].filter((n) => n <= total);
+  return opening.map((n) => n - 1);
 }
 
 export async function samplePdfFromUrl(source: string, title: string, maxPages = 0, pageNumbers: number[] | null = null) {
@@ -156,13 +163,76 @@ export async function samplePdfFromUrl(source: string, title: string, maxPages =
   }
 }
 
+async function pdfPageTexts(bytes: Uint8Array): Promise<string[]> {
+  const { getResolvedPDFJS } = await import('npm:unpdf@0.12.1');
+  const pdfjs = await getResolvedPDFJS();
+  const doc = await pdfjs.getDocument({
+    data: bytes,
+    isEvalSupported: false,
+    disableFontFace: true,
+    useSystemFonts: false,
+  }).promise;
+  const texts: string[] = [];
+  for (let n = 1; n <= doc.numPages; n += 1) {
+    const page = await doc.getPage(n);
+    const content = await page.getTextContent();
+    texts.push((content.items || []).map((item: any) => (typeof item.str === 'string' ? item.str : '')).join(' ').replace(/\s+/g, ' ').trim());
+    page.cleanup();
+  }
+  return texts;
+}
+
+// A coloring sample is built from real picture pages. When the book has no page
+// records, the PDF's own words choose those pictures. `guest` keeps the file
+// inside the first two pictures. `preview` is the cover and three pictures.
+export async function coloringSamplePdfFromUrl(
+  source: string,
+  title: string,
+  pageNumbers: number[] | null,
+  kind: 'guest' | 'preview' = 'guest',
+) {
+  if (!source) return null;
+  try {
+    const res = await fetch(source);
+    if (!res.ok) return null;
+    const declared = Number(res.headers.get('content-length') || 0);
+    if (declared > MAX_SAMPLE_SOURCE_BYTES) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (bytes.length > MAX_SAMPLE_SOURCE_BYTES) return null;
+    let numbers = Array.isArray(pageNumbers) ? pageNumbers.filter((n) => n >= 1) : [];
+    if (!numbers.length) {
+      const pictures = picturePageNumbersFromTexts(await pdfPageTexts(bytes), title);
+      numbers = kind === 'preview'
+        ? previewColoringPdfPagesFromPictures(pictures)
+        : guestColoringPdfPagesFromPictures(pictures.slice(0, 2));
+    }
+    if (!numbers.length) return null;
+    return samplePdfFromBytes(bytes, title, numbers);
+  } catch (error) {
+    console.error('protectedDownload: coloring sample could not be built', { title, error: String(error) });
+    return null;
+  }
+}
+
+async function samplePdfFromBytes(bytes: Uint8Array, title: string, pageNumbers: number[]) {
+  const full = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const total = full.getPageCount();
+  const indexes = coloringIndexes(total, pageNumbers);
+  if (!indexes.length) return null;
+  const sample = await PDFDocument.create();
+  const pages = await sample.copyPages(full, indexes);
+  pages.forEach((page) => sample.addPage(page));
+  sample.setTitle(`${title || 'Sample'} (sample pages)`);
+  return { pdfBase64: toBase64(await sample.save()), pages: indexes.length, totalPages: total, pageNumbers: indexes.map((i) => i + 1) };
+}
+
 function isColoringSample(kind: DownloadKind, record: any, book: any) {
   const type = String(book?.bookType || record?.bookType || record?.category || "");
   return /coloring|activity/i.test(type);
 }
 
-export async function coloringPageNumbers(base44: any, bookId: string) {
-  if (!bookId) return [];
+async function coloringSpreads(base44: any, bookId: string) {
+  if (!bookId) return { spreads: [], title: "" };
   const pages = asRows(await base44.asServiceRole.entities.BookPage.filter({ bookId }).catch(() => []));
   const spreads = pages
     .filter((page: any) => page.illustrationUrl && (page.pageNumber || 0) > 0)
@@ -172,7 +242,18 @@ export async function coloringPageNumbers(base44: any, bookId: string) {
       pageText: page.pageText || "",
     }));
   const book = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
-  return sampleSpreads(spreads, book?.title || "").map((page: any) => page.pageNumber);
+  return { spreads, title: book?.title || "" };
+}
+
+export async function coloringPageNumbers(base44: any, bookId: string) {
+  const { spreads, title } = await coloringSpreads(base44, bookId);
+  return guestColoringPdfPageNumbers(spreads, title);
+}
+
+export async function previewColoringPageNumbers(base44: any, bookId: string) {
+  const { spreads, title } = await coloringSpreads(base44, bookId);
+  const pictures = activitySpreads(spreads, title).map((page: any) => page.pageNumber);
+  return previewColoringPdfPagesFromPictures(pictures);
 }
 
 export async function samplePdf(base44: any, kind: DownloadKind, record: any, book: any) {
@@ -181,7 +262,7 @@ export async function samplePdf(base44: any, kind: DownloadKind, record: any, bo
   if (!isColoringSample(kind, record, book)) return samplePdfFromUrl(url, title);
   const bookId = kind === "book" ? record?.id : String(record?.related_book || book?.id || "");
   const numbers = await coloringPageNumbers(base44, bookId);
-  return samplePdfFromUrl(url, title, 0, numbers.length ? numbers : [1, 4, 8, 12]);
+  return coloringSamplePdfFromUrl(url, title, numbers, 'guest');
 }
 
 // The first page or two of a free try-it file: enough to open and print, never

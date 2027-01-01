@@ -239,11 +239,11 @@ export default function ReadAlongLibrary() {
           {storyLabel}
         </button>
 
-        <section id="new-this-week" aria-labelledby="new-this-week-heading" className="mt-10">
-          <h2 id="new-this-week-heading" className="font-display text-2xl font-extrabold text-foreground md:text-3xl">
-            New this week
-          </h2>
-          {newThisWeek.length > 0 && (
+        {newThisWeek.length > 0 && (
+          <section id="new-this-week" aria-labelledby="new-this-week-heading" className="mt-10">
+            <h2 id="new-this-week-heading" className="font-display text-2xl font-extrabold text-foreground md:text-3xl">
+              New this week
+            </h2>
             <div className="hide-scrollbar mt-4 -mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-2">
               {newThisWeek.map((book) => (
                 <Link
@@ -261,8 +261,8 @@ export default function ReadAlongLibrary() {
                 </Link>
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
         {/* Books kept on this device, with their size and a Remove action. */}
         <OfflineDownloadsPanel />

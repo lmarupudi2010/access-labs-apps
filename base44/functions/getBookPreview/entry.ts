@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { internalError } from "../../shared/internalError.ts";
 import { signPrivateFileRef } from "../../shared/r2Storage.ts";
 import { checkBookAccess } from "../../shared/entitlements.ts";
-import { coloringPageNumbers, samplePdfFromUrl } from "../../shared/protectedDownload.ts";
+import { coloringSamplePdfFromUrl, previewColoringPageNumbers, samplePdfFromUrl } from "../../shared/protectedDownload.ts";
 import { isColoringAccessBook } from "../../shared/coloringAccess.js";
 import {
   bundleSpreads,
@@ -137,7 +137,7 @@ export default async function (req: Request): Promise<Response> {
       // A coloring or activity look-inside is the cover and three pictures, not
       // the title and copyright pages at the front of the file.
       const sample = PRINTABLE.test(type)
-        ? await samplePdfFromUrl(pdfUrl, title, 0, await coloringPageNumbers(base44, book.id))
+        ? await coloringSamplePdfFromUrl(pdfUrl, title, await previewColoringPageNumbers(base44, book.id), "preview")
         : await samplePdfFromUrl(pdfUrl, title);
       return sample
         ? Response.json({ title, spreads: [], needsPdf: true, pdfBase64: sample.pdfBase64 })

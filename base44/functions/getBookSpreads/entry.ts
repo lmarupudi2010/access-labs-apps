@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
 import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
-import { sampleSpreads } from '../../shared/coloringSample.js';
+import { guestColoringSampleSpreads } from '../../shared/coloringSample.js';
 
 // Returns each illustrated spread as an image + text pair (pageNumber,
 // illustrationUrl, pageText) for a book's BookPage records. BookPage is
@@ -48,7 +48,7 @@ export default async function(req: Request): Promise<Response> {
       }));
 
     if (!access.hasAccess && printable) {
-      return Response.json({ spreads: sampleSpreads(spreads, book?.title || ""), sample: true });
+      return Response.json({ spreads: guestColoringSampleSpreads(spreads, book?.title || ""), sample: true });
     }
     return Response.json({ spreads, sample: false });
   } catch (error) {

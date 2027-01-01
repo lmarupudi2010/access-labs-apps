@@ -85,8 +85,11 @@ export default async function (req: Request): Promise<Response> {
       files.push({ id, name: String(found.name), size: Number(found.size), at: size });
       size += Number(found.size);
     }
-    const stem = files[0].name.replace(/_part-1-of-\d+\.bin$/, '');
-    if (parts.length && files.some((f, n) => f.name !== `${stem}_part-${n + 1}-of-${files.length}.bin`)) {
+    // Pieces are named "<name>_part-1-of-6.bin", or "<name>.pdf.part1".
+    const numbered = /\.pdf\.part1$/.test(files[0].name);
+    const stem = files[0].name.replace(numbered ? /\.pdf\.part1$/ : /_part-1-of-\d+\.bin$/, '');
+    const pieceName = (n: number) => (numbered ? `${stem}.pdf.part${n + 1}` : `${stem}_part-${n + 1}-of-${files.length}.bin`);
+    if (parts.length && files.some((f, n) => f.name !== pieceName(n))) {
       return Response.json({ error: 'The pieces are not one whole file in order' }, { status: 422 });
     }
     const meta = { name: parts.length ? `${stem}.pdf` : files[0].name };
@@ -340,6 +343,13 @@ export default async function (req: Request): Promise<Response> {
       if (stored.length !== append.length || stored.some((byte, i) => byte !== append[i])) {
         throw new Error('stored file does not hold the corrected pages');
       }
+    }
+
+    // onlyFile: change which private PDF the book sells and nothing else.
+    if (body.onlyFile === true) {
+      await db.entities.Book.update(book.id, { privateFiles: { ...(book.privateFiles || {}), completePdf: fileUri } });
+      console.log('store', JSON.stringify({ ...summary, previous: book.privateFiles?.completePdf || null, stored: fileUri, onlyFile: true }));
+      return Response.json({ ok: true, mode, uri: fileUri, ...summary });
     }
 
     await db.entities.Book.update(book.id, {

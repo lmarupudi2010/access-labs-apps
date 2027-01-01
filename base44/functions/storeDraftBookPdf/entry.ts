@@ -186,6 +186,20 @@ export default async function (req: Request): Promise<Response> {
         }
         Object.assign(summary, { sceneSizes });
       }
+      // How the named pages are written in the source file, for fitting tools to it.
+      if (Array.isArray(body.showPages)) {
+        const source = await readPdfPages(size, readDrive);
+        for (const page of body.showPages.map(Number).slice(0, 8)) {
+          const own = await source.objectText(source.pages[page - 1]);
+          const contents = own.match(/\/Contents\s*(\[[^\]]*\]|\d+\s+0\s+R)/)?.[1] || 'none';
+          const parts: string[] = [];
+          for (const m of [...contents.matchAll(/(\d+)\s+0\s+R/g)].slice(0, 3)) {
+            const num = Number(m[1]);
+            parts.push(`${num}: ${(await source.objectText(num)).slice(0, 220)}`);
+          }
+          console.log('page', page, JSON.stringify({ own: own.slice(0, 700), parts }));
+        }
+      }
       console.log('check', JSON.stringify(summary));
       return Response.json({ ok: true, mode, ...summary });
     }

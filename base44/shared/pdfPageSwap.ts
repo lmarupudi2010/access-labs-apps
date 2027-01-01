@@ -82,9 +82,16 @@ export async function readPdfPages(size: number, read: Read) {
 }
 
 // The one full-page JPEG a picture page shows, exactly as stored in the PDF.
-export async function pagePicture(pdf: Awaited<ReturnType<typeof readPdfPages>>, read: Read, page: number) {
+// Some books wrap each drawing in a form of its own; `object` looks inside one.
+export async function pagePicture(
+  pdf: Awaited<ReturnType<typeof readPdfPages>>,
+  read: Read,
+  page: number,
+  object = pdf.pages[page - 1],
+  depth = 0
+): Promise<{ bytes: Uint8Array; info: string }> {
   const ref = (text: string, key: string) => Number(text.match(new RegExp(`/${key}\\s+(\\d+)\\s+0\\s+R`))?.[1]);
-  let text = await pdf.objectText(pdf.pages[page - 1]);
+  let text = await pdf.objectText(object);
   if (ref(text, 'Resources')) text = await pdf.objectText(ref(text, 'Resources'));
   if (ref(text, 'XObject')) text = await pdf.objectText(ref(text, 'XObject'));
   const names = text.slice(text.indexOf('/XObject')).match(/<<([^>]*)>>/)?.[1] || text;
@@ -93,6 +100,11 @@ export async function pagePicture(pdf: Awaited<ReturnType<typeof readPdfPages>>,
     const head = await pdf.objectText(num);
     const at = head.search(/stream\r?\n/);
     const dict = at > 0 ? head.slice(0, at) : head;
+    if (/\/Subtype\s*\/Form/.test(dict) && depth < 2) {
+      const inner = await pagePicture(pdf, read, page, num, depth + 1).catch(() => null);
+      if (inner) return inner;
+      continue;
+    }
     if (!/\/Subtype\s*\/Image/.test(dict) || !/\/DCTDecode/.test(dict) || /\/FlateDecode/.test(dict)) continue;
     let length = Number(dict.match(/\/Length\s+(\d+)(?!\s+\d+\s+R)/)?.[1]);
     if (!length) length = Number((await pdf.objectText(ref(dict, 'Length'))).match(/obj\s+(\d+)/)?.[1]);

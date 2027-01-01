@@ -14,7 +14,7 @@ import { STORY_PAGES } from './storyPages.ts';
 // is also held by a live activity book would overwrite that live record, so this
 // function takes the Book id instead and refuses any record that is published.
 //
-// Body: { mode, bookId, driveFileId, corrections?, pictures? }
+// Body: { mode, bookId, driveFileId, corrections?, pictures?, replaceLiveFile? }
 //   mode "check"  read the PDF's layout and say which pages would change
 //   mode "store"  store the corrected PDF privately and point the draft at it
 //   mode "samples" put three of its scene pictures (samplePages) on the draft as
@@ -22,6 +22,8 @@ import { STORY_PAGES } from './storyPages.ts';
 //   mode "pages"  give the draft its online reader pages: each scene's words and
 //                 picture, which the site needs before it offers a story for sale
 //   corrections   key in correctedPages.ts and storyPages.ts
+//   replaceLiveFile true lets "check" and "store" give a live book a corrected
+//                 copy of the private PDF it already sells
 //   pictures      [{ page, driveFileId }] full-page JPEGs kept in Drive
 //
 // The PDF is streamed: a 40-85 MB book never sits in memory.
@@ -54,7 +56,9 @@ export default async function (req: Request): Promise<Response> {
     const db = base44.asServiceRole;
     const book = await db.entities.Book.get(bookId).catch((e: any) => (e?.status === 404 ? null : Promise.reject(e)));
     if (!book) return Response.json({ error: 'Book not found' }, { status: 404 });
-    if (book.isPublished !== false) {
+    // A live book is only ever given a corrected copy of the PDF it already has.
+    const replacing = body.replaceLiveFile === true && ['check', 'store'].includes(mode) && !!book.privateFiles?.completePdf;
+    if (book.isPublished !== false && !replacing) {
       return Response.json({ error: 'This book is published; nothing was changed' }, { status: 409 });
     }
 

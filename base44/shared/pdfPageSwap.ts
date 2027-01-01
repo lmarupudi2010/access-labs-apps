@@ -78,7 +78,30 @@ export async function readPdfPages(size: number, read: Read) {
     else for (const ref of refs) await walk(ref, depth + 1);
   };
   await walk(pagesRoot, 0);
-  return { xrefAt, count, trailer, root, pages, objectText };
+  return { xrefAt, count, trailer, root, pages, offsets, objectText };
+}
+
+// The one full-page JPEG a picture page shows, exactly as stored in the PDF.
+export async function pagePicture(pdf: Awaited<ReturnType<typeof readPdfPages>>, read: Read, page: number) {
+  const ref = (text: string, key: string) => Number(text.match(new RegExp(`/${key}\\s+(\\d+)\\s+0\\s+R`))?.[1]);
+  let text = await pdf.objectText(pdf.pages[page - 1]);
+  if (ref(text, 'Resources')) text = await pdf.objectText(ref(text, 'Resources'));
+  if (ref(text, 'XObject')) text = await pdf.objectText(ref(text, 'XObject'));
+  const names = text.slice(text.indexOf('/XObject')).match(/<<([^>]*)>>/)?.[1] || text;
+  for (const m of names.matchAll(/(\d+)\s+0\s+R/g)) {
+    const num = Number(m[1]);
+    const head = await pdf.objectText(num);
+    const at = head.search(/stream\r?\n/);
+    const dict = at > 0 ? head.slice(0, at) : head;
+    if (!/\/Subtype\s*\/Image/.test(dict) || !/\/DCTDecode/.test(dict) || /\/FlateDecode/.test(dict)) continue;
+    let length = Number(dict.match(/\/Length\s+(\d+)(?!\s+\d+\s+R)/)?.[1]);
+    if (!length) length = Number((await pdf.objectText(ref(dict, 'Length'))).match(/obj\s+(\d+)/)?.[1]);
+    const start = pdf.offsets[num] + at + head.slice(at).match(/^stream\r?\n/)![0].length;
+    const bytes = await read(start, start + length);
+    if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new Error(`page ${page} picture is not a JPEG`);
+    return { bytes, info: `${dict.match(/\/Width\s+(\d+)/)?.[1]}x${dict.match(/\/Height\s+(\d+)/)?.[1]}` };
+  }
+  throw new Error(`page ${page} has no JPEG picture of its own`);
 }
 
 // The bytes to add after the original file so that the given pages show their

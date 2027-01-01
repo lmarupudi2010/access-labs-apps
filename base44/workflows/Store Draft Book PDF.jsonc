@@ -21,17 +21,16 @@
   "definition": {
     "do": [
       {
-        "bundlelist": {
+        "catalog": {
           "call": "invoke_backend_function",
           "then": "end",
           "with": {
             "args": {
-              "bookId": "6b379e21724359d8f27bd463",
-              "driveFileId": "1jCS6SvTMPpbu0sbavX7dd36XMSfUeYP8",
-              "mode": "bundlelist",
-              "productId": "6ae95b2b52b825337a3ad3d2"
+              "action": "assign",
+              "entity": "Book",
+              "id": "6b379e21724359d8f27bd462"
             },
-            "function_name": "storeDraftBookPdf"
+            "function_name": "catalogNumbers"
           }
         }
       }

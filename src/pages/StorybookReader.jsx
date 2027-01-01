@@ -431,7 +431,7 @@ export default function StorybookReader() {
   ));
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="h-[100dvh] overflow-hidden flex flex-col bg-background">
       <audio
         ref={audioRef}
         onTimeUpdate={onAudioTime}
@@ -441,7 +441,7 @@ export default function StorybookReader() {
         className="hidden"
       />
 
-      <header className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border">
+      <header className="relative z-30 shrink-0 bg-background border-b border-border">
         <div className="container-pad mx-auto max-w-4xl flex items-center gap-3 py-3">
           <Link
             to="/storybooks"
@@ -470,7 +470,7 @@ export default function StorybookReader() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto">
+      <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="container-pad mx-auto max-w-4xl py-6">
           {completed ? (
             <ActivityScreen book={book} onReadAgain={readAgain} />
@@ -508,7 +508,7 @@ export default function StorybookReader() {
       </main>
 
       {!completed && (
-        <footer className="sticky bottom-0 z-30 bg-background/95 backdrop-blur border-t border-border">
+        <footer className="relative z-30 shrink-0 bg-background border-t border-border">
           <div className="container-pad mx-auto max-w-4xl py-3 flex flex-wrap items-center justify-center gap-2 md:gap-3">
             <button
               type="button"

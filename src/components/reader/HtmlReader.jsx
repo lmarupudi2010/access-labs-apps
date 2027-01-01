@@ -32,19 +32,22 @@ export default function HtmlReader({ book, readerHtml, onExit }) {
 
   return (
     <div className="fixed inset-0 z-[60] bg-white flex flex-col">
-      <button
-        type="button"
-        onClick={onExit}
-        className="absolute top-3 left-3 z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/90 backdrop-blur border border-border text-foreground font-semibold text-sm shadow hover:bg-white transition-colors"
-        aria-label="Back to stories"
-      >
-        <ArrowLeft className="w-4 h-4" /> Back
-      </button>
+      {/* Its own row, so the way out never covers the first page. */}
+      <div className="shrink-0 border-b border-border px-3 py-2">
+        <button
+          type="button"
+          onClick={onExit}
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-border text-foreground font-semibold text-sm hover:bg-muted transition-colors"
+          aria-label="Back to stories"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back
+        </button>
+      </div>
       <iframe
         title={`Read along: ${book?.title || ""}`}
         srcDoc={readerHtml}
         sandbox="allow-scripts"
-        className="flex-1 w-full h-full border-0 bg-white"
+        className="min-h-0 flex-1 w-full border-0 bg-white"
       />
     </div>
   );

@@ -94,12 +94,6 @@ export default function IllustrationLightbox({
           <ArrowLeft className="w-5 h-5" strokeWidth={1.8} /> Back
         </button>
 
-        {Number.isFinite(pageNumber) && Number.isFinite(totalPages) && (
-          <span className="reader-meta text-white/70">
-            Illustration {pageNumber} of {totalPages}
-          </span>
-        )}
-
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -123,26 +117,12 @@ export default function IllustrationLightbox({
       </div>
 
       <div
-        className="relative flex-1 min-h-0 p-4 md:p-8 flex items-center justify-center overflow-hidden"
+        className="flex-1 min-h-0 px-4 md:px-8 flex items-center justify-center overflow-hidden"
         onClick={onClose}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
       >
-        {canPrev && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onPrev();
-            }}
-            aria-label="Previous illustration"
-            className="absolute left-2 md:left-4 z-10 inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
-          >
-            <ChevronLeft className="w-7 h-7" strokeWidth={1.8} />
-          </button>
-        )}
-
         <Image
           src={src}
           alt={alt}
@@ -152,20 +132,33 @@ export default function IllustrationLightbox({
           quality={95}
           onClick={onImageClick}
         />
+      </div>
 
-        {canNext && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onNext();
-            }}
-            aria-label="Next illustration"
-            className="absolute right-2 md:right-4 z-10 inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors"
-          >
-            <ChevronRight className="w-7 h-7" strokeWidth={1.8} />
-          </button>
+      {/* The arrows have a row of their own, so they never cover the picture. */}
+      <div className="shrink-0 flex items-center justify-center gap-4 px-4 py-3 [@media(max-height:559px)]:py-1">
+        <button
+          type="button"
+          onClick={onPrev}
+          disabled={!canPrev}
+          aria-label="Previous illustration"
+          className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-30 transition-colors"
+        >
+          <ChevronLeft className="w-7 h-7" strokeWidth={1.8} />
+        </button>
+        {Number.isFinite(pageNumber) && Number.isFinite(totalPages) && (
+          <span className="reader-meta text-white/70">
+            Illustration {pageNumber} of {totalPages}
+          </span>
         )}
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={!canNext}
+          aria-label="Next illustration"
+          className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-30 transition-colors"
+        >
+          <ChevronRight className="w-7 h-7" strokeWidth={1.8} />
+        </button>
       </div>
     </div>
   );

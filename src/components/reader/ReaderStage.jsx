@@ -27,9 +27,9 @@ export default function ReaderStage({
   fill = false,
 }) {
   return (
-    <div className={fill ? "rs-page-enter w-full min-h-full" : "rs-page-enter w-full"}>
+    <div className={fill ? "rs-page-enter w-full min-h-full" : "rs-page-enter h-full w-full"}>
       <div
-        className={fill ? "spread-stage min-h-full" : "spread-stage"}
+        className={fill ? "spread-stage min-h-full" : "spread-stage h-full grid-rows-[minmax(0,1fr)]"}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         onClick={onStageClick}
@@ -38,7 +38,9 @@ export default function ReaderStage({
             visible page's spans during a turn. */}
         <div
           key={`cur-${pageIndex}`}
-          className={`spread-layer ${flip && flip.dir === "bwd" ? "flip-in" : ""}`}
+          className={`spread-layer ${fill ? "" : "flex h-full items-center"} ${
+            flip && flip.dir === "bwd" ? "flip-in" : ""
+          }`}
         >
           <SpreadPage
             page={page}
@@ -60,7 +62,9 @@ export default function ReaderStage({
         {outgoingPage && flip && (
           <div
             key={`out-${flip.from}`}
-            className={`spread-layer ${flip.dir === "fwd" ? "flip-out" : ""}`}
+            className={`spread-layer ${fill ? "" : "flex h-full items-center"} ${
+              flip.dir === "fwd" ? "flip-out" : ""
+            }`}
             aria-hidden="true"
           >
             <SpreadPage

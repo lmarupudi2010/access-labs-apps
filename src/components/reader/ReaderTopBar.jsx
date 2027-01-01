@@ -6,7 +6,8 @@ import AuthorLink from "@/components/shared/AuthorLink";
 import { READER_MODES } from "@/lib/readerMode";
 import BackToStories from "@/components/reader/BackToStories";
 
-// Minimal transparent reader header that fades out with the chrome. It carries
+// The reader's header, in normal flow at the top of the screen, so it can never
+// sit on top of the page. It carries
 // the close button, the book title/author, the active reading mode with a way
 // to switch it, the English / Espanol switch for a book that has a Spanish
 // edition, and the page position.
@@ -79,7 +80,6 @@ export default function ReaderTopBar({
   totalPages,
   progressPct,
   onExit,
-  chromeVisible,
   showSpanish = false,
   language = "en",
   onLanguageChange,
@@ -93,23 +93,10 @@ export default function ReaderTopBar({
   bookNoun = "story",
   // The narration strip (page menu, paces, play, text size) sits under the row.
   children = null,
-  // A long book puts the header in normal flow at the top of the screen, so it
-  // can never sit on top of the page's first lines and never fades away.
-  inline = false,
 }) {
   return (
-    <header
-      className={
-        inline
-          ? "relative z-30 shrink-0 border-b border-[#1C2B2B]/10 bg-[#FBF7EE]/90 backdrop-blur"
-          : `reader-chrome fixed top-0 inset-x-0 z-30 ${chromeVisible ? "" : "reader-chrome-hidden"}`
-      }
-    >
-      <div
-        className={`mx-auto max-w-5xl flex items-center gap-3 px-4 sm:px-6 ${
-          inline ? "py-2.5" : "py-4"
-        }`}
-      >
+    <header className="relative z-30 shrink-0 border-b border-[#1C2B2B]/10 bg-[#FBF7EE]/90 backdrop-blur">
+      <div className="mx-auto max-w-5xl flex items-center gap-3 px-4 sm:px-6 py-2.5 [@media(max-height:559px)]:py-1">
         {/* The way out of the book, named. It leaves the reader for the stories
             list; the previous-page control below only turns the page. */}
         <BackToStories />
@@ -121,12 +108,12 @@ export default function ReaderTopBar({
             {book?.title}
           </h1>
           {hasText(book?.author) && (
-            <p className="reader-meta text-[#A8842F] mt-1">
+            <p className="reader-meta truncate text-[#A8842F] mt-1 [@media(max-height:559px)]:hidden">
               <AuthorLink name={book.author} className="hover:text-[#1C2B2B]" />
             </p>
           )}
           {hasText(book?.catalogNumber) && (
-            <p className="reader-meta text-[10px] text-[#5C6B6A] mt-0.5">{book.catalogNumber}</p>
+            <p className="reader-meta text-[10px] text-[#5C6B6A] mt-0.5 [@media(max-height:559px)]:hidden">{book.catalogNumber}</p>
           )}
         </div>
         {onModeChange && (
@@ -174,7 +161,7 @@ export default function ReaderTopBar({
             <List className="w-4 h-4" strokeWidth={1.5} />
           </button>
         )}
-        <div className="reader-meta normal-case text-[#5C6B6A] w-24 text-right hidden sm:block shrink-0">
+        <div className="reader-meta normal-case text-[#5C6B6A] w-24 text-right hidden lg:block shrink-0">
           Page {pageIndex + 1} of {totalPages}
         </div>
       </div>

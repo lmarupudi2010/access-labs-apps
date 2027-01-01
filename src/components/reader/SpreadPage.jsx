@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpen, Maximize2 } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { Image } from "@/components/ui/image";
 
 // One two-page spread for the Read-to-Me reader — the page's illustration on
@@ -8,8 +8,8 @@ import { Image } from "@/components/ui/image";
 // cream paper with a faint grain, hairline border and soft multi-layer shadow.
 //
 // The text is always taken from the structured page records (BookPage text or
-// the story blob), never read out of the picture. Author sits in small caps at
-// the bottom-left of the spread, the page number at the bottom-right.
+// the story blob), never read out of the picture. Author and page number sit at
+// the foot of the text page, so nothing is printed over the picture.
 //
 // Every book keeps this model: the left page always carries a picture (the
 // page's own art, or the book's own picture when a page has none yet) and the
@@ -104,7 +104,7 @@ function SpreadPage({
       ? "grid-cols-1 min-[900px]:grid-cols-2"
       : "grid-cols-1"
     : hasLeftPage
-      ? "grid-cols-1 grid-rows-[38%_62%] min-[900px]:grid-cols-2 min-[900px]:grid-rows-1"
+      ? "spread-fit"
       : "grid-cols-1 grid-rows-1";
 
   // The page's words: one block, used by both layouts.
@@ -125,7 +125,7 @@ function SpreadPage({
       className={`spread ${hasLeftPage ? "" : "no-pic"} ${bookGrid} grid max-w-5xl w-full mx-auto ${
         fill
           ? "min-h-full"
-          : "h-[58vh] min-[900px]:h-[70vh] min-h-[400px] max-h-[700px]"
+          : "h-full min-[900px]:max-h-[760px]"
       } reader-paper reader-paper-grain overflow-hidden`}
     >
       {hasLeftPage && (
@@ -141,7 +141,8 @@ function SpreadPage({
                 type="button"
                 onClick={() => onIllustrationTap(illustration)}
                 aria-label={`Enlarge the illustration on page ${pageIndex + 1}`}
-                className="group relative flex items-center justify-center w-full h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8842F]"
+                title="Enlarge the picture"
+                className="flex cursor-zoom-in items-center justify-center w-full h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A8842F]"
               >
                 <Image
                   src={illustration}
@@ -152,9 +153,6 @@ function SpreadPage({
                   fittingType="fit"
                   quality={95}
                 />
-                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-full bg-[#1C2B2B]/70 px-2.5 py-1 reader-meta text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Maximize2 className="w-3.5 h-3.5" strokeWidth={2} /> Enlarge
-                </span>
               </button>
             ) : (
               <Image
@@ -167,11 +165,6 @@ function SpreadPage({
                 quality={95}
               />
             ))}
-          {author && (
-            <span className="reader-meta absolute bottom-3 left-4 text-[#5C6B6A]">
-              {author}
-            </span>
-          )}
         </div>
       )}
       {/* Story paper. A picture book keeps its own scroll area here, so the
@@ -187,16 +180,16 @@ function SpreadPage({
           <div className="px-6 sm:px-10 md:px-16 pt-6 sm:pt-10 md:pt-14">{pageBody}</div>
         ) : (
           <div
-            className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-6 sm:px-10 md:px-16 pt-6 sm:pt-10 md:pt-14 pb-8"
+            className="reader-words flex-1 min-h-0 overflow-y-auto custom-scrollbar px-6 sm:px-10 md:px-16 pt-6 sm:pt-10 md:pt-14 pb-4"
           >
             {pageBody}
           </div>
         )}
-        <div className="mt-auto shrink-0 px-10 md:px-16 pb-5 pt-1 flex items-center justify-between">
+        <div className="reader-words-foot mt-auto shrink-0 px-10 md:px-16 pb-5 pt-1 flex items-center justify-between">
           <span className="reader-meta text-[#5C6B6A]">
             {/* The page footer carries the author's name only: a printed
                 watermark or site address is page furniture, never book text. */}
-            {!hasLeftPage && author ? author : ""}
+            {author || ""}
           </span>
           <span className="reader-meta normal-case text-[#5C6B6A]">Page {pageIndex + 1}</span>
         </div>

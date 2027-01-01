@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getReaderTextStyles, isReducedMotion, HIGHLIGHT_COLORS } from "@/lib/readerStyles";
 import { getActiveProfileId } from "@/lib/readerProfiles";
 import { getSceneTheme, pageThemeName } from "@/lib/readerThemes";
@@ -19,6 +18,7 @@ import useReaderNarration from "@/hooks/reader/useReaderNarration";
 import useReaderRecordings from "@/hooks/reader/useReaderRecordings";
 import useReaderPdf from "@/hooks/reader/useReaderPdf";
 import useSelfPace from "@/hooks/useSelfPace";
+import useMediaQuery from "@/hooks/useMediaQuery";
 import { speedRate } from "@/lib/readerSpeeds";
 import ReaderStartScreen from "@/components/reader/ReaderStartScreen";
 import ReaderNoVoicePanel from "@/components/reader/ReaderNoVoicePanel";
@@ -28,7 +28,7 @@ import RecordingStudio from "@/components/reader/RecordingStudio";
 import ReaderTopBar from "@/components/reader/ReaderTopBar";
 import ReaderNarrationBar from "@/components/reader/ReaderNarrationBar";
 import ReaderStage from "@/components/reader/ReaderStage";
-import ReaderFooterBar from "@/components/reader/ReaderFooterBar";
+import ReaderControlStrip from "@/components/reader/ReaderControlStrip";
 import ReaderCompletion from "@/components/reader/ReaderCompletion";
 import ReaderPdfPane from "@/components/reader/ReaderPdfPane";
 import ReaderLoadingScreen from "@/components/reader/ReaderLoadingScreen";
@@ -37,8 +37,6 @@ import EditionReader from "@/components/reader/EditionReader";
 import WordGlossaryCard from "@/components/reader/WordGlossaryCard";
 import AudioModeOverlay from "@/components/reader/AudioModeOverlay";
 import OfflineReaderNotice from "@/components/reader/OfflineReaderNotice";
-import ReaderPageTurnButtons from "@/components/reader/ReaderPageTurnButtons";
-import ReaderLongFormFooter from "@/components/reader/ReaderLongFormFooter";
 import IllustrationLightbox from "@/components/reader/IllustrationLightbox";
 import ReaderContentsDrawer from "@/components/reader/ReaderContentsDrawer";
 import ReadForMePlayer from "@/components/reader/ReadForMePlayer";
@@ -65,8 +63,7 @@ export default function PageReader({
   // A printed QR scan opens straight into Read for Me instead of the chooser.
   autoListen = false,
   // A strip that belongs to the reader's own layout — a free-week pass notice,
-  // for example. It is laid out in the flow on a long book, so it can never
-  // cover the page.
+  // for example. It is laid out in the flow, so it can never cover the page.
   notice = null,
   // A line shown under the page text on every page, such as the monthly book
   // cap's sample notice. It sits in the page itself, so it never covers controls.
@@ -80,6 +77,9 @@ export default function PageReader({
   // Last page index a guest may open. The next page asks them to sign in.
   freeUntilIndex = null,
   onPassHalfway = null,
+  // The "Who is reading?" switcher, when this account has reader profiles. While
+  // a page is open it sits with the other controls instead of floating.
+  renderProfileSwitcher = null,
 }) {
   const [mode, setMode] = useState(null); // null = chooser, "readToMe", "readByMyself"
   // The mode this book was last read in, offered again on the chooser.
@@ -121,18 +121,11 @@ export default function PageReader({
   const scrollRef = useRef(null);
   const touchStartRef = useRef(null);
   const navRef = useRef({ next: () => {}, prev: () => {}, play: () => {} });
-  // Auto-hide chrome: the top bar, controls and edge chevrons fade out after
-  // 3s of inactivity and reappear on mouse move, touch or key press. The thin
-  // gold progress line at the viewport top stays visible throughout.
-  const [chromeVisible, setChromeVisible] = useState(true);
-  const inactivityRef = useRef(null);
-  const showChrome = useCallback(() => {
-    setChromeVisible(true);
-    if (inactivityRef.current) clearTimeout(inactivityRef.current);
-    // A scan keeps the controls up a little longer, so the Play button is there
-    // to tap on a phone that blocks autoplay.
-    inactivityRef.current = setTimeout(() => setChromeVisible(false), autoListen ? 9000 : 3000);
-  }, [autoListen]);
+  // A large screen has room for every control at once; a phone or an upright
+  // tablet keeps the main ones in the strip and the rest behind one button. A
+  // phone on its side is short, so it also keeps the pass notice there.
+  const roomy = useMediaQuery("(min-width: 1024px) and (min-height: 560px)");
+  const short = useMediaQuery("(max-height: 559px)");
   // Bridges: hooks declared earlier (pages, recordings, preferences) call into
   // callbacks that are only defined further down.
   const restartRef = useRef(() => {});
@@ -340,12 +333,11 @@ export default function PageReader({
   // instead of from the top of the page.
   const onParagraphTap = useCallback((wi) => {
     if (mode !== "readToMe") return;
-    showChrome();
     const current = pagesApi.pagesRef.current[pagesApi.pageIndexRef.current];
     const { offsets } = computeWordOffsets(current);
     const entry = offsets[wi];
     playFrom(entry ? entry.start : 0);
-  }, [mode, showChrome, pagesApi.pagesRef, pagesApi.pageIndexRef, playFrom]);
+  }, [mode, pagesApi.pagesRef, pagesApi.pageIndexRef, playFrom]);
   // The card's "Read from here" keeps the old tap-to-jump behaviour, and is only
   // offered on pages that carry real word timings for the audio playing.
   const wordSeek = useCallback(() => {
@@ -677,30 +669,6 @@ export default function PageReader({
     advanceRef.current = advancePage;
   });
 
-  // Drive the auto-hide chrome: start the inactivity timer on mount, and keep
-  // the chrome pinned visible while a panel or the completion screen is open.
-  useEffect(() => {
-    showChrome();
-    const onActivity = () => showChrome();
-    window.addEventListener("mousemove", onActivity);
-    window.addEventListener("touchstart", onActivity);
-    window.addEventListener("keydown", onActivity);
-    return () => {
-      if (inactivityRef.current) clearTimeout(inactivityRef.current);
-      window.removeEventListener("mousemove", onActivity);
-      window.removeEventListener("touchstart", onActivity);
-      window.removeEventListener("keydown", onActivity);
-    };
-  }, [showChrome]);
-  useEffect(() => {
-    if (showSettings || showCompanion || recs.showStudio || completed || showEndCard) {
-      setChromeVisible(true);
-      if (inactivityRef.current) clearTimeout(inactivityRef.current);
-    } else {
-      showChrome();
-    }
-  }, [showSettings, showCompanion, recs.showStudio, completed, showEndCard, showChrome]);
-
   // Keyboard navigation — a whole book can be read without a mouse: the arrow
   // keys turn one spread at a time and Space plays or pauses the narration. A
   // key pressed while a panel is open or inside a control is left to that
@@ -806,14 +774,17 @@ export default function PageReader({
   // Start / cover screen with mode selection (Read to Me / Read by Myself).
   if (mode === null) {
     return (
-      <ReaderStartScreen
-        book={book}
-        bookNoun={longForm ? "book" : "story"}
-        pageCount={pagesApi.pages.length}
-        onModeSelect={handleModeSelect}
-        savedMode={savedMode}
-        hasTiming={timings.timingsReady}
-      />
+      <>
+        {renderProfileSwitcher && renderProfileSwitcher()}
+        <ReaderStartScreen
+          book={book}
+          bookNoun={longForm ? "book" : "story"}
+          pageCount={pagesApi.pages.length}
+          onModeSelect={handleModeSelect}
+          savedMode={savedMode}
+          hasTiming={timings.timingsReady}
+        />
+      </>
     );
   }
 
@@ -828,9 +799,8 @@ export default function PageReader({
   const pdfMedia = pdfSignedUrl
     ? <ReaderPdfPane canvasRef={pdf.canvasRef} loading={pdf.pdfLoading} error={pdf.pdfError} />
     : null;
-  // The narration controls (replay, stop, auto-read, speed, voice, volume) in one
-  // object, so the floating bar and a long book's footer row show exactly the
-  // same set.
+  // The narration controls (replay, stop, auto-read, speed, voice, volume) the
+  // control strip shows, in one object.
   const narrationProps = {
     isPlaying: narration.isPlaying,
     isPaused: narration.isPaused,
@@ -881,33 +851,52 @@ export default function PageReader({
       autoTurn={prefs.autoRead}
     />
   ) : null;
+  const reading = !completed && !showEndCard;
+  const narrationBar = reading ? (
+    <ReaderNarrationBar
+      chapters={chapters}
+      pageIndex={pagesApi.pageIndex}
+      totalPages={totalPages}
+      onJump={(index) => goToPage(index)}
+      onPrev={handlePrev}
+      onNext={handleNext}
+      speed={prefs.speed}
+      onSpeedChange={prefs.changeSpeed}
+      isPlaying={narration.isPlaying || narration.isPaused}
+      onPlayPause={playNarration}
+      loading={narration.narrationLoading}
+      disabled={silent}
+      fontSize={prefs.fontSize}
+      onFontStep={stepFontSize}
+      highlightOn={prefs.highlightStyle !== "off"}
+      onToggleHighlight={() =>
+        prefs.applySettings({
+          highlightStyle: prefs.highlightStyle === "off" ? "word" : "off",
+        })
+      }
+    />
+  ) : null;
+  const profileSwitcher = renderProfileSwitcher ? renderProfileSwitcher({ inline: true }) : null;
+  // A small screen keeps these behind the strip's Controls button, so the page
+  // gets the height. Otherwise they sit under the header.
+  const rowsInStrip = reading && !roomy;
+  const noticeInStrip = reading && short;
   return (
+    // The reader is one screen high: the header and the controls hold still, and
+    // the page has all the space between them. Nothing floats over the page.
     <div
-      className={`reader-shell relative flex flex-col ${
-        // A long book is one screen high: the header and the footer hold still,
-        // and the page between them is the single scrolling area.
-        longForm ? "h-[100dvh] overflow-hidden" : "min-h-screen"
-      }`}
+      className="reader-shell relative flex h-[100dvh] flex-col overflow-hidden"
       style={{ "--rs-hl-rgb": (HIGHLIGHT_COLORS[prefs.highlightColor] || HIGHLIGHT_COLORS.gold).rgb }}
     >
-      {/* Thin gold progress line — always visible, even when chrome is hidden. */}
+      {/* Thin gold progress line — always visible. */}
       <div className="fixed top-0 left-0 right-0 h-[2px] z-40 bg-[#B08A3E]/15">
         <div className="h-full bg-[#B08A3E] transition-all duration-300" style={{ width: `${progressPct}%` }} />
       </div>
       {/* No connection, downloaded copy: say so rather than looking frozen. */}
       <OfflineReaderNotice bookId={book?.id} />
 
-      {/* A pass notice: a slim line above the page on a long book, and the same
-          notice floating above a picture book's spread. */}
-      {notice && longForm && <div className="shrink-0 px-3 pt-2">{notice}</div>}
-      {readForMePlayer && longForm && (
-        <div className="flex shrink-0 justify-center px-3 pt-2">{readForMePlayer}</div>
-      )}
-      {notice && !longForm && (
-        <div className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-20 flex justify-center px-4">
-          <div className="pointer-events-auto max-w-md">{notice}</div>
-        </div>
-      )}
+      {/* A pass notice: a slim line above the page, in the flow. */}
+      {notice && !noticeInStrip && <div className="shrink-0 px-3 pt-2">{notice}</div>}
 
       <audio
         ref={audioRef}
@@ -925,8 +914,6 @@ export default function PageReader({
         totalPages={totalPages}
         progressPct={progressPct}
         onExit={onExit}
-        chromeVisible={chromeVisible}
-        inline={longForm}
         onOpenContents={longForm ? () => setShowContents(true) : null}
         bookNoun={longForm ? "book" : "story"}
         showSpanish={spanishAvailable}
@@ -943,76 +930,30 @@ export default function PageReader({
           setSpanish(code === "es");
         }}
       >
-        {!completed && !showEndCard && (
-          <ReaderNarrationBar
-            chapters={chapters}
-            pageIndex={pagesApi.pageIndex}
-            totalPages={totalPages}
-            onJump={(index) => goToPage(index)}
-            onPrev={handlePrev}
-            onNext={handleNext}
-            speed={prefs.speed}
-            onSpeedChange={prefs.changeSpeed}
-            isPlaying={narration.isPlaying || narration.isPaused}
-            onPlayPause={playNarration}
-            loading={narration.narrationLoading}
-            disabled={silent}
-            fontSize={prefs.fontSize}
-            onFontStep={stepFontSize}
-            highlightOn={prefs.highlightStyle !== "off"}
-            onToggleHighlight={() =>
-              prefs.applySettings({
-                highlightStyle: prefs.highlightStyle === "off" ? "word" : "off",
-              })
-            }
-          />
+        {!rowsInStrip && (narrationBar || profileSwitcher) && (
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {narrationBar}
+            {profileSwitcher}
+          </div>
         )}
       </ReaderTopBar>
 
-      {/* Edge page-navigation chevrons — fade with the chrome. A long book has
-          its own Back / Next in the footer row, so no chevron sits over the card. */}
-      {!completed && !showEndCard && !longForm && (
-        <>
-          <button
-            type="button"
-            onClick={handlePrev}
-            disabled={pagesApi.pageIndex <= 0}
-            aria-label="Previous page"
-            className={`reader-chrome fixed left-3 top-1/2 -translate-y-1/2 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full reader-ghost ${chromeVisible ? "" : "reader-chrome-hidden"}`}
-          >
-            <ChevronLeft className="w-6 h-6" strokeWidth={1.5} />
-          </button>
-          <button
-            type="button"
-            onClick={handleNext}
-            aria-label={pagesApi.pageIndex + 1 >= totalPages ? "Finish book" : "Next page"}
-            className={`reader-chrome fixed right-3 top-1/2 -translate-y-1/2 z-30 inline-flex items-center justify-center w-11 h-11 rounded-full reader-ghost ${chromeVisible ? "" : "reader-chrome-hidden"}`}
-          >
-            <ChevronRight className="w-6 h-6" strokeWidth={1.5} />
-          </button>
-        </>
-      )}
-
       {/* Page content */}
-      {/* Canvas: the open book sits centred in the viewport, on a warm wash that
-          fades into the page background. */}
+      {/* Canvas: the open book sits centred between the header and the controls,
+          on a warm wash that fades into the page background. */}
       <main
         ref={longForm ? scrollRef : undefined}
-        className={
-          longForm && !completed
-            ? "min-h-0 flex-1 overflow-y-auto overscroll-contain"
-            : "flex-1 overflow-y-auto reader-shell"
-        }
+        className={`min-h-0 flex-1 ${
+          longForm || completed ? "overflow-y-auto overscroll-contain" : "overflow-hidden"
+        }`}
       >
         <div
           className={
             completed
-              ? "container-pad mx-auto max-w-4xl py-10 pt-24"
+              ? "container-pad mx-auto max-w-4xl py-10"
               : longForm
                 ? "flex min-h-full w-full items-stretch justify-center px-3 py-2 sm:px-4 sm:py-3"
-                : `min-h-full w-full flex items-center justify-center px-4 pt-32 md:pt-36 ${
-                    readForMePlayer ? "pb-[25rem] md:pb-[24rem]" : "pb-80 md:pb-72"
-                  }`
+                : "flex h-full w-full items-center justify-center px-2 py-2 sm:px-4 sm:py-3"
           }
         >
           {completed ? (
@@ -1054,7 +995,6 @@ export default function PageReader({
               longForm={longForm}
               notice={pageNotice}
               onIllustrationTap={(src) => {
-                showChrome();
                 setEnlarged(src);
               }}
               onStageClick={onStageClick}
@@ -1066,33 +1006,9 @@ export default function PageReader({
         </div>
       </main>
 
-      {/* Back / Next Page stay on screen in both reading modes. A long book puts
-          them, with the page position, in a footer row under the page card. */}
-      {!completed && !showEndCard && !enlarged && !longForm && (
-        <ReaderPageTurnButtons
-          onPrev={handlePrev}
-          onNext={handleNext}
-          atStart={pagesApi.pageIndex <= 0}
-          atEnd={pagesApi.pageIndex + 1 >= totalPages}
-          page={pagesApi.pageIndex + 1}
-          total={totalPages}
-          classroom={selfRead}
-        />
-      )}
-      {/* Read-for-Me sits just under the spread, above Back / Next, and fades
-          with the rest of the chrome so it never stays over the page. */}
-      {readForMePlayer && !longForm && (
-        <div
-          className={`reader-chrome fixed inset-x-0 bottom-[17.5rem] md:bottom-[18.5rem] z-30 flex justify-center px-4 ${
-            chromeVisible ? "" : "reader-chrome-hidden"
-          }`}
-        >
-          {readForMePlayer}
-        </div>
-      )}
-
-      {!completed && !showEndCard && longForm && (
-        <ReaderLongFormFooter
+      {/* Every book's controls: one strip under the page, in both modes. */}
+      {reading && (
+        <ReaderControlStrip
           book={book}
           prevBook={prevBook}
           nextBook={nextBook}
@@ -1102,30 +1018,20 @@ export default function PageReader({
           onNext={handleNext}
           atStart={pagesApi.pageIndex <= 0}
           atEnd={pagesApi.pageIndex + 1 >= totalPages}
-          onOpenCompanion={() => setShowCompanion(true)}
-          onOpenSettings={() => setShowSettings(true)}
-          onOpenAudioMode={() => setShowAudioMode(true)}
-          showAudioMode={showNarrationControls}
-          showNarration={showNarrationControls}
-          narration={narrationProps}
-        />
-      )}
-
-      {/* Bottom controls — a long book carries these in its footer row instead,
-          so nothing floats over the text. */}
-      {!completed && !showEndCard && !longForm && (
-        <ReaderFooterBar
-          book={book}
-          prevBook={prevBook}
-          nextBook={nextBook}
           progressPct={progressPct}
-          onOpenSettings={() => setShowSettings(true)}
+          classroom={selfRead}
+          roomy={roomy}
           onOpenCompanion={() => setShowCompanion(true)}
+          onOpenSettings={() => setShowSettings(true)}
           onOpenAudioMode={() => setShowAudioMode(true)}
           showNarrationControls={showNarrationControls}
-          chromeVisible={chromeVisible}
           narration={narrationProps}
-        />
+          player={readForMePlayer}
+        >
+          {noticeInStrip && notice}
+          {rowsInStrip && narrationBar}
+          {rowsInStrip && profileSwitcher}
+        </ReaderControlStrip>
       )}
 
       {enlarged && (

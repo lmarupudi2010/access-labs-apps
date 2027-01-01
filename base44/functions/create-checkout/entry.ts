@@ -25,6 +25,7 @@ import { capAccountFor, subscriberPlan } from "../../shared/readCap.ts";
 import { activeTopUp, monthKey, monthName, topUpPurchaseKey } from "../../shared/bookCap.js";
 import { hasBuyerIntent } from "../../shared/checkoutIntent.js";
 import { storyReaderReady } from "../../shared/bookReaderReady.ts";
+import { coloringBookOpens, isColoringAccessBook } from "../../shared/coloringAccess.js";
 
 const CONSTRUCT_URL = "https://www.wixapis.com/payments/platform/v1/checkout-sessions/construct";
 
@@ -183,24 +184,34 @@ Deno.serve(async (req: Request) => {
       unitPrice = topUpPrice;
       subscription = null;
     } else if (body.bookId) {
-      // (a) A Book: title and price come from the book's own record. The read-along IS the
-      // deliverable, so a free, unpublished or read-along-disabled book is not sold here.
+      // (a) A Book: title and price come from the book's own record. For a story
+      // the read-along IS the deliverable, so a free, unpublished or
+      // read-along-disabled story is not sold here. A coloring book is a PDF
+      // printable: the reader switch does not apply.
       const bookId = String(body.bookId);
       const book = await base44.asServiceRole.entities.Book.get(bookId).catch(() => null);
       // Charged at the price the book's card displays — the book record's own
       // `price`, which every surface on the site quotes.
       const configured = bookDigitalPriceUsd(book);
+      const coloring = isColoringAccessBook(book);
       const pages = book
         ? await base44.asServiceRole.entities.BookPage.filter({ bookId }, null, 1).catch(() => [])
         : [];
       const pageRows = Array.isArray(pages) ? pages : pages?.items || [];
-      const opens =
-        !!book &&
-        book.isPublished &&
-        book.coming_soon !== true &&
-        book.readAlongEnabled !== false &&
-        (pageRows.length > 0 || book.hasReadForMe === true || String(book.readAlongUrl || "").trim() !== "");
-      if (!book || !book.isPublished || book.isFree || book.readAlongEnabled === false || !opens) {
+      const opens = coloring
+        ? coloringBookOpens(book)
+        : !!book &&
+          book.isPublished &&
+          book.coming_soon !== true &&
+          book.readAlongEnabled !== false &&
+          (pageRows.length > 0 || book.hasReadForMe === true || String(book.readAlongUrl || "").trim() !== "");
+      if (
+        !book ||
+        !book.isPublished ||
+        book.isFree ||
+        (!coloring && book.readAlongEnabled === false) ||
+        !opens
+      ) {
         console.error("create-checkout: book is not sellable", { bookId });
         return new Response(JSON.stringify({ error: "This book isn't available to buy" }), { status: 400 });
       }

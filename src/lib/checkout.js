@@ -1,6 +1,7 @@
 import { base44 } from "@/api/base44Client";
 import { digitalPrice } from "@/lib/bookPricing";
 import { bookIsSellable } from "@/lib/bookSale";
+import { isColoringAccessBook } from "../../base44/shared/coloringAccess.js";
 import { withBuyerIntent } from "@/lib/checkoutIntent";
 import { bookSaleBlocked } from "@/lib/bookSaleReady";
 
@@ -90,10 +91,12 @@ export async function loadCheckoutItem(request) {
     }
     if (request.kind === "book") {
       const book = await base44.entities.Book.get(request.id);
+      const coloring = isColoringAccessBook(book);
+      const subtitle = coloring ? "Coloring PDF" : "Digital Read-Along Only";
       if (!bookIsSellable(book)) {
         return {
           title: book?.title || "Book",
-          subtitle: "Digital Read-Along Only",
+          subtitle,
           amount: "",
           blocked: "This book is not ready to open yet, so it cannot be bought.",
         };
@@ -101,20 +104,22 @@ export async function loadCheckoutItem(request) {
       // The same digital price the book's card shows, so the summary and the
       // card agree; the server charges from that field too.
       const amount = digitalPrice(book).usd;
-      try {
-        const access = await base44.functions.invoke("verifyBookAccess", { bookId: request.id });
-        if (await bookSaleBlocked(request.id, access?.data)) {
-          return {
-            title: book.title,
-            subtitle: "Digital Read-Along Only",
-            amount: "",
-            blocked: "This book is not ready to open yet, so it cannot be bought.",
-          };
+      if (!coloring) {
+        try {
+          const access = await base44.functions.invoke("verifyBookAccess", { bookId: request.id });
+          if (await bookSaleBlocked(request.id, access?.data)) {
+            return {
+              title: book.title,
+              subtitle,
+              amount: "",
+              blocked: "This book is not ready to open yet, so it cannot be bought.",
+            };
+          }
+        } catch {
+          // The server still refuses the sale if the reader has no pages.
         }
-      } catch {
-        // The server still refuses the sale if the reader has no pages.
       }
-      return { title: book.title, subtitle: "Digital Read-Along Only", amount: amount > 0 ? `$${amount.toFixed(2)}` : "" };
+      return { title: book.title, subtitle, amount: amount > 0 ? `$${amount.toFixed(2)}` : "" };
     }
     const plan = await base44.entities.Plans.get(request.id);
     if (request.kind === "topup") {

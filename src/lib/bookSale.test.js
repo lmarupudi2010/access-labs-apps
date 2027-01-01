@@ -18,4 +18,17 @@ describe("books that do not open are not sold", () => {
     assert.equal(bookIsSellable({ isPublished: true, isFree: true, hasReadForMe: true }), false);
     assert.equal(bookIsSellable({ isPublished: true, readAlongEnabled: false, hasReadForMe: true }), false);
   });
+
+  it("sells a coloring book even when the story reader is switched off", () => {
+    assert.equal(
+      bookIsSellable({
+        isPublished: true,
+        isFree: false,
+        bookType: "Coloring Book",
+        readAlongEnabled: false,
+        pageCount: 102,
+      }),
+      true
+    );
+  });
 });

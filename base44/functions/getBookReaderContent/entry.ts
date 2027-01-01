@@ -5,6 +5,7 @@ import { fetchReaderContent } from '../../shared/readerContent.ts';
 import { isFreeHalfBook } from '../../shared/freeHalfAllowlist.js';
 import { checkIpRateLimit } from '../../shared/ipRateLimit.ts';
 import { readForMeAudioForReader } from '../../shared/readForMeAudio.js';
+import { isColoringAccessBook } from '../../shared/coloringAccess.js';
 
 function firstHalfPages(pages) {
   const story = (pages || []).filter((page) => Number(page?.pageNumber) > 0);
@@ -48,6 +49,14 @@ export default async function(req) {
       guestPassToken: body.guestPassToken,
       readCap: peek ? "opened" : "count",
     });
+    // Coloring books have no reader. Access delivers the PDF through download
+    // and the canvas, never the story pages.
+    if (isColoringAccessBook(access.book)) {
+      return Response.json(
+        { hasAccess: false, reason: "coloring_pdf_only", readCap: access.readCap || null },
+        { status: 403 }
+      );
+    }
     // A Free half stories sample: a guest may read the first half, and no more.
     // The rest of the pages, the PDF, and the HTML edition stay on the server.
     const halfSample = body.sample === "half" && !user;

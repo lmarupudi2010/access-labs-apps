@@ -60,7 +60,11 @@ export default async function (req: Request): Promise<Response> {
       for (let i = 0; i < bytes.length; i += 8192) {
         binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
       }
-      return Response.json({ ok: true, name: meta.name, size, start, got: bytes.length, base64: btoa(binary) });
+      const shown = binary.replace(/[^\x20-\x7e\n\r]/g, '.');
+      for (let i = 0; i < shown.length; i += 3000) {
+        console.log(`probe ${meta.name} size=${size} at=${start + i}\n${shown.slice(i, i + 3000)}`);
+      }
+      return Response.json({ ok: true, name: meta.name, size, start, got: bytes.length });
     }
 
     return Response.json({ error: 'Unknown mode' }, { status: 400 });

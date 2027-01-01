@@ -21,13 +21,37 @@
   "definition": {
     "do": [
       {
-        "p880": {
+        "s869": {
           "call": "invoke_backend_function",
-          "then": "s865",
+          "then": "p869",
           "with": {
             "args": {
-              "bookId": "6b3713e471bd99851cda4330",
-              "driveFileId": "1ds0V5ijFu8B7ybPWf0V9rXrWQjrrLwT1",
+              "bookId": "6b3713e471bd99851cda432d",
+              "corrections": "869",
+              "driveFileId": "1EH5gkTLMN_ebUPNRDThWyeDAXAORrzs-",
+              "mode": "store",
+              "pictures": [
+                {
+                  "driveFileId": "1s7OYquA6P-C1O6C2s771CmwlI6r4AfiJ",
+                  "page": 33
+                }
+              ]
+            },
+            "function_name": "storeDraftBookPdf"
+          },
+          "x-base44": {
+            "title": "Store 869 privately"
+          }
+        }
+      },
+      {
+        "p869": {
+          "call": "invoke_backend_function",
+          "then": "s872",
+          "with": {
+            "args": {
+              "bookId": "6b3713e471bd99851cda432d",
+              "driveFileId": "1EH5gkTLMN_ebUPNRDThWyeDAXAORrzs-",
               "mode": "samples",
               "samplePages": [
                 7,
@@ -38,36 +62,88 @@
             "function_name": "storeDraftBookPdf"
           },
           "x-base44": {
-            "title": "Look-inside pictures 880"
+            "title": "Look-inside pictures 869"
           }
         }
       },
       {
-        "s865": {
+        "s872": {
           "call": "invoke_backend_function",
-          "then": "p865",
+          "then": "p872",
           "with": {
             "args": {
-              "bookId": "6b3713e471bd99851cda432c",
-              "corrections": "865",
-              "driveFileId": "1Hd5iwFlgtJ1lNvDvmNJ6hD8BLHlEcsK_",
-              "mode": "store"
+              "bookId": "6b3713e471bd99851cda432e",
+              "corrections": "872",
+              "driveFileId": "1EFzGJDVx3PL2AH46xDFqnFsHjQ5BPjG4",
+              "mode": "store",
+              "pictures": [
+                {
+                  "driveFileId": "1XOPu6fXJ0InJjw3QRNBWZAY2R86pR7fl",
+                  "page": 35
+                }
+              ]
             },
             "function_name": "storeDraftBookPdf"
           },
           "x-base44": {
-            "title": "Store 865 privately"
+            "title": "Store 872 privately"
           }
         }
       },
       {
-        "p865": {
+        "p872": {
+          "call": "invoke_backend_function",
+          "then": "s875",
+          "with": {
+            "args": {
+              "bookId": "6b3713e471bd99851cda432e",
+              "driveFileId": "1EFzGJDVx3PL2AH46xDFqnFsHjQ5BPjG4",
+              "mode": "samples",
+              "samplePages": [
+                7,
+                27,
+                41
+              ]
+            },
+            "function_name": "storeDraftBookPdf"
+          },
+          "x-base44": {
+            "title": "Look-inside pictures 872"
+          }
+        }
+      },
+      {
+        "s875": {
+          "call": "invoke_backend_function",
+          "then": "p875",
+          "with": {
+            "args": {
+              "bookId": "6b3713e471bd99851cda432f",
+              "corrections": "875",
+              "driveFileId": "1lsqOEZzt09LyLGhclt-mu_zuR-ugXmtX",
+              "mode": "store",
+              "pictures": [
+                {
+                  "driveFileId": "1nSaxhKVGZD6FothRJuJtF-WT9WDGiMcJ",
+                  "page": 49
+                }
+              ]
+            },
+            "function_name": "storeDraftBookPdf"
+          },
+          "x-base44": {
+            "title": "Store 875 privately"
+          }
+        }
+      },
+      {
+        "p875": {
           "call": "invoke_backend_function",
           "then": "end",
           "with": {
             "args": {
-              "bookId": "6b3713e471bd99851cda432c",
-              "driveFileId": "1Hd5iwFlgtJ1lNvDvmNJ6hD8BLHlEcsK_",
+              "bookId": "6b3713e471bd99851cda432f",
+              "driveFileId": "1lsqOEZzt09LyLGhclt-mu_zuR-ugXmtX",
               "mode": "samples",
               "samplePages": [
                 7,
@@ -78,7 +154,7 @@
             "function_name": "storeDraftBookPdf"
           },
           "x-base44": {
-            "title": "Look-inside pictures 865"
+            "title": "Look-inside pictures 875"
           }
         }
       }

@@ -28,7 +28,8 @@
             "args": {
               "bookId": "6afeef4d6e51b2b4f809e44d",
               "driveFileId": "1SM82DsAfjlUfLm6k29wilB9C7SLUwerd",
-              "mode": "check",
+              "mode": "store",
+              "onlyFile": true,
               "replaceLiveFile": true
             },
             "function_name": "storeDraftBookPdf"
@@ -43,7 +44,8 @@
             "args": {
               "bookId": "6afeef4d6e51b2b4f809e44e",
               "driveFileId": "19jknCvLlHZ6Tu6kZWE7hnzAxzXpJ0sID",
-              "mode": "check",
+              "mode": "store",
+              "onlyFile": true,
               "replaceLiveFile": true
             },
             "function_name": "storeDraftBookPdf"
@@ -57,7 +59,8 @@
           "with": {
             "args": {
               "bookId": "6afeef4d6e51b2b4f809e44f",
-              "mode": "check",
+              "mode": "store",
+              "onlyFile": true,
               "parts": [
                 "1kaGXlGaw4k71ZtXPwqgCXeKfinii-2t1",
                 "1wMrjpFg6iQo-D-ywoN6csML44jhS4iSZ"

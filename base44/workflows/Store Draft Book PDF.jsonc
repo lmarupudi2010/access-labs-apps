@@ -21,16 +21,47 @@
   "definition": {
     "do": [
       {
-        "catalog": {
+        "a": {
+          "call": "invoke_backend_function",
+          "then": "b",
+          "with": {
+            "args": {
+              "bookId": "6b379e21724359d8f27bd463",
+              "driveFileId": "1T5q8vBkdNGyvnezhMHftd1Lujw8cxHnO",
+              "folderId": "1cuWbPNa0dGXH0E1C4No-ltOV1I1pbt9p",
+              "mode": "split"
+            },
+            "function_name": "storeDraftBookPdf"
+          }
+        }
+      },
+      {
+        "b": {
+          "call": "invoke_backend_function",
+          "then": "c",
+          "with": {
+            "args": {
+              "bookId": "6b379e21724359d8f27bd463",
+              "driveFileId": "16eP03XaEUwuauPf3CubIwfgzNy2KeXOA",
+              "folderId": "1cuWbPNa0dGXH0E1C4No-ltOV1I1pbt9p",
+              "mode": "split"
+            },
+            "function_name": "storeDraftBookPdf"
+          }
+        }
+      },
+      {
+        "c": {
           "call": "invoke_backend_function",
           "then": "end",
           "with": {
             "args": {
-              "action": "assign",
-              "entity": "Book",
-              "id": "6b379e21724359d8f27bd462"
+              "bookId": "6b379e21724359d8f27bd463",
+              "driveFileId": "19HbDDchbpC0OHzXRklDA1L7IRFeLRDwF",
+              "folderId": "1cuWbPNa0dGXH0E1C4No-ltOV1I1pbt9p",
+              "mode": "split"
             },
-            "function_name": "catalogNumbers"
+            "function_name": "storeDraftBookPdf"
           }
         }
       }

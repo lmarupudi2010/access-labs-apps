@@ -272,7 +272,7 @@ export const STORY_PAGES: Record<string, { page: number; text: string }[]> = {
   },
   {
    "page": 39,
-   "text": "<p>The next Saturday, as they walked into the park, the groundskeeper waved them over. \"Funny thing,\" she said. \"A woman's been asking around about a lost watch. Said it belonged to her father.\"</p>"
+   "text": "<p>The next Saturday, as they walked into the park, the groundskeeper waved them over. \"Funny thing,\" he said. \"A woman's been asking around about a lost watch. Said it belonged to her father.\"</p>"
   },
   {
    "page": 41,

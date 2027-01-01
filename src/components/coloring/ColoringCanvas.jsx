@@ -1,13 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Eraser, PaintBucket, Pencil, Printer, RotateCcw, Undo2 } from "lucide-react";
-import { BRUSH_SIZES, COLORING_COLORS } from "@/components/coloring/palette";
-import ColoringSaveButton from "@/components/coloring/ColoringSaveButton";
+import { createPortal } from "react-dom";
 import {
-  BLOCKED_MESSAGE,
-  composeColoringPage,
-  printColoringPage,
-  saveColoringPage,
-} from "@/lib/coloringExport";
+  ChevronLeft, ChevronRight, Download, Eraser, Loader2, PaintBucket, Pencil, Printer, RotateCcw, Undo2, X, ZoomIn, ZoomOut,
+} from "lucide-react";
+import { BRUSH_SIZES, COLORING_COLORS } from "@/components/coloring/palette";
+import ColoringSheet from "@/components/coloring/ColoringSheet";
+import { BLOCKED_MESSAGE, composeColoringPage, printColoringPage, saveColoringPage } from "@/lib/coloringExport";
+import { coloringKey } from "@/lib/coloringStore";
 
 const TOOLS = [
   { id: "fill", label: "Fill", Icon: PaintBucket },
@@ -15,332 +14,114 @@ const TOOLS = [
   { id: "eraser", label: "Eraser", Icon: Eraser },
 ];
 
-const MAX_UNDO = 5;
+const BUTTON =
+  "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-sm font-semibold disabled:opacity-40";
+const PLAIN = `${BUTTON} border-border bg-card text-foreground`;
+const PICKED = `${BUTTON} border-primary bg-primary text-primary-foreground`;
 
-function coloringStoreKey(slug, pageNumber) {
-  return `alabs-color:${slug || "page"}:${pageNumber || 1}`;
-}
+let openDesks = 0;
 
-function readSavedColoring(slug, pageNumber) {
-  try {
-    return window.localStorage.getItem(coloringStoreKey(slug, pageNumber)) || "";
-  } catch {
-    return "";
-  }
-}
-
-function writeSavedColoring(slug, pageNumber, canvas) {
-  try {
-    const key = coloringStoreKey(slug, pageNumber);
-    if (!canvas) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, canvas.toDataURL("image/png"));
-  } catch {
-    /* a full or blocked store still lets the child color this visit */
-  }
-}
-
-function hexToRgb(hex) {
-  const value = hex.replace("#", "");
-  return [
-    parseInt(value.slice(0, 2), 16),
-    parseInt(value.slice(2, 4), 16),
-    parseInt(value.slice(4, 6), 16),
-  ];
-}
-
-// Paper is nearly white. Lines, the page frame, and the gray edge of a
-// stroke count as walls so a tap stays inside the shape.
-function buildWalls(imageData) {
-  const { width, height, data } = imageData;
-  const dark = new Uint8Array(width * height);
-  for (let i = 0; i < dark.length; i += 1) {
-    const o = i * 4;
-    if (data[o + 3] < 20) continue;
-    if (data[o] + data[o + 1] + data[o + 2] < 690) dark[i] = 1;
-  }
-  const walls = new Uint8Array(dark);
-  for (let y = 0; y < height; y += 1) {
-    const row = y * width;
-    for (let x = 0; x < width; x += 1) {
-      if (!dark[row + x]) continue;
-      if (x > 0) walls[row + x - 1] = 1;
-      if (x < width - 1) walls[row + x + 1] = 1;
-      if (y > 0) walls[row - width + x] = 1;
-      if (y < height - 1) walls[row + width + x] = 1;
+// The page behind stays exactly where it was while a picture is open.
+function usePageHeldStill(held) {
+  useEffect(() => {
+    if (!held) return undefined;
+    const root = document.documentElement;
+    const before = [root.style.overflow, document.body.style.overflow, root.style.overscrollBehavior];
+    if (!openDesks) {
+      root.style.overflow = "hidden";
+      document.body.style.overflow = "hidden";
+      root.style.overscrollBehavior = "none";
     }
-  }
-  return walls;
+    openDesks += 1;
+    return () => {
+      openDesks -= 1;
+      if (openDesks) return;
+      [root.style.overflow, document.body.style.overflow, root.style.overscrollBehavior] = before;
+    };
+  }, [held]);
 }
 
-function floodFill(colorCtx, walls, x, y, hex) {
-  const canvas = colorCtx.canvas;
-  const w = canvas.width;
-  const h = canvas.height;
-  const sx = Math.floor(x);
-  const sy = Math.floor(y);
-  if (sx < 0 || sy < 0 || sx >= w || sy >= h) return;
-  const start = sy * w + sx;
-  if (walls[start]) return;
-  const img = colorCtx.getImageData(0, 0, w, h);
-  const data = img.data;
-  const fill = hexToRgb(hex);
-  const oi = start * 4;
-  const origin = [data[oi], data[oi + 1], data[oi + 2], data[oi + 3]];
-  if (
-    Math.abs(origin[0] - fill[0]) < 12
-    && Math.abs(origin[1] - fill[1]) < 12
-    && Math.abs(origin[2] - fill[2]) < 12
-    && origin[3] > 200
-  ) {
-    return;
-  }
-  const matches = (index) => {
-    const i = index * 4;
-    return Math.abs(data[i] - origin[0]) < 18
-      && Math.abs(data[i + 1] - origin[1]) < 18
-      && Math.abs(data[i + 2] - origin[2]) < 18
-      && Math.abs(data[i + 3] - origin[3]) < 18;
-  };
-  const stack = [start];
-  const seen = new Uint8Array(w * h);
-  while (stack.length) {
-    const index = stack.pop();
-    if (seen[index] || walls[index] || !matches(index)) continue;
-    seen[index] = 1;
-    const i = index * 4;
-    data[i] = fill[0];
-    data[i + 1] = fill[1];
-    data[i + 2] = fill[2];
-    data[i + 3] = 255;
-    const cx = index % w;
-    const cy = (index - cx) / w;
-    if (cx > 0) stack.push(index - 1);
-    if (cx < w - 1) stack.push(index + 1);
-    if (cy > 0) stack.push(index - w);
-    if (cy < h - 1) stack.push(index + w);
-  }
-  colorCtx.putImageData(img, 0, 0);
-}
-
-// Line art stays on top. Color goes on the layer under it, so a fill
-// cannot paint over the lines. Touch and mouse both use pointer events.
+// The coloring desk every coloring page shares. It fills the screen: the picture
+// takes the middle, the tools keep their own space beside or below it, and
+// nothing scrolls, so a tap can never move the picture. Closing it shows the
+// page behind, with the other pictures.
+//   lineArtUrl   the lines; empty while the next page is being fetched
+//   storeName    names the saved colors when the slug alone is not enough
+//   onPrevious, onNext   move to another picture; left out when there is none
+//   onClose      for a page that puts the desk away itself
+//   openKey      a new value opens the desk again
+//   children     the other pictures, drawn only while the desk is closed
 export default function ColoringCanvas({
   lineArtUrl,
   title = "Coloring page",
   slug = "",
+  storeName,
   pageNumber,
   pdfUrl = "",
+  onPrevious,
+  onNext,
+  onClose,
+  openKey,
+  children,
 }) {
-  const frameRef = useRef(null);
-  const barRef = useRef(null);
-  const colorRef = useRef(null);
-  const artRef = useRef(null);
-  const wallsRef = useRef(null);
-  const historyRef = useRef([]);
-  const drawing = useRef(false);
-  const last = useRef(null);
+  const sheetRef = useRef(null);
+  const deskRef = useRef(null);
+  const [open, setOpen] = useState(true);
   const [tool, setTool] = useState("fill");
   const [color, setColor] = useState(COLORING_COLORS[0].hex);
   const [size, setSize] = useState(BRUSH_SIZES[1].px);
   const [ready, setReady] = useState(false);
-  const [canUndo, setCanUndo] = useState(false);
-  const [barHeight, setBarHeight] = useState(168);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [steps, setSteps] = useState(0);
+  const [zoom, setZoom] = useState(1);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState("");
 
-  // The toolbar wraps onto a second row on a phone, so the page leaves exactly
-  // as much room under the picture as the toolbar really takes.
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!bar) return undefined;
-    setBarHeight(bar.offsetHeight);
-    if (typeof ResizeObserver === "undefined") return undefined;
-    const observer = new ResizeObserver(() => setBarHeight(bar.offsetHeight));
-    observer.observe(bar);
-    return () => observer.disconnect();
-  }, []);
-
-  const remember = () => {
-    const canvas = colorRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    const snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    historyRef.current.push(snap);
-    if (historyRef.current.length > MAX_UNDO) historyRef.current.shift();
-    setCanUndo(true);
-  };
+  usePageHeldStill(open);
 
   useEffect(() => {
-    let cancelled = false;
-    setReady(false);
-    setCanUndo(false);
-    historyRef.current = [];
-    const image = new Image();
-    image.crossOrigin = "anonymous";
-    image.onload = () => {
-      if (cancelled) return;
-      const frame = frameRef.current;
-      const colorCanvas = colorRef.current;
-      const artCanvas = artRef.current;
-      if (!frame || !colorCanvas || !artCanvas) return;
-      const narrow = window.innerWidth < 768;
-      // The page is fitted into the space left between its own top edge and the
-      // toolbar, on a phone as well as a desktop: the toolbar and the site's
-      // bottom bar sit below it, so neither covers the picture a child colors.
-      const maxWidth = Math.min(frame.clientWidth || window.innerWidth - 16, narrow ? window.innerWidth - 16 : 1100);
-      const top = Math.max(0, colorCanvas.getBoundingClientRect().top);
-      // On a phone the toolbar sits below the page rather than over it, so the
-      // only thing under the picture is the site's own five-door bar.
-      const bar = barRef.current?.offsetHeight || 168;
-      const reserved = narrow ? bar + 80 : bar + 24;
-      const maxHeight = Math.max(narrow ? 300 : 520, window.innerHeight - top - reserved);
-      const scale = Math.min(maxWidth / image.width, maxHeight / image.height, 1);
-      const cssWidth = Math.max(1, Math.round(image.width * scale));
-      const cssHeight = Math.max(1, Math.round(image.height * scale));
-      const dpr = Math.min(window.devicePixelRatio || 1, 3);
-      let width = Math.min(image.width, Math.round(cssWidth * dpr));
-      let height = Math.min(image.height, Math.round(cssHeight * dpr));
-      const longest = Math.max(width, height);
-      if (longest > 2200) {
-        const fit = 2200 / longest;
-        width = Math.max(1, Math.round(width * fit));
-        height = Math.max(1, Math.round(height * fit));
-      }
-      colorCanvas.width = width;
-      colorCanvas.height = height;
-      artCanvas.width = width;
-      artCanvas.height = height;
-      colorCanvas.style.width = `${cssWidth}px`;
-      colorCanvas.style.height = `${cssHeight}px`;
-      const colorCtx = colorCanvas.getContext("2d", { willReadFrequently: true });
-      colorCtx.clearRect(0, 0, width, height);
-      const artCtx = artCanvas.getContext("2d", { willReadFrequently: true });
-      artCtx.clearRect(0, 0, width, height);
-      artCtx.drawImage(image, 0, 0, width, height);
-      wallsRef.current = buildWalls(artCtx.getImageData(0, 0, width, height));
-      const saved = readSavedColoring(slug, pageNumber);
-      if (saved) {
-        const kept = new Image();
-        kept.onload = () => {
-          if (cancelled) return;
-          colorCtx.drawImage(kept, 0, 0, width, height);
-          setReady(true);
-        };
-        kept.onerror = () => {
-          if (!cancelled) setReady(true);
-        };
-        kept.src = saved;
-      } else {
-        setReady(true);
-      }
-    };
-    image.onerror = () => {
-      if (!cancelled) setReady(false);
-    };
-    image.src = lineArtUrl;
-    return () => {
-      cancelled = true;
-    };
+    setOpen(true);
+  }, [openKey, pageNumber, slug]);
+
+  useEffect(() => {
+    setFailed(false);
+    setNotice("");
   }, [lineArtUrl]);
 
-  const point = (event) => {
-    const canvas = colorRef.current;
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: ((event.clientX - rect.left) * canvas.width) / rect.width,
-      y: ((event.clientY - rect.top) * canvas.height) / rect.height,
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(""), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const close = () => {
+    if (onClose) onClose();
+    else setOpen(false);
+  };
+
+  useEffect(() => {
+    if (!open) return undefined;
+    deskRef.current?.focus({ preventScroll: true });
+    const onKey = (event) => {
+      if (event.key === "Escape") close();
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        sheetRef.current?.undo();
+      }
     };
-  };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
-  const stroke = (from, to) => {
-    const canvas = colorRef.current;
-    const rect = canvas.getBoundingClientRect();
-    const ctx = canvas.getContext("2d");
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = size * (rect.width ? canvas.width / rect.width : 1);
-    if (tool === "eraser") {
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.strokeStyle = "rgba(0,0,0,1)";
-    } else {
-      ctx.globalCompositeOperation = "source-over";
-      ctx.strokeStyle = color;
-    }
-    ctx.beginPath();
-    ctx.moveTo(from.x, from.y);
-    ctx.lineTo(to.x, to.y);
-    ctx.stroke();
-    ctx.restore();
-  };
-
-  const persist = () => {
-    const canvas = colorRef.current;
-    if (!canvas || !slug) return;
-    writeSavedColoring(slug, pageNumber, canvas);
-  };
-
-  const onPointerDown = (event) => {
-    if (!ready || !wallsRef.current) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    const at = point(event);
-    remember();
-    if (tool === "fill") {
-      floodFill(colorRef.current.getContext("2d", { willReadFrequently: true }), wallsRef.current, at.x, at.y, color);
-      persist();
-      return;
-    }
-    drawing.current = true;
-    last.current = at;
-    stroke(at, at);
-  };
-
-  const onPointerMove = (event) => {
-    if (!drawing.current || tool === "fill") return;
-    const at = point(event);
-    stroke(last.current, at);
-    last.current = at;
-  };
-
-  const onPointerUp = () => {
-    drawing.current = false;
-    last.current = null;
-    persist();
-  };
-
-  const undo = () => {
-    const snap = historyRef.current.pop();
-    const canvas = colorRef.current;
-    if (!snap || !canvas) return;
-    canvas.getContext("2d").putImageData(snap, 0, 0);
-    setCanUndo(historyRef.current.length > 0);
-  };
-
-  const clearColors = () => {
-    const canvas = colorRef.current;
-    if (!canvas || !ready) return;
-    remember();
-    canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
-    writeSavedColoring(slug, pageNumber, null);
-  };
-
-  // The finished page: what the child coloured, under the book's own lines, on a
-  // white US Letter sheet at 300 DPI.
-  const buildPage = () =>
-    composeColoringPage({
-      colorCanvas: colorRef.current,
-      lineArtUrl,
-      pdfUrl,
-      pageNumber,
-    });
+  const layers = () => ({ colorCanvas: sheetRef.current?.colorCanvas(), lineArtUrl, pdfUrl, pageNumber });
 
   const printPage = async () => {
     if (!ready || busy) return;
     setBusy("print");
     setNotice("");
     try {
-      await printColoringPage(await buildPage(), title);
+      await printColoringPage(await composeColoringPage(layers()), title);
     } catch {
       setNotice("This page could not be printed. Please try again.");
     } finally {
@@ -353,15 +134,10 @@ export default function ColoringCanvas({
     setBusy("save");
     setNotice("");
     try {
-      const { status, width, height } = await saveColoringPage(
-        { colorCanvas: colorRef.current, lineArtUrl, pdfUrl, pageNumber },
-        `${slug || "coloring-page"}-page-${pageNumber || 1}.png`
-      );
-      const size = `${width} × ${height} px`;
-      if (status === "saved") setNotice(`Saved at ${size}. Check your Downloads.`);
-      if (status === "shared") setNotice(`Picture shared at ${size}.`);
+      const { status } = await saveColoringPage(layers(), `${slug || "coloring-page"}-page-${pageNumber || 1}.png`);
+      if (status === "saved") setNotice("Saved. Look in your Downloads.");
+      if (status === "shared") setNotice("Your picture was sent.");
       if (status === "blocked") setNotice(BLOCKED_MESSAGE);
-      if (status === "cancelled") setNotice("");
     } catch {
       setNotice(BLOCKED_MESSAGE);
     } finally {
@@ -369,120 +145,144 @@ export default function ColoringCanvas({
     }
   };
 
-  return (
+  const startOver = () => {
+    sheetRef.current?.clear();
+    setNotice("All clear. Tap Undo to bring your colors back.");
+  };
+
+  const turner = (act, label, Icon) =>
+    (onPrevious || onNext) && (
+      <button type="button" onClick={act} disabled={!act} aria-label={label} className={PLAIN}>
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </button>
+    );
+
+  const desk = (
     <div
-      className="coloring-canvas-space"
-      style={{ "--bar-h": `${barHeight}px` }}
+      ref={deskRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      tabIndex={-1}
+      hidden={!open}
+      className={`fixed inset-0 z-[70] flex-col bg-background text-foreground outline-none ${open ? "flex" : "hidden"}`}
+      style={{
+        touchAction: "manipulation",
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
+        paddingLeft: "env(safe-area-inset-left)",
+        paddingRight: "env(safe-area-inset-right)",
+      }}
     >
-      <div ref={frameRef} className="mx-auto w-full max-w-[1100px]">
-        <div className="mb-3 flex flex-wrap items-center justify-end gap-3">
-          {notice && <p role="status" aria-live="polite" className="text-sm font-semibold text-foreground">{notice}</p>}
-          <ColoringSaveButton onSave={savePage} disabled={!ready || Boolean(busy)} saving={busy === "save"} />
-        </div>
-        <div
-          className="relative mx-auto w-fit overflow-hidden rounded-2xl border border-border bg-white shadow-sm"
-          style={{ touchAction: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" }}
+      <div className="flex shrink-0 items-center gap-1.5 border-b border-border px-2 py-1.5" style={{ touchAction: "none" }}>
+        <button type="button" onClick={close} className={PLAIN}>
+          <X className="h-5 w-5" aria-hidden="true" />
+          Close
+        </button>
+        <p className="min-w-0 flex-1 truncate px-1 text-sm font-semibold text-muted-foreground max-[520px]:invisible">{title}</p>
+        {turner(onPrevious, "Previous picture", ChevronLeft)}
+        {turner(onNext, "Next picture", ChevronRight)}
+        <button type="button" onClick={printPage} disabled={!ready || Boolean(busy)} aria-label="Print my page" className={PLAIN}>
+          {busy === "print" ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Printer className="h-5 w-5" aria-hidden="true" />}
+          <span className="max-md:sr-only">Print</span>
+        </button>
+        <button
+          type="button"
+          onClick={savePage}
+          disabled={!ready || Boolean(busy)}
+          aria-busy={busy === "save"}
+          aria-label="Save my picture"
+          className={PICKED}
         >
-          <canvas ref={colorRef} className="block max-w-full" aria-label={title} />
-          <canvas
-            ref={artRef}
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            style={{ mixBlendMode: "multiply" }}
-            aria-hidden="true"
-          />
-          <div
-            className="absolute inset-0"
-            style={{ touchAction: "none" }}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-            onContextMenu={(event) => event.preventDefault()}
-          />
-          {!ready && (
-            <p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-              Opening the page…
-            </p>
-          )}
-        </div>
+          {busy === "save" ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Download className="h-5 w-5" aria-hidden="true" />}
+          <span className="max-md:sr-only">Save</span>
+        </button>
       </div>
 
-      <div
-        ref={barRef}
-        className="mt-4 rounded-2xl border border-border bg-background px-3 pt-2 max-md:fixed max-md:inset-x-0 max-md:bottom-16 max-md:z-30 max-md:mt-0 max-md:rounded-none max-md:border-x-0 max-md:border-b-0 max-md:bg-background/95 md:fixed md:inset-x-0 md:bottom-0 md:z-30 md:mt-0 md:rounded-none md:border-x-0 md:border-b-0 md:bg-background/95 md:backdrop-blur md:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-      >
-        <div className="mx-auto flex max-w-[1100px] flex-col gap-2 pb-2">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Tools">
+      <div className="relative flex min-h-0 flex-1 flex-col landscape:flex-row">
+        <ColoringSheet
+          key={`${coloringKey(storeName || slug, pageNumber)}:${attempt}`}
+          ref={sheetRef}
+          lineArtUrl={lineArtUrl}
+          title={title}
+          storeKey={coloringKey(storeName || slug, pageNumber)}
+          tool={tool}
+          color={color}
+          size={size}
+          onReady={setReady}
+          onError={() => setFailed(true)}
+          onHistory={setSteps}
+          onZoom={setZoom}
+        />
+        {failed && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-muted p-6 text-center">
+            <p className="font-semibold">This picture could not be opened.</p>
+            <button
+              type="button"
+              className={PICKED}
+              onClick={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        <p role="status" aria-live="polite" className="pointer-events-none absolute inset-x-0 top-2 z-20 flex justify-center px-3">
+          {notice && <span className="rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background shadow">{notice}</span>}
+        </p>
+
+        <div
+          className="flex shrink-0 flex-col gap-2 overflow-y-auto overscroll-contain border-border bg-background p-2 portrait:border-t landscape:w-[13.5rem] landscape:border-l"
+          style={{ touchAction: "pan-y" }}
+        >
+          <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Tools">
             {TOOLS.map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={tool === id}
-                onClick={() => setTool(id)}
-                className={`inline-flex h-12 min-w-[4.5rem] shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-sm font-semibold ${
-                  tool === id
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-foreground"
-                }`}
-              >
+              <button key={id} type="button" aria-pressed={tool === id} onClick={() => setTool(id)} className={tool === id ? PICKED : PLAIN}>
                 <Icon className="h-5 w-5" aria-hidden="true" />
                 {label}
               </button>
             ))}
+            <button type="button" onClick={() => sheetRef.current?.undo()} disabled={!ready || !steps} className={PLAIN}>
+              <Undo2 className="h-5 w-5" aria-hidden="true" />
+              Undo
+            </button>
+          </div>
+          <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Brush size, zoom and start over">
             {BRUSH_SIZES.map((option) => (
               <button
                 key={option.id}
                 type="button"
-                aria-pressed={size === option.px}
+                aria-pressed={size === option.px && tool !== "fill"}
+                aria-label={`${option.label} brush`}
                 onClick={() => {
                   setSize(option.px);
                   setTool((current) => (current === "fill" ? "brush" : current));
                 }}
-                className={`inline-flex h-12 min-w-12 shrink-0 items-center justify-center rounded-xl border px-3 text-sm font-semibold ${
-                  size === option.px && tool !== "fill"
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border bg-card text-foreground"
+                className={`${BUTTON} ${
+                  size === option.px && tool !== "fill" ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground"
                 }`}
               >
-                {option.label}
+                <span
+                  className="rounded-full bg-current"
+                  style={{ width: 6 + option.px / 2, height: 6 + option.px / 2 }}
+                  aria-hidden="true"
+                />
               </button>
             ))}
-            <button
-              type="button"
-              onClick={undo}
-              disabled={!canUndo}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground disabled:opacity-40"
-            >
-              <Undo2 className="h-5 w-5" aria-hidden="true" />
-              Undo
+            <button type="button" onClick={() => sheetRef.current?.zoomBy(1 / 1.6)} disabled={!ready || zoom <= 1} aria-label="Zoom out" className={PLAIN}>
+              <ZoomOut className="h-5 w-5" aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              onClick={printPage}
-              disabled={!ready || busy === "print"}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground disabled:opacity-40"
-            >
-              <Printer className="h-5 w-5" aria-hidden="true" />
-              Print my page
+            <button type="button" onClick={() => sheetRef.current?.zoomBy(1.6)} disabled={!ready || zoom >= 5} aria-label="Zoom in" className={PLAIN}>
+              <ZoomIn className="h-5 w-5" aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              onClick={clearColors}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground"
-            >
+            <button type="button" onClick={startOver} disabled={!ready} aria-label="Start over" className={PLAIN}>
               <RotateCcw className="h-5 w-5" aria-hidden="true" />
-              Clear
-            </button>
-            <button
-              type="button"
-              onClick={clearColors}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground"
-            >
-              Start again
+              <span className="max-md:sr-only landscape:not-sr-only">Start over</span>
             </button>
           </div>
-
-          <div className="flex gap-2 overflow-x-auto pb-1" role="listbox" aria-label="Colors">
+          <div className="flex flex-wrap justify-center gap-2" role="listbox" aria-label="Colors">
             {COLORING_COLORS.map((swatch) => (
               <button
                 key={swatch.hex}
@@ -490,17 +290,36 @@ export default function ColoringCanvas({
                 role="option"
                 aria-selected={color === swatch.hex}
                 aria-label={swatch.name}
-                onClick={() => setColor(swatch.hex)}
-                className={`h-12 w-12 shrink-0 rounded-full border-2 ${
-                  color === swatch.hex ? "border-foreground ring-2 ring-foreground ring-offset-2" : "border-white"
+                onClick={() => {
+                  setColor(swatch.hex);
+                  setTool((current) => (current === "eraser" ? "brush" : current));
+                }}
+                className={`h-11 w-11 shrink-0 rounded-full border-2 ${
+                  color === swatch.hex ? "border-background ring-[3px] ring-foreground" : "border-border"
                 }`}
                 style={{ backgroundColor: swatch.hex }}
               />
             ))}
           </div>
-
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <>
+      {createPortal(desk, document.body)}
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-5 py-2 font-semibold text-primary-foreground hover:bg-primary/90"
+        >
+          <PaintBucket className="h-5 w-5" aria-hidden="true" />
+          Keep coloring this picture
+        </button>
+      )}
+      {!open && children}
+    </>
   );
 }

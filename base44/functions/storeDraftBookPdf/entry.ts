@@ -177,6 +177,15 @@ export default async function (req: Request): Promise<Response> {
     const total = size + append.length;
     const summary = { title: book.title, file: meta.name, size, added: append.length, total, pageCount, changed: before };
     if (mode === 'check') {
+      // How large each scene's picture is in the source file, when asked for.
+      const sceneSizes: string[] = [];
+      if (body.sceneSizes === true) {
+        const source = await readPdfPages(size, readDrive);
+        for (const { page } of STORY_PAGES[String(body.corrections || '')] || []) {
+          sceneSizes.push(`p${page} ${(await pagePicture(source, readDrive, page)).info}`);
+        }
+        Object.assign(summary, { sceneSizes });
+      }
       console.log('check', JSON.stringify(summary));
       return Response.json({ ok: true, mode, ...summary });
     }
@@ -243,6 +252,13 @@ export default async function (req: Request): Promise<Response> {
     };
     const tail = new TextDecoder('latin1').decode(await readStored(total - 64, total));
     if (!/%%EOF\s*$/.test(tail)) throw new Error('stored file has no proper end');
+    // The corrected pages sit after the original bytes: they must be there exactly.
+    if (append.length) {
+      const stored = await readStored(size, total);
+      if (stored.length !== append.length || stored.some((byte, i) => byte !== append[i])) {
+        throw new Error('stored file does not hold the corrected pages');
+      }
+    }
 
     await db.entities.Book.update(book.id, {
       privateFiles: { ...(book.privateFiles || {}), completePdf: fileUri },
@@ -263,7 +279,7 @@ export default async function (req: Request): Promise<Response> {
     };
     if (rows[0]) await db.entities.Printable.update(rows[0].id, printable);
     else await db.entities.Printable.create({ ...printable, isPublished: false, status: 'draft' });
-    console.log('store', JSON.stringify({ ...summary, replaced: !!book.privateFiles?.completePdf }));
+    console.log('store', JSON.stringify({ ...summary, previous: book.privateFiles?.completePdf || null, stored: fileUri, pagesReadBack: append.length }));
     return Response.json({ ok: true, mode, ...summary });
   } catch (error) {
     return internalError(error, 'storeDraftBookPdf');

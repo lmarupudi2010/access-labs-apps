@@ -25,6 +25,8 @@ import { STORY_PAGES } from './storyPages.ts';
 //   replaceLiveFile true lets "check" and "store" give a live book a corrected
 //                 copy of the private PDF it already sells
 //   pictures      [{ page, driveFileId }] full-page JPEGs kept in Drive
+//   parts         Drive ids of a PDF kept in pieces named "<name>_part-1-of-6.bin",
+//                 in order, in place of driveFileId
 //
 // The PDF is streamed: a 40-85 MB book never sits in memory.
 
@@ -49,8 +51,9 @@ export default async function (req: Request): Promise<Response> {
     const body = await req.json().catch(() => ({}));
     const mode = String(body?.mode || '');
     const bookId = String(body?.bookId || '').trim();
-    const driveFileId = String(body?.driveFileId || '').trim();
-    if (!['check', 'store', 'samples', 'pages'].includes(mode) || !bookId || !validId(driveFileId)) {
+    const parts = (Array.isArray(body?.parts) ? body.parts : []).map((id: unknown) => String(id).trim()).slice(0, 20);
+    const driveFileId = String(parts[0] || body?.driveFileId || '').trim();
+    if (!['check', 'store', 'samples', 'pages'].includes(mode) || !bookId || !validId(driveFileId) || !parts.every(validId)) {
       return Response.json({ error: 'mode, bookId and driveFileId are required' }, { status: 400 });
     }
     const db = base44.asServiceRole;
@@ -64,29 +67,46 @@ export default async function (req: Request): Promise<Response> {
 
     const { accessToken } = await db.connectors.getConnection('googledrive');
     const auth = { Authorization: `Bearer ${accessToken}` };
-    const metaRes = await fetch(`${DRIVE}${driveFileId}?fields=name,size,mimeType&supportsAllDrives=true`, {
-      headers: auth,
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!metaRes.ok) return Response.json({ error: `Drive file not readable (${metaRes.status})` }, { status: 502 });
-    const meta = await metaRes.json();
-    const size = Number(meta.size) || 0;
-    if (meta.mimeType !== 'application/pdf' || !size) {
-      return Response.json({ error: 'The Drive file is not a PDF' }, { status: 422 });
+    const files: { id: string; name: string; size: number; at: number }[] = [];
+    let size = 0;
+    for (const id of parts.length ? parts : [driveFileId]) {
+      const metaRes = await fetch(`${DRIVE}${id}?fields=name,size,mimeType&supportsAllDrives=true`, {
+        headers: auth,
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!metaRes.ok) return Response.json({ error: `Drive file not readable (${metaRes.status})` }, { status: 502 });
+      const found = await metaRes.json();
+      if (!Number(found.size) || (!parts.length && found.mimeType !== 'application/pdf')) {
+        return Response.json({ error: 'The Drive file is not a PDF' }, { status: 422 });
+      }
+      files.push({ id, name: String(found.name), size: Number(found.size), at: size });
+      size += Number(found.size);
     }
+    const stem = files[0].name.replace(/_part-1-of-\d+\.bin$/, '');
+    if (parts.length && files.some((f, n) => f.name !== `${stem}_part-${n + 1}-of-${files.length}.bin`)) {
+      return Response.json({ error: 'The pieces are not one whole file in order' }, { status: 422 });
+    }
+    const meta = { name: parts.length ? `${stem}.pdf` : files[0].name };
     // The file's own name must be this book's, so a wrong id can't be stored.
     const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
     if (!plain(meta.name).includes(plain(book.title))) {
       return Response.json({ error: `"${meta.name}" is not "${book.title}"` }, { status: 409 });
     }
-    const media = `${DRIVE}${driveFileId}?alt=media&supportsAllDrives=true`;
+    const media = (id: string) => `${DRIVE}${id}?alt=media&supportsAllDrives=true`;
     const readDrive = async (start: number, end: number) => {
-      const res = await fetch(media, {
-        headers: { ...auth, Range: `bytes=${start}-${end - 1}` },
-        signal: AbortSignal.timeout(60000),
-      });
-      if (res.status !== 206) throw new Error(`Drive range failed (${res.status})`);
-      return new Uint8Array(await res.arrayBuffer());
+      const out = new Uint8Array(end - start);
+      for (const file of files) {
+        const from = Math.max(start, file.at);
+        const to = Math.min(end, file.at + file.size);
+        if (from >= to) continue;
+        const res = await fetch(media(file.id), {
+          headers: { ...auth, Range: `bytes=${from - file.at}-${to - file.at - 1}` },
+          signal: AbortSignal.timeout(60000),
+        });
+        if (res.status !== 206) throw new Error(`Drive range failed (${res.status})`);
+        out.set(new Uint8Array(await res.arrayBuffer()), from - start);
+      }
+      return out;
     };
 
     if (mode === 'samples') {
@@ -205,8 +225,12 @@ export default async function (req: Request): Promise<Response> {
     }
 
     // One multipart upload, sent as it arrives from Drive.
-    const source = await fetch(media, { headers: auth, signal: AbortSignal.timeout(280000) });
-    if (!source.ok || !source.body) return Response.json({ error: `PDF download failed (${source.status})` }, { status: 502 });
+    const openFile = async (id: string) => {
+      const source = await fetch(media(id), { headers: auth, signal: AbortSignal.timeout(280000) });
+      if (!source.ok || !source.body) throw new Error(`PDF download failed (${source.status})`);
+      return source.body.getReader();
+    };
+    const first = await openFile(files[0].id);
     const boundary = `----book${crypto.randomUUID()}`;
     const name = `${book.folderNumber || book.id}_${book.slug || 'book'}_Complete-Book_v2.pdf`.replace(/[^A-Za-z0-9._-]/g, '-');
     const encoder = new TextEncoder();
@@ -218,11 +242,13 @@ export default async function (req: Request): Promise<Response> {
     const pump = (async () => {
       const writer = pipe.writable.getWriter();
       await writer.write(lead);
-      const reader = source.body!.getReader();
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        await writer.write(value);
+      for (const file of files) {
+        const reader = file === files[0] ? first : await openFile(file.id);
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          await writer.write(value);
+        }
       }
       if (append.length) await writer.write(append);
       await writer.write(close);
@@ -266,6 +292,9 @@ export default async function (req: Request): Promise<Response> {
     };
     const tail = new TextDecoder('latin1').decode(await readStored(total - 64, total));
     if (!/%%EOF\s*$/.test(tail)) throw new Error('stored file has no proper end');
+    if (!append.length && (await readPdfPages(total, readStored)).pages.length !== pageCount) {
+      throw new Error('stored file does not open with the same pages');
+    }
     // The corrected pages sit after the original bytes: they must be there exactly.
     if (append.length) {
       const stored = await readStored(size, total);

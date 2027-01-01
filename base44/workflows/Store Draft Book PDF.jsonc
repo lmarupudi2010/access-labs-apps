@@ -21,58 +21,32 @@
   "definition": {
     "do": [
       {
-        "n559": {
+        "split027": {
           "call": "invoke_backend_function",
-          "then": "n883",
+          "then": "split1002",
           "with": {
             "args": {
-              "action": "assign",
-              "entity": "Book",
-              "id": "6b379a871ed694ca59594dbd"
+              "bookId": "6b379e21724359d8f27bd463",
+              "driveFileId": "1jCS6SvTMPpbu0sbavX7dd36XMSfUeYP8",
+              "folderId": "1Ek3VqF5suJRwOxef7tJ_aqekt7gQenHE",
+              "mode": "split"
             },
-            "function_name": "catalogNumbers"
+            "function_name": "storeDraftBookPdf"
           }
         }
       },
       {
-        "n883": {
-          "call": "invoke_backend_function",
-          "then": "n885",
-          "with": {
-            "args": {
-              "action": "assign",
-              "entity": "Book",
-              "id": "6b379a871ed694ca59594dbe"
-            },
-            "function_name": "catalogNumbers"
-          }
-        }
-      },
-      {
-        "n885": {
-          "call": "invoke_backend_function",
-          "then": "n886",
-          "with": {
-            "args": {
-              "action": "assign",
-              "entity": "Book",
-              "id": "6b379a871ed694ca59594dbf"
-            },
-            "function_name": "catalogNumbers"
-          }
-        }
-      },
-      {
-        "n886": {
+        "split1002": {
           "call": "invoke_backend_function",
           "then": "end",
           "with": {
             "args": {
-              "action": "assign",
-              "entity": "Book",
-              "id": "6b379a871ed694ca59594dc0"
+              "bookId": "6b379e21724359d8f27bd462",
+              "driveFileId": "1A5_H9dXJcXws-VUTostL8MxsbIEIi3tm",
+              "folderId": "1Ek3VqF5suJRwOxef7tJ_aqekt7gQenHE",
+              "mode": "split"
             },
-            "function_name": "catalogNumbers"
+            "function_name": "storeDraftBookPdf"
           }
         }
       }

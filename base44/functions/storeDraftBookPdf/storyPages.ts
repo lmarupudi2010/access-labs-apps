@@ -1,772 +1,718 @@
-// The corrected story text of five storybooks, scene by scene, with the PDF page
+// The corrected story text of seven storybooks, scene by scene, with the PDF page
 // that holds each scene's picture. Used once by storeDraftBookPdf.
 export const STORY_PAGES: Record<string, { page: number; text: string }[]> = {
- "865": [
+ "866": [
   {
    "page": 7,
-   "text": "<p>Milo loved grocery day. Every Saturday, he got to push the little end of Abuela Rosa's wicker shopping basket down the aisles of Dunphy's Corner Market, past the bell that jingled over the door, and he always felt very grown-up doing it.</p>"
+   "text": "<p>Priya loved Saturday errands with Papa Raj at Fresh Valley Grocery. She liked riding in the cart, past the chalkboard sign out front, into the cool, bright aisles full of colorful boxes.</p>"
   },
   {
    "page": 9,
-   "text": "<p>When it came time to pay, Milo never paid much attention. The cash register went beep, beep, beep, Mr. Dunphy smiled, Abuela Rosa handed over some money, and that was that. To Milo, the receipt was just a long curly piece of paper that got crumpled up and forgotten.</p>"
+   "text": "<p>Whenever Priya picked a snack, she always grabbed the biggest bag on the shelf. Bigger bag, more snack, better deal — that was just how it worked, as far as she was concerned.</p>"
   },
   {
    "page": 11,
-   "text": "<p>This Saturday, their list was simple: apples, a loaf of bread, a carton of milk, and Milo's favorite cereal, Crispy Corn Pops, the box with the rooster on the front.</p>"
+   "text": "<p>This Saturday, she spotted a giant tub of trail mix, twice the size of the regular bag sitting right beside it. \"This one!\" she said, hugging the huge tub to her chest. \"It looks like way more for the same spot on the shelf.\"</p>"
   },
   {
    "page": 13,
-   "text": "<p>At the checkout counter, Mr. Dunphy scanned each item while humming a little tune. Beep went the apples. Beep went the bread. Beep went the milk. Beep went the cereal. \"That'll do it,\" he said cheerfully.</p>"
+   "text": "<p>At the register, the total came out higher than Papa Raj expected. He blinked at the receipt but paid anyway, giving Priya's head a little pat. \"Enjoy your trail mix, munchkin.\"</p>"
   },
   {
    "page": 15,
-   "text": "<p>Abuela Rosa paid, took the long paper receipt, and tucked it into her purse without even glancing at it. Milo grabbed the shopping bags, and off they went home, the bell jingling goodbye behind them.</p>"
+   "text": "<p>At home, Priya tipped the trail mix into a big white bucket and munched handful after handful, never once wondering whether the giant tub had actually been a good deal.</p>"
   },
   {
    "page": 17,
-   "text": "<p>Back at the kitchen table, Abuela Rosa asked Milo to put the groceries away and set the receipt down beside him. While she rested her feet, Milo noticed the curly paper peeking out of the bag.</p>"
+   "text": "<p>The next week at school, Priya's teacher announced a classroom fundraiser: a lemonade stand on Friday. Priya was given ten dollars and one important job — buy paper cups, as many as possible.</p>"
   },
   {
    "page": 19,
-   "text": "<p>Bored while putting away cans, Milo picked up the receipt just to look at it. He liked how it listed every single thing they had bought, in order, like a little story of their shopping trip.</p>"
+   "text": "<p>At Fresh Valley Grocery that afternoon, Priya marched straight to the biggest package of cups she could find. \"Biggest box means the most cups,\" she said confidently, plunking it into the cart.</p>"
   },
   {
    "page": 21,
-   "text": "<p>He ran his finger down the list: Apples... Bread... Milk... Crispy Corn Pops, $4.99. Milo blinked. He was almost sure the shelf tag back at the store had said something smaller than that.</p>"
+   "text": "<p>Back home, Priya hummed as she unpacked the box and counted the cups, one stack at a time. Ten, twenty, thirty, forty. She reached in for the next stack, and there wasn't one.</p>"
   },
   {
    "page": 23,
-   "text": "<p>\"Hmm,\" Milo said to himself, tapping his chin. He wasn't completely sure. Maybe he was remembering it wrong. Prices were tricky, and four dollars and ninety-nine cents sounded like a normal cereal price to him.</p>"
+   "text": "<p>\"Oh no,\" Priya groaned, staring at her receipt and the half-empty box. \"Only forty cups! The little pack next to it said '60 cups' right on the front, and it cost less. I thought bigger always meant more.\"</p>"
   },
   {
    "page": 25,
-   "text": "<p>Still, the little worry wouldn't go away. That evening, Milo asked Abuela Rosa if they could go back to the store the next day, just to check. \"It's probably nothing, mijo,\" she said, smiling as she folded towels. \"A few pennies here and there never hurt anyone.\"</p>"
+   "text": "<p>Papa Raj sat down beside her with a gentle smile. \"Big packages can look like more,\" he said, \"but the real trick is comparing how much you get for your money, not just the size of the box.\"</p>"
   },
   {
    "page": 27,
-   "text": "<p>\"But what if it's not just pennies?\" Milo asked. Abuela Rosa looked at his serious little face and laughed softly. \"All right,\" she said. \"Tomorrow, we'll go see.\"</p>"
+   "text": "<p>Priya frowned, confused. \"But big is big,\" she said. \"How can a small box have more in it than a huge one?\" Papa Raj just smiled. \"Let's go back to the store and I'll show you.\"</p>"
   },
   {
    "page": 29,
-   "text": "<p>The next morning, Milo and Abuela Rosa walked straight to the cereal aisle at Dunphy's Corner Market. Milo scanned the shelf until he found the little orange price tag under the rooster box.</p>"
+   "text": "<p>Back at Fresh Valley Grocery, Ms. Keiko spotted Priya studying the shelf and came over to help. \"Looking for the best deal?\" she asked. \"Every shelf tag has a secret little number on it.\"</p>"
   },
   {
    "page": 31,
-   "text": "<p>The tag read, in small clear numbers: Crispy Corn Pops: $3.49. Milo pulled yesterday's receipt from his pocket and held it right next to the tag. $4.99 on the paper. $3.49 on the shelf. They did not match.</p>"
+   "text": "<p>Ms. Keiko pointed to the tiny print under the big price on a cereal box's shelf tag: \"price per ounce.\" \"This little number,\" she said, \"tells you the real cost, no matter the size of the box.\"</p>"
   },
   {
    "page": 33,
-   "text": "<p>Milo's heart thumped with excitement, not anger. He marched up to the front counter, receipt in one hand, and politely waited for Mr. Dunphy to finish with another customer.</p>"
+   "text": "<p>Priya squinted at two cereal boxes side by side. The giant box cost more money overall, but when she checked the tiny \"per ounce\" number, it was actually pricier for each ounce than the smaller box next to it.</p>"
   },
   {
    "page": 35,
-   "text": "<p>\"Excuse me, Mr. Dunphy,\" Milo said. \"I think the cereal got scanned wrong. The shelf says $3.49, but our receipt says $4.99.\" Mr. Dunphy raised his eyebrows. \"Are you sure, young man? That's quite a claim.\"</p>"
+   "text": "<p>\"That doesn't make sense,\" Priya said, shaking her head, the numbers swimming together in her mind — ounces here, counts there, dollars everywhere. For a moment she wanted to give up and just grab whatever looked biggest again.</p>"
   },
   {
    "page": 37,
-   "text": "<p>Milo set the shelf tag photo Abuela Rosa had snapped on her phone right beside the receipt, so Mr. Dunphy could see both numbers at once. \"No guessing,\" Milo said. \"I checked.\"</p>"
+   "text": "<p>Papa Raj crouched down with a small calculator from his pocket. \"Here's the trick,\" he said. \"Just take the price, and divide it by how much you get. Smaller result means a better deal.\"</p>"
   },
   {
    "page": 39,
-   "text": "<p>Mr. Dunphy leaned over the counter, adjusted his glasses, and typed the cereal's code into his register. Sure enough, a new box of Crispy Corn Pops had been scanned in last week under the wrong, older price sticker.</p>"
+   "text": "<p>Priya picked up the two cup packages from the fundraiser mix-up: the big one, $6 for 40 cups, and the small one, $4 for 60 cups. She divided carefully on the calculator, just like Papa Raj showed her.</p>"
   },
   {
    "page": 41,
-   "text": "<p>\"Well, I'll be,\" Mr. Dunphy said, shaking his head and smiling. \"You caught a mistake my whole computer missed. That takes a sharp pair of eyes, young man.\" He opened the till and counted out the extra $1.50 Abuela Rosa had been overcharged.</p>"
+   "text": "<p>Her eyes went wide. The big box cost fifteen cents per cup. The small pack cost only about seven cents per cup. \"The small one really was the better deal!\" Priya said. \"I had it totally backwards!\"</p>"
   },
   {
    "page": 43,
-   "text": "<p>Milo felt a warm, proud feeling spread through his chest. Reading a receipt, he realized, was a little bit like solving a puzzle. Every number had to match up with something real.</p>"
+   "text": "<p>Ms. Keiko took back the big box and returned Priya's six dollars. Now Priya picked two of the smaller, smarter packs for eight dollars. That made 120 cups, three times as many as the giant box, with two dollars left over for straws.</p>"
   },
   {
    "page": 45,
-   "text": "<p>Mr. Dunphy reached under the counter and pulled out a shiny gold sticker shaped like a magnifying glass. \"For my newest Receipt Checker,\" he said, pressing it onto Milo's striped shirt. Milo beamed.</p>"
+   "text": "<p>On Friday, kids lined up at the lemonade stand, and there were plenty of cups for every single customer. Priya poured and poured, and the cups never ran out.</p>"
   },
   {
    "page": 47,
-   "text": "<p>On the walk home, Abuela Rosa squeezed Milo's shoulder. \"You were right to look closely,\" she said. \"Checking a receipt isn't about not trusting people. It's about making sure everyone's numbers tell the same true story.\"</p>"
+   "text": "<p>\"How did you know which cups to buy?\" her friend Dana asked in amazement. \"I checked the price per cup instead of just the size of the box,\" Priya explained proudly, and she showed Dana how to find the tiny number under the price tag.</p>"
   },
   {
    "page": 49,
-   "text": "<p>The next Saturday, Milo checked the new receipt all on his own, item by item, against the prices he remembered from the shelves. Nothing was wrong this time, and that felt good too.</p>"
+   "text": "<p>From then on, Priya flipped over every snack bag and peeked at the small print before tossing anything into the cart, even when nobody was watching or quizzing her on it.</p>"
   },
   {
    "page": 51,
-   "text": "<p>He started keeping the receipts in a little notebook, folded flat, just in case he ever needed to check one again. His coin pouch jingled happily at his side as he walked.</p>"
+   "text": "<p>One afternoon she caught a giant bag of pretzels that looked like a bargain but, per ounce, cost more than the medium bag beside it. \"Nice try,\" she whispered to the giant bag, setting it back down with a grin.</p>"
   },
   {
    "page": 53,
-   "text": "<p>One afternoon, Milo's little cousin Ana came along to the store. \"Why do you always read that long paper?\" she asked. \"Because the numbers should always match,\" Milo told her, showing her how to find the price tag on the shelf.</p>"
+   "text": "<p>When Priya's grandmother needed help picking toilet paper, Priya happily compared the per-roll prices for her, proudly announcing which pack was the real winner.</p>"
   },
   {
    "page": 55,
-   "text": "<p>From then on, every grocery trip ended the same way: Milo unfolded the receipt, checked it line by line against what he remembered, nodded to himself, and tucked it carefully into his pocket, ready for whatever came next.</p>"
+   "text": "<p>Papa Raj started calling her his \"Deal Detective,\" and Priya wore the nickname like a badge. At the grocery store now, she barely glanced at size anymore — she went straight for the small numbers that told the real story.</p>"
   }
  ],
- "869": [
+ "867": [
   {
    "page": 7,
-   "text": "<p>Nia had ridden the Route 12 bus a hundred times, but always squeezed between Mom's elbow and the window. Today was different. Today, for the very first time, she was riding it alone, all the way to Grandma Ruth's apartment on Birch Avenue.</p>"
+   "text": "<p>On the third floor of a brick building that always smelled faintly of garlic and laundry soap, Mateo Rivas lived with his mother in an apartment with one window that looked out over the bus stop. His mother, Rosa, worked the night shift at Riverside Hospital, which meant she left before dinner and came home long after it, her scrubs wrinkled, her eyes rimmed with the particular tiredness that comes from being awake while the rest of the world sleeps. Taped above the stove was a corkboard crowded with old recipe cards in his grandmother's looping handwriting, and most nights it watched, unused, while Mateo poured cereal into two bowls and left one covered with a napkin for whenever Rosa finally walked through the door.</p>"
   },
   {
    "page": 9,
-   "text": "<p>At the kitchen table, Mom drew the route on a napkin with a marker: seven stops from Elm Street to Birch Avenue. \"Watch for the market, then the library, then the big oak tree,\" Mom said. \"That oak tree means you're one stop away.\"</p>"
+   "text": "<p>One Tuesday, Mateo noticed something he had somehow missed for months: his mother never complained about the cereal, but she also never finished it. She would eat three bites, standing at the counter still in her coat, and say she wasn't very hungry, and he had started to believe her. But watching her set her spoon down that night, he thought, with a small, stubborn certainty that surprised him, that for once he wanted her to come home to something warm.</p>"
   },
   {
    "page": 11,
-   "text": "<p>Nia clipped her bus pass to her backpack strap so it wouldn't get lost, then checked her phone to make sure it was charged. Mom had written Grandma Ruth's number on an index card and tucked it into the front pocket, just in case.</p>"
+   "text": "<p>He found it behind a church bulletin and a grocery list: a card for garlic butter noodles with chicken, written in his grandmother Elena's handwriting, the corners soft from being handled a hundred times. Underneath the ingredients, in smaller letters, she had written a note just for him, as if she'd known someday he would go looking: Call me before you touch the stove. Every single time.</p>"
   },
   {
    "page": 13,
-   "text": "<p>The walk to the bus stop felt longer than usual, Nia's sneakers tapping an extra-fast rhythm on the sidewalk. She was nervous, sure, but underneath the nervous was something that felt a lot like proud.</p>"
+   "text": "<p>That evening, soon after his mother left for her shift, Mateo propped his tablet against the sugar jar and called his grandmother, who answered already laughing, as if she had been expecting this exact call for years. \"Knife first,\" she said, when he told her his plan, \"because a careful cut is the whole difference between dinner and a bad evening.\" She made him hold up his hand so she could watch him curl his fingertips under, safe behind his knuckles, before he even picked up a knife.</p>"
   },
   {
    "page": 15,
-   "text": "<p>The Route 12 bus hissed to a stop right on time. \"Morning, rider,\" said Mr. Alvarez, the driver, tipping his cap as Nia tapped her pass and found a seat by the window, all on her own.</p>"
+   "text": "<p>He washed his hands the way she'd taught him, counting to twenty the way the posters at school always said, and read through the recipe card twice before he touched a single ingredient, because his grandmother's voice was still in his ear: Read the whole thing before you start. Surprises are for birthdays, not stoves.</p>"
   },
   {
    "page": 17,
-   "text": "<p>Nia settled in and started counting under her breath. One stop, the hardware store. Two stops, the park with the red slide. She had this. She was basically an expert already.</p>"
+   "text": "<p>Mateo picked up the kitchen's big chicken knife feeling braver than he probably should have, and set it against the chicken with his other hand flat on top, fingers spread wide and loose. Grandma's voice came through the tablet speaker sharp and sudden: \"Claw, not flat! Curl your fingers under, now, before you cut again.\" His hand had been an inch from the blade's path, and the fright of it went straight up his arm.</p>"
   },
   {
    "page": 19,
-   "text": "<p>At the third stop, a fluffy white dog pressed its nose against a shop window, and Nia laughed out loud and leaned across the aisle to get a better look. By the time she sat back down, she wasn't quite sure if that had been stop three or stop four.</p>"
+   "text": "<p>He set the knife down, shook out his hand, and started over, this time curling his fingertips back the way she showed him, the blade sliding along his knuckles instead of toward his fingers. It was slower this way, and less impressive to watch, but each piece came away clean and even, and something in his chest unclenched with every safe cut.</p>"
   },
   {
    "page": 21,
-   "text": "<p>Her phone buzzed with a message from her friend Dara: a photo of a cat wearing sunglasses. Nia grinned and typed back three exclamation points, her eyes on the screen instead of the window.</p>"
+   "text": "<p>Eager to catch up for lost time, Mateo spun the stove knob almost all the way to high, dropped butter into the pan, and turned to find a wooden spoon. By the time he turned back, a thin curl of gray smoke was rising off the pan, and the butter had gone from gold to a sharp, burnt brown in what felt like no time at all.</p>"
   },
   {
    "page": 23,
-   "text": "<p>When she finally looked up, the bus was sliding past a bakery she didn't recognize. Her stomach gave a small, confused flip. Had she passed the library already? Had she passed the oak tree?</p>"
+   "text": "<p>\"Turn it down, turn it down now, and don't walk away from a hot pan, not ever,\" his grandmother said, her voice calm but quick through the tablet, and Mateo twisted the knob back to medium with a hand that was shaking more than he wanted to admit. He wiped out the ruined butter, started a fresh pat melting slow and low, and made himself stand there and watch it, learning that the stove was not something you could rush and then walk away from.</p>"
   },
   {
    "page": 25,
-   "text": "<p>A woman sat across the aisle, scrolling on her own phone. Nia remembered Mom's rule — it was fine to ask a stranger a simple question in a public place like the bus, as long as she stayed seated and kept her voice easy. \"Excuse me, did we pass a big oak tree?\" The woman shrugged. \"Sorry, hon, I wasn't watching.\"</p>"
+   "text": "<p>With the noodles finally rattling in their pot of boiling water, Mateo set a timer on his tablet so he wouldn't lose track of them the way he had the butter, and he wrote the minutes down on a scrap of paper too, just in case, because his grandmother always said that a good cook trusts a timer more than a feeling.</p>"
   },
   {
    "page": 27,
-   "text": "<p>Nia pulled out her phone and opened the map, but the little blue dot that was supposed to be her spun and spun without settling anywhere. The signal inside the bus was too weak to be any help at all.</p>"
+   "text": "<p>Reaching for the handle of the frying pan without thinking, Mateo felt a flash of heat an inch from his skin and yanked his hand back just in time, his heart suddenly loud in his ears. The handle had been sitting out over the front edge of the stove the whole time, close enough for an elbow to catch it by accident.</p>"
   },
   {
    "page": 29,
-   "text": "<p>Through the back window, Nia spotted it — the big oak tree, already a full block behind them. Her stop had come and gone while she was busy looking at pictures of cats.</p>"
+   "text": "<p>He found the thick quilted oven mitt hanging by the stove, the one he'd never bothered with before, and from then on he turned every pot handle inward, toward the back wall, the way his grandmother had told him from the very first phone call, before he'd even understood why it mattered.</p>"
   },
   {
    "page": 31,
-   "text": "<p>For one long second, Nia's heart thumped hard and her eyes got hot and prickly. The bus felt too big, and Birch Avenue felt very far away, and she did not know this street at all.</p>"
+   "text": "<p>Distracted by checking the noodles, Mateo let the garlic sit in the pan a beat too long, and it went from fragrant to bitter and dark before he caught it, the smell turning sharp instead of sweet. He looked at the scorched little pieces for a long moment, disappointed, and then, instead of hoping no one would notice, he scraped them into the trash and started the butter and garlic again from scratch.</p>"
   },
   {
    "page": 33,
-   "text": "<p>Then she remembered something else Mom had said at the kitchen table, right after the part about the oak tree: \"If you ever get mixed up, the very first thing you do is tell the driver. That's exactly what he's there for.\"</p>"
+   "text": "<p>Standing alone in the kitchen with flour dusted across the table and a counter that looked more chaotic than any cooking show had ever shown him, Mateo felt the whole plan wobble inside him, and he wondered, just for a moment, if it would be easier to put everything away and order something instead, the way they sometimes did on the hardest nights.</p>"
   },
   {
    "page": 35,
-   "text": "<p>Nia took one slow breath, the way she did before a hard math test, and walked up the aisle, holding the seat backs as the bus swayed. \"Mr. Alvarez? I think I missed my stop.\"</p>"
+   "text": "<p>But then he thought of his mother at the counter in her coat, eating three bites of cereal and saying she wasn't very hungry, and he understood that she probably was hungry, and tired, and had simply stopped expecting anyone to notice. He picked the spoon back up.</p>"
   },
   {
    "page": 37,
-   "text": "<p>Mr. Alvarez didn't look worried at all, which made Nia feel instantly less worried too. \"Happens to grown-ups all the time,\" he said. \"What street are you headed to?\"</p>"
+   "text": "<p>Slowly, carefully, the way his grandmother had walked him through each separate piece, Mateo combined the golden noodles with the chicken and the new, nutty-smelling garlic butter, tasting a small spoonful off to the side the way she'd shown him, adjusting the salt just slightly, and covering the pan to keep it all warm.</p>"
   },
   {
    "page": 39,
-   "text": "<p>\"Birch Avenue,\" Nia said, and showed him the address written on the index card from her pocket. Mr. Alvarez nodded. \"No trouble. I'll loop back around at the next light, and you'll be right there in four minutes.\"</p>"
+   "text": "<p>He set the table with the good plates from the top shelf and the mismatched forks they always used anyway, folded two paper napkins into rough triangles, and propped a note against his mother's water glass in his careful, slightly crooked handwriting: You don't have to cook tonight. Love, Mateo.</p>"
   },
   {
    "page": 41,
-   "text": "<p>\"While we wait,\" Mr. Alvarez said, \"it's smart to let your people know where you are.\" Nia pulled out the index card with Grandma Ruth's number and dialed it carefully, the way Mom had practiced with her.</p>"
+   "text": "<p>Since real candles were against the rules when no grown-up was home, Mateo clicked on the little battery-powered candle from the junk drawer instead, and set it in the middle of the table, where its small flickering light turned the kitchen gold and almost fancy.</p>"
   },
   {
    "page": 43,
-   "text": "<p>\"Grandma, I missed my stop, but I'm okay,\" Nia said in a rush. Grandma Ruth's voice came back warm and unhurried. \"Good girl for telling me. I'll come stand right outside so you can see me.\"</p>"
+   "text": "<p>He sat by the window with his homework open on his lap, not really reading it, watching the street below for the particular shuffle of his mother's walk, counting the minutes the same careful way he had counted the pasta's cooking time.</p>"
   },
   {
    "page": 45,
-   "text": "<p>The bus looped back exactly as Mr. Alvarez had promised, and this time Nia watched every single landmark: the bakery, the library, and there — finally — the big oak tree. \"This one's yours,\" Mr. Alvarez said with a smile.</p>"
+   "text": "<p>When the apartment door finally opened, Rosa stepped in already starting to say something about her long shift, and then she stopped completely, the door still open behind her, because the whole apartment smelled like garlic and butter instead of nothing at all.</p>"
   },
   {
    "page": 47,
-   "text": "<p>Nia stepped off the bus onto the sunny sidewalk of Birch Avenue, and there was Grandma Ruth, right where she said she'd be, waving from beside the flower box on her stoop.</p>"
+   "text": "<p>She saw the table, the little glowing candle, the two plates waiting, and the note he had left for her, and for a moment she didn't say anything; she only pressed the back of her hand against her mouth, her eyes suddenly bright.</p>"
   },
   {
    "page": 49,
-   "text": "<p>Grandma Ruth wrapped Nia in a hug that smelled like cinnamon and clean laundry. \"You did something hard today,\" she said, \"and you fixed it yourself. That's the whole trick, you know.\"</p>"
+   "text": "<p>Over dinner, Mateo told her everything, including the smoking butter and the burnt garlic and the moment he'd almost grabbed a hot handle, because it felt wrong to let her believe it had all gone perfectly when it hadn't.</p>"
   },
   {
    "page": 51,
-   "text": "<p>Over lemonade on the stoop, Nia told Grandma Ruth the whole story — the dog, the cat photo, the worried flip, and the long walk up the aisle. \"I was scared for a second,\" Nia admitted. \"But I wasn't scared the whole time.\"</p>"
+   "text": "<p>Rosa listened to every bit of it, nodding, and when he finished she told him that the smoke and the mistakes weren't the part that impressed her at all; what impressed her was that he had called Grandma before he ever touched the knife or the stove, and that he had thrown out the burnt garlic instead of serving it and hoping she wouldn't notice.</p>"
   },
   {
    "page": 53,
-   "text": "<p>Grandma Ruth found an old index card and together they wrote the stops down in order, in Nia's own handwriting, with the oak tree circled twice. \"Put this in your pocket next time,\" Grandma Ruth said, \"so your eyes have less work to do.\"</p>"
+   "text": "<p>Lying on his bed that night, Mateo understood something he hadn't expected to learn from one plate of noodles: that doing something carefully, and asking for help the moment you weren't sure, wasn't the opposite of doing it yourself. It was simply the right way to do it.</p>"
   },
   {
    "page": 55,
-   "text": "<p>The next Saturday, Nia climbed the Route 12 bus by herself again, her new card tucked in her pocket. She still watched the window for the oak tree, but now she also knew exactly what to do if she ever looked away for too long.</p>"
+   "text": "<p>From then on, on the nights before her shift, Rosa would find Mateo already at the corkboard, flipping through his grandmother's recipe cards, and she started leaving her coat on the hook a little slower those evenings, in no hurry at all to miss the smell of something warm cooking, carefully, in their small golden kitchen.</p>"
   }
  ],
- "872": [
+ "873": [
   {
    "page": 7,
-   "text": "<p>Zoe bounced around her lavender-walled bedroom, clutching the phone her dad had just handed her. Mia had invited her to a sleepover, her very first one, and Zoe could hardly stand still from excitement.</p>"
+   "text": "<p>Every Saturday morning, Benny Cho walked to Maple Hill Park with Grandpa Lin, his orange fox backpack bouncing on his shoulders and Grandpa's plaid thermos of tea tucked under one arm.</p>"
   },
   {
    "page": 9,
-   "text": "<p>She grabbed her favorite lavender backpack with the gold star patch and began stuffing things inside as fast as she could: her stuffed bunny, her pajamas, and a picture book to read before bed.</p>"
+   "text": "<p>While Grandpa Lin sat on their favorite bench by the duck pond, Benny crouched down to watch the ducks paddle by. That's when something shiny caught his eye, tucked half-under the bench leg.</p>"
   },
   {
    "page": 11,
-   "text": "<p>\"Do you want help making a list, so you don't forget anything?\" Dad asked, leaning in the doorway with his mug of tea. Zoe zipped her backpack shut with a proud flourish. \"No thank you,\" she said. \"I remember everything in my head.\"</p>"
+   "text": "<p>Benny reached under and pulled out a silver watch with a smooth leather band. He turned it over in his hands. On the back, tiny letters were etched: E.T.</p>"
   },
   {
    "page": 13,
-   "text": "<p>At Mia's house, the two girls built a giant pillow fort in the living room, stringing fairy lights along the top and piling in every soft blanket they could find.</p>"
+   "text": "<p>The watch was beautiful, and for a moment Benny imagined wearing it to school, everyone asking where he got such a fancy watch. It would be fun to just... keep it.</p>"
   },
   {
    "page": 15,
-   "text": "<p>When it was time for bed, Mia skipped happily to the bathroom sink and lined up her toothbrush beside her mom's. Zoe skipped right along after her, ready to do the same.</p>"
+   "text": "<p>\"What did you find, Benny?\" Grandpa Lin asked, peering over his glasses. Benny held up the watch, a little reluctant to let it out of his hands.</p>"
   },
   {
    "page": 17,
-   "text": "<p>Zoe unzipped her lavender backpack and dug through it. Pajamas, yes. Bunny, yes. Toothbrush... Zoe dug again, and again, but there was no toothbrush anywhere inside.</p>"
+   "text": "<p>\"Finders keepers?\" Benny asked hopefully. Grandpa Lin smiled kindly. \"How would you feel if you lost something that mattered to you, and nobody even looked for you?\"</p>"
   },
   {
    "page": 19,
-   "text": "<p>Her cheeks turned pink. She leaned close to Mia and whispered, \"I think I forgot my toothbrush.\"</p>"
+   "text": "<p>Benny thought about his favorite stuffed fox, lost at the grocery store last year, and how relieved he'd felt when a stranger turned it in. His stomach did a little flip.</p>"
   },
   {
    "page": 21,
-   "text": "<p>Mia's mom, Mrs. Reyes, just laughed kindly and opened a little basket tucked in the bathroom closet. \"Good thing I keep spares,\" she said, letting Zoe pick out her favorite color.</p>"
+   "text": "<p>\"Okay,\" Benny said, sighing. \"Let's try to find whoever lost it.\" But neither of them knew exactly where to start.</p>"
   },
   {
    "page": 23,
-   "text": "<p>Later, tucked into her sleeping bag in the pillow fort with her shiny new purple toothbrush beside her, Zoe couldn't help wondering: what else might she have forgotten?</p>"
+   "text": "<p>They asked Mr. Oliva, the ice cream cart vendor by the gate, if he recognized the watch. He shook his head. \"Lots of watches come through here, kiddo. Can't say I know this one.\"</p>"
   },
   {
    "page": 25,
-   "text": "<p>The next morning, Zoe's pigtails were a wild and tangled mess. She giggled as she borrowed Mia's hairbrush to fix them up before Dad came to pick her up.</p>"
+   "text": "<p>Next, they checked the community bulletin board near the park entrance, covered edge to edge with flyers for lost cats and yard sales. No one had posted anything about a missing watch.</p>"
   },
   {
    "page": 27,
-   "text": "<p>In the car on the way home, Zoe stared quietly out the window. Forgetting one thing was easy to shrug off. Forgetting two things in a single sleepover felt like a lot.</p>"
+   "text": "<p>Benny looked closely at the tiny initials again. E.T. Whoever owned this watch, those letters probably meant something important to them.</p>"
   },
   {
    "page": 29,
-   "text": "<p>At home, Zoe flopped onto the living room couch with a sigh. \"I forgot my toothbrush,\" she admitted, \"and my hairbrush too.\"</p>"
+   "text": "<p>\"Let's post our own note,\" Grandpa Lin suggested, \"but we won't say exactly what we found. That way, whoever lost it has to describe it first, so we know it's really theirs.\"</p>"
   },
   {
    "page": 31,
-   "text": "<p>Dad sat down beside her, setting his mug of tea on the table. \"You know,\" he said gently, \"it might help to make your very own packing list, so next time your head doesn't have to remember it all by itself.\"</p>"
+   "text": "<p>Together they wrote: FOUND: a personal item near the pond bench. If it's yours, describe it to claim it. Ask for Benny at the gazebo on Saturdays. They pinned it carefully to the board.</p>"
   },
   {
    "page": 33,
-   "text": "<p>They sat together at the kitchen table, and Dad asked Zoe to think out loud about everything a sleepover really needs: clothes to sleep in, something soft to hug, a toothbrush, a hairbrush, a book, and clean clothes for the morning.</p>"
+   "text": "<p>All week, the watch stayed safe in a little box on Benny's dresser at home. Every time he looked at it, he felt a small pull to just wear it, just once.</p>"
   },
   {
    "page": 35,
-   "text": "<p>Next to each word, Zoe drew a tiny little picture: a smiling toothbrush, a floppy bunny ear, so she could check her list even before she learned to read every word quickly.</p>"
+   "text": "<p>On Friday, Benny tucked the watch into his backpack pocket, just to have it near him at school. His friend Tomas spotted it. \"Whoa, that's so cool! If nobody's claimed it yet, it's basically yours now.\"</p>"
   },
   {
    "page": 37,
-   "text": "<p>She held up her finished list, reading each line out loud with pride: Pajamas, Toothbrush, Hairbrush, Bunny, Book, and Clean Clothes.</p>"
+   "text": "<p>Benny almost agreed — it had been a whole week, after all. But he remembered Grandpa Lin's question, and he tucked the watch carefully back into its box instead.</p>"
   },
   {
    "page": 39,
-   "text": "<p>Back in her room, Zoe covered the edges of her list with sparkly star stickers and taped it carefully inside her backpack's front pocket, right where she would always see it.</p>"
+   "text": "<p>The next Saturday, as they walked into the park, the groundskeeper waved them over. \"Funny thing,\" she said. \"A woman's been asking around about a lost watch. Said it belonged to her father.\"</p>"
   },
   {
    "page": 41,
-   "text": "<p>Not long after, Zoe's cousin Lily invited her for another sleepover. This time, before she packed a single thing, Zoe pulled her starry checklist out of her backpack.</p>"
+   "text": "<p>Benny's heart jumped. He scanned the park until he spotted a woman in a teal jacket pacing anxiously near the pond — Ms. Townsend, the jogger who ran laps every single morning.</p>"
   },
   {
    "page": 43,
-   "text": "<p>One by one, she checked off every item as she packed it, calm and happy instead of rushing around in a hurry.</p>"
+   "text": "<p>\"Excuse me,\" Benny said, walking up carefully. \"Did you lose a watch?\" Ms. Townsend's eyes lit up with hope, then worry. \"Maybe. Can you tell me what it looks like, so I know you really have it?\"</p>"
   },
   {
    "page": 45,
-   "text": "<p>She paused over her list and realized something funny: she had almost packed her shoes without packing a single pair of socks to go with them.</p>"
+   "text": "<p>\"That's smart,\" Benny said, smiling. \"You describe it first.\" Ms. Townsend described the silver watch, the leather band, and the initials E.T. — for her father, Edward Townsend, who had passed it down to her.</p>"
   },
   {
    "page": 47,
-   "text": "<p>That night, Zoe carefully wrote a brand new word onto her growing checklist: SOCKS, right under Clean Clothes, so she would never forget them again.</p>"
+   "text": "<p>Benny pulled the watch carefully from his backpack pocket and placed it in her open palm. Ms. Townsend's eyes filled with happy tears. \"This was my dad's. I thought I'd lost it forever.\"</p>"
   },
   {
    "page": 49,
-   "text": "<p>At Lily's house, Zoe happily unpacked her bag and found every single item exactly where her list said it would be.</p>"
+   "text": "<p>\"Thank you,\" she said, kneeling down to Benny's level. \"Most kids would've just kept something this nice.\" She unclipped a little duck-shaped keychain from her bag and pressed it into his hand. \"For being someone's hero today.\"</p>"
   },
   {
    "page": 51,
-   "text": "<p>When Lily couldn't find her own hairbrush, Zoe kindly showed her cousin the starry checklist and told her all about the idea Dad had helped her come up with.</p>"
+   "text": "<p>Grandpa Lin squeezed Benny's shoulder, beaming. \"You listened to that little tug in your chest that said 'do the right thing,' even when it was hard. That's the whole trick.\"</p>"
   },
   {
    "page": 53,
-   "text": "<p>That night, Zoe brushed her teeth with her very own toothbrush, packed right where her list said it would be, and smiled proudly at herself in the mirror.</p>"
+   "text": "<p>At school on Monday, Benny told Tomas the whole story. \"You gave it back? Even after a whole week?\" Tomas asked. \"Yeah,\" Benny said. \"Would've bugged me forever if I hadn't.\"</p>"
   },
   {
    "page": 55,
-   "text": "<p>Back home, Zoe taped her starry checklist inside her backpack for good, right next to the zipper where she would always see it before her very next sleepover.</p>"
+   "text": "<p>From then on, every Saturday at Maple Hill Park, Benny checked the bulletin board out of habit, just in case someone else needed a little detective to help something lost find its way home.</p>"
   }
  ],
- "875": [
+ "877": [
   {
    "page": 7,
-   "text": "<p>Zuri Bennett checked her phone the way some people checked the weather — constantly, hopefully, as if something wonderful might be waiting. Today felt like a lucky day. She and Noah Kim had both entered the school fair's raffle for a new bike, and she couldn't stop imagining the moment someone called her name.</p>"
+   "text": "<p>Every day at lunch, Dev sat at the same round table with Freya and Camille, and every day they played Camille's invention: the Flavor Swap. Everyone passed one bite of their lunch around the table, and everyone had to guess what made it good. It was, without question, the best part of Dev's day.</p>"
   },
   {
    "page": 9,
-   "text": "<p>Noah texted her a string of bike emojis, and she texted back a trophy. \"We're basically winning,\" he wrote. Zuri grinned at her cracked violet phone case and tucked it into her mint-green hoodie pocket, already picturing herself pedaling down Maple Street on a brand-new bike.</p>"
+   "text": "<p>That Tuesday, some older kids Dev admired from a distance waved him over to their table instead. His stomach did a nervous little flip. \"Come sit with us,\" one of them said. Dev looked back at Freya and Camille, shrugged an apology, and went.</p>"
   },
   {
    "page": 11,
-   "text": "<p>Later that evening, her phone buzzed with a message that made her sit up straight: CONGRATULATIONS!!! You have WON a $500 SuperMart Gift Card!! Click here NOW to claim your prize before it expires!! Her heart did a little leap. Five hundred dollars. For nothing. Just for being her.</p>"
+   "text": "<p>At the cooler table, someone asked what Dev's old table was even like. \"Just... regular lunch stuff,\" he said. But Jace, the loudest one, kept pushing, grinning, waiting for something more interesting than that.</p>"
   },
   {
    "page": 13,
-   "text": "<p>She pictured new sneakers, a skateboard like Noah's, maybe even a present for her dad. Her thumb hovered right over the bright blue link, ready to tap it and watch her prize appear like magic.</p>"
+   "text": "<p>Nervous and wanting a laugh, Dev found himself describing the Flavor Swap game in the silliest voice he could manage, making it sound like his friends passed around soggy, weird bites of food and sniffed them like dogs. It got a laugh. He kept going.</p>"
   },
   {
    "page": 15,
-   "text": "<p>But something made her pause — a tiny itch of doubt, the kind she usually ignored. She hadn't entered any SuperMart contest. She hadn't even been to SuperMart in weeks. Why would they pick her out of nowhere?</p>"
+   "text": "<p>The older kids burst out laughing, loud enough that heads turned across the whole cafeteria. \"The Gross Club!\" somebody called, pointing back toward Freya and Camille's table. The name stuck to the air like it might never come off.</p>"
   },
   {
    "page": 17,
-   "text": "<p>She looked closer. The message was from a string of random numbers, not a real store name. The word \"SuperMart\" was spelled two different ways in the same text — once right, once with an extra letter.</p>"
+   "text": "<p>Dev's own table went quiet. Freya's face went red. Camille, who had invented the game in the first place, stared down at her tray like she wanted to disappear into it.</p>"
   },
   {
    "page": 19,
-   "text": "<p>Zuri texted Noah a screenshot. \"Did you get this too?? Should I click it?\" Noah texted back almost instantly: \"WHAT. Click it right now, that's basically free money, don't be slow!\"</p>"
+   "text": "<p>Dev felt a hot, sinking feeling in his chest, but he told himself it wasn't that big a deal. Just a joke. People exaggerate stuff at lunch all the time. He finished his food at the new table and didn't look back over.</p>"
   },
   {
    "page": 21,
-   "text": "<p>Right under the link, red letters counted down: Offer expires in 00:09:47. The numbers ticked downward like a timer on a game show, and Zuri's stomach tightened. Nine minutes. If she didn't act now, she might lose five hundred dollars forever.</p>"
+   "text": "<p>By the next morning, the name had traveled. Kids Dev barely knew called out \"Gross Club!\" at Freya and Camille in the hallway, laughing like it was the funniest thing they'd ever heard. Dev heard it from three lockers away and pretended to be busy with his backpack.</p>"
   },
   {
    "page": 23,
-   "text": "<p>Her thumb drifted toward the screen again — and then she remembered Ms. Alvarez, her teacher, tapping a slide that read: If it feels too good to be true, it probably is. The words floated up out of nowhere, steady and calm against the ticking clock.</p>"
+   "text": "<p>At lunch, Freya and Camille sat at their usual table and smiled as if everything were fine. But two other kids who sometimes joined them had quietly moved elsewhere. The table that used to feel crowded and warm suddenly looked too big for just the two of them.</p>"
   },
   {
    "page": 25,
-   "text": "<p>Zuri forced herself to stop scrolling and actually read the message slowly, word by word, the way Ms. Alvarez had taught the class to read anything that made their heart race. Weird sender. Misspelled name. A countdown designed to make her panic instead of think. None of it added up.</p>"
+   "text": "<p>Dev caught Freya alone at her locker after last period. \"Hey,\" he said quietly. \"I'm really sorry about yesterday. That was a dumb thing to say.\" Freya looked at him for a long moment. \"Okay,\" she said softly, and almost smiled.</p>"
   },
   {
    "page": 27,
-   "text": "<p>She didn't click. Her finger felt almost magnetic, pulled toward the button, but she slid the phone face-down onto her bed instead, as if putting distance between herself and the glowing screen would help her think straight.</p>"
+   "text": "<p>Relief rushed through Dev. He told himself the hard part was over. He'd said sorry, Freya had accepted it, and that was that. He walked home feeling lighter than he had all day.</p>"
   },
   {
    "page": 29,
-   "text": "<p>Still, the countdown nagged at her. What if it really was real, and she was about to throw away five hundred dollars out of pure caution? She grabbed the phone again and went looking for her dad.</p>"
+   "text": "<p>The next morning, though, Camille wouldn't meet his eyes in the hallway. At lunch, she sat down at the round table but didn't say a single word to him. She just unwrapped her sandwich and gazed up at the sun mural on the wall.</p>"
   },
   {
    "page": 31,
-   "text": "<p>Mr. Bennett was hunched over his cluttered desk, phone pressed to his ear, scribbling notes between sticky pads. Zuri hovered in the doorway, bouncing slightly on her toes, the countdown ticking somewhere in her pocket, but she made herself wait instead of interrupting.</p>"
+   "text": "<p>\"I already said sorry,\" Dev whispered to Freya while Camille wasn't looking. \"Why's she still upset?\" Freya shook her head. \"You said sorry to me,\" she said. \"You never said anything to her. Or to anyone who heard it happen.\"</p>"
   },
   {
    "page": 33,
-   "text": "<p>Every minute felt enormous. She almost unlocked her phone twice, just to glance at the timer, just to make sure it hadn't run out. Both times she stopped herself and tucked her hands into her hoodie pocket instead.</p>"
+   "text": "<p>Dev felt his face go warm with a different kind of embarrassment now. He hadn't thought about it that way. In his head, one sorry to one friend had covered the whole mess, like paying a bill with exact change.</p>"
   },
   {
    "page": 35,
-   "text": "<p>When her dad finally hung up, Zuri held out her phone without a word. He read the message, eyebrows rising slowly over his glasses, scrolling down toward the countdown clock, which now read 00:03:12.</p>"
+   "text": "<p>He decided to try something easier: he'd just let the whole thing fade away on its own. He avoided the cafeteria's busiest hour for two days, eating quickly at the edge of the room, hoping the joke would get old and everyone would simply forget about it.</p>"
   },
   {
    "page": 37,
-   "text": "<p>\"Look here,\" he said, tapping the sender's number. \"Real stores don't text you prizes from a random number like this. And see this spelling?\" He circled \"SooperMart\" with his finger. \"A real company wouldn't misspell its own name.\"</p>"
+   "text": "<p>It didn't fade. On the third day, Dev spotted Camille sitting completely alone at a table near the trash cans, picking at her lunch with her shoulders hunched up around her ears. The sight of it landed in his stomach like a dropped tray.</p>"
   },
   {
    "page": 39,
-   "text": "<p>Together they opened SuperMart's actual website on his laptop and searched for any gift card contest. Nothing. No raffle, no giveaway, no mention of Zuri's name anywhere. \"If it were real,\" her dad said gently, \"you'd find it here too.\"</p>"
+   "text": "<p>That night, Dev told his older cousin Priya the whole story over video call, hoping she'd say it wasn't a big deal. Instead she asked, \"How many people did your joke actually hurt?\" Dev counted in his head. Freya. Camille. Probably the two kids who'd drifted off, too.</p>"
   },
   {
    "page": 41,
-   "text": "<p>Zuri let out a breath she hadn't realized she was holding. She'd come so close to tapping that link, and instead of feeling disappointed about the five hundred dollars, she mostly felt relieved — like she'd stepped back from a puddle just before stepping in.</p>"
+   "text": "<p>\"Then how many people do you think need to hear you mean it?\" Priya asked gently. Dev sat with that question for a long time after they hung up, turning it over like a puzzle piece that finally clicked into the right spot.</p>"
   },
   {
    "page": 43,
-   "text": "<p>Her dad showed her how to block the number and report the message as spam, explaining that clicking a link like that could let strangers see her information or even sneak harmful programs onto her phone. \"You caught it before any of that could happen,\" he said.</p>"
+   "text": "<p>Standing at the bathroom mirror, he realized that a private sorry to the one friend who'd forgiven him fastest wasn't an apology. It was the easiest way out he could find. A real apology had to go to the whole table, out loud, where the joke itself had landed. He practiced the words until they stopped sounding stiff and started sounding true.</p>"
   },
   {
    "page": 45,
-   "text": "<p>Her phone buzzed again — this time it was Noah, and his message had no bike emojis in it at all. \"I clicked it,\" he wrote. \"Now weird ads keep popping up and my phone's acting freaky. What do I do??\"</p>"
+   "text": "<p>The next morning, before school, Dev sat at his desk and wrote a list on a sheet of paper: Freya. Camille. Everyone who'd heard it and felt small. He read it over twice, to be sure he wasn't leaving anyone out this time.</p>"
   },
   {
    "page": 47,
-   "text": "<p>Zuri felt a rush of sympathy instead of pride. She called him right away and told him everything her dad had just taught her — about telling a trusted adult immediately, no matter how embarrassing it felt.</p>"
+   "text": "<p>At lunch that day, Dev walked straight to the round table instead of the cooler one. His hands were a little shaky, but he sat down with both Freya and Camille, where everyone nearby could hear him too.</p>"
   },
   {
    "page": 49,
-   "text": "<p>Noah's older sister helped him show their mom, who sat with him and removed the strange app that had installed itself, then changed a few passwords just to be safe. By bedtime, Noah texted Zuri a single relieved message: \"Fixed. Thanks for calling.\"</p>"
+   "text": "<p>\"I made a joke about the Flavor Swap that wasn't fair, and it wasn't just mean to one of you. It made everyone at this table feel laughed at,\" Dev said. \"I'm sorry to both of you, and to anyone else who got pulled into it.\" His voice stayed steady all the way through.</p>"
   },
   {
    "page": 51,
-   "text": "<p>The next day at school, Zuri and Noah made a quiet pact at the lunch table: from now on, before clicking anything that seemed too exciting to be real, they'd stop, breathe, and ask a trusted adult first — no exceptions, no matter how fast the countdown ticked.</p>"
+   "text": "<p>Freya nodded right away, already past it. Camille took longer, tapping the lid of her lunch box twice before she finally looked up. \"I invented that game,\" she said quietly. \"It means something to me. Next time, maybe think about that before you perform it for a laugh.\" Dev nodded. That felt fair.</p>"
   },
   {
    "page": 53,
-   "text": "<p>That evening, Zuri wrote three words on a sticky note and pressed it to the inside cover of her phone case: Stop. Check. Ask. It wasn't a rule meant to make her scared of her phone — just one that made her feel steady every time something felt a little too lucky.</p>"
+   "text": "<p>Over the next week, things didn't snap back all at once. Camille warmed up slowly, one small joke at a time, while Freya acted like nothing had ever happened. One of the two drifted kids came back to the table on her own; the other didn't, and Dev let that be okay too.</p>"
   },
   {
    "page": 55,
-   "text": "<p>A week later, the school raffle results were posted, and neither Zuri nor Noah won the bike — just an ordinary, honest disappointment, nothing like a countdown clock ticking toward a stranger's trap. Zuri didn't mind. She tucked her phone back into her mint-green hoodie pocket, steady and sure, ready for whatever buzzed next.</p>"
+   "text": "<p>The Flavor Swap started up again on a regular Thursday, bites passed hand to hand around the table, everyone guessing ingredients and laughing for real this time. Dev realized an apology wasn't a single sentence that fixed everything. It was showing up, to everyone it touched, and meaning it.</p>"
   }
  ],
- "880": [
+ "882": [
   {
    "page": 7,
-   "text": "<p>Nadia loved art class best of all at Sunnybrook Elementary. Every day, she counted down the minutes until it was time to walk into the bright, sunny room with the big windows and the tall supply shelf.</p>"
+   "text": "<p>Jonah Castillo and Eli Grant had been best friends since the day Eli landed his first skateboard trick right in front of the cracked-asphalt court, and Jonah had cheered loud enough that the whole neighborhood heard. Almost every afternoon after that, the two of them ended up at Corner Stop, the little convenience store at the edge of the court, splitting whatever snack they could afford.</p>"
   },
   {
    "page": 9,
-   "text": "<p>On the shelf sat a caddy of markers, but only a few of them were what the whole class called \"the good markers\" — bright and smooth, gliding across paper without a single scratch. The rest were old and dry, leaving pale, scratchy lines.</p>"
+   "text": "<p>That Thursday, Tyler Boone was waiting outside Corner Stop. Tyler was thirteen, wore a letterman jacket, and always seemed to be daring someone into something just to see what would happen. \"Bet you won't,\" he said to Eli, nodding toward the store, a crooked grin on his face. \"Bet you're too scared to just walk out with something.\"</p>"
   },
   {
    "page": 11,
-   "text": "<p>Every day, Nadia ran to the shelf first, before anyone else even had their smock on, and scooped up all the good markers she could carry in both arms.</p>"
+   "text": "<p>Eli laughed it off at first, but Jonah could see the way his friend's eyes kept flicking back toward Tyler, the way Eli always wanted to be seen as braver than he actually felt around older kids. \"It's nothing,\" Eli muttered to Jonah. \"Just to shut him up.\"</p>"
   },
   {
    "page": 13,
-   "text": "<p>She tucked them deep inside her own marker caddy, hidden under a pile of papers, so nobody walking by would notice how many she had taken.</p>"
+   "text": "<p>Inside the store, Jonah wandered the snack aisle while Eli lingered near the display of trading card packs by the register, his hand drifting closer than it needed to. Jonah noticed. He opened his mouth to say something, then closed it again, telling himself it was probably nothing.</p>"
   },
   {
    "page": 15,
-   "text": "<p>One morning, Mrs. Linden handed out a special project: draw a picture for someone you love. Nadia knew right away what she wanted to make — a birthday card for Grandma, with the happiest sun anyone had ever drawn.</p>"
+   "text": "<p>It wasn't nothing. In one quick motion, Eli slid a pack of cards off the rack and into his jacket pocket, his face carefully blank, the way someone looks when they're trying very hard not to look like they're doing anything at all.</p>"
   },
   {
    "page": 17,
-   "text": "<p>Nadia picked out sunshine yellow, bright orange, and sky blue, all good markers, and began carefully drawing Grandma's card at her spot on the craft table.</p>"
+   "text": "<p>They walked out past Mr. Alavi, who glanced up from behind the counter and gave his usual easy wave, the same wave he gave them almost every day. Outside, Tyler burst into laughter and shoved Eli's shoulder approvingly. Jonah's stomach twisted into a knot he couldn't quite name.</p>"
   },
   {
    "page": 19,
-   "text": "<p>Across the table, Sofia reached for a yellow marker to color in her own sun, but the only yellow left in the shared caddy was dry and scratchy, barely making a mark.</p>"
+   "text": "<p>Around the corner from the store, Eli pulled the pack of cards out of his pocket, grinning wide. \"Told you I wasn't scared,\" he said, holding it up like a trophy. He looked at Jonah, clearly expecting him to be impressed, the way best friends were supposed to be impressed by each other.</p>"
   },
   {
    "page": 21,
-   "text": "<p>\"Can I use one of your yellows?\" Sofia asked, nodding toward Nadia's pile. Nadia hugged her markers a little closer. \"I need all of mine,\" she said.</p>"
+   "text": "<p>Jonah forced a small smile, but inside, two feelings pulled against each other hard: the old habit of always being on Eli's side no matter what, and a colder, clearer feeling that something about this wasn't something to be proud of at all.</p>"
   },
   {
    "page": 23,
-   "text": "<p>Sofia's sun came out pale and gray instead of bright and cheerful, and she stared down at her paper with a small, disappointed frown.</p>"
+   "text": "<p>\"That's kind of risky, though,\" Jonah finally said, careful to keep his voice from sounding like a lecture. Eli shrugged it off fast. \"It's just a dumb pack of cards. Mr. Alavi probably has like a thousand of them. Nobody even noticed.\"</p>"
   },
   {
    "page": 25,
-   "text": "<p>The next day, Nadia ran to the shelf even faster, grabbing the good markers before the morning bell had even finished ringing.</p>"
+   "text": "<p>Jonah wasn't so sure. He thought about Mr. Alavi's easy wave, the way he always asked about Jonah's basketball games and kept a jar of free mints by the register just for kids who said please. It didn't feel like nobody.</p>"
   },
   {
    "page": 27,
-   "text": "<p>Soon, almost nobody in the whole class had a good red, green, or purple marker left to use — except Nadia, who had a whole pile tucked away that she wasn't even using yet.</p>"
+   "text": "<p>The next afternoon, a handwritten sign had gone up on the Corner Stop door, with a little camera drawn at the top: <i>Please</i> <i>note:</i> <i>security</i> <i>footage</i> <i>is</i> <i>reviewed</i> <i>weekly.</i> <i>Thank</i> <i>you</i> <i>for</i> <i>shopping</i> <i>honestly.</i> Jonah read it twice, his heart beating a little faster, and felt the knot in his stomach pull tighter.</p>"
   },
   {
    "page": 29,
-   "text": "<p>Mrs. Linden noticed the supply shelf looked emptier than usual, and the little trash bin nearby was filling up with dried-out markers nobody wanted to pick up.</p>"
+   "text": "<p>He thought about three different paths stretched out in front of him. He could say nothing and let it go, the way Eli clearly wanted. He could march straight to an adult and tell on his best friend without warning. Or he could do something harder than either of those — talk to Eli himself, first.</p>"
   },
   {
    "page": 31,
-   "text": "<p>Nadia felt a small, itchy feeling in her tummy every time she looked over at Sofia's gray sun, but she told herself she needed every good marker for Grandma's card.</p>"
+   "text": "<p>He found Eli at the court that evening, spinning a basketball slowly on one finger. \"I keep thinking about that sign at the store,\" Jonah said carefully. \"I think you should take the cards back.\" Eli's finger stopped. The ball dropped and rolled away, forgotten.</p>"
   },
   {
    "page": 33,
-   "text": "<p>Finally, the day came to finish Grandma's card. Nadia opened her caddy to find the sun — and discovered every good marker had been capped the wrong way, squashed flat under her papers for days.</p>"
+   "text": "<p>\"Are you serious?\" Eli said, his voice sharp with surprise. \"Tyler and those guys would never let me hear the end of it. You're supposed to be on my side, Jonah.\" Jonah held his ground, even though it felt uncomfortable, like standing somewhere new without a map.</p>"
   },
   {
    "page": 35,
-   "text": "<p>She tried the yellow first. Nothing came out at all. She tried the orange next. Only a faint, scratchy whisper of color appeared on the page.</p>"
+   "text": "<p>\"I am on your side,\" Jonah said slowly, working the words out as he said them. \"That's exactly why I'm not just going to pretend this is fine. Being your friend doesn't mean helping you hide something that's eating at you. It means helping you fix it.\"</p>"
   },
   {
    "page": 37,
-   "text": "<p>Nadia's eyes filled up with tears. All the markers she had hoarded and barely even used were ruined, and Grandma's card still needed its happy, golden sun.</p>"
+   "text": "<p>Eli looked down at the pack in his hand, jaw tight, and for a long moment neither of them said anything. \"If I take it back,\" Eli finally muttered, \"Mr. Alavi's going to hate me. Everyone will know.\" Jonah shook his head. \"I don't know what happens. But I know I'll go with you, if you decide to.\"</p>"
   },
   {
    "page": 39,
-   "text": "<p>She looked around the table, and there was Sofia, with one good green marker left, barely used, sitting quietly in the middle of the table for anyone to see.</p>"
+   "text": "<p>That night, Eli barely slept, turning the sealed pack of cards over and over in his hands, picturing Mr. Alavi's face twisting from friendly to furious, picturing Tyler's laughter if word ever got out that he'd caved. Every version in his head felt worse than just leaving things exactly as they were.</p>"
   },
   {
    "page": 41,
-   "text": "<p>\"Could I borrow your green, just for the leaves?\" Nadia asked in a small voice, almost afraid to ask after everything that had happened that week.</p>"
+   "text": "<p>But a quieter thought kept returning too, one that sounded a lot like Jonah's voice: <i>it</i> <i>means</i> <i>helping</i> <i>you</i> <i>fix</i> <i>it.</i> By morning, Eli had decided. His hands shook slightly as he zipped the cards back into his jacket pocket. \"Okay,\" he whispered to himself. \"Today. Before I change my mind.\"</p>"
   },
   {
    "page": 43,
-   "text": "<p>Sofia looked at her for a moment, then slid the marker across the table anyway. \"Here,\" she said simply. \"Just bring it back when you're done.\"</p>"
+   "text": "<p>Jonah was waiting for him on the corner, just as he had promised. The walk to Corner Stop felt longer than it ever had before. Jonah matched his pace to Eli's, step for step, saying very little, just staying close enough that Eli wouldn't have to do this part completely alone.</p>"
   },
   {
    "page": 45,
-   "text": "<p>The green marker worked perfectly, smooth and bright, gliding across the page, and Nadia finished drawing the leaves with a small, relieved smile.</p>"
+   "text": "<p>Inside, Jonah waited by the door. Eli walked straight up to the counter before he could lose his nerve, set the unopened pack of cards down, and said, in a voice that cracked halfway through, \"I took these on Thursday. I'm sorry. I shouldn't have.\" Mr. Alavi's eyebrows rose, surprised, but his face didn't turn the way Eli had feared.</p>"
   },
   {
    "page": 47,
-   "text": "<p>\"I'm sorry I kept all the good markers,\" Nadia said quietly, looking down at her ruined pile. \"I didn't know keeping them hidden away would dry them out.\"</p>"
+   "text": "<p>\"I appreciate you bringing this back yourself,\" Mr. Alavi said slowly, studying Eli's face. \"That took more than most grown men I know.\" Then, fair but firm, he added, \"I'll need you to help me restock the shelves after school next week, and we'll call it even. No more than that.\"</p>"
   },
   {
    "page": 49,
-   "text": "<p>Sofia shrugged kindly. \"We could just take turns instead,\" she said. \"Then everyone gets a little bit good, instead of one person keeping it all.\"</p>"
+   "text": "<p>Eli let out a breath he felt like he'd been holding for two whole days. It wasn't nothing — he'd have to come back and work and face Mr. Alavi, and eventually tell his parents too — but it was so much lighter than the version of this he'd been dreading all night.</p>"
   },
   {
    "page": 51,
-   "text": "<p>The next art day, Nadia set the good markers right in the middle of the table instead of grabbing them first, passing each color along as soon as she finished with it.</p>"
+   "text": "<p>Outside, Eli turned to Jonah, his voice quiet. \"Thanks for not just letting it go. And thanks for not making me do that part alone.\" Jonah bumped his shoulder lightly against Eli's. \"That's what I'm here for. The real kind of here for, not the pretend kind.\"</p>"
   },
   {
    "page": 53,
-   "text": "<p>Grandma's card turned out bright and cheerful after all, with a golden sun, green leaves, and a clear blue sky — colored in with markers that had passed through three different sets of hands.</p>"
+   "text": "<p>Walking home, Jonah thought about how close he'd come to doing nothing at all, just to avoid an uncomfortable conversation, and how that would have felt like loyalty at the time but would have actually just been looking away. Real loyalty, he realized, wasn't staying silent and it wasn't running to tell on someone either — it was caring enough to stay close while they made things right.</p>"
   },
   {
    "page": 55,
-   "text": "<p>From then on, Nadia always left the good markers where everyone could reach them, and somehow, art class felt even more fun now that the colors were something everybody shared.</p>"
+   "text": "<p>The next week, Tyler tried the same trick again outside Corner Stop, nodding toward the store with that same crooked grin. Eli just laughed and shook his head, holding up the Corner Stop schedule, where he now had his own restocking shifts written in. \"Nah,\" he said, \"we're good.\" Jonah grinned and bumped his fist against Eli's, and the two of them walked back to the court together.</p>"
   }
  ],
- "559": [
- {
-  "page": 5,
-  "text": "<p>On Tuesday the hallway was only a hallway. By Wednesday morning it was full of posters.</p><p><strong>STUDENT COUNCIL ELECTIONS,</strong> they said. <strong>THE WINNER WILL BE STUDENT MAYOR FOR A DAY!</strong></p><p>Harper Lane read the last part three times. A whole day. A whole town. And, if you looked closely, a badge.</p>"
- },
- {
-  "page": 7,
-  "text": "<p>She decided before the bell rang.</p><p>She would run for president, and she would win. Then she would sit behind the mayor’s big wooden desk and sign things.</p><p>Harper didn’t know what a mayor signed. She could find that out later.</p>"
- },
- {
-  "page": 9,
-  "text": "<p>“You’ll need a campaign manager,” said Riya Patel. Her notebook was already open.</p><p>“I was just going to ask you,” said Harper.</p><p>“I know. I wrote it down.”</p><p>Under that, Riya had written: <strong>1. Find out what a student council does.</strong></p><p>“We can skip that one,” said Harper.</p>"
- },
- {
-  "page": 11,
-  "text": "<p>Harper was not the only one.</p><p>“I have an announcement,” said Ben Ostrowski, right in the middle of the hall. “I am running for president. But there’s no running in the hallway. So I’m <strong>walking</strong> for president.”</p><p>And he walked, very slowly, with his chin in the air.</p><p>The whole hallway laughed. Harper laughed too, which was annoying.</p>"
- },
- {
-  "page": 13,
-  "text": "<p>At the pep rally, Principal Davis read both names into the microphone.</p><p>“Harper Lane!” The gym cheered.</p><p>“Ben Ostrowski!” The gym cheered again.</p><p>Harper’s stomach turned over like a pancake. It was the same gym and the same people. But that second cheer had been louder. She was nearly sure of it.</p>"
- },
- {
-  "page": 15,
-  "text": "<p>So that night, at the kitchen table, Harper wrote promises. She wrote big ones.</p><p><strong>LONGER RECESS. PIZZA EVERY FRIDAY. NO HOMEWORK EVER.</strong></p><p>The more she promised, the better she felt. She was going to need a bigger piece of paper.</p>"
- },
- {
-  "page": 17,
-  "text": "<p>Riya read the list slowly, from the top to the bottom. Then she read it again.</p><p>“Can you actually <strong>do</strong> any of this?”</p><p>“I can promise it,” said Harper.</p><p>“That’s not what I asked.”</p><p>Harper looked at the ceiling. She looked at her shoes.</p><p>“I’ll put you down for a maybe,” said Riya.</p>"
- },
- {
-  "page": 19,
-  "text": "<p>By Monday, Harper’s promises were on every wall, in letters you could read from the bus.</p><p><strong>PIZZA EVERY FRIDAY!</strong></p><p>People pointed. People grinned. Nobody asked her how.</p><p>Harper liked that about them.</p>"
- },
- {
-  "page": 21,
-  "text": "<p>Then somebody did stop her.</p><p>“Pizza’s good,” said a kid from Room 12. “But what about the water fountain?”</p><p>“What water fountain?”</p><p>“The one by the gym. It’s broken.”</p><p>“Since when?” said Harper.</p><p>“Since second grade,” said the kid. “I’m really thirsty.”</p>"
- },
- {
-  "page": 23,
-  "text": "<p>Harper went to look.</p><p>She had walked past that fountain every day for years. Now she saw the crack. She saw the puddle. <strong>Drip,</strong> said the fountain, in the wrong direction.</p><p>She had told the whole school what it was going to get. She had never asked anybody what was the matter.</p>"
- },
- {
-  "page": 25,
-  "text": "<p>“I need your notebook,” said Harper.</p><p>“Nobody gets my notebook,” said Riya. She dug in her backpack and pulled out a new one. She had bought it the very first day, just in case.</p><p>“What’s broken?” Harper asked in the hallway. She asked between classes. She asked at lunch.</p><p>At first, people thought she was selling something.</p>"
- },
- {
-  "page": 27,
-  "text": "<p>Then they told her.</p><p>The fountain. The lunch line, which was so long that you got your tacos just in time to throw them away. The lockers, which stuck.</p><p>“Mine’s got my coat in it,” said a boy named Marcus. “Since October.”</p><p>Harper wrote it all down. By Thursday she had eleven pages and a sore hand.</p>"
- },
- {
-  "page": 29,
-  "text": "<p>That night she got out her list.</p><p>She crossed out <strong>NO HOMEWORK EVER.</strong> It hurt a little. She crossed out <strong>PIZZA EVERY FRIDAY.</strong> That hurt more.</p><p>Then she wrote, in ordinary letters: <strong>Fix the fountain. Add a second lunch line. Oil the lockers.</strong></p><p>It was the smallest list she had ever made. It was also the first one she could do.</p>"
- },
- {
-  "page": 31,
-  "text": "<p>Ben, meanwhile, was handing out prizes.</p><p>“People say I have no plan,” he told the lunchroom. “That’s not true. I have forty little cars.”</p><p>Everybody laughed. Everybody wanted one.</p><p>“But what would you <strong>do?”</strong> asked a girl at the next table. “If you won?”</p><p>Ben opened his mouth. For once, no joke came out.</p>"
- },
- {
-  "page": 33,
-  "text": "<p>On debate day the whole school sat down at the same time. It sounded like thunder.</p><p>Harper’s hands were shaking, so she held on to the lectern. Now they were both shaking.</p><p>“Hello,” she said.</p><p><strong>“HELLO,”</strong> said the microphone.</p>"
- },
- {
-  "page": 35,
-  "text": "<p>Then she thought of Marcus’s coat, and it got easier.</p><p>“Fix the fountain by the gym,” said Harper, and she held up a picture so they could see it. “Open a second lunch line. Oil the lockers. I asked you what was broken, and that’s what you told me.”</p><p>Nobody laughed. Nobody even coughed. All over the room, people were leaning forward.</p>"
- },
- {
-  "page": 37,
-  "text": "<p>“Ben,” said Principal Davis, “what does <strong>fair</strong> mean to you?”</p><p>Everybody got ready to laugh.</p><p>Ben thought about it for a long time. “I gave out cars at lunch,” he said. “I ran out at table six. There are nine tables.” He looked at his hands. “So I think fair is when you count the people first.”</p><p>Harper wished that she had said that.</p>"
- },
- {
-  "page": 39,
-  "text": "<p>The clapping was lumpy. It started at the back, and stopped, and started again in the middle.</p><p>People looked at Harper. People looked at Ben. People looked at each other.</p><p>“Who’s winning?” somebody whispered.</p><p>Nobody knew. Riya tried to count the claps, but she lost her place at two hundred.</p>"
- },
- {
-  "page": 41,
-  "text": "<p>On voting day, everyone folded a paper and dropped it in the white box. After that, there was nothing to do but wait.</p><p>Harper looked at the clock. She did four math problems. She looked at the clock.</p><p>The clock had not been working very hard.</p><p>Riya crossed her fingers and held them up where Harper could see.</p>"
- },
- {
-  "page": 43,
-  "text": "<p>At the assembly, Principal Davis opened the envelope. It was the loudest envelope in the world.</p><p>“By eleven votes,” said the principal, “our new student council president is . . . <strong>Ben Ostrowski.”</strong></p><p>“Me?” said Ben.</p>"
- },
- {
-  "page": 45,
-  "text": "<p>Harper’s stomach dropped.</p><p>Eleven votes. That was one lunch table.</p><p>She remembered to smile. She put her chin up and looked at the very top of the back wall, because if she looked at anybody’s face, something was going to spill.</p>"
- },
- {
-  "page": 47,
-  "text": "<p>“I’m not finished,” said Principal Davis. “I counted your votes. Then I turned them over.”</p><p>People had written on the backs. <strong>Fountain,</strong> they had written. <strong>Lunch line. My coat, please.</strong></p><p>“So this year we will have a student deputy, too,” said the principal. “It’s a new job. The deputy is the one who asks. <strong>Harper Lane.”</strong></p>"
- },
- {
-  "page": 49,
-  "text": "<p>Ben turned around. He wasn’t joking. You could tell, because he looked scared.</p><p>“I know how to make people laugh,” he said. “I don’t know how to fix a fountain.” He held out his hand. “Do you?”</p><p>“No,” said Harper. “But I know how to find out.”</p>"
- },
- {
-  "page": 51,
-  "text": "<p>So they shook on it, in front of everybody.</p><p>“Where do we start?” whispered Ben.</p><p>“The custodian,” Harper whispered back. “Then the plumber. It’s on page six.”</p><p>“You have <strong>pages?”</strong></p><p>“We have pages,” said Riya.</p>"
- },
- {
-  "page": 53,
-  "text": "<p>It took until May.</p><p>Then there was a new fountain with a ribbon on it, and the real mayor came and pinned the badge on Ben. <strong>STUDENT MAYOR FOR A DAY.</strong></p><p>Ben wore it all morning. At noon, he took it off and held it out. “Your half,” he said.</p><p>Harper put it on. She had the first drink. Then she turned to the whole long line of people behind her, and she opened her notebook.</p><p>“Okay,” said the mayor. <strong>“What else?”</strong></p>"
- }
-],
-"027V2": [
- {
-  "page": 7,
-  "text": "<p>Every morning in Sunhaven, before the roosters finished crowing, Neelo the blue train blew his whistle. Toot, toot! Once for hello. Once for I love you too. Children ran down the hill to wave, and little Tara always ran the fastest.</p>"
- },
- {
-  "page": 9,
-  "text": "<p>Neelo carried flour for the bakers and letters for the grandmothers. He carried flowers, mangoes, and one very wobbly goat. \"Toot twice at every station,\" said his driver, old Dada Rajan. \"Hello, and I love you too. That is how a train says everything.\"</p>"
- },
- {
-  "page": 11,
-  "text": "<p>One evening the sky turned the color of wet slate. Rain began to tap on the roof of the station. In the office, the telephone rang and rang. Dada Rajan listened. His face went very still. \"The road bridge at Lakeview has cracked,\" he told Neelo. \"No cars can cross. And a little boy named Arun cannot breathe well tonight. His doctor needs his medicine, and only a train can get it there.\"</p>"
- },
- {
-  "page": 13,
-  "text": "<p>The pharmacist ran down the hill with a small white box tied up with string. Dada Rajan tucked it inside his coat, close to his heart. \"Ready, Neelo?\" Neelo hissed. Ready. \"No whistle tonight,\" Dada whispered. \"Everyone is asleep.\" Neelo had never left a station without a toot. He rolled out into the dark, and it felt very strange.</p>"
- },
- {
-  "page": 15,
-  "text": "<p>The storm grew teeth. Rain slapped his windows. Wind shoved his sides. Lightning flashed, and for one second every field turned white. Chug-a-chug, chug-a-chug. Neelo did not slow down.</p>"
- },
- {
-  "page": 17,
-  "text": "<p>SCREEEECH! A huge branch lay across the rails. Neelo stopped with his nose a hand's width away. Dada Rajan jumped down into the mud. He pulled. He heaved. The wind tugged at his cap. Neelo shone his lamps as bright as he could, until at last the branch rolled away.</p>"
- },
- {
-  "page": 19,
-  "text": "<p>Then came the Silverstone tunnel, black as the inside of a boot. WHOOOOSH! Halfway through, Neelo's left lamp flickered. Flickered. Went out. Then the right one went out too. \"Dada?\" whispered Neelo. \"I can't see the way.\"</p>"
- },
- {
-  "page": 21,
-  "text": "<p>Dada Rajan lit the old brass lantern and hung it on Neelo's nose. It made a small, wobbling circle of light. \"We do not need to see all of it,\" he said. \"Only the next bit. Then the next bit.\" So Neelo crept forward, one small circle at a time, until the gray mouth of the tunnel opened ahead.</p>"
- },
- {
-  "page": 23,
-  "text": "<p>At Moonriver, the gentle river was roaring and brown, high up the iron legs of the bridge. The bridge groaned. Neelo's wheels slid on the wet rails. Clickety... clack. Clickety... clack. Halfway across, Neelo began to shiver. \"Dada, I am frightened,\" he whispered. \"I want to say hello to somebody.\" Dada Rajan looked at the dark, sleeping hills. Then he smiled. \"Go on,\" he said. \"Say it twice.\"</p>"
- },
- {
-  "page": 25,
-  "text": "<p>Toot, toot! The sound rolled over the water and over the sleeping hills. For a moment, nothing. Then a window glowed yellow. Then another. Then ten.</p>"
- },
- {
-  "page": 27,
-  "text": "<p>All along the tracks, people stood on porches in their pajamas with lanterns, flashlights, even a candle in a jam jar. They had heard the Blue Train. They knew where he was going. A path of little lights stretched all the way to Lakeview, like stars laid down on the ground. At Mango Grove, Tara held her lantern as high as her arm could go. \"Hello, Neelo!\" she shouted. Toot, toot! Hello, and I love you too.</p>"
- },
- {
-  "page": 29,
-  "text": "<p>At Lakeview station, Dr. Anita was waiting in the rain with a lantern. Dada Rajan pulled the white box out of his coat. It was perfectly dry. \"Thank you,\" she said. She did not say anything more. She ran.</p>"
- },
- {
-  "page": 31,
-  "text": "<p>Neelo waited, steaming, while the sky went gray, then pink. The rain stopped. Dada Rajan sat on a bench and found that his hands were shaking. At last Dr. Anita came back along the platform, smiling. \"He is breathing easily,\" she said. \"Arun is asleep.\" Dada Rajan laughed out loud, and Neelo sighed a long white cloud.</p>"
- },
- {
-  "page": 33,
-  "text": "<p>On the way home, Neelo rolled slowly past a small house with a blue door. At an upstairs window sat a boy wrapped in a blanket, with his hair sticking up in every direction. Neelo did not whisper this time. Toot, toot! And from the window, a tiny voice floated down: \"Toot! Toot!\" Hello. And I love you too.</p><p>The End</p>"
- }
-],
-"1002": [
- {
-  "page": 6,
-  "text": "<p><strong>A Train Like No Other</strong></p><p>In the golden valley of Sunhaven, where rivers sang and meadows danced with butterflies, there lived a very special train. His name was Neelo — the Blue Train. His body shone like the deep afternoon sky, and his wheels were edged with gleaming gold. TOOT-TOOT-TOOOOOT! Every morning, Neelo blew his horn and children ran to wave. He always honked twice — once for hello, and once for I love you too.</p>"
- },
- {
-  "page": 8,
-  "text": "<p><strong>Neelo’s Important Job</strong></p><p>Every day, Neelo carried people, packages, fruits, flowers, and goods from one village to another. Without Neelo, the baker would have no flour. The hospital would have no medicines. And Grandmother Uma would never get her birthday cake! “I am the thread that connects everyone together,” Neelo told the butterflies. And the butterflies fluttered happily, as if they truly understood.</p>"
- },
- {
-  "page": 10,
-  "text": "<p><strong>The Mountain Tunnel</strong></p><p>One misty morning, Neelo climbed toward the great Silverstone Mountains, his carriages full of warm blankets and food for the mountain village. WHOOOOOOSH! Neelo plunged into the dark tunnel, his golden headlights cutting through the blackness like two little suns. “Don’t be afraid of the dark,” whispered Grandmother softly. “The light inside a brave heart is always stronger.”</p>"
- },
- {
-  "page": 12,
-  "text": "<p><strong>The Snowy Pass</strong></p><p>Out of the tunnel, Neelo burst into a world of white! Snow covered everything — the hills, the pine trees, and the little wooden houses. CHUG-A-CHUG-A-CHUG! Neelo pushed steadily through the snow. His engine was warm and strong. “It looks like the clouds fell asleep on the mountains!” cried little Priya, her eyes wide with wonder.</p>"
- },
- {
-  "page": 14,
-  "text": "<p><strong>The Silver Bridge</strong></p><p>To cross the sparkling Moonriver, Neelo had to travel over the grand old Silverstone Bridge, whose great iron arches sang in the breeze. CLICKETY-CLACK, CLICKETY-CLACK! Fishermen in little boats below looked up and waved. A heron soared alongside Neelo for one beautiful, breathless moment. “We are both creatures of rivers and skies!” Neelo thought happily.</p>"
- },
- {
-  "page": 16,
-  "text": "<p><strong>The Rainbow After the Storm</strong></p><p>Just as Neelo reached the green fields of Meadowvale, the sky turned gray. Big fat raindrops fell! PITTER-PATTER-SPLAT-SPLAT! But Neelo kept moving — steady and strong. The rain drummed on his blue roof like tiny fingers playing music. “Look! A rainbow!” cried little Meera. “After every storm, Neelo finds us a treasure!”</p>"
- },
- {
-  "page": 18,
-  "text": "<p><strong>The Enchanted Forest</strong></p><p>The very next morning brought a magical new route — through the ancient Whispering Forest, where no train had ever gone before. Tall trees with silver bark crowded close to the tracks. Fireflies blinked like tiny green stars. Glowing mushrooms lined the rails like welcoming lanterns. “Are we inside a fairy tale?” whispered a boy named Dev, pressing his nose flat to the glass. chug...chug...chug... (Neelo slowed so everyone could see the magic.)</p>"
- },
- {
-  "page": 20,
-  "text": "<p><strong>The Seaside Run</strong></p><p>One glorious Tuesday, Neelo was given his most exciting job yet — deliver fresh fish, sea salt, and coconuts to the inland markets! The coastal route followed the edge of the land, where the great blue ocean stretched as far as anyone could see. Seagulls circled overhead, calling out greetings. “The sea and the train are the same!” said old fisherman Ramu. “Both carry everything from one world to another.”</p>"
- },
- {
-  "page": 22,
-  "text": "<p><strong>Neelo Meets Little Tara</strong></p><p>Among all the passengers, there was one Neelo would never forget — little Tara, only five years old, on her very first train journey. “It’s a house that moves! But where are the chickens?” she gasped, and the whole carriage burst into laughter. Tara named every cloud she saw: a lion, a rabbit, an elephant, and one that looked exactly like Grandpa’s nose. Neelo loved children like Tara most of all.</p>"
- },
- {
-  "page": 24,
-  "text": "<p><strong>The Midnight Dream</strong></p><p>At night, in the quiet train shed, while the moon painted silver stripes through the windows, Neelo dreamed. He dreamed of pink cherry blossoms blowing across the rails in spring, of frost glittering on the tracks in winter, of the rich smell of monsoon earth. Each face he had carried was a story. Each journey was a thread. Together they wove the most beautiful tapestry in the world.</p>"
- },
- {
-  "page": 26,
-  "text": "<p><strong>The Harvest Festival Train</strong></p><p>Once a year at harvest time, Neelo wore his finest decoration — marigold garlands, paper lanterns, and bright patterns painted by children. He became the Festival Express! Farmers sang folk songs as they loaded pots of honey, bags of grain, and baskets of fresh vegetables. The smell of marigolds and fresh earth was the most wonderful perfume in the world. “Our work feeds the whole city, and Neelo carries it there with love!” cheered the farmers.</p>"
- },
- {
-  "page": 28,
-  "text": "<p><strong>After Every Storm</strong></p><p>Neelo had a secret that he kept tucked in his warm engine: every difficult journey made him stronger, and every kind act made his blue color shine a little brighter. After the rainstorm, his tracks gleamed. After the snowstorm, his windows sparkled. After the dark tunnel, his headlights burned gold. “Difficulties are just tunnels,” Dada Rajan, his old driver, would say. “And every tunnel has a light at the end.”</p>"
- },
- {
-  "page": 30,
-  "text": "<p><strong>The Desert Crossing</strong></p><p>Beyond the green valleys lay the Sunfire Desert — wide, golden, and shimmering with heat. Even here, people needed Neelo! He carried cool water, fresh food, and bright cloth for the desert villages. A camel watched him pass with great calm eyes, as if recognizing a fellow traveler. “We are both made for long journeys,” Neelo thought cheerfully, and blew his horn. TOOT-TOOT!</p>"
- },
- {
-  "page": 32,
-  "text": "<p><strong>Colors of Autumn</strong></p><p>When autumn came, the whole world turned gold and red and orange, and Neelo felt as though he were riding through a painting. Leaves drifted across the tracks like tiny dancing kites. The children pressed their faces to the windows and tried to catch them — though the glass was always in the way. “Even the leaves want to travel with us!” laughed a little girl named Riya, clapping her hands with delight.</p>"
- },
- {
-  "page": 34,
-  "text": "<p><strong>Neelo Saves the Day</strong></p><p>One stormy night, a road bridge near Hope Valley cracked from heavy rains. A whole village had no way to get emergency medicines — except by train! CHUG-CHUG-CHUG-CHUG-CHUG! Through howling storm and darkness, Neelo pushed on without stopping. By four in the morning, the medicine had arrived. The whole village cheered. “You never give up, Neelo,” said the doctor, tears in his eyes.</p>"
- },
- {
-  "page": 36,
-  "text": "<p><strong>The City of Lights</strong></p><p>When Neelo finally rolled into the great city of Goldenpore at night, it shimmered with a thousand golden lights, like stars had come down to live on earth. Tall buildings glowed. Market streets hummed. Families waited on the platform — for the flour, for the fruits, for the medicines, for the freshly baked cakes. “Everything good in this city,” announced the market chief, “arrived on the Blue Train!”</p>"
- },
- {
-  "page": 38,
-  "text": "<p><strong>The Forgotten Basket</strong></p><p>At Mango Grove Station, little Kabir ran to catch Neelo — but arrived just one moment too late. He stood on the platform, tears on his cheeks, a basket of mangoes for his grandfather on his back. SCREEEECH! Old Dada Rajan pulled the brake and leaned from the window with a warm smile. “Hand me your basket, young friend. Your grandfather will have his mangoes today — I promise!”</p>"
- },
- {
-  "page": 40,
-  "text": "<p><strong>Songs on the Track</strong></p><p>Every train has a song, and Neelo’s was the most beautiful in the world. It changed with the land beneath his wheels. CLACK over the bridge! CHUG-A-CHUG up the hill! WHOOOOSH through the tunnel! The passengers learned to listen. They could close their eyes and know exactly where they were just by the music of the rails. “Every place has its own rhythm,” smiled Grandmother Uma. “And Neelo knows them all.”</p>"
- },
- {
-  "page": 42,
-  "text": "<p><strong>The Lost Puppy</strong></p><p>One afternoon, a small brown puppy wandered onto the platform at Hillview Station — lost, frightened, and shivering. No one knew where it had come from. A kind girl named Ananya scooped it up gently. She asked the stationmaster, who shook his head. She asked the passengers — and one old man recognized it! “That is my Moti!” he cried. “I lost him three stations back! The Blue Train brought us back together!”</p>"
- },
- {
-  "page": 44,
-  "text": "<p><strong>When Neelo Felt Tired</strong></p><p>One cold gray morning, Neelo’s engine sputtered. His wheels ached. His steam came out in tiny tired puffs instead of glorious white clouds. The mechanic worked through the night, and all the children in Sunhaven sent drawings — suns, flowers, and messages: Get well soon, Neelo! We miss you! “Even the strongest hearts need rest sometimes,” said Dada Rajan gently. “And then they shine twice as bright.”</p>"
- },
- {
-  "page": 46,
-  "text": "<p><strong>The Wedding Train</strong></p><p>On the most special day of all, Neelo carried a wedding party from Hilltown to the seaside temple! He was decorated with roses and jasmine, and his horn rang like a joyful bell. TOOT-TOOT-TOOOOOOT! The bride waved from the window as flower petals drifted through the air like colored snow. Neelo had never felt so full of happiness. “Today,” said the bride, “even the train is celebrating with us!”</p>"
- },
- {
-  "page": 48,
-  "text": "<p><strong>What the Stars Told Neelo</strong></p><p>On nights when the sky was very clear and the stars very bright, Neelo liked to think the stars were the lights of all the places he had never yet been — distant towns waiting for him to arrive. There were mountains he had not yet climbed, rivers he had not yet crossed, children whose faces he had not yet seen light up with wonder at their first train journey. “There is always more world to discover,” Neelo thought. “And I will carry people there with a glad heart.”</p>"
- },
- {
-  "page": 50,
-  "text": "<p><strong>All the Children of the Train</strong></p><p>Over all the years, thousands of children had pressed their noses to Neelo’s windows. Each one had seen something different — a waterfall, a field of sunflowers, a rainbow, a sleeping fox. And each child grew up carrying that window-view somewhere inside them — a reminder that the world is wide, beautiful, and full of wonder. “That is my greatest gift,” Neelo thought with quiet joy. “Not the flour or the medicine — but the wonder.”</p>"
- },
- {
-  "page": 52,
-  "text": "<p><strong>The Thread That Holds the World</strong></p><p>As the sun rose on another golden morning, Neelo took a deep breath, felt the steam warm his engine, and began his journey one more time. He was just a train. He had no hands to hug, no voice to sing. But he had his tracks, his strength, his warm steady heart — and with those things, he could connect every lonely mountain to every busy city. “I am the thread that holds the world together.” TOOT — TOOT — TOOOOOOOT!</p><p>The End</p>"
- }
-]
+ "557B": [
+  {
+   "page": 7,
+   "text": "<p>A bright poster in the library window said KIDS: GET YOUR OWN LIBRARY CARD! Zoe pressed her nose to the glass and grinned.</p>"
+  },
+  {
+   "page": 9,
+   "text": "<p>“Dad, can I get my OWN library card?” Zoe asked, bouncing in her chair. “Please, please, please?”</p>"
+  },
+  {
+   "page": 11,
+   "text": "<p>Dad smiled over his coffee. “You’re six now. I think you’re ready. Let’s go Saturday.”</p>"
+  },
+  {
+   "page": 13,
+   "text": "<p>On Saturday, they parked under the big maple tree outside Elm Grove Public Library. Zoe skipped up the brick steps two at a time.</p>"
+  },
+  {
+   "page": 15,
+   "text": "<p>Inside, it was cool and quiet, with tall shelves stretching in every direction. Zoe lowered her voice to a whisper without even being told.</p>"
+  },
+  {
+   "page": 17,
+   "text": "<p>At the front desk sat Ms. Patterson, wearing a bright headwrap and a kind smile. “Here for your very first card?” she asked.</p>"
+  },
+  {
+   "page": 19,
+   "text": "<p>Ms. Patterson slid a small paper across the desk. Dad helped Zoe fill in her address while Theo napped in his stroller nearby.</p>"
+  },
+  {
+   "page": 21,
+   "text": "<p>“Right there,” said Ms. Patterson, pointing to a blank line. Zoe gripped the pencil tight and signed her name, letter by careful letter.</p>"
+  },
+  {
+   "page": 23,
+   "text": "<p>Ms. Patterson fed the paper into a humming machine, and out slid a shiny card with Zoe’s name printed clean and bold.</p>"
+  },
+  {
+   "page": 25,
+   "text": "<p>Zoe held the card up to the light like it was made of gold. “It’s really, really mine,” she whispered.</p>"
+  },
+  {
+   "page": 27,
+   "text": "<p>“Now,” said Ms. Patterson, “let’s go find your first stack of books.” Zoe’s eyes went wide at all the shelves waiting to be explored.</p>"
+  },
+  {
+   "page": 29,
+   "text": "<p>Zoe spun in a slow circle in the picture book aisle, completely overwhelmed by how many books there were to pick from.</p>"
+  },
+  {
+   "page": 31,
+   "text": "<p>“How about we start with three?” said Ms. Patterson gently. “One about something you love, one new, and one just for fun.”</p>"
+  },
+  {
+   "page": 33,
+   "text": "<p>Zoe pulled out a book with a roaring dinosaur on the cover. “This one! Dinosaurs are my favorite!”</p>"
+  },
+  {
+   "page": 35,
+   "text": "<p>Next she found a book covered in blue waves and curious fish. “I’ve never read about the ocean,” she said, tucking it under her arm.</p>"
+  },
+  {
+   "page": 37,
+   "text": "<p>Last, a small book about a brave little mouse caught her eye. “This one looks fun,” she decided, adding it to her stack.</p>"
+  },
+  {
+   "page": 39,
+   "text": "<p>Zoe carried her three books to the checkout desk with both arms, walking slow and steady so nothing would slip.</p>"
+  },
+  {
+   "page": 41,
+   "text": "<p>Ms. Patterson scanned each book and Zoe’s shiny new card with a cheerful beep. “Due back in three weeks,” she said with a wink.</p>"
+  },
+  {
+   "page": 43,
+   "text": "<p>Zoe swung her tote bag of books as they walked back to the car, feeling like the proudest kid in town.</p>"
+  },
+  {
+   "page": 45,
+   "text": "<p>At dinner, Zoe set her library card right next to her plate. “I signed my own name,” she told everyone, twice.</p>"
+  },
+  {
+   "page": 47,
+   "text": "<p>After dinner came bath time, and Zoe hurried into her pajamas faster than usual, already thinking about her new books.</p>"
+  },
+  {
+   "page": 49,
+   "text": "<p>Zoe climbed onto the couch next to Dad, her three new books fanned out on her lap like treasure.</p>"
+  },
+  {
+   "page": 51,
+   "text": "<p>They chose the little mouse book, and Dad read it slow while Zoe pointed at every picture along the way.</p>"
+  },
+  {
+   "page": 53,
+   "text": "<p>By the last page, Zoe’s eyes were heavy. She fell asleep dreaming of tall shelves and books waiting just for her.</p>"
+  },
+  {
+   "page": 55,
+   "text": "<p>The next morning, Zoe’s library card hung on the fridge with a magnet shaped like a book. “I have to bring them back on time,” she reminded herself proudly.</p>"
+  }
+ ],
+ "558B": [
+  {
+   "page": 7,
+   "text": "<p>Teta Samira rolled her suitcase up the front walk, a little tin of spices tucked under her arm. “I’m here for the whole weekend!” she called.</p>"
+  },
+  {
+   "page": 9,
+   "text": "<p>Layla threw open the door and ran straight into Teta’s arms, both of them laughing as Sami tugged at Teta’s skirt.</p>"
+  },
+  {
+   "page": 11,
+   "text": "<p>“This weekend,” Teta said, setting down her bag, “I’m going to teach you my man’oushe. The same recipe my mother taught me.”</p>"
+  },
+  {
+   "page": 13,
+   "text": "<p>Saturday morning, the kitchen was bright and ready. Layla tied on her own small apron, bouncing on her toes.</p>"
+  },
+  {
+   "page": 15,
+   "text": "<p>Teta pulled out a worn, flour-stained card covered in looping handwriting. “This came from my mother’s kitchen in Lebanon,” she said softly.</p>"
+  },
+  {
+   "page": 17,
+   "text": "<p>Layla tipped the flour bag a little too far, and a great white cloud puffed up over the counter.</p>"
+  },
+  {
+   "page": 19,
+   "text": "<p>Teta laughed so hard she had to wipe her eyes, flour dusting both of their noses like powdered snow.</p>"
+  },
+  {
+   "page": 21,
+   "text": "<p>Teta placed her hands over Layla’s, and together they pushed and folded the soft, warm dough.</p>"
+  },
+  {
+   "page": 23,
+   "text": "<p>They covered the dough with a towel to rest, and Teta told Layla stories about her own grandmother’s kitchen while they waited.</p>"
+  },
+  {
+   "page": 25,
+   "text": "<p>In a small bowl, Layla stirred together green za’atar, golden olive oil, and toasted sesame seeds until it smelled like the whole kitchen was smiling.</p>"
+  },
+  {
+   "page": 27,
+   "text": "<p>Layla rolled the dough flatter and flatter with the wooden pin, pressing too hard in one spot.</p>"
+  },
+  {
+   "page": 29,
+   "text": "<p>The dough tore right in the middle. Layla’s face fell. “I ruined it,” she whispered.</p>"
+  },
+  {
+   "page": 31,
+   "text": "<p>“Nothing is ruined,” Teta said calmly. She pinched a small piece of dough and pressed it gently over the tear, smoothing it flat again.</p>"
+  },
+  {
+   "page": 33,
+   "text": "<p>Layla spread the za’atar mixture evenly across the dough with the back of a spoon, careful to reach every edge.</p>"
+  },
+  {
+   "page": 35,
+   "text": "<p>They slid the tray into the warm oven, and almost right away the whole kitchen filled with a rich, toasty smell.</p>"
+  },
+  {
+   "page": 37,
+   "text": "<p>Little Sami tiptoed over to peek through the oven window, ending up with a smudge of flour on his own curious nose.</p>"
+  },
+  {
+   "page": 39,
+   "text": "<p>Layla pressed close to the oven glass, watching the dough slowly turn golden and puff at the edges.</p>"
+  },
+  {
+   "page": 41,
+   "text": "<p>Ding! Teta slipped on her mitts and carefully lifted the hot tray out, steam curling up into the air.</p>"
+  },
+  {
+   "page": 43,
+   "text": "<p>The man’oushe cooled on the counter, golden-brown and glistening, smelling like Teta’s own kitchen back home.</p>"
+  },
+  {
+   "page": 45,
+   "text": "<p>Layla arranged each piece proudly on Teta’s special painted platter, the one saved just for special days.</p>"
+  },
+  {
+   "page": 47,
+   "text": "<p>Together they set the table, folding napkins and lining up plates while the smell of za’atar filled the house.</p>"
+  },
+  {
+   "page": 49,
+   "text": "<p>Mama and Baba walked in the door and stopped short, sniffing the air. “What is that incredible smell?” Baba asked.</p>"
+  },
+  {
+   "page": 51,
+   "text": "<p>Layla carried the platter to the table herself, hands a little shaky, and set it down for everyone to see.</p>"
+  },
+  {
+   "page": 53,
+   "text": "<p>Everyone took a bite at once. Baba’s eyebrows shot up. “Second helping, please,” he said, already reaching for more.</p>"
+  },
+  {
+   "page": 55,
+   "text": "<p>That night, Teta tucked the old recipe card into Layla’s hands. “Now it’s yours to keep,” she said, “and someday, yours to teach.”</p>"
+  }
+ ]
 };

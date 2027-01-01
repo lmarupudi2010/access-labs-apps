@@ -26,9 +26,9 @@
           "then": "b",
           "with": {
             "args": {
-              "bookId": "6b379e21724359d8f27bd463",
-              "driveFileId": "1T5q8vBkdNGyvnezhMHftd1Lujw8cxHnO",
-              "folderId": "1cuWbPNa0dGXH0E1C4No-ltOV1I1pbt9p",
+              "bookId": "6b37ccac56ff9ec1c9a5aa10",
+              "driveFileId": "168LmwXZr1BPjrkJ68vxacNWXqjQzV4LT",
+              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
               "mode": "split"
             },
             "function_name": "storeDraftBookPdf"
@@ -41,9 +41,9 @@
           "then": "c",
           "with": {
             "args": {
-              "bookId": "6b379e21724359d8f27bd463",
-              "driveFileId": "16eP03XaEUwuauPf3CubIwfgzNy2KeXOA",
-              "folderId": "1cuWbPNa0dGXH0E1C4No-ltOV1I1pbt9p",
+              "bookId": "6b37ccac56ff9ec1c9a5aa11",
+              "driveFileId": "10HoUjBx2GkiRwfWNp6LE75DyCebtkyzP",
+              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
               "mode": "split"
             },
             "function_name": "storeDraftBookPdf"
@@ -53,12 +53,72 @@
       {
         "c": {
           "call": "invoke_backend_function",
+          "then": "d",
+          "with": {
+            "args": {
+              "bookId": "6b37ccac56ff9ec1c9a5aa0d",
+              "driveFileId": "1_rkwgpaTGIf6JLdyDpTo9OJFZeNlP78u",
+              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
+              "mode": "split"
+            },
+            "function_name": "storeDraftBookPdf"
+          }
+        }
+      },
+      {
+        "d": {
+          "call": "invoke_backend_function",
+          "then": "e",
+          "with": {
+            "args": {
+              "bookId": "6b37ccac56ff9ec1c9a5aa0b",
+              "driveFileId": "1rIHZ06w4HQD9HE7rYScBu2yBmYTrLzyq",
+              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
+              "mode": "split"
+            },
+            "function_name": "storeDraftBookPdf"
+          }
+        }
+      },
+      {
+        "e": {
+          "call": "invoke_backend_function",
+          "then": "f",
+          "with": {
+            "args": {
+              "bookId": "6b37ccac56ff9ec1c9a5aa0e",
+              "driveFileId": "1d6WO4-yh3168cxqk0JQFC9Srvb58AUju",
+              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
+              "mode": "split"
+            },
+            "function_name": "storeDraftBookPdf"
+          }
+        }
+      },
+      {
+        "f": {
+          "call": "invoke_backend_function",
+          "then": "g",
+          "with": {
+            "args": {
+              "bookId": "6b37ccac56ff9ec1c9a5aa0c",
+              "driveFileId": "1JKVZzwvWZw9gwvNMlAxXx3xxuI6DrGOR",
+              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
+              "mode": "split"
+            },
+            "function_name": "storeDraftBookPdf"
+          }
+        }
+      },
+      {
+        "g": {
+          "call": "invoke_backend_function",
           "then": "end",
           "with": {
             "args": {
-              "bookId": "6b379e21724359d8f27bd463",
-              "driveFileId": "19HbDDchbpC0OHzXRklDA1L7IRFeLRDwF",
-              "folderId": "1cuWbPNa0dGXH0E1C4No-ltOV1I1pbt9p",
+              "bookId": "6b37ccac56ff9ec1c9a5aa0f",
+              "driveFileId": "1HLqVz1DMGzlrHbsBGkxk5PCbaaaPk9oY",
+              "folderId": "1NEU2kORro5f45WxFqkzYPjmT5UNqlkfp",
               "mode": "split"
             },
             "function_name": "storeDraftBookPdf"

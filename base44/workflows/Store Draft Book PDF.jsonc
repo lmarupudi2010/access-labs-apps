@@ -21,120 +21,58 @@
   "definition": {
     "do": [
       {
-        "store883": {
+        "n559": {
           "call": "invoke_backend_function",
-          "then": "store885",
+          "then": "n883",
           "with": {
             "args": {
-              "bookId": "6b379a871ed694ca59594dbe",
-              "mode": "store",
-              "parts": [
-                "1Om7ASRFK3snQ-38GdcPpR3E5RYc6Y9Qc"
-              ]
+              "action": "assign",
+              "entity": "Book",
+              "id": "6b379a871ed694ca59594dbd"
             },
-            "function_name": "storeDraftBookPdf"
+            "function_name": "catalogNumbers"
           }
         }
       },
       {
-        "store885": {
+        "n883": {
           "call": "invoke_backend_function",
-          "then": "store886",
+          "then": "n885",
           "with": {
             "args": {
-              "bookId": "6b379a871ed694ca59594dbf",
-              "mode": "store",
-              "parts": [
-                "1AWA9R8eF-QTYvvixtuGC2mJ99DvVcAGH",
-                "1lB7-hF_l2TZ3Tu47mg2VXTFSOZbkBM3v"
-              ]
+              "action": "assign",
+              "entity": "Book",
+              "id": "6b379a871ed694ca59594dbe"
             },
-            "function_name": "storeDraftBookPdf"
+            "function_name": "catalogNumbers"
           }
         }
       },
       {
-        "store886": {
+        "n885": {
           "call": "invoke_backend_function",
-          "then": "store559",
+          "then": "n886",
           "with": {
             "args": {
-              "bookId": "6b379a871ed694ca59594dc0",
-              "mode": "store",
-              "parts": [
-                "1aCOamZnFB_dGzcrbDiXgxnlL_tzuazrj"
-              ]
+              "action": "assign",
+              "entity": "Book",
+              "id": "6b379a871ed694ca59594dbf"
             },
-            "function_name": "storeDraftBookPdf"
+            "function_name": "catalogNumbers"
           }
         }
       },
       {
-        "store559": {
-          "call": "invoke_backend_function",
-          "then": "samples559",
-          "with": {
-            "args": {
-              "bookId": "6b379a871ed694ca59594dbd",
-              "mode": "store",
-              "parts": [
-                "1YdFWL8a61qYO_ldYTGWolv7emIEm4Gqs",
-                "1GnsHIHEGf701Ic2PzEjQmDs249Z3OYcf",
-                "14vhJAh9al1oTequT5d1aina_MMChIj1i",
-                "1jjoFQr5ahKeCzVwt4e2wp-nG4WomM7-9",
-                "1BHK61_3VJFMxhBsGbuG0kFWvMREgPTj3",
-                "1Gs4Zr-RjNDk6gRDeMZt0CfLP7aQv-pOr"
-              ]
-            },
-            "function_name": "storeDraftBookPdf"
-          }
-        }
-      },
-      {
-        "samples559": {
-          "call": "invoke_backend_function",
-          "then": "pages559",
-          "with": {
-            "args": {
-              "bookId": "6b379a871ed694ca59594dbd",
-              "mode": "samples",
-              "parts": [
-                "1YdFWL8a61qYO_ldYTGWolv7emIEm4Gqs",
-                "1GnsHIHEGf701Ic2PzEjQmDs249Z3OYcf",
-                "14vhJAh9al1oTequT5d1aina_MMChIj1i",
-                "1jjoFQr5ahKeCzVwt4e2wp-nG4WomM7-9",
-                "1BHK61_3VJFMxhBsGbuG0kFWvMREgPTj3",
-                "1Gs4Zr-RjNDk6gRDeMZt0CfLP7aQv-pOr"
-              ],
-              "samplePages": [
-                5,
-                23,
-                33
-              ]
-            },
-            "function_name": "storeDraftBookPdf"
-          }
-        }
-      },
-      {
-        "pages559": {
+        "n886": {
           "call": "invoke_backend_function",
           "then": "end",
           "with": {
             "args": {
-              "bookId": "6b379a871ed694ca59594dbd",
-              "corrections": "559",
-              "mode": "pages",
-              "parts": [
-                "1YdFWL8a61qYO_ldYTGWolv7emIEm4Gqs",
-                "1GnsHIHEGf701Ic2PzEjQmDs249Z3OYcf",
-                "14vhJAh9al1oTequT5d1aina_MMChIj1i",
-                "1jjoFQr5ahKeCzVwt4e2wp-nG4WomM7-9",
-                "1BHK61_3VJFMxhBsGbuG0kFWvMREgPTj3",
-                "1Gs4Zr-RjNDk6gRDeMZt0CfLP7aQv-pOr"
-              ]
+              "action": "assign",
+              "entity": "Book",
+              "id": "6b379a871ed694ca59594dc0"
             },
-            "function_name": "storeDraftBookPdf"
+            "function_name": "catalogNumbers"
           }
         }
       }

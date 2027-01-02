@@ -12,7 +12,7 @@ import { applySeo, canonicalUrl } from "@/lib/seo";
 export const FAQS = [
   {
     q: "What is free, and what is Reader?",
-    a: "Free gives you three read-along books free forever, and you can browse the whole library. Reader unlocks every read-along book and every Read for Me edition, with new stories as they release. Family Plus adds every printable pack, including the paid packs and the safety sheets, and up to four child profiles.",
+    a: "Free gives you three read-along books free forever, and you can browse the whole library. Free includes 1 child profile. Reader ($6.99 a month) unlocks every read-along book and every Read for Me edition, with new stories as they release, and includes 2 child profiles. Family Plus ($12.99 a month) adds every printable pack, including the paid packs and the safety sheets, and includes 4 child profiles.",
     link: { to: "/membership", label: "See the plans" },
   },
   {

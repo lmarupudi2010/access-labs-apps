@@ -32,6 +32,8 @@ import TotaEditionReader from "@/components/reader/TotaEditionReader";
 import { isTotaBook } from "@/lib/totaEditions";
 import ReadCapPrompt from "@/components/membership/ReadCapPrompt";
 import BackToStories, { STORIES_PATH } from "@/components/reader/BackToStories";
+import { bookCheckoutHref } from "@/lib/checkoutLinks";
+import { digitalPriceOf, formatUsd } from "@/lib/bookPrices";
 
 // Orchestrator for the read-along experience. It NEVER mounts the reader
 // (which renders protected text/HTML) until access is confirmed server-side.
@@ -304,7 +306,7 @@ export default function ReadAlong() {
         setContent(res.data);
         setStatus("ready");
       } else {
-        setLockReason((res.data && res.data.reason) || "no_access");
+        setLockReason((res.data && (res.data.reason || res.data.error)) || "no_access");
         setStatus("locked");
       }
     })();
@@ -465,23 +467,34 @@ export default function ReadAlong() {
   }
 
   if (pastHalf) {
-    const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
+    const price = digitalPriceOf(book);
+    const priceLabel = price ? formatUsd(price) : "";
     return (
       <PageShell setting={setting}>
         <div className="container-pad mx-auto max-w-xl py-16 text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted text-muted-foreground mb-5">
             <Lock className="w-8 h-8" strokeWidth={1.5} />
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-foreground">Sign in to keep reading</h1>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-foreground">That&rsquo;s the end of the sample</h1>
           <p className="mt-2 text-muted-foreground">
-            The first half of {book.title} is free. Sign in to continue past the halfway point.
+            The rest of {book.title} stays locked.
           </p>
-          <Link
-            to={`/login?returnTo=${returnTo}`}
-            className="mt-6 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold"
-          >
-            Sign in
-          </Link>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/membership"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-semibold"
+            >
+              Read with a plan
+            </Link>
+            {!book.isFree && (
+              <Link
+                to={bookCheckoutHref(book.id)}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-border bg-card font-semibold text-foreground"
+              >
+                Buy this book{priceLabel ? ` ${priceLabel}` : ""}
+              </Link>
+            )}
+          </div>
         </div>
       </PageShell>
     );
@@ -494,11 +507,15 @@ export default function ReadAlong() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted text-muted-foreground mb-5">
             <Lock className="w-8 h-8" strokeWidth={1.5} />
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-foreground">This {bookNoun} is locked</h1>
+          <h1 className="text-2xl md:text-3xl font-extrabold text-foreground">
+            {lockReason === "no_sample" ? "This book has no sample pages" : `This ${bookNoun} is locked`}
+          </h1>
           <p className="mt-2 text-muted-foreground">
-            {lockReason === "club_inactive"
-              ? "Your membership is no longer active. Rejoin on the membership page to keep listening."
-              : "Listen free for 7 days — no account, no card. Or enter a code you were given."}
+            {lockReason === "no_sample"
+              ? "There are no first pages to open for this book."
+              : lockReason === "club_inactive"
+                ? "Your membership is no longer active. Rejoin on the membership page to keep listening."
+                : "Listen free for 7 days — no account, no card. Or enter a code you were given."}
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button

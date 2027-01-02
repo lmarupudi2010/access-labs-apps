@@ -5,13 +5,15 @@ import { isArchivedDuplicate } from "@/lib/archivedDuplicates";
 import { isRestrictedBook } from "@/lib/restrictedBooks";
 import { isTeluguAdultHealthBook } from "@/lib/adultHealthGuide";
 import { isStorybookType } from "@/lib/bookType";
-import { HERO_COVER_LIMIT, selectHeroCovers } from "@/lib/heroCovers";
+import { HERO_COVER_SET, selectHeroCovers } from "@/lib/heroCovers";
 
 // The hero is only for individual read-along stories. Coloring books and
 // activity workbooks are printable sheets with no story to read, and a
 // Bundle/Collection is a volume set rather than one story, so none of them
 // becomes a slide even if one is featured again. The book's own bookType
 // decides this.
+// Request size only. The hero keeps reading until it has the 500-cover cycle
+// set, or the catalogue ends. 500 is the set to cycle, not a daily cap.
 const HERO_PAGE = 500;
 // Only what a slide draws, so paging the whole shelf stays a small read.
 const HERO_FIELDS = [
@@ -38,36 +40,41 @@ const hasCover = (book) =>
 // not an archived copy, a story rather than a printable or a collection, and
 // with artwork of its own. Newest created titles come first, so the latest
 // books lead the hero as soon as they are published.
-async function readStoryCovers(query, limit = Infinity) {
+async function readStoryCovers(query, setSize = Infinity) {
   const books = [];
   let cursor;
-  for (let page = 0; page < 8 && books.length < limit; page += 1) {
+  const seen = new Set();
+  for (;;) {
     const result = await base44.entities.Book.filter(query, {
       sort: "-created_date",
       limit: HERO_PAGE,
       fields: HERO_FIELDS,
       ...(cursor ? { cursor } : {}),
     });
-    (result?.items || []).forEach((book) => {
+    const items = Array.isArray(result) ? result : result?.items || [];
+    items.forEach((book) => {
       if (isArchivedDuplicate(book)) return;
       // The home page is the children's front door: a fiction novel never slides here.
       if (isRestrictedBook(book) || isTeluguAdultHealthBook(book)) return;
       if (hasCover(book) && isHeroStory(book)) books.push(book);
     });
-    if (!result?.has_more || !result?.next_cursor) break;
+    if (books.length >= setSize) break;
+    if (Array.isArray(result) || !result?.has_more || !result?.next_cursor) break;
+    if (seen.has(result.next_cursor)) break;
+    seen.add(result.next_cursor);
     cursor = result.next_cursor;
   }
   return books;
 }
 
-// Up to 500 published story covers, newest first. Featured IDs are kept only so
-// the gallery below the hero can leave those titles out of its own cards.
+// The 500 newest published story covers, cycled one after another. Featured IDs
+// are kept only so the gallery below the hero can leave those titles out.
 async function loadHeroBooks() {
   const [featured, published] = await Promise.all([
     readStoryCovers({ isPublished: true, featured: true }),
-    readStoryCovers({ isPublished: true }, HERO_COVER_LIMIT),
+    readStoryCovers({ isPublished: true }, HERO_COVER_SET),
   ]);
-  return { featured, books: selectHeroCovers(published, HERO_COVER_LIMIT) };
+  return { featured, books: selectHeroCovers(published, HERO_COVER_SET) };
 }
 
 // The cover the hero shows for a book: the artwork the scheduled Drive refresh

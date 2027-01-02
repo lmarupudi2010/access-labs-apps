@@ -140,9 +140,8 @@ export default function HeroBookSlideshow({ books = [] }) {
         onToggle={() => setPaused((value) => !value)}
         onSelect={select}
       />
-      {/* The caption counts the covers really in the strip — the same list the
-          "1 / N" counter and the dots are built from — so it always matches what
-          the carousel is showing. No fixed number is written anywhere. */}
+      {/* The caption counts the covers really in the strip, so it always matches
+          what the carousel is showing. No fixed number is written anywhere. */}
       {list.length > 0 && (
         <p className="mt-1 pl-1 text-sm text-muted-foreground">
           Featured covers from {booksLabel(list.length)}

@@ -57,7 +57,6 @@ export default function HeroBookControls({ books, index, paused, reducedMotion =
               style={{ width: `${((index + 1) / count) * 100}%` }}
             />
           </span>
-          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{index + 1} / {count}</span>
         </div>
         <button type="button" onClick={() => step(1)} aria-label="Next cover" className={ROUND}>
           <ChevronRight className="h-4 w-4" />
@@ -76,7 +75,6 @@ export default function HeroBookControls({ books, index, paused, reducedMotion =
           </button>
         ))}
       </div>
-      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{index + 1} / {count}</span>
     </div>
   );
 }

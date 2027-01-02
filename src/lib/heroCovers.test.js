@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HERO_COVER_LIMIT, HERO_ROTATE_MS, newestHeroCovers, selectHeroCovers } from "./heroCovers.js";
+import { HERO_COVER_SET, HERO_ROTATE_MS, newestHeroCovers, selectHeroCovers } from "./heroCovers.js";
 
-test("hero rotation lasts four seconds and caps at 500 covers", () => {
+test("hero rotation lasts four seconds and cycles a set of 500 covers", () => {
   assert.equal(HERO_ROTATE_MS, 4000);
-  assert.equal(HERO_COVER_LIMIT, 500);
+  assert.equal(HERO_COVER_SET, 500);
 });
 
 test("newest books lead the rotation", () => {
@@ -19,15 +19,16 @@ test("newest books lead the rotation", () => {
   );
 });
 
-test("the hero uses every cover when fewer than 500 exist", () => {
+test("the hero cycles every cover when fewer than 500 exist", () => {
   const books = Array.from({ length: 12 }, (_, i) => ({
     id: `b${i}`,
     created_date: `2026-01-${String(i + 1).padStart(2, "0")}T00:00:00Z`,
   }));
   assert.equal(selectHeroCovers(books).length, 12);
+  assert.equal(selectHeroCovers(books)[0].id, "b11");
 });
 
-test("the hero stops at 500 covers and keeps the newest", () => {
+test("the cycle set is the newest 500 covers, not a daily slice", () => {
   const books = Array.from({ length: 520 }, (_, i) => ({
     id: `b${i}`,
     created_date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString(),

@@ -4,6 +4,7 @@ import useVisitorCurrency from "@/hooks/useVisitorCurrency";
 import { planHrefForRecord } from "@/lib/checkoutLinks";
 import { CACHE_KEYS, forgetCached, loadOnce } from "@/lib/visitCache";
 import { booksLabel } from "@/lib/bookCap";
+import { childProfilesForPlanName, isPublicCustomerPlan } from "@/lib/publicPlans";
 
 // The membership tiers live in the Plans entity — one record per tier, read in
 // sort_order — so names, prices, badges and features all change without a code
@@ -66,7 +67,7 @@ function decorate(plan, currency) {
     trialDays: Math.max(0, Math.floor(Number(plan.trial_days) || 0)),
     // How many child profiles the tier allows, when the plan settings carry it.
     // Empty means it has not been set, and the comparison table says so.
-    childProfiles: Number(plan.child_profiles ?? plan.childProfiles) || null,
+    childProfiles: childProfilesForPlanName(name),
     // What the tier opens in the printables library: "previews" or "all".
     // Empty means it has not been decided, and the table says so.
     printablesAccess: String(plan.printables_access || "").trim(),
@@ -104,8 +105,10 @@ export default function usePlans() {
       // hides it from every price list the site shows.
       .then((page) => {
         if (cancelled) return;
-        const items = (page && page.items) || [];
-        setRows(items.filter((row) => row.is_active !== false));
+        const items = Array.isArray(page) ? page : (page && page.items) || [];
+        // Premium and Unlimited stay active for people who already pay. New
+        // customers see Free, Reader and Family Plus, plus the classroom licence.
+        setRows(items.filter((row) => row.is_active !== false && isPublicCustomerPlan(row)));
         setLoading(false);
       })
       .catch(() => {

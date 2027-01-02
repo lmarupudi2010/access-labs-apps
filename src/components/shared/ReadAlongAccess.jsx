@@ -62,6 +62,13 @@ export default function ReadAlongAccess({ book, pending = false }) {
   const price = digitalPriceOf(book);
   const priceLabel = price ? formatUsd(price) : "";
   const sampleTo = `/read-along/${book.id}?sample=half`;
+  const pageCount = Number(book.pageCount);
+  // A book with a recorded page count of zero and no edition has no sample.
+  const hasSample =
+    (Number.isFinite(pageCount) && pageCount > 0) ||
+    book.hasReadForMe === true ||
+    String(book.readAlongUrl || "").trim() !== "" ||
+    !Number.isFinite(pageCount);
 
   if (state === "accessible") {
     return (
@@ -72,11 +79,13 @@ export default function ReadAlongAccess({ book, pending = false }) {
         >
           <Headphones className="w-5 h-5" /> Read now
         </Link>
-        <div>
-          <Link to={sampleTo} className="text-sm font-semibold text-primary underline underline-offset-2">
-            Read first pages
-          </Link>
-        </div>
+        {hasSample && (
+          <div>
+            <Link to={sampleTo} className="text-sm font-semibold text-primary underline underline-offset-2">
+              Read first pages
+            </Link>
+          </div>
+        )}
       </div>
     );
   }
@@ -100,9 +109,11 @@ export default function ReadAlongAccess({ book, pending = false }) {
           </Link>
         )}
       </div>
-      <Link to={sampleTo} className="text-sm font-semibold text-primary underline underline-offset-2">
-        Read first pages
-      </Link>
+      {hasSample && (
+        <Link to={sampleTo} className="text-sm font-semibold text-primary underline underline-offset-2">
+          Read first pages
+        </Link>
+      )}
       {!isAuthenticated && (
         <p className="text-sm text-muted-foreground">
           Already bought it?{" "}

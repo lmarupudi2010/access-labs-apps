@@ -5,8 +5,21 @@
 // The profile function and the badge function both import this module, so each
 // list has exactly one definition.
 
+// Family Plus, and a plan someone already pays for, allow four profiles.
+// Free allows one and Reader allows two. A family that already has more keeps them.
 export const MAX_PROFILES = 4;
 export const NICKNAME_MAX = 24;
+
+export function childProfileLimitForPlan(planName: string | null | undefined, paidUnresolved = false) {
+  if (paidUnresolved && !planName) return MAX_PROFILES;
+  const clean = String(planName || "")
+    .replace(/\s*\(.*\)\s*$/, "")
+    .trim()
+    .toLowerCase();
+  if (clean === "reader") return 2;
+  if (clean === "family plus" || clean === "premium" || clean === "unlimited") return MAX_PROFILES;
+  return 1;
+}
 
 // Pictures already printed in the catalogue (public covers). The child picks one
 // of these — the app never accepts an upload.

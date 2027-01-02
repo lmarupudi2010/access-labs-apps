@@ -1,3 +1,5 @@
+import { AGE_THEME_SETS } from "@/lib/bookFilters";
+
 // Grouped navigation: six top items — Books, Printables, Safety, For Teachers,
 // Pricing, My Account. Blog and FAQ live in the footer. Bookshelf lives under
 // My Account. Old addresses still open the same pages.
@@ -17,6 +19,13 @@ export const navGroups = [
           { label: "Teens", to: "/books?age=13%2B" },
           { label: "Adults", to: "/collections/ages-13-plus" },
         ],
+      },
+      {
+        title: "Start here",
+        links: AGE_THEME_SETS.map((set) => ({
+          label: set.label,
+          to: `/books?ageTheme=${encodeURIComponent(set.id)}`,
+        })),
       },
       {
         title: "Shelves",

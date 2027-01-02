@@ -200,7 +200,7 @@ export default function Shop() {
             Stories and printables that help kids grow
           </h1>
           <p className="mt-4 text-lg text-muted-foreground">
-            Instant downloads for ages 3 to 12: eBooks, read-along editions and printable activity packs.
+            Instant downloads for ages 3 to 12 and 13 and plus: eBooks, read-along editions and printable activity packs.
           </p>
         </div>
       </section>

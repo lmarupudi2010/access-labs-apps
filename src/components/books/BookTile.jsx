@@ -35,7 +35,7 @@ export default function BookTile({ book }) {
             alt={`Cover of ${book.title}${book.author ? ` by ${book.author}` : ""}`}
             zoom
           />
-          {book.readAlongEnabled && (
+          {book.readAlongEnabled && !isColoringBook(book) && (
             <span className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-primary/90 text-primary-foreground backdrop-blur">
               <Headphones className="w-3 h-3" /> Read-along
             </span>

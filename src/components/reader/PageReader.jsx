@@ -179,6 +179,7 @@ export default function PageReader({
     userId,
     language: readLanguage,
     initialPage,
+    pdfSignedUrl,
     onStopAudio: () => stopAllRef.current(),
   });
   // A book whose pages carry their own recordings (the Telugu edition stores one

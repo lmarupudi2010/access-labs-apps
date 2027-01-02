@@ -10,7 +10,7 @@ import { parseReadForMeHtml } from './readForMeHtml.ts';
 import { isSafeExternalUrl } from './ssrfGuard.ts';
 import { buildReadForMeAudio } from './readForMeAudio.js';
 import { readBookFiles } from './bookFiles.ts';
-import { pagesNeedStoryText, storyPagesFromPdfUrl } from './pdfStoryPages.ts';
+import { pageRows, pagesNeedStoryText, storyPagesFromPdfUrl } from './pdfStoryPages.ts';
 
 // An edition file is a few megabytes of HTML; nothing larger is a book.
 const MAX_EDITION_BYTES = 16 * 1024 * 1024;
@@ -131,7 +131,7 @@ export async function fetchReaderContent(base44, book, options: { readOnly?: boo
   const readOnly = options.readOnly === true;
   let pages = [];
   try {
-    pages = await base44.asServiceRole.entities.BookPage.filter({ bookId: book.id, isPublished: true });
+    pages = pageRows(await base44.asServiceRole.entities.BookPage.filter({ bookId: book.id, isPublished: true }));
     pages.sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
   } catch {
     /* no pages yet */

@@ -8,6 +8,7 @@
 import { readCapCheck } from "./readCap.ts";
 import { isCurrentPlan, loadCurrentPlanNames } from "./currentPlans.js";
 import { isLiveMembershipRow } from "./membershipLifecycle.js";
+import { readAlongGateApplies } from "./coloringAccess.js";
 
 const plansClient = (base44) => base44.asServiceRole ?? base44;
 
@@ -85,8 +86,10 @@ export async function checkBookAccess(base44, user, bookId, options = {}) {
   }
   // `forFiles` asks about the book's own files (its complete PDF and editions),
   // not the online reader, so a title whose reader is switched off still opens
-  // its files to the people who bought it.
-  if (book.readAlongEnabled === false && !(options && options.forFiles === true)) {
+  // its files to the people who bought it. Coloring books have no read-along,
+  // so this reader switch never applies to them: membership, purchase and
+  // entitlement still decide whether the PDF opens.
+  if (readAlongGateApplies(book, options)) {
     return { hasAccess: false, accessType: null, reason: "read_along_disabled", book };
   }
   // Free books are open to everyone, including guests.

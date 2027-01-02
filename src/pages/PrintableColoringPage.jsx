@@ -5,14 +5,12 @@ import { base44 } from "@/api/base44Client";
 import PageShell from "@/components/layout/PageShell";
 import PageLoader from "@/components/layout/PageLoader";
 import { useSiteSetting } from "@/hooks/useSiteSetting";
+import useColoringPdf from "@/hooks/useColoringPdf";
 import ColoringCanvas from "@/components/coloring/ColoringCanvas";
-import PdfPageBatch from "@/components/printables/PdfPageBatch";
-import { loadColoringPages } from "@/lib/coloringPages";
-import { renderColoringLineArt } from "@/lib/coloringLineArt";
+import ColoringPageChooser from "@/components/coloring/ColoringPageChooser";
 import { printableColoringPath, supportsOnScreenColoring } from "@/lib/printableColoring";
 import { fileForViewing } from "@/lib/protectedDownloads";
 import { looksLikeRecordId } from "@/lib/addressSlugs";
-import { pageRenderPixels, PAGE_BATCH_SIZE } from "@/lib/pdfPageBatch";
 
 // Finger-color one page from an activity pack or colouring printable PDF.
 export default function PrintableColoringPage() {
@@ -23,14 +21,12 @@ export default function PrintableColoringPage() {
   const [printable, setPrintable] = useState(null);
   const [status, setStatus] = useState("loading");
   const [pdfUrl, setPdfUrl] = useState("");
-  const [pages, setPages] = useState([]);
-  const [lineArt, setLineArt] = useState("");
-  const [artError, setArtError] = useState("");
-  const [shownPage, setShownPage] = useState(pageNumber);
+  const [openKey, setOpenKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setStatus("loading");
+    setPdfUrl("");
     (async () => {
       let found = null;
       if (!looksLikeRecordId(slug)) {
@@ -58,42 +54,49 @@ export default function PrintableColoringPage() {
     };
   }, [slug]);
 
+  const refresh = async () => {
+    const file = printable ? await fileForViewing("printable", printable.id) : null;
+    if (file?.url) setPdfUrl(file.url);
+    return file?.url || "";
+  };
+  const pdf = useColoringPdf({ fileKey: `${printable?.id}:${status}`, pdfUrl, refresh, pageNumber });
+  const { pages } = pdf;
+  const first = pages[0] || 0;
+  const address = printable?.slug || printable?.id || "";
+  const locked = status === "sample" && pdf.listed && !pdf.failed && pageNumber > first && !pages.includes(pageNumber);
+
+  // A page that is not in the list opens the first picture instead.
   useEffect(() => {
-    if (!pdfUrl || (status !== "ready" && status !== "sample")) return undefined;
-    let cancelled = false;
-    setArtError("");
-    setLineArt("");
-    (async () => {
-      try {
-        const list = await loadColoringPages({ pdfUrl });
-        if (cancelled) return;
-        setPages(list);
-        if (status === "sample" && !list.some((page) => page.pageNumber === pageNumber)) {
-          setArtError("locked");
-          return;
-        }
-        const wanted = list.some((page) => page.pageNumber === pageNumber)
-          ? pageNumber
-          : list[0]?.pageNumber || 1;
-        setShownPage(wanted);
-        if (wanted !== pageNumber) {
-          navigate(printableColoringPath(printable.slug || printable.id, wanted), { replace: true });
-        }
-        const css = Math.min(window.innerWidth - 32, 1100);
-        const art = await renderColoringLineArt(pdfUrl, wanted, pageRenderPixels(css, window.devicePixelRatio), 3);
-        if (!cancelled) setLineArt(art.url);
-      } catch {
-        if (!cancelled) setArtError("This page could not be opened.");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [pdfUrl, status, pageNumber, printable, navigate]);
+    if (first && !locked && !pages.includes(pageNumber)) {
+      navigate(printableColoringPath(address, first), { replace: true });
+    }
+  }, [first, locked, pages, pageNumber, address, navigate]);
+
+  const goTo = (next, replace = false) => {
+    setOpenKey((n) => n + 1);
+    if (next && next !== pageNumber) navigate(printableColoringPath(address, next), { replace });
+  };
+  const turn = async (step) => {
+    const next = await pdf.turn(step);
+    if (next) goTo(next, true);
+  };
 
   if (settingLoading || status === "loading") return <PageLoader />;
 
-  const detailPath = printable ? `/printables/${printable.slug || printable.id}` : "/activity-packs";
+  const detailPath = printable ? `/printables/${address}` : "/activity-packs";
+  const at = pages.indexOf(pageNumber);
+  const chooser = pages.length > 1 && !pdf.failed && (
+    <div className="mt-6">
+      <ColoringPageChooser
+        url={pdfUrl}
+        title={printable?.title}
+        pages={pages}
+        selected={pageNumber}
+        onSelect={(next) => goTo(next)}
+        onFileError={refresh}
+      />
+    </div>
+  );
 
   return (
     <PageShell setting={setting} hideFooter>
@@ -114,43 +117,41 @@ export default function PrintableColoringPage() {
           <>
             <h1 className="mt-4 font-display text-3xl font-extrabold text-foreground">{printable.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Page {shownPage}. Color on the screen with your finger or mouse. The lines stay put.
+              Page {pageNumber}. Color on the screen with your finger or mouse. The lines stay put.
             </p>
 
             <div className="mt-6">
-              {artError === "locked" ? (
+              {locked ? (
                 <div className="rounded-2xl border border-border bg-card p-6">
                   <p className="font-semibold text-foreground">This page is locked.</p>
                   <p className="mt-2 text-sm text-muted-foreground">
                     Buy this pack, or join Reader or Family Plus to download.
                   </p>
                 </div>
-              ) : lineArt ? (
-                <ColoringCanvas
-                  lineArtUrl={lineArt}
-                  title={`${printable.title}, page ${shownPage}`}
-                  slug={printable.slug || printable.id}
-                  pageNumber={shownPage}
-                  pdfUrl={pdfUrl}
-                />
+              ) : pdf.failed ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-sm text-muted-foreground">This page could not be opened.</p>
+                  <button type="button" onClick={pdf.retry} className="min-h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">
+                    Try again
+                  </button>
+                </div>
               ) : (
-                <p className="text-sm text-muted-foreground">{artError || "Opening the page…"}</p>
+                <ColoringCanvas
+                  lineArtUrl={pdf.lineArt}
+                  title={`${printable.title}, page ${pageNumber}`}
+                  slug={address}
+                  storeName={`${address}${status === "sample" ? "-sample" : ""}`}
+                  pageNumber={pageNumber}
+                  pdfUrl={pdfUrl}
+                  openKey={openKey}
+                  onPrevious={at > 0 ? () => turn(-1) : undefined}
+                  onNext={at >= 0 && at < pages.length - 1 ? () => turn(1) : undefined}
+                >
+                  {chooser}
+                </ColoringCanvas>
               )}
+              {locked ? chooser : null}
             </div>
-
-            {pdfUrl && pages.length > 0 && (
-              <div className="mt-6">
-                <PdfPageBatch
-                  url={pdfUrl}
-                  title={printable.title}
-                  selected={shownPage}
-                  batchIndex={Math.floor((Math.max(1, shownPage) - 1) / PAGE_BATCH_SIZE)}
-                  onSelect={(next) => {
-                    if (next !== shownPage) navigate(printableColoringPath(printable.slug || printable.id, next));
-                  }}
-                />
-              </div>
-            )}
           </>
         )}
       </div>

@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { pageRenderPixels } from "@/lib/pdfPageBatch";
 import { openPdf, renderPageJpeg } from "@/lib/pdfPageRender";
 
+// A small card in a page chooser. Large pages here fill a tablet's memory.
+const THUMB_WIDTH = 420;
+
 function layoutWidth(frame, layout) {
+  if (layout === "thumb") return THUMB_WIDTH;
   const fallback = typeof window === "undefined" ? 800 : Math.min(window.innerWidth - 32, 960);
   const frameWidth = frame?.clientWidth || fallback;
   const columns = layout === "grid" && frameWidth >= 640 ? 2 : 1;

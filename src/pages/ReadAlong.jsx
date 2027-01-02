@@ -596,29 +596,29 @@ export default function ReadAlong() {
     : null;
 
   return (
-    <>
-      {/* Who is reading. Switching profile re-scopes progress, sessions,
-          favourites and badges; reloading is what re-reads that progress. */}
-      <ProfileSwitcher onSwitch={() => window.location.reload()} />
-      <PageReader
-        key={book?.id}
-        book={book}
-        content={content}
-        userId={user?.id}
-        initialPage={initialPage}
-        pdfSignedUrl={content?.pdfSignedUrl}
-        onExit={backToStories}
-        autoListen={scannedQr}
-        notice={passNotice}
-        inlineNotice={
-          content?.limitReached ? <ReadCapPrompt readCap={content.readCap} compact /> : null
-        }
-        languageSwitch={editionSwitch}
-        prevBook={neighbours.prev}
-        nextBook={neighbours.next}
-        freeUntilIndex={content?.halfPreview ? Math.max(0, (content.pages || []).length - 1) : null}
-        onPassHalfway={() => setPastHalf(true)}
-      />
-    </>
+    <PageReader
+      key={book?.id}
+      book={book}
+      content={content}
+      userId={user?.id}
+      initialPage={initialPage}
+      pdfSignedUrl={content?.pdfSignedUrl}
+      onExit={backToStories}
+      autoListen={scannedQr}
+      notice={passNotice}
+      inlineNotice={
+        content?.limitReached ? <ReadCapPrompt readCap={content.readCap} compact /> : null
+      }
+      languageSwitch={editionSwitch}
+      prevBook={neighbours.prev}
+      nextBook={neighbours.next}
+      freeUntilIndex={content?.halfPreview ? Math.max(0, (content.pages || []).length - 1) : null}
+      onPassHalfway={() => setPastHalf(true)}
+      // Who is reading. Switching profile re-scopes progress, sessions,
+      // favourites and badges; reloading is what re-reads that progress.
+      renderProfileSwitcher={(props) => (
+        <ProfileSwitcher {...props} onSwitch={() => window.location.reload()} />
+      )}
+    />
   );
 }

@@ -17,7 +17,10 @@ import {
 // profile. Going INTO a child profile is one tap. Coming OUT of one needs the
 // parent PIN only when a PIN already exists — otherwise it is one tap too, and
 // the panel says so.
-export default function ProfileSwitcher({ onSwitch }) {
+//
+// `inline` sets the button among other controls instead of floating it in the
+// corner of the screen.
+export default function ProfileSwitcher({ onSwitch, inline = false }) {
   const { user, isAuthenticated } = useAuth();
   const [profiles, setProfiles] = useState([]);
   const [activeId, setActiveId] = useState(null);
@@ -78,7 +81,11 @@ export default function ProfileSwitcher({ onSwitch }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-3 left-3 z-40 inline-flex items-center gap-2 rounded-full border border-border bg-card/95 px-3 py-2 text-xs font-bold text-foreground shadow-lg backdrop-blur"
+        className={`inline-flex items-center gap-2 rounded-full border border-border text-xs font-bold text-foreground ${
+          inline
+            ? "shrink-0 bg-white/70 px-2.5 py-1"
+            : "fixed bottom-3 left-3 z-40 bg-card/95 px-3 py-2 shadow-lg backdrop-blur"
+        }`}
         aria-haspopup="dialog"
       >
         {active ? (

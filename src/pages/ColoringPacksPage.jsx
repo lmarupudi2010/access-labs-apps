@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Loader2, Printer } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageShell from "@/components/layout/PageShell";
@@ -82,6 +82,8 @@ function PackPrintButton({ book, pages, label }) {
 export default function ColoringPacksPage() {
   const { book: bookParam, picture: pictureParam } = useParams();
   const { setting } = useSiteSetting();
+  const navigate = useNavigate();
+  const { key: visitKey } = useLocation();
   const legacyPicture = bookParam && !pictureParam && /^\d+$/.test(bookParam) ? bookParam : null;
   const slug = legacyPicture ? COLORING_PILOT.slug : bookParam;
   const picture = legacyPicture || pictureParam;
@@ -171,6 +173,10 @@ export default function ColoringPacksPage() {
   }
 
   if (page) {
+    const turnTo = (number) =>
+      findColoringPage(book, number)
+        ? () => navigate(coloringPackPagePath(book.slug, number), { replace: true })
+        : undefined;
     return (
       <PageShell
         setting={setting}
@@ -215,11 +221,13 @@ export default function ColoringPacksPage() {
           </div>
           <div className="mt-4">
             <ColoringCanvas
-              key={page.src}
               lineArtUrl={page.src}
               title={`${book.title}, ${page.title}`}
               slug={book.slug}
               pageNumber={page.number}
+              openKey={visitKey}
+              onPrevious={turnTo(page.number - 1)}
+              onNext={turnTo(page.number + 1)}
             />
           </div>
         </div>

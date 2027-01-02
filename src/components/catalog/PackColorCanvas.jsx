@@ -34,6 +34,11 @@ export default function PackColorCanvas({ product, pages = [] }) {
   );
   const [artUrl, setArtUrl] = useState("");
   const [failed, setFailed] = useState(false);
+  const [openKey, setOpenKey] = useState(0);
+  const show = (next) => {
+    setIndex(next);
+    setOpenKey((n) => n + 1);
+  };
 
   const source = images[index] || "";
 
@@ -96,7 +101,7 @@ export default function PackColorCanvas({ product, pages = [] }) {
                 <button
                   key={src}
                   type="button"
-                  onClick={() => setIndex(i)}
+                  onClick={() => show(i)}
                   aria-pressed={index === i}
                   aria-label={`Page ${i + 1}`}
                   className={`shrink-0 overflow-hidden rounded-xl border-2 bg-white ${
@@ -114,17 +119,18 @@ export default function PackColorCanvas({ product, pages = [] }) {
             </div>
           )}
           <div className="mt-4">
-            {artUrl ? (
+            {failed ? (
+              <p className="text-sm text-muted-foreground">This page could not be opened. Please try another page.</p>
+            ) : (
               <ColoringCanvas
                 lineArtUrl={artUrl}
                 title={`${product.title}, page ${index + 1}`}
                 slug={product.id}
                 pageNumber={index + 1}
+                openKey={openKey}
+                onPrevious={index > 0 ? () => show(index - 1) : undefined}
+                onNext={index < images.length - 1 ? () => show(index + 1) : undefined}
               />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {failed ? "This page could not be opened. Please try another page." : "Opening the page…"}
-              </p>
             )}
           </div>
         </>

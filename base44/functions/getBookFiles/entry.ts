@@ -4,6 +4,11 @@ import { checkBookAccess } from "../../shared/entitlements.ts";
 import { checkIpRateLimit } from "../../shared/ipRateLimit.ts";
 import { cleanText, readJsonBody } from "../../shared/formValidation.ts";
 import { opensPaidFiles, readBookFiles } from "../../shared/bookFiles.ts";
+import {
+  coloringPdfOnlyAvailable,
+  coloringPdfOnlyFiles,
+  isColoringAccessBook,
+} from "../../shared/coloringAccess.js";
 
 // A book's full files (complete PDF, Read for Me and Read to Myself editions).
 // Everyone learns which files the book has, so the page can show what comes with
@@ -39,14 +44,18 @@ export default async function (req: Request): Promise<Response> {
 
     const found = await readBookFiles(base44, bookId);
     if (!found) return Response.json({ error: "not_found" }, { status: 404 });
-    const { book, files } = found;
+    const { book } = found;
+    const coloring = isColoringAccessBook(book);
+    const files = coloring ? coloringPdfOnlyFiles(found.files) : found.files;
 
-    const available = {
-      completePdf: !!files.completePdf,
-      readForMe: !!files.readForMe,
-      readToMyself: !!files.readToMyself,
-      readToMyselfPdf: !!files.readToMyselfPdf,
-    };
+    const available = coloring
+      ? coloringPdfOnlyAvailable({ completePdf: !!files.completePdf })
+      : {
+          completePdf: !!files.completePdf,
+          readForMe: !!files.readForMe,
+          readToMyself: !!files.readToMyself,
+          readToMyselfPdf: !!files.readToMyselfPdf,
+        };
     const isFree = book.isFree === true;
     const unlocked = isFree || opensPaidFiles(access);
 

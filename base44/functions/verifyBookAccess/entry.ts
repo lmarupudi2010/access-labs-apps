@@ -3,6 +3,7 @@ import { internalError } from "../../shared/internalError.ts";
 import { checkBookAccess } from '../../shared/entitlements.ts';
 import { readBookFiles } from '../../shared/bookFiles.ts';
 import { storyReaderReady } from '../../shared/bookReaderReady.ts';
+import { isColoringAccessBook } from '../../shared/coloringAccess.js';
 
 export default async function(req) {
   try {
@@ -24,10 +25,11 @@ export default async function(req) {
     // are read with the service role and returned only to a reader the check above
     // let in. A reader who is not let in learns only that an edition exists.
     const found = result.book ? await readBookFiles(base44, result.book.id).catch(() => null) : null;
-    const readAlongUrl = result.hasAccess ? found?.files.readForMe || "" : "";
-    const readToMyselfUrl = result.hasAccess ? found?.files.readToMyself || "" : "";
-    const hasReadForMe = !!found?.files.readForMe;
-    const readerReady = result.book ? await storyReaderReady(base44, result.book) : false;
+    const coloring = isColoringAccessBook(result.book);
+    const readAlongUrl = coloring ? "" : result.hasAccess ? found?.files.readForMe || "" : "";
+    const readToMyselfUrl = coloring ? "" : result.hasAccess ? found?.files.readToMyself || "" : "";
+    const hasReadForMe = coloring ? false : !!found?.files.readForMe;
+    const readerReady = coloring ? false : result.book ? await storyReaderReady(base44, result.book) : false;
     return Response.json({
       hasAccess: result.hasAccess,
       readerReady,
@@ -62,7 +64,7 @@ export default async function(req) {
             isFree: !!result.book.isFree,
             price: result.book.price,
             subscriptionEligible: result.book.subscriptionEligible !== false,
-            readAlongEnabled: result.book.readAlongEnabled !== false,
+            readAlongEnabled: coloring ? false : result.book.readAlongEnabled !== false,
             readAlongUrl,
             readToMyselfUrl,
             hasReadForMe,

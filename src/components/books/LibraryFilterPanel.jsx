@@ -80,7 +80,7 @@ export default function LibraryFilterPanel({
             key={b.id}
             // The top band is the one a parent looks for by name, so it says who
             // it is for.
-            label={b.id === "13+" ? "13+ (teens and adults)" : b.label}
+            label={b.id === "13+" ? "Teens" : b.label}
             checked={state.ages.includes(b.id)}
             onChange={() => onToggle("age", b.id)}
           />

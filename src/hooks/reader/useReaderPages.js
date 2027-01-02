@@ -13,7 +13,7 @@ import { saveProgress } from "@/lib/readerProgress";
 // translation spread across the source spreads). It rebuilds when the
 // narration language changes, records the opening page in reading progress,
 // and stops any narration that is running when the page list is replaced.
-export default function useReaderPages({ content, book, userId, language, initialPage = 1, onStopAudio }) {
+export default function useReaderPages({ content, book, userId, language, initialPage = 1, onStopAudio, pdfSignedUrl = "" }) {
   const [pages, setPages] = useState([]);
   const [pagesLoading, setPagesLoading] = useState(true);
   const [pageIndex, setPageIndex] = useState(0);
@@ -32,7 +32,25 @@ export default function useReaderPages({ content, book, userId, language, initia
     (async () => {
       setPagesLoading(true);
       let built = [];
-      const rawPages = content.pages || [];
+      let rawPages = content.pages || [];
+      if (pdfSignedUrl && language === "en") {
+        const { rawPagesNeedText, storyPagesFromBrowserPdf } = await import("@/lib/readerPdfText");
+        if (rawPagesNeedText(rawPages)) {
+          const story = await storyPagesFromBrowserPdf(pdfSignedUrl).catch(() => []);
+          if (story.length && rawPages.length === 0) {
+            rawPages = story.map((page, index) => ({
+              pageNumber: index + 1,
+              pageText: page.pageText,
+              illustrationUrl: "",
+            }));
+          } else if (story.length) {
+            rawPages = rawPages.map((page, index) => ({
+              ...page,
+              pageText: String(page.pageText || "").trim() ? page.pageText : story[index]?.pageText || page.pageText,
+            }));
+          }
+        }
+      }
       const cover = (content.book && content.book.coverImageUrl) || book?.coverImageUrl || null;
       const translations = (content.book && content.book.translations) || {};
       const translationText = translations[language]?.text || "";
@@ -97,7 +115,7 @@ export default function useReaderPages({ content, book, userId, language, initia
       onStopAudioRef.current();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language]);
+  }, [language, pdfSignedUrl]);
 
   return { pages, setPages, pagesRef, pagesLoading, pageIndex, setPageIndex, pageIndexRef };
 }

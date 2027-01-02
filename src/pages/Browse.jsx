@@ -30,7 +30,7 @@ export default function Browse() {
     applySeo({
       title: "Browse books and printables by theme and age",
       description:
-        "Find the right story or printable in a click: browse every title by theme and age range, with read-along narration for ages 3 to 12.",
+        "Find the right story or printable in a click: browse every title by theme and age range, with read-along narration for ages 3 to 12 and 13 and plus.",
       path: "/books",
     });
   }, []);

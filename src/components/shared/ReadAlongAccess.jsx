@@ -8,6 +8,7 @@ import { usePreviewCountry } from "@/lib/previewMode";
 import { bookCheckoutHref } from "@/lib/checkoutLinks";
 import { promoPassToken } from "@/lib/promoPass";
 import { bookSaleBlocked } from "@/lib/bookSaleReady";
+import { digitalEditionPath } from "@/lib/digitalEdition";
 
 // One main action on a book page. A reader who can open the book sees Read now.
 // A locked book offers Read with a plan, then Buy this book. The first pages
@@ -67,14 +68,17 @@ export default function ReadAlongAccess({ book, pending = false }) {
     return (
       <div className="space-y-2">
         <Link
-          to={`/read-along/${book.id}`}
+          to={digitalEditionPath(book)}
           className="inline-flex min-h-[44px] items-center gap-2 px-5 py-3 bg-primary text-primary-foreground font-semibold rounded-xl hover:bg-primary/90"
         >
           <Headphones className="w-5 h-5" /> Read now
         </Link>
-        <div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <Link to={sampleTo} className="text-sm font-semibold text-primary underline underline-offset-2">
             Read first pages
+          </Link>
+          <Link to={digitalEditionPath(book)} className="text-sm font-semibold text-primary underline underline-offset-2">
+            Digital edition
           </Link>
         </div>
       </div>
@@ -100,9 +104,14 @@ export default function ReadAlongAccess({ book, pending = false }) {
           </Link>
         )}
       </div>
-      <Link to={sampleTo} className="text-sm font-semibold text-primary underline underline-offset-2">
-        Read first pages
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <Link to={sampleTo} className="text-sm font-semibold text-primary underline underline-offset-2">
+          Read first pages
+        </Link>
+        <Link to={digitalEditionPath(book)} className="text-sm font-semibold text-primary underline underline-offset-2">
+          Digital edition
+        </Link>
+      </div>
       {!isAuthenticated && (
         <p className="text-sm text-muted-foreground">
           Already bought it?{" "}

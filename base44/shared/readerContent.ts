@@ -9,6 +9,8 @@ import { signPrivateFileRef } from './r2Storage.ts';
 import { parseReadForMeHtml } from './readForMeHtml.ts';
 import { isSafeExternalUrl } from './ssrfGuard.ts';
 import { buildReadForMeAudio } from './readForMeAudio.js';
+import { readBookFiles } from './bookFiles.ts';
+import { pageRows, pagesNeedStoryText, storyPagesFromPdfUrl } from './pdfStoryPages.ts';
 
 // An edition file is a few megabytes of HTML; nothing larger is a book.
 const MAX_EDITION_BYTES = 16 * 1024 * 1024;
@@ -66,11 +68,70 @@ async function pagesFromReadAlongEdition(base44, book) {
   return made;
 }
 
+// A short-lived link to the book's own Complete PDF. The source PDF comes
+// first; the private copy and the stored complete-book file cover titles whose
+// source address was never written.
+async function readerPdfUrl(base44: any, book: any, bookRow: any) {
+  const sourcePdfRef = bookRow?.sourcePdfUrl || book?.sourcePdfUrl || null;
+  if (sourcePdfRef) {
+    const signed = await signPrivateFileRef(base44, sourcePdfRef, 3600);
+    if (signed) return signed;
+  }
+  const found = await readBookFiles(base44, book?.id).catch(() => null);
+  return String(found?.files?.completePdf || "").trim() || null;
+}
+
+// Fill missing reader pages, or missing page text, from the book's own PDF.
+// Existing illustrations stay. A read-only sample gets the words in the
+// response and does not write them.
+async function pagesFromCompletePdf(
+  base44: any,
+  book: any,
+  pages: any[],
+  pdfUrl: string,
+  readOnly: boolean
+) {
+  const story = await storyPagesFromPdfUrl(pdfUrl);
+  if (!story.length) return [];
+  const existing = (pages || [])
+    .filter((page) => Number(page?.pageNumber) > 0)
+    .sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
+
+  if (!existing.length) {
+    const made = story.map((page, index) => ({
+      bookId: book.id,
+      pageNumber: index + 1,
+      pageText: page.pageText,
+      illustrationUrl: "",
+      isPublished: true,
+    }));
+    if (!readOnly) {
+      const created = await base44.asServiceRole.entities.BookPage.bulkCreate(made).catch(() => null);
+      if (Array.isArray(created) && created.length) return created;
+    }
+    return made;
+  }
+
+  const filled = existing.map((page, index) => ({
+    ...page,
+    pageText: String(page.pageText || "").trim() ? page.pageText : story[index]?.pageText || page.pageText,
+  }));
+  if (!readOnly) {
+    const updates = filled
+      .filter((page, index) => page.id && page.pageText && page.pageText !== existing[index].pageText)
+      .map((page) => ({ id: page.id, pageText: page.pageText }));
+    if (updates.length) {
+      await base44.asServiceRole.entities.BookPage.bulkUpdate(updates).catch(() => null);
+    }
+  }
+  return filled;
+}
+
 export async function fetchReaderContent(base44, book, options: { readOnly?: boolean } = {}) {
   const readOnly = options.readOnly === true;
   let pages = [];
   try {
-    pages = await base44.asServiceRole.entities.BookPage.filter({ bookId: book.id, isPublished: true });
+    pages = pageRows(await base44.asServiceRole.entities.BookPage.filter({ bookId: book.id, isPublished: true }));
     pages.sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
   } catch {
     /* no pages yet */
@@ -80,6 +141,20 @@ export async function fetchReaderContent(base44, book, options: { readOnly?: boo
   if (pages.length === 0 && !readOnly) {
     pages = await pagesFromReadAlongEdition(base44, book);
     pages.sort((a, b) => (a.pageNumber || 0) - (b.pageNumber || 0));
+  }
+
+  // The stored book is re-read once: paid file addresses are hidden from the
+  // caller, and a story with no page text still has its own Complete PDF.
+  let bookRow = null;
+  try {
+    bookRow = await base44.asServiceRole.entities.Book.get(book.id);
+  } catch {
+    /* keep the caller's copy */
+  }
+  let pdfSignedUrl = await readerPdfUrl(base44, book, bookRow);
+  if (pagesNeedStoryText(pages) && pdfSignedUrl) {
+    const filled = await pagesFromCompletePdf(base44, book, pages, pdfSignedUrl, readOnly).catch(() => []);
+    if (filled.length) pages = filled;
   }
 
   // Estimate + cache per-word timings for pages that have none. Real
@@ -147,17 +222,8 @@ export async function fetchReaderContent(base44, book, options: { readOnly?: boo
   // minted after access is confirmed; the raw sourcePdfUrl is never returned.
   // The reference itself is hidden from ordinary reads by a field-level rule,
   // so it is re-read here with the service role.
-  let sourcePdfRef = book.sourcePdfUrl || null;
-  let bookRow = null;
-  try {
-    bookRow = await base44.asServiceRole.entities.Book.get(book.id);
-    if (bookRow && bookRow.sourcePdfUrl) sourcePdfRef = bookRow.sourcePdfUrl;
-  } catch {
-    /* keep the reference the caller's book already carried */
-  }
-  let pdfSignedUrl = null;
-  if (sourcePdfRef) {
-    pdfSignedUrl = await signPrivateFileRef(base44, sourcePdfRef, 3600);
+  if (!pdfSignedUrl) {
+    pdfSignedUrl = await readerPdfUrl(base44, book, bookRow);
   }
   // Fetch available translations (e.g. Hindi pilot) for this book. The text
   // lives in BookTranslation, parallel to Book.storyText — never overwrites

@@ -179,6 +179,7 @@ export default function PageReader({
     userId,
     language: readLanguage,
     initialPage,
+    pdfSignedUrl,
     onStopAudio: () => stopAllRef.current(),
   });
   // A book whose pages carry their own recordings (the Telugu edition stores one
@@ -719,15 +720,14 @@ export default function PageReader({
     if (narration.isPlaying || narration.isPaused) narration.stop();
   };
 
-  // A scan asks for audio straight away: once the pages are in, open in Read
-  // for Me rather than the chooser. A reader who has already picked a mode for
-  // this book keeps their own choice, and a coloring book never narrates.
+  // A digital-edition link or a printed QR asks for the read-along itself.
+  // Once the pages are in, open in Read for Me rather than the chooser.
   useEffect(() => {
-    if (!autoListen || mode !== null || savedMode) return;
+    if (!autoListen || mode !== null) return;
     if (pagesApi.pagesLoading || pagesApi.pages.length === 0) return;
     if (isColoringBook(book)) return;
     handleModeSelect("readToMe");
-  }, [autoListen, mode, savedMode, pagesApi.pagesLoading, pagesApi.pages.length, book]);
+  }, [autoListen, mode, pagesApi.pagesLoading, pagesApi.pages.length, book]);
 
   const readAgain = () => {
     setCompleted(false);

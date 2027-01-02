@@ -111,7 +111,7 @@ export default function Hero({
               to={startTo}
               className="inline-flex min-h-[44px] items-center gap-2 px-6 py-3.5 rounded-2xl bg-primary text-primary-foreground font-semibold soft-shadow hover:bg-primary/90 transition-colors"
             >
-              Start reading free
+              Start reading free sample
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link

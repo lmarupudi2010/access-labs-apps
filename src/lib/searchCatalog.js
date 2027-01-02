@@ -5,6 +5,7 @@
 import { hasText } from "@/lib/homeUtils";
 import { themeLabel, themeTags } from "@/lib/bookFilters";
 import { catalogSearchBits } from "@/lib/bookSearchText";
+import { rankBookMatches } from "@/lib/searchRank";
 import { bookTypeLabel } from "@/lib/bookType";
 import { categoryLabel } from "@/lib/categoryLabels";
 import { bookLanguages, languageLabel } from "@/lib/languages";
@@ -88,5 +89,6 @@ export function matchesTerm(text, term) {
 export function filterByTerm(kind, items, term) {
   const list = Array.isArray(items) ? items : [];
   if (!String(term || "").trim()) return [];
-  return list.filter((item) => matchesTerm(searchTextFor(kind, item), term));
+  const matched = list.filter((item) => matchesTerm(searchTextFor(kind, item), term));
+  return kind === "book" ? rankBookMatches(matched, term) : matched;
 }

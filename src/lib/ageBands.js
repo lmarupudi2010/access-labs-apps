@@ -128,6 +128,9 @@ export function rangeOverlapsBand(range, bandId) {
 export function bandForLowestAge(record) {
   const range = recordAgeRange(record);
   if (!range) return null;
+  // The Teens chip is ages 13–17. A lowest age of 18 or more is an adult title,
+  // and a stored age past 21 is bad data rather than a teen book.
+  if (range[0] > 21 || range[0] >= 18) return null;
   const band = AGE_BANDS.find((b) => range[0] >= b.min && range[0] <= b.max);
   return band ? band.id : null;
 }

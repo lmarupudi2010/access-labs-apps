@@ -16,11 +16,14 @@ import { hasText } from "@/lib/homeUtils";
 import { withoutRestrictedBooks } from "@/lib/restrictedBooks";
 import { readAlongPath } from "@/lib/bookFilters";
 import { readAlongCountLabel, readAlongLibraryBooks } from "@/lib/readAlongLibrary";
+import { booksAddedThisWeek } from "@/lib/newBooks";
+import { isStoryType } from "@/lib/bookType";
+import { topicKey, uniqueTopics } from "@/lib/topicNames";
+import { rankBookMatches } from "@/lib/searchRank";
 import { withoutTeluguAdultHealth } from "@/lib/adultHealthGuide";
 import { displayTitle } from "@/lib/displayTitle";
 
 const PAGE_SIZE = 12;
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 // The Read shelf's age chips. Teens is the 13+ band. A book sits in the one band
 // its lowest age falls in, the same rule the library filter uses.
@@ -37,7 +40,7 @@ const STORY_FIELDS = [
   "id", "title", "slug", "author", "category", "bookType", "price", "isFree",
   "price_digital_usd", "price_digital_inr", "price_paper_usd", "price_paper_inr",
   "coverImageUrl", "amazon_url", "kindle_url", "readAlongEnabled", "readAlongUrl",
-  "hasReadForMe", "reading_level", "level_source", "readingLevel", "age_min",
+  "hasReadForMe", "catalogNumber", "catalog_number", "reading_level", "level_source", "readingLevel", "age_min",
   "age_max", "ageRange", "themes", "theme_tags", "description", "created_date",
   "isPublished", "member_book_ids", "pageCount",
 ];
@@ -57,16 +60,16 @@ async function loadReadAlongs() {
     cursor = page?.has_more ? page.next_cursor : null;
     if (!items.length) break;
   } while (cursor);
-  return withoutTeluguAdultHealth(withoutRestrictedBooks(readAlongLibraryBooks(books)));
+  const visible = withoutTeluguAdultHealth(withoutRestrictedBooks(books));
+  return {
+    editions: readAlongLibraryBooks(visible),
+    // New stories this week are listed even before a Read for Me flag is set.
+    recentStories: visible.filter((book) => isStoryType(book) && book.readAlongEnabled !== false),
+  };
 }
 
 function storiesAddedThisWeek(books, now = Date.now()) {
-  return books
-    .filter((book) => {
-      const created = Date.parse(book.created_date || "");
-      return Number.isFinite(created) && now - created <= WEEK_MS && now >= created;
-    })
-    .sort((a, b) => Date.parse(b.created_date) - Date.parse(a.created_date));
+  return booksAddedThisWeek(books, now);
 }
 
 // Book types (Picture Book, Chapter Book, Anthology) present in the library.
@@ -81,15 +84,15 @@ function buildCategories(books) {
 // Topic options come from the themes each book carries (comma/semicolon
 // separated), so the list always reflects the real catalog.
 function buildTopics(books) {
-  const topics = new Set();
+  const topics = [];
   for (const b of books) {
     if (!hasText(b.themes)) continue;
     for (const part of b.themes.split(/[,;]/)) {
       const topic = part.trim();
-      if (topic) topics.add(topic);
+      if (topic) topics.push(topic);
     }
   }
-  return Array.from(topics).sort((a, b) => a.localeCompare(b));
+  return uniqueTopics(topics);
 }
 
 // Reading-level bands offered only where books actually sit, named the way a
@@ -106,8 +109,8 @@ function bookTopics(book) {
 }
 
 function matchesTopic(book, topic) {
-  const wanted = topic.toLowerCase();
-  return bookTopics(book).some((t) => t.toLowerCase() === wanted);
+  const wanted = topicKey(topic);
+  return bookTopics(book).some((t) => topicKey(t) === wanted);
 }
 
 function matchesQuery(book, q) {
@@ -121,6 +124,7 @@ export default function ReadAlongLibrary() {
   const { setting, loading: settingLoading } = useSiteSetting();
   const { counts } = useCatalogCounts();
   const [books, setBooks] = useState([]);
+  const [recentStories, setRecentStories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeBand, setActiveBand] = useState("all");
   const [freeOnly, setFreeOnly] = useState(false);
@@ -136,13 +140,15 @@ export default function ReadAlongLibrary() {
     loadReadAlongs()
       .then((rows) => {
         if (!cancelled) {
-          setBooks(rows);
+          setBooks(rows.editions);
+          setRecentStories(rows.recentStories);
           setLoading(false);
         }
       })
       .catch(() => {
         if (!cancelled) {
           setBooks([]);
+          setRecentStories([]);
           setLoading(false);
         }
       });
@@ -152,7 +158,7 @@ export default function ReadAlongLibrary() {
   const levels = useMemo(() => buildLevels(books), [books]);
   const topics = useMemo(() => buildTopics(books), [books]);
   const categories = useMemo(() => buildCategories(books), [books]);
-  const newThisWeek = useMemo(() => storiesAddedThisWeek(books), [books]);
+  const newThisWeek = useMemo(() => storiesAddedThisWeek(recentStories), [recentStories]);
   const readAlongTotal = !loading ? books.length : counts?.readAlongEditions;
   const storyLabel = readAlongCountLabel(readAlongTotal) || "Read for Me editions";
 
@@ -169,7 +175,7 @@ export default function ReadAlongLibrary() {
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return books.filter((b) => {
+    const matched = books.filter((b) => {
       if (freeOnly && b.isFree !== true) return false;
       if (activeBand !== "all" && bandForLowestAge(b) !== activeBand) return false;
       if (activeLevel && !matchesLevelBands(levelOf(b), [activeLevel])) return false;
@@ -178,6 +184,7 @@ export default function ReadAlongLibrary() {
       if (q && !matchesQuery(b, q)) return false;
       return true;
     });
+    return q ? rankBookMatches(matched, searchQuery) : matched;
   }, [books, activeBand, freeOnly, activeLevel, activeTopic, activeCategory, searchQuery]);
 
   const shown = filtered.slice(0, visible);

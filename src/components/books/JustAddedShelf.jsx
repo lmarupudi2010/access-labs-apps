@@ -5,10 +5,10 @@ import { base44 } from "@/api/base44Client";
 import BookCover from "@/components/shared/BookCover";
 import { hasText } from "@/lib/homeUtils";
 import { ageText, bookPath } from "@/lib/bookFilters";
+import { booksAddedThisWeek } from "@/lib/newBooks";
 
-// The newest titles, read straight from the catalogue: the twelve most recently
-// created published books, newest first. Nothing is hand-picked, so a book added
-// today appears here without anyone touching the page.
+// Books published in the last seven days, newest first. Nothing is hand-picked,
+// so a book added today appears here without anyone touching the page.
 export default function JustAddedShelf({
   className = "mt-10",
   title = "Just added",
@@ -23,16 +23,16 @@ export default function JustAddedShelf({
 
   useEffect(() => {
     if (provided) {
-      setBooks(givenBooks.filter((book) => book && book.isPublished !== false).slice(0, 12));
+      setBooks(booksAddedThisWeek(givenBooks.filter((book) => book && book.isPublished !== false)).slice(0, 12));
       return undefined;
     }
     let cancelled = false;
     base44.entities.Book
-      .filter({ isPublished: true }, "-created_date", 12)
+      .filter({ isPublished: true }, "-created_date", 40)
       .then((rows) => {
         if (cancelled) return;
         const items = rows?.items || rows || [];
-        setBooks(items.filter((book) => book && book.isPublished !== false).slice(0, 12));
+        setBooks(booksAddedThisWeek(items.filter((book) => book && book.isPublished !== false)).slice(0, 12));
       })
       .catch(() => {
         if (!cancelled) setBooks([]);

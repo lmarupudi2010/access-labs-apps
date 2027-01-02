@@ -30,6 +30,8 @@ import FreeHalfStories from "@/components/books/FreeHalfStories";
 import NewCategoryBar from "@/components/books/NewCategoryBar";
 import NewCatalogResults from "@/components/books/NewCatalogResults";
 import { bookInNewKind, isBookNewKind, isCatalogNewKind } from "@/lib/newKinds";
+import { addedWithinLastWeek } from "@/lib/newBooks";
+import { rankBookMatches } from "@/lib/searchRank";
 import { LEVEL_BANDS, bandOfLevel, levelOf } from "@/lib/readingLevels";
 import { STAGE_BANDS, stageCounts } from "@/lib/levelBands";
 import { BOOK_COUNT_NOTE } from "@/components/shared/BookCountNote";
@@ -437,11 +439,14 @@ export default function BooksLibrary() {
             }
           : state;
       const matched = booksForOccasion(sortBooks(filterBooks(base, narrowed), sort), state.occasion);
+      // The New page is the last seven days, not the whole catalogue sorted by date.
+      const recent = newView ? matched.filter((book) => addedWithinLastWeek(book)) : matched;
+      const ranked = state.query.trim() ? rankBookMatches(recent, state.query) : recent;
       // Stories, coloring books and activity books are separate. A coloring
       // book never appears under Activity books, and the reverse is true too.
-      return bookNewKind ? matched.filter((book) => bookInNewKind(book, bookNewKind)) : matched;
+      return bookNewKind ? ranked.filter((book) => bookInNewKind(book, bookNewKind)) : ranked;
     },
-    [standardScoped, sort, tab, params.toString(), historyView, openedIds, bookNewKind]
+    [standardScoped, sort, tab, params.toString(), historyView, openedIds, bookNewKind, newView, state.query]
   );
 
   const justAdded = useMemo(
@@ -566,7 +571,7 @@ export default function BooksLibrary() {
             : freeHalfView
               ? "Three stories for each age. The set changes every week, and the first half of each story is free. Sign in to read the rest."
               : newView
-                ? "The newest items in the library. Choose a category to see only the new items of that kind."
+                ? "Books added in the last 7 days. Choose a category to see only the new items of that kind."
                 : libraryHeading({ historyView, freeHalfView, newView, selection, params }) === "Stories"
                 ? "Every published children's story."
                 : "Picture books, chapter books and the rest of the library. A Read for Me edition, vocabulary, thinking questions and a note for parents are on the titles that have them."}

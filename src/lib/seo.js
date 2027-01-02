@@ -30,7 +30,7 @@ export const SITE_DEFAULT_TITLE =
 // Used when a page has no description of its own, so a client-side route change
 // never leaves the previous page's description in the document head.
 const DEFAULT_DESCRIPTION =
-  "Picture books with read-along narration, free printables and family safety tools for ages 3 to 12.";
+  "Picture books with read-along narration, free printables and family safety tools for ages 3 to 12 and 13 and plus.";
 
 // Every meta description is kept under 155 characters — longer text is cut
 // short by search engines anyway. The cut lands on a word boundary so it never

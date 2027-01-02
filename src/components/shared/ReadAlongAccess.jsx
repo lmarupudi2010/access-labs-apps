@@ -104,9 +104,14 @@ export default function ReadAlongAccess({ book, pending = false }) {
           </Link>
         )}
       </div>
-      <Link to={sampleTo} className="text-sm font-semibold text-primary underline underline-offset-2">
-        Read first pages
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <Link to={sampleTo} className="text-sm font-semibold text-primary underline underline-offset-2">
+          Read first pages
+        </Link>
+        <Link to={digitalEditionPath(book)} className="text-sm font-semibold text-primary underline underline-offset-2">
+          Digital edition
+        </Link>
+      </div>
       {!isAuthenticated && (
         <p className="text-sm text-muted-foreground">
           Already bought it?{" "}
